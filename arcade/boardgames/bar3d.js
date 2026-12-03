@@ -1,0 +1,242 @@
+/* The Back Room in PSX 3D: the bar, a bookcase with the game boxes, a chalkboard, and the table with the players.
+   bg.js drives it through window.BAR: setGames, pick, view, table, onPick. */
+(function () {
+  "use strict";
+  /* if three.js couldn't load, the menus still work without the scene */
+  const noop = () => {};
+  if (!window.PSX || !window.THREE) { window.BAR = { setGames: noop, setChalk: noop, pick: noop, view: noop, table: noop, onPick: noop }; return }
+  const X = window.PSX, T = X.T;
+  const canvas = document.getElementById("gl");
+  const R3 = new T.WebGLRenderer({ canvas, antialias: false });
+  R3.setPixelRatio(1);
+  const scene = new T.Scene(), cam = new T.PerspectiveCamera(50, 16 / 9, .05, 60);
+  scene.background = new T.Color(0x120a06); scene.fog = new T.Fog(0x120a06, 7, 16);
+  const IH = 300;
+  function fit() { const r = canvas.parentElement.getBoundingClientRect(), a = Math.max(.5, r.width / Math.max(1, r.height)); R3.setSize(Math.round(IH * a), IH, false); cam.aspect = a; cam.updateProjectionMatrix() }
+  new ResizeObserver(fit).observe(canvas.parentElement); fit();
+  X.bayer(document.getElementById("dith"), .35);
+  const rnd = X.rng(5);
+  const M = (c, o) => X.mat(Object.assign({ color: c }, o || {}));
+  const box = (w, h, d, mat, x, y, z, parent) => { const m = new T.Mesh(new T.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); (parent || scene).add(m); return m };
+
+  /* ---------- light ---------- */
+  scene.add(new T.AmbientLight(0x7a5c48, .8));
+  const lampT = new T.PointLight(0xffc27a, 2, 7, 1.4); lampT.position.set(0, 2.9, .3); scene.add(lampT);
+  const lampS = new T.PointLight(0xffb060, 1.4, 6, 1.4); lampS.position.set(-1.2, 2.4, -2.6); scene.add(lampS);
+  const neonL = new T.PointLight(0xff5fa2, .8, 4, 2); neonL.position.set(.9, 2.4, -3.6); scene.add(neonL);
+
+  /* ---------- room ---------- */
+  const planks = X.tex([64, 64], (x, w, h) => { for (let i = 0; i < 8; i++) { x.fillStyle = ["#3b2414", "#432a17", "#35200f", "#4a2e18"][i % 4]; x.fillRect(0, i * 8, w, 8); x.fillStyle = "#1e1209"; x.fillRect(0, i * 8, w, 1); x.fillRect((i * 23) % w, i * 8, 1, 8) } }, [6, 6]);
+  const floor = new T.Mesh(new T.PlaneGeometry(14, 14, 7, 7), X.mat({ map: planks })); floor.rotation.x = -Math.PI / 2; scene.add(floor);
+  const panel = X.tex([64, 64], (x, w, h) => { x.fillStyle = "#4a2c16"; x.fillRect(0, 0, w, h); for (let i = 0; i < w; i += 16) { x.fillStyle = "#2a180c"; x.fillRect(i, 0, 2, h); x.fillStyle = "#5a371c"; x.fillRect(i + 2, 0, 1, h) } x.fillStyle = "#2a180c"; x.fillRect(0, 40, w, 3) }, [6, 2]);
+  const back = new T.Mesh(new T.PlaneGeometry(14, 4, 7, 2), X.mat({ map: panel })); back.position.set(0, 2, -4); scene.add(back);
+  for (const s of [-1, 1]) { const w = new T.Mesh(new T.PlaneGeometry(14, 4, 7, 2), X.mat({ map: panel })); w.position.set(s * 4.5, 2, 3); w.rotation.y = -s * Math.PI / 2; scene.add(w) }
+  const beam = M(0x2a180c);
+  for (const x of [-3, 0, 3]) box(.2, .2, 9, beam, x, 3.6, 0);
+
+  /* neon sign */
+  const neonTex = X.tex([128, 32], (x, w, h) => { x.fillStyle = "#1a0d10"; x.fillRect(0, 0, w, h); x.font = "bold 17px Arial Black, Arial, sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.shadowColor = "#ff5fa2"; x.shadowBlur = 6; x.fillStyle = "#ffd6ea"; x.fillText("BOARD GAMES", 64, 14); x.font = "9px monospace"; x.shadowColor = "#5fe3ff"; x.fillStyle = "#d6fbff"; x.fillText("★ TABLES OPEN LATE ★", 64, 27) });
+  const neonM = new T.MeshBasicMaterial({ map: neonTex });
+  const neon = new T.Mesh(new T.PlaneGeometry(1.6, .4), neonM); neon.position.set(.95, 2.75, -3.97); scene.add(neon);
+
+  /* ---------- the bookcase ---------- */
+  const SH = { x: -1.25, z: -3.72, w: 1.7, h: 2.3, d: .4 };
+  const wood = M(0x5a371c), woodD = M(0x3b2414);
+  const shelfG = new T.Group(); shelfG.position.set(SH.x, 0, SH.z); scene.add(shelfG);
+  box(SH.w, SH.h, .04, woodD, 0, SH.h / 2, -SH.d / 2 + .02, shelfG);
+  for (const s of [-1, 1]) box(.06, SH.h, SH.d, wood, s * (SH.w / 2 - .03), SH.h / 2, 0, shelfG);
+  const LEVELS = [.08, .62, 1.18, 1.74, SH.h - .03];
+  for (const y of LEVELS) box(SH.w, .05, SH.d, wood, 0, y, 0, shelfG);
+  /* other games on the shelves, for the feel of a real bar shelf (not clickable) */
+  const FILL = [0x7a2a1e, 0x1f4f74, 0x3d4a2c, 0x6b2a4a, 0x8a5a2b, 0x2a5a4a, 0x5a2a6a, 0x9a6a2a, 0x2f3d6b, 0x6a6a5a];
+  for (const [lv, flat] of [[0, true], [2, false], [3, true]]) {
+    let x = -SH.w / 2 + .1, y0 = LEVELS[lv] + .025;
+    while (x < SH.w / 2 - .25) {
+      const c = M(FILL[(rnd() * FILL.length) | 0]);
+      if (flat) { const n = 1 + (rnd() * 3 | 0), w = .28 + rnd() * .12, d = .26 + rnd() * .06; for (let k = 0; k < n; k++) box(w, .07, d, c, x + w / 2, y0 + .035 + k * .072, 0, shelfG).rotation.y = (rnd() - .5) * .12; x += w + .05 }
+      else { const w = .06 + rnd() * .05, h = .32 + rnd() * .16; box(w, h, .3, c, x + w / 2, y0 + h / 2, 0, shelfG); x += w + .012 }
+    }
+  }
+  /* the playable boxes stand on the second shelf, covers facing out */
+  const games = [], gameMeshes = [];
+  let picked = null, hover = null;
+  function coverTexture(svg, w, h) {
+    const c = document.createElement("canvas"); c.width = w; c.height = h;
+    const x = c.getContext("2d"); x.fillStyle = "#3b2414"; x.fillRect(0, 0, w, h);
+    const t = new T.CanvasTexture(c); t.magFilter = t.minFilter = T.NearestFilter; t.generateMipmaps = false;
+    const img = new Image();
+    img.onload = () => { x.imageSmoothingEnabled = true; x.drawImage(img, 0, 0, w, h); t.needsUpdate = true };
+    img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg.replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" '));
+    return t;
+  }
+  function setGames(list) {
+    const y0 = LEVELS[1] + .025, gap = .1, bw = .36, bh = .46, bd = .09;
+    const start = -(list.length * bw + (list.length - 1) * gap) / 2 + bw / 2;
+    list.forEach((g, i) => {
+      const front = coverTexture(g.svg, 60, 76);
+      const side = M(g.spine || 0x3b2414), mats = [side, side, side, side, X.mat({ map: front }), side];
+      const m = new T.Mesh(new T.BoxGeometry(bw, bh, bd), mats);
+      const home = new T.Vector3(SH.x + start + i * (bw + gap), y0 + bh / 2, SH.z + .02);
+      m.position.copy(home); m.rotation.x = -.05; scene.add(m);
+      m.userData = { id: g.id, home, dusty: !!g.dusty, t: 0 };
+      games.push(m); if (!g.dusty) gameMeshes.push(m);
+    });
+  }
+
+  /* ---------- chalkboard ---------- */
+  const chalkC = document.createElement("canvas"); chalkC.width = 160; chalkC.height = 120;
+  const chalkT = new T.CanvasTexture(chalkC); chalkT.magFilter = chalkT.minFilter = T.NearestFilter; chalkT.generateMipmaps = false;
+  box(1.22, .92, .05, wood, .95, 1.65, -3.96);
+  const chalk = new T.Mesh(new T.PlaneGeometry(1.12, .84), new T.MeshBasicMaterial({ map: chalkT, color: 0xd8d8d8 })); chalk.position.set(.95, 1.65, -3.93); scene.add(chalk);
+  function setChalk(lines) {
+    const x = chalkC.getContext("2d");
+    x.fillStyle = "#26302b"; x.fillRect(0, 0, 160, 120);
+    for (let i = 0; i < 260; i++) { x.fillStyle = `rgba(255,255,255,${(rnd() * .05).toFixed(3)})`; x.fillRect(rnd() * 160 | 0, rnd() * 120 | 0, 2, 1) }
+    x.textBaseline = "top"; x.fillStyle = "#f4f4ee";
+    let y = 8;
+    lines.forEach((l, i) => {
+      x.font = i === 0 ? "bold 16px Arial Black, Arial, sans-serif" : "11px monospace";
+      x.fillStyle = i === 0 ? "#ffffff" : l.c || "#dfe7df";
+      for (const part of wrap(x, l.t || l, 146)) { x.fillText(part, 8, y); y += i === 0 ? 20 : 13 }
+      if (i === 0) y += 2;
+    });
+    chalkT.needsUpdate = true;
+  }
+  function wrap(x, t, w) { const out = []; let line = ""; for (const word of String(t).split(" ")) { const tst = line ? line + " " + word : word; if (x.measureText(tst).width > w && line) { out.push(line); line = word } else line = tst } if (line) out.push(line); return out }
+
+  /* ---------- the bar counter ---------- */
+  box(.6, 1.05, 3.2, woodD, 3.4, .52, -1.6); box(.75, .06, 3.3, wood, 3.35, 1.07, -1.6);
+  const BOT = [0x3f7d4c, 0x7a3b2a, 0xc9a24a, 0x2a5a7a, 0x6b2a4a];
+  for (let i = 0; i < 9; i++) { const c = new T.Mesh(new T.CylinderGeometry(.04, .05, .26 + rnd() * .12, 6), M(BOT[i % BOT.length])); c.position.set(3.5 + (rnd() - .5) * .2, 1.24, -2.9 + i * .3); scene.add(c) }
+  for (let i = 0; i < 3; i++) stool(2.75, -2.6 + i * 1, .75);
+
+  /* ---------- the table ---------- */
+  const TB = { x: 0, z: .3, r: .95, y: .76 };
+  const top = new T.Mesh(new T.CylinderGeometry(TB.r + .08, TB.r + .08, .08, 18), wood); top.position.set(TB.x, TB.y - .02, TB.z); scene.add(top);
+  const feltM = M(0x1d5a3a);
+  const felt = new T.Mesh(new T.CylinderGeometry(TB.r, TB.r, .085, 18), feltM); felt.position.set(TB.x, TB.y - .015, TB.z); scene.add(felt);
+  const leg = new T.Mesh(new T.CylinderGeometry(.08, .12, TB.y - .05, 8), woodD); leg.position.set(TB.x, (TB.y - .05) / 2, TB.z); scene.add(leg);
+  const foot = new T.Mesh(new T.CylinderGeometry(.4, .45, .06, 10), woodD); foot.position.set(TB.x, .03, TB.z); scene.add(foot);
+  const shade = new T.Mesh(new T.ConeGeometry(.32, .22, 10, 1, true), M(0x1a110a, { side: T.DoubleSide })); shade.position.set(TB.x, 3.15, TB.z); scene.add(shade);
+  const bulb = new T.Mesh(new T.SphereGeometry(.07, 6, 4), X.basic({ color: 0xffe2a6 })); bulb.position.set(TB.x, 3.06, TB.z); scene.add(bulb);
+  box(.01, .5, .01, X.basic({ color: 0x111111 }), TB.x, 3.45, TB.z);
+  function stool(x, z, h) { const g = new T.Group(); g.position.set(x, 0, z); const s = new T.Mesh(new T.CylinderGeometry(.19, .19, .06, 10), M(0x7a2a1e)); s.position.y = h; g.add(s); const l = new T.Mesh(new T.CylinderGeometry(.04, .06, h, 6), woodD); l.position.y = h / 2; g.add(l); scene.add(g); return g }
+  const SEATR = TB.r + .5, stools = [];
+  for (let i = 0; i < 6; i++) stools.push(stool(0, 0, .5));
+  /* the game box lying on the table, and its lid when the game starts */
+  let tableBox = null, tableLid = null;
+
+  /* ---------- players: chunky low-poly figures, sitting ---------- */
+  const SKIN = [0xf1c7a0, 0x8d5a3b, 0xd9a273, 0x5e3a24, 0xe8b48c, 0xb87850], HAIR = [0x1d140c, 0x3a2414, 0xf2c23a, 0x6b3d1e];
+  let figs = [];
+  function nameTag(text, you, col) {
+    const c = document.createElement("canvas"); c.width = 160; c.height = 32;
+    const x = c.getContext("2d"); x.font = "bold 18px Archivo, Arial, sans-serif"; x.textAlign = "center"; x.textBaseline = "middle";
+    const w = Math.min(156, x.measureText(text).width + 16);
+    x.fillStyle = you ? "#f2c23a" : "rgba(7,10,8,.82)"; x.fillRect(80 - w / 2, 4, w, 24);
+    x.fillStyle = you ? "#1d140c" : col; x.fillText(text, 80, 17);
+    const t = new T.CanvasTexture(c); t.magFilter = t.minFilter = T.NearestFilter;
+    const s = new T.Sprite(new T.SpriteMaterial({ map: t, depthTest: false, transparent: true })); s.scale.set(.62, .124, 1); s.renderOrder = 5; return s;
+  }
+  function figure(i, col, label, you) {
+    const g = new T.Group(), b = new T.Group(), m = c => X.mat({ color: c }), skin = SKIN[(i * 3 + 1) % SKIN.length], shirt = new T.Color(col);
+    const pants = shirt.clone().multiplyScalar(.45);
+    /* sitting: thighs forward, shins down */
+    for (const s of [-1, 1]) {
+      const th = new T.Mesh(new T.BoxGeometry(.24, .09, .09), m(pants.getHex())); th.position.set(.1, .3, s * .06); b.add(th);
+      const sh = new T.Mesh(new T.BoxGeometry(.08, .28, .08), m(SKIN[i % SKIN.length])); sh.position.set(.21, .16, s * .06); b.add(sh);
+    }
+    const torso = new T.Mesh(new T.BoxGeometry(.24, .3, .2), m(shirt.getHex())); torso.position.y = .5; b.add(torso);
+    const head = new T.Mesh(new T.BoxGeometry(.2, .2, .2), m(skin)); head.position.y = .76; b.add(head);
+    const hair = new T.Mesh(new T.BoxGeometry(.22, .07, .22), m(HAIR[i % HAIR.length])); hair.position.set(-.01, .87, 0); b.add(hair);
+    const eye = new T.Mesh(new T.BoxGeometry(.02, .04, .1), X.basic({ color: 0x1d140c })); eye.position.set(.1, .78, 0); b.add(eye);
+    const arms = [-1, 1].map(s => { const p = new T.Group(); p.position.set(0, .62, s * .14); const a = new T.Mesh(new T.BoxGeometry(.07, .26, .07), m(skin)); a.position.y = -.12; p.add(a); p.rotation.z = .9; b.add(p); return p });
+    b.scale.setScalar(1.15); g.add(b);
+    const tag = nameTag(label, you, col); tag.position.y = 1.2; g.add(tag);
+    scene.add(g);
+    return { g, b, arms, phase: rnd() * 6 };
+  }
+  /* players: [{n, c (css colour), r ready, h host}], max seats, me (index) */
+  let tableKey = "";
+  function table(players, max, me, game, open) {
+    const key = JSON.stringify([players, max, me, game, open]);
+    if (key === tableKey) return; tableKey = key;
+    for (const f of figs) scene.remove(f.g); figs = [];
+    stools.forEach((s, i) => {
+      s.visible = i < max;
+      const a = -Math.PI / 2 + i * 2 * Math.PI / max;   // seat 1 on the far side, facing the camera
+      s.position.set(TB.x + SEATR * Math.cos(a), 0, TB.z + SEATR * Math.sin(a));
+      const p = players[i]; if (!p || i >= max) return;
+      const f = figure(i, p.c, p.n + (p.h ? " ★" : "") + (p.r && !p.h ? " ✓" : ""), i === me);
+      f.g.position.set(s.position.x, .5, s.position.z);
+      f.b.rotation.y = Math.atan2(-(TB.z - s.position.z), TB.x - s.position.x);   // face the table
+      figs.push(f);
+    });
+    if (tableBox) { scene.remove(tableBox); tableBox = null } if (tableLid) { scene.remove(tableLid); tableLid = null }
+    const src = games.find(m => m.userData.id === game);
+    if (src) {
+      tableBox = new T.Mesh(src.geometry, src.material); tableBox.rotation.set(-Math.PI / 2, 0, .3); tableBox.position.set(TB.x, TB.y + .07, TB.z); scene.add(tableBox);
+      if (open) {
+        /* the lid comes off: the box shows an empty board inside for now */
+        tableLid = new T.Mesh(src.geometry, src.material); tableLid.rotation.set(-Math.PI / 2, 0, -.5); tableLid.position.set(TB.x + .42, TB.y + .07, TB.z + .2); scene.add(tableLid);
+        tableBox.material = M(0xe7d3a0); tableBox.position.x -= .15;
+      }
+    }
+  }
+
+  /* ---------- camera: glides between the shelf and the table ---------- */
+  const VIEWS = {
+    shelf: { p: new T.Vector3(-.25, 1.45, -1.25), l: new T.Vector3(-.35, 1.2, -3.9) },
+    table: { p: new T.Vector3(0, 3.55, 3.05), l: new T.Vector3(0, .45, .05) }   // high enough that the nearest player never blocks the table
+  };
+  let view = "shelf", camP = VIEWS.shelf.p.clone(), camL = VIEWS.shelf.l.clone();
+  cam.position.copy(camP); cam.lookAt(camL);
+  /* narrow screens: step back so the whole shelf and table stay in frame */
+  const backOff = () => Math.max(0, (1.6 - cam.aspect) * 1.4);
+
+  /* ---------- picking boxes ---------- */
+  const ray = new T.Raycaster(), ndc = new T.Vector2();
+  let onPick = () => {};
+  function hit(e) {
+    const r = canvas.getBoundingClientRect();
+    ndc.set((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(ndc, cam);
+    const h = ray.intersectObjects(gameMeshes)[0];
+    return h ? h.object : null;
+  }
+  canvas.addEventListener("pointermove", e => { if (view !== "shelf") { canvas.style.cursor = ""; hover = null; return } hover = hit(e); canvas.style.cursor = hover ? "pointer" : "" });
+  canvas.addEventListener("click", e => { if (view !== "shelf") return; const h = hit(e); if (h) onPick(h.userData.id) });
+  canvas.addEventListener("pointerleave", () => { hover = null });
+
+  /* ---------- loop ---------- */
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let last = performance.now();
+  function frame(now) {
+    const dt = Math.min(.1, (now - last) / 1000); last = now;
+    const V = VIEWS[view], k = 1 - Math.pow(.02, dt);
+    const bo = backOff(), want = V.p.clone().add(V.p.clone().sub(V.l).normalize().multiplyScalar(bo));
+    camP.lerp(want, reduce ? 1 : k); camL.lerp(V.l, reduce ? 1 : k);
+    cam.position.copy(camP); cam.lookAt(camL);
+    /* the picked box slides out of the shelf and turns to you; hovering nudges a box */
+    for (const m of games) {
+      const u = m.userData, t = u.id === picked ? 1 : 0, hv = m === hover && !t ? 1 : 0;
+      u.t += (t - u.t) * (reduce ? 1 : Math.min(1, dt * 8));
+      m.position.set(u.home.x, u.home.y + u.t * .06 + hv * .02, u.home.z + u.t * .34 + hv * .05);
+      m.rotation.set(-.05 + u.t * .1, u.t * .25 * Math.sin(now / 900), 0);
+    }
+    /* neon flicker and breathing figures */
+    if (!reduce) { const f = Math.random() < .015 ? .4 : 1; neonM.color.setScalar(f); neonL.intensity = .8 * f }
+    for (const f of figs) { f.phase += dt; f.b.position.y = Math.sin(f.phase * 2) * .006; f.arms.forEach((a, i) => { a.rotation.z = .9 + Math.sin(f.phase * 1.3 + i) * .05 }) }
+    R3.render(scene, cam);
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+
+  window.BAR = {
+    setGames, setChalk,
+    pick(id) { picked = id },
+    view(v) { if (VIEWS[v]) view = v },
+    table,
+    onPick(f) { onPick = f }
+  };
+})();

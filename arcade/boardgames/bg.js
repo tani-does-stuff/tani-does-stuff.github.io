@@ -30,42 +30,46 @@
     <text x="75" y="100" font-family="Archivo Black,Arial Black,sans-serif" font-size="44" fill="#7d7064" text-anchor="middle">?</text>
     <text x="75" y="140" font-family="Archivo,Arial,sans-serif" font-weight="700" font-size="11" fill="#a89878" text-anchor="middle">more games soon</text></svg>`;
   const GAMES = {
-    hexfield: { title: "Hexfield", tag: "trade · build · settle", min: 3, max: 4, time: "60–90 min", cover: hexCover,
+    hexfield: { title: "Hexfield", tag: "trade · build · settle", min: 3, max: 4, time: "60–90 min", cover: hexCover, spine: 0xc0392b,
       blurb: "Settle a hex island. Gather timber, clay, grain, wool and stone, trade with the table, build roads and towns, and race to ten points." },
-    frontlines: { title: "Frontlines", tag: "conquer the map", min: 2, max: 6, time: "60–120 min", cover: frontCover,
+    frontlines: { title: "Frontlines", tag: "conquer the map", min: 2, max: 6, time: "60–120 min", cover: frontCover, spine: 0x1d140c,
       blurb: "Command armies across a world map. Reinforce, attack with the dice, and hold whole regions for bonus troops. Last one standing wins." }
   };
   const COLORS = [["Red", "#d8321f"], ["Blue", "#2a8fd8"], ["Gold", "#f2c23a"], ["Green", "#2f9a5c"], ["Pink", "#b8206a"], ["White", "#f6ecd0"]];
 
-  /* ---------- the shelf ---------- */
-  const BOTTLE = ["#3f7d4c", "#7a3b2a", "#c9a24a", "#2a5a7a", "#6b2a4a", "#3f7d4c", "#9a6a2a", "#2a5a7a", "#7a3b2a", "#c9a24a", "#3f7d4c", "#6b2a4a"];
-  $("bottles").innerHTML = BOTTLE.map((c, i) => `<i style="height:${34 + (i * 37 % 26)}px;background:linear-gradient(90deg,${c},#0006 70%)"></i>`).join("");
+  /* ---------- the shelf (3D, in bar3d.js) ---------- */
+  BAR.setGames([...Object.entries(GAMES).map(([id, g]) => ({ id, svg: g.cover(), spine: g.spine })), { id: "dusty", svg: dustyCover(), spine: 0x5a5048, dusty: true }]);
   let picked = null;
-  function shelf() {
-    $("boxes").innerHTML = Object.entries(GAMES).map(([id, g]) => `<button class="gbox" data-g="${id}" aria-pressed="${picked === id}" aria-label="${esc(g.title)}: ${g.min} to ${g.max} players">${g.cover()}<span class="lbl">${esc(g.title)}</span></button>`).join("")
-      + `<div class="gbox dusty" aria-hidden="true">${dustyCover()}<span class="lbl">Coming soon</span></div>`;
+  const CHALK0 = [{ t: "Tonight" }, { t: "Pick a box off the shelf to see what it is." }, { t: "Got a code from a friend? Join their table below.", c: "#ffe9a8" }];
+  BAR.setChalk(CHALK0);
+  function gamesList() {
+    $("games").innerHTML = Object.entries(GAMES).map(([id, g]) => `<button class="gpick" data-g="${id}" aria-pressed="${picked === id}">${g.cover()}${esc(g.title)}</button>`).join("");
   }
-  function chalk() {
-    const g = GAMES[picked];
-    $("chalk").innerHTML = g ? `<h3>${esc(g.title)}</h3><p class="tag">${esc(g.tag)}</p><p>${esc(g.blurb)}</p>
-      <ul><li>${g.min}–${g.max} players</li><li>${g.time}</li></ul><span class="soon">Board and rules coming soon</span>
-      <div class="row"><button class="btn red" id="chalkHost">Host a table</button></div><p class="note" style="color:#cfe8d6;margin:0">You can already open a table and seat your friends.</p>`
-      : `<h3>Tonight</h3><p class="hint">Pick a box off the shelf to see what it is.</p><p class="hint">Got a code from a friend? Join their table at the counter below.</p>`;
-    const b = $("chalkHost"); if (b) b.onclick = () => openHost();
-  }
-  $("boxes").addEventListener("click", e => {
-    const b = e.target.closest(".gbox[data-g]"); if (!b) return;
+  function pick(id) {
     if (room) return;   /* already at a table */
-    picked = picked === b.dataset.g ? null : b.dataset.g; shelf(); chalk();
-    const nb = document.querySelector(`.gbox[data-g="${picked}"]`); if (nb) nb.focus();
-    if (!picked) show("pMain");
-  });
-  shelf(); chalk();
+    picked = id; BAR.pick(id); gamesList();
+    const g = GAMES[id];
+    if (!g) { BAR.setChalk(CHALK0); show("pMain"); return }
+    BAR.setChalk([{ t: g.title }, { t: g.tag, c: "#cfe8d6" }, { t: `${g.min}-${g.max} players · ${g.time}`, c: "#ffe9a8" }, { t: "Board and rules coming soon", c: "#ffe9a8" }]);
+    $("boxInfo").innerHTML = `<h3>${esc(g.title)}</h3><p class="tag">${esc(g.tag)}</p><p>${esc(g.blurb)}</p><ul><li>${g.min}–${g.max} players</li><li>${g.time}</li></ul><span class="soon">Board and rules coming soon</span>`;
+    show("pBox");
+  }
+  BAR.onPick(id => pick(picked === id ? null : id));
+  $("games").addEventListener("click", e => { const b = e.target.closest(".gpick"); if (b) pick(picked === b.dataset.g ? null : b.dataset.g) });
+  $("boxHost").onclick = () => openHost();
+  $("boxBack").onclick = () => pick(null);
+  gamesList();
 
   /* ---------- panels ---------- */
   const panels = [...document.querySelectorAll(".panel")];
-  function show(id) { for (const p of panels) p.hidden = p.id !== id }
-  document.addEventListener("click", e => { const g = e.target.closest("[data-go]"); if (g) { if (g.dataset.go === "pMain" && room) leave(); else show(g.dataset.go) } });
+  function show(id) {
+    for (const p of panels) p.hidden = p.id !== id;
+    /* the camera follows: the shelf while browsing, the table once you're sitting at one */
+    const atTable = id === "pRoom" || id === "pTable" || (id === "pWait" && !$("gExtra").hidden);
+    BAR.view(atTable ? "table" : "shelf");
+    $("hint3d").textContent = id === "pMain" ? "click a box on the shelf" : "";
+  }
+  document.addEventListener("click", e => { const g = e.target.closest("[data-go]"); if (g) { if (g.dataset.go === "pMain" && room) leave(); else if (g.dataset.go === "pMain") pick(null); else show(g.dataset.go) } });
   const say = (el, t, ok) => { el.className = "msg " + (ok ? "ok" : "err"); el.textContent = t };
 
   /* one name, editable at the counter and on the host screen */
@@ -78,22 +82,8 @@
   const myName = () => N.cleanName(nameIns[0].value);
   const peerOK = () => window.Peer || (N.DEV && new URLSearchParams(location.search).get("net") === "local");
 
-  /* ---------- the table drawing ---------- */
-  function drawTable(svg, players, max, me) {
-    const cx = 200, cy = 150, rx = 120, ry = 78;
-    let h = `<ellipse cx="${cx}" cy="${cy + 10}" rx="${rx + 18}" ry="${ry + 18}" fill="#1a0f07"/><ellipse cx="${cx}" cy="${cy}" rx="${rx + 14}" ry="${ry + 14}" fill="#5a371c" stroke="#000" stroke-width="3"/>
-      <ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="#1d5a3a" stroke="#0f3a24" stroke-width="3"/>`;
-    for (let i = 0; i < max; i++) {
-      const a = -Math.PI / 2 + i * 2 * Math.PI / max, x = cx + (rx + 40) * Math.cos(a), y = cy + (ry + 40) * Math.sin(a), p = players[i];
-      const col = p ? COLORS[p.c] ? COLORS[p.c][1] : "#888" : "none";
-      h += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="20" fill="${p ? col : "#2a180c"}" stroke="${p && i === me ? "#f2c23a" : "#000"}" stroke-width="${p && i === me ? 5 : 3}" ${p ? "" : 'stroke-dasharray="5 4"'}/>`;
-      if (p) {
-        h += `<text x="${x.toFixed(1)}" y="${(y + 36).toFixed(1)}" font-family="Archivo,Arial,sans-serif" font-weight="700" font-size="13" fill="#f6ecd0" text-anchor="middle" paint-order="stroke" stroke="#000" stroke-width="3">${esc(p.n)}${p.h ? " ★" : ""}</text>`;
-        if (p.r) h += `<text x="${x.toFixed(1)}" y="${(y + 5).toFixed(1)}" font-family="Archivo Black,Arial Black,sans-serif" font-size="14" fill="#000" text-anchor="middle">✓</text>`;
-      } else h += `<text x="${x.toFixed(1)}" y="${(y + 4).toFixed(1)}" font-family="VT323,monospace" font-size="15" fill="#b9a98a" text-anchor="middle">open</text>`;
-    }
-    svg.innerHTML = h;
-  }
+  /* ---------- the table (3D) ---------- */
+  const table3d = (players, max, me, game, open) => BAR.table(players.map(p => ({ n: p.n, c: COLORS[p.c] ? COLORS[p.c][1] : "#888", r: p.r, h: p.h })), max, me, game, !!open);
   function swatches(el, mine, taken, onPick) {
     el.innerHTML = COLORS.map(([n, c], i) => `<button style="background:${c}" data-c="${i}" aria-label="${n}" aria-pressed="${i === mine}" ${taken.includes(i) && i !== mine ? "disabled" : ""}></button>`).join("");
     el.onclick = e => { const b = e.target.closest("button[data-c]"); if (b && !b.disabled) onPick(+b.dataset.c) };
@@ -110,6 +100,7 @@
     seg.onclick = e => { const b = e.target.closest("button"); if (b) seg.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)) };
     say($("hostMsg"), "", 1);
     show("pHost");
+    $("hostBack").onclick = () => pick(picked);
   }
   $("hostGo").onclick = () => {
     if (!peerOK()) { say($("hostMsg"), "Online play couldn't load. Check your connection or ad blocker and reload.", 0); return }
@@ -136,7 +127,6 @@
       }
     });
     room.H.full = () => 1 + room.H.inside().length >= room.max;
-    shelf();
   };
   const taken = except => [room.me.c, ...room.H.inside().filter(g => g !== except).map(g => g.c)];
   const firstFree = () => { const t = taken(); return COLORS.findIndex((_, i) => !t.includes(i)) };
@@ -174,7 +164,7 @@
       if (p.g) { const k = document.createElement("button"); k.className = "x"; k.textContent = "Kick"; k.onclick = () => { room.H.kick(p.g); room.H.blocked.add(p.g.conn.peer) }; li.append(k) }
       who.append(li);
     }
-    drawTable($("tableSvg"), ps, room.max, 0);
+    table3d(ps, room.max, 0, room.game, false);
     swatches($("hostSw"), room.me.c, taken(), c => { room.me.c = c; renderRoom(); lobbyOut() });
     const need = Math.max(0, g.min - ps.length), waiting = ps.filter(p => !p.r).map(p => p.n);
     $("startGo").disabled = need > 0 || waiting.length > 0;
@@ -198,7 +188,7 @@
     playView(room.game, ps, 0, true);
   };
   function backToLobby() { if (!room) return; room.playing = false; room.H.inGame = false; for (const g of room.H.inside()) g.r = false; show("pRoom"); renderRoom(); lobbyOut() }
-  function closeRoom() { if (room && room.H) room.H.close(); room = null; reqQ = []; if ($("req").open) closeReq(); shelf(); show("pMain") }
+  function closeRoom() { if (room && room.H) room.H.close(); room = null; reqQ = []; if ($("req").open) closeReq(); pick(null) }
   $("roomClose").onclick = closeRoom;
   setInterval(() => { if (room && room.H) { room.H.ping(); if (!$("pRoom").hidden) renderRoom() } }, 1500);
   function toastRoom(t) { $("playP").textContent = t; $("live").textContent = t }
@@ -208,7 +198,7 @@
     const g = GAMES[game] || { title: "the game" };
     $("playH").textContent = `${g.title}: the box is open`;
     $("playP").textContent = "Everyone's connected and seated. The board and rules for this game are coming next.";
-    drawTable($("playSvg"), players, players.length, me);
+    table3d(players, players.length, me, game, true);
     const row = $("playRow"); row.textContent = "";
     const btn = (t, cls, f) => { const b = document.createElement("button"); b.className = "btn " + cls; b.textContent = t; b.onclick = f; row.append(b) };
     if (host) { btn("Back to the lobby", "", backToLobby); btn("Close the table", "red", closeRoom) }
@@ -225,14 +215,14 @@
     if (!peerOK()) { say($("joinMsg"), "Online play couldn't load. Check your connection or ad blocker and reload.", 0); return }
     for (const el of nameIns) el.dispatchEvent(new Event("change"));
     say($("joinMsg"), "", 1);
-    $("waitH").textContent = "Connecting…"; $("waitP").textContent = "Looking for the table."; $("gExtra").hidden = true; $("gTableSvg").hidden = true;
+    $("waitH").textContent = "Connecting…"; $("waitP").textContent = "Looking for the table."; $("gExtra").hidden = true;
     show("pWait");
     room = { G: null, guest: true, ready: false };
     room.G = N.Guest({
       code, name: myName(),
       onWait() { $("waitH").textContent = "Waiting for the host…"; $("waitP").textContent = `The host has to let you sit down. They'll see you as "${myName()}".` },
       onMsg: guestMsg,
-      onClose(why) { const was = room && room.seatedOnce; room = null; shelf(); $("msgH").textContent = was ? "You left the table" : "Couldn't join"; $("msgP").textContent = why; show("pMsg") }
+      onClose(why) { const was = room && room.seatedOnce; room = null; $("msgH").textContent = was ? "You left the table" : "Couldn't join"; $("msgP").textContent = why; show("pMsg") }
     });
   };
   function guestMsg(d) {
@@ -244,8 +234,8 @@
       if (d.t === "go") { playView(d.game, ps, you, false); return }
       $("waitH").textContent = `You're at the ${g.title} table`;
       $("waitP").textContent = "Pick a colour and say when you're ready. The host starts the game.";
-      $("gExtra").hidden = false; $("gTableSvg").hidden = false;
-      drawTable($("gTableSvg"), ps, max, you);
+      $("gExtra").hidden = false;
+      table3d(ps, max, you, d.game, false);
       const mine = ps[you] ? ps[you].c : 0;
       swatches($("guestSw"), mine, ps.map(p => p.c), c => room.G.send({ t: "col", c }));
       $("ready").checked = !!(ps[you] && ps[you].r);
@@ -253,7 +243,7 @@
     }
   }
   $("ready").onchange = e => { if (room && room.G) room.G.send({ t: "rdy", r: e.target.checked }) };
-  function leave() { if (room && room.H) { closeRoom(); return } if (room && room.G) room.G.leave(); room = null; shelf(); show("pMain") }
+  function leave() { if (room && room.H) { closeRoom(); return } if (room && room.G) room.G.leave(); room = null; pick(null) }
   $("leaveRoom").onclick = leave;
 
   /* invite links: #join=CODE fills in the code */
