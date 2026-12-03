@@ -248,14 +248,20 @@ function flow(R){
   if(n.kind==="sup")n.sub=`${fmt(n.q)} /min · ${n.from.replace(/^From /,"from ").replace(/^Typed in$/,"supply")}`;
   if(n.kind==="out")n.sub=`${fmt(n.q)} /min · target`;if(n.kind==="left")n.sub=`${fmt(n.q)} /min · leftover`}
  /* layer = steps away from the targets; inputs all go to the far end */
- const nodes=[...N.values()];nodes.forEach(n=>n.L=0);
- for(let k=0;k<nodes.length;k++){let ch=false;for(const n of nodes){if(n.kind==="out"||n.kind==="left")continue;
-  const L=Math.max(0,...n.outs.map(e=>N.get(e.dst).L+1));if(L!==n.L&&L<=nodes.length){n.L=L;ch=true}}if(!ch)break}
- const maxM=Math.max(1,...nodes.filter(n=>n.kind==="make").map(n=>n.L));
- nodes.forEach(n=>{if(n.kind==="raw"||n.kind==="import"||n.kind==="sup")n.L=maxM+1;if(n.kind==="left")n.L=Math.max(0,N.get(n.ins[0].src).L-1)});
- const maxL=Math.max(...nodes.map(n=>n.L)),cols=[];
+ const nodes=[...N.values()];
+ /* recipes can loop (byproducts fed back in): find the edges that close a loop and leave them out of the layering,
+    or the boxes in the loop get pushed further and further apart */
+ const back=new Set(),seen=new Map();
+ const dfs=n=>{seen.set(n,1);for(const e of n.outs){const m=N.get(e.dst);if(!m)continue;const st=seen.get(m);if(st===1)back.add(e);else if(!st)dfs(m)}seen.set(n,2)};
+ for(const n of nodes)if(!seen.get(n))dfs(n);
+ /* layer = longest path to a target; inputs sit right next to what uses them */
+ const memo=new Map(),lay=n=>{if(n.kind==="out"||n.kind==="left")return 0;if(memo.has(n))return memo.get(n);memo.set(n,0);
+  let L=0;for(const e of n.outs){if(back.has(e))continue;const m=N.get(e.dst);if(m)L=Math.max(L,lay(m)+1)}memo.set(n,L);return L};
+ nodes.forEach(n=>n.L=lay(n));
+ nodes.forEach(n=>{if(n.kind==="left")n.L=Math.max(0,N.get(n.ins[0].src).L-1)});
+ const maxL=Math.max(...nodes.map(n=>n.L));let cols=[];
  nodes.forEach(n=>{const c=maxL-n.L;(cols[c]=cols[c]||[]).push(n)});
- for(let c=0;c<=maxL;c++)cols[c]=cols[c]||[];
+ cols=cols.filter(c=>c&&c.length);   /* no empty columns */
  /* order each column by the average position of its neighbours (a few sweeps cut crossings) */
  const pos=()=>cols.forEach(col=>col.forEach((n,i)=>n.i=(i+.5)/col.length));pos();
  for(let sw=0;sw<6;sw++){cols.forEach(col=>{col.forEach(n=>{const nb=[...n.ins.map(e=>N.get(e.src)),...n.outs.map(e=>N.get(e.dst))];
