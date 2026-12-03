@@ -1,7 +1,7 @@
 /* Night Spike: input, the PSX scene, game sessions (demo, solo, host, guest) and the menus. */
 (function () {
   "use strict";
-  const { C, B, newMatch, step, movePlayer, reaches, hitVelocity, ballOnly } = NS;
+  const { C, B, HELD, newMatch, step, movePlayer, reach, computeHit, ballStep } = NS;
   const N = NSNet, X = window.PSX, T = X.T;
   const $ = id => document.getElementById(id);
   const LS = "tds.arcade.volley.";
@@ -9,11 +9,12 @@
   const STATES = ["serve", "play", "point", "over"];
   const TEAM = ["Lanterns", "Tide"];
   const TICK = 1000 / 60, INTERP = 7, SNAP_EVERY = 3;
+  const coarse = () => matchMedia("(pointer:coarse)").matches;
 
   /* ================= input ================= */
-  const keys = new Set(), touchK = new Set(), tapped = new Set();  /* tapped: pressed since the last tick, so a quick tap is never lost */
-  const KM = { KeyA: "L", ArrowLeft: "L", KeyD: "R", ArrowRight: "R", KeyW: "JUMP", ArrowUp: "JUMP", Space: "JUMP", KeyS: "DOWN", ArrowDown: "DOWN", KeyJ: "HIT", KeyK: "HIT", Enter: "HIT", NumpadEnter: "HIT" };
-  let playing = false, prevHeld = 0, padStart = false;
+  const keys = new Set(), touchK = new Set(), tapped = new Set();   /* tapped: pressed since the last tick, so a quick tap is never lost */
+  const KM = { KeyA: "L", ArrowLeft: "L", KeyD: "R", ArrowRight: "R", KeyW: "U", ArrowUp: "U", KeyS: "D", ArrowDown: "D", Space: "JUMP", KeyJ: "HIT", Enter: "HIT", NumpadEnter: "HIT", KeyK: "SET" };
+  let playing = false, prevHeld = 0, padStart = false, stickBits = 0;
   addEventListener("keydown", e => {
     unlockAudio();
     if (!playing) return;
@@ -23,8 +24,8 @@
     if (k && !$("pPlay").hidden) { if (!e.repeat) tapped.add(k); keys.add(k); e.preventDefault() }
   });
   addEventListener("keyup", e => { const k = KM[e.code]; if (k) keys.delete(k) });
-  addEventListener("blur", () => { keys.clear(); touchK.clear(); document.querySelectorAll(".pad .on").forEach(b => b.classList.remove("on")) });
-  /* arcade buttons on touch screens: each finger tracked on its own */
+  addEventListener("blur", () => { keys.clear(); touchK.clear(); stickBits = 0; document.querySelectorAll(".pad .on").forEach(b => b.classList.remove("on")) });
+  /* touch buttons: each finger tracked on its own */
   const fingers = new Map();
   document.querySelectorAll(".pad button").forEach(btn => {
     const k = btn.dataset.k;
@@ -33,20 +34,33 @@
     btn.addEventListener("pointerup", up); btn.addEventListener("pointercancel", up); btn.addEventListener("lostpointercapture", up);
     btn.addEventListener("contextmenu", e => e.preventDefault());
   });
+  /* touch joystick */
+  const stick = $("stick"), knob = $("knob");
+  let stickId = null;
+  function stickMove(e) {
+    const r = stick.getBoundingClientRect(), R = r.width / 2;
+    let dx = (e.clientX - r.left - R) / R, dy = (e.clientY - r.top - R) / R;
+    const n = Math.hypot(dx, dy); if (n > 1) { dx /= n; dy /= n }
+    knob.style.transform = `translate(${dx * R * .55}px,${dy * R * .55}px)`;
+    stickBits = (dx < -.38 ? B.L : dx > .38 ? B.R : 0) | (dy < -.38 ? B.U : dy > .38 ? B.D : 0);
+  }
+  stick.addEventListener("pointerdown", e => { unlockAudio(); e.preventDefault(); stickId = e.pointerId; try { stick.setPointerCapture(e.pointerId) } catch (_) {} stickMove(e) });
+  stick.addEventListener("pointermove", e => { if (e.pointerId === stickId) stickMove(e) });
+  const stickUp = e => { if (e.pointerId !== stickId) return; stickId = null; stickBits = 0; knob.style.transform = "" };
+  stick.addEventListener("pointerup", stickUp); stick.addEventListener("pointercancel", stickUp); stick.addEventListener("lostpointercapture", stickUp);
   function heldBits() {
-    let b = 0;
+    let b = stickBits;
     const has = k => keys.has(k) || touchK.has(k) || tapped.has(k);
-    if (has("L")) b |= B.L; if (has("R")) b |= B.R; if (has("JUMP")) b |= B.JUMP; if (has("DOWN")) b |= B.DOWN; if (has("HIT")) b |= B.HIT;
+    if (has("L")) b |= B.L; if (has("R")) b |= B.R; if (has("U")) b |= B.U; if (has("D")) b |= B.D;
+    if (has("JUMP")) b |= B.JUMP; if (has("HIT")) b |= B.HIT; if (has("SET")) b |= B.SET;
     const pads = navigator.getGamepads ? navigator.getGamepads() : [];
     let start = false;
     for (const g of pads) {
       if (!g) continue;
-      const bt = i => g.buttons[i] && g.buttons[i].pressed;
-      const ax = g.axes[0] || 0, ay = g.axes[1] || 0;
-      if (ax < -0.4 || bt(14)) b |= B.L; if (ax > 0.4 || bt(15)) b |= B.R;
-      if (ay > 0.55 || bt(13)) b |= B.DOWN;
-      if (bt(0) || bt(12)) b |= B.JUMP;
-      if (bt(1) || bt(2) || bt(3)) b |= B.HIT;
+      const bt = i => g.buttons[i] && g.buttons[i].pressed, ax = g.axes[0] || 0, ay = g.axes[1] || 0;
+      if (ax < -.35 || bt(14)) b |= B.L; if (ax > .35 || bt(15)) b |= B.R;
+      if (ay < -.35 || bt(12)) b |= B.U; if (ay > .35 || bt(13)) b |= B.D;
+      if (bt(0)) b |= B.JUMP; if (bt(2) || bt(3)) b |= B.HIT; if (bt(1)) b |= B.SET;
       if (bt(9)) start = true;
     }
     if (start && !padStart && playing) setTimeout(togglePause);
@@ -59,6 +73,7 @@
     let b = h;
     if ((h & B.JUMP) && !(prevHeld & B.JUMP)) b |= B.PJUMP;
     if ((h & B.HIT) && !(prevHeld & B.HIT)) b |= B.PHIT;
+    if ((h & B.SET) && !(prevHeld & B.SET)) b |= B.PSET;
     prevHeld = h; tapped.clear();
     return b;
   }
@@ -82,11 +97,13 @@
     const s = AC.createBufferSource(), g = AC.createGain(); g.gain.value = vol || .15; s.buffer = buf; s.connect(g).connect(AC.destination); s.start();
   }
   function sfx(k) {
-    if (k === "bump" || k === "body") tone(260, .09, "square", .1, 180);
-    else if (k === "set") tone(520, .12, "triangle", .14, 700);
+    if (k === "pass" || k === "free" || k === "roll") tone(260, .09, "square", .1, 180);
+    else if (k === "set" || k === "tip") tone(520, .12, "triangle", .14, 700);
     else if (k === "spike") { noise(.12, .2); tone(140, .15, "square", .12, 60) }
-    else if (k === "lob") tone(420, .1, "triangle", .12, 560);
+    else if (k === "block") { noise(.08, .18); tone(220, .12, "square", .12, 110) }
     else if (k === "serve") tone(330, .1, "square", .1, 440);
+    else if (k === "toss") tone(600, .06, "triangle", .08, 800);
+    else if (k === "net") noise(.1, .08);
     else if (k === "point") { tone(660, .1, "square", .08); setTimeout(() => tone(880, .16, "square", .08), 90) }
     else if (k === "win") [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => tone(f, .18, "square", .09), i * 120));
     else if (k === "join") tone(880, .1, "triangle", .12, 1320);
@@ -95,57 +112,60 @@
   /* ================= the scene ================= */
   const canvas = $("gl"), R3 = new T.WebGLRenderer({ canvas, antialias: false });
   R3.setPixelRatio(1);
-  const scene = new T.Scene(), cam = new T.PerspectiveCamera(38, 16 / 9, .1, 80);
-  scene.background = new T.Color(0x0a1210); scene.fog = new T.Fog(0x0a1210, 9, 24);
-  const IH = 300;
+  const scene = new T.Scene(), cam = new T.PerspectiveCamera(38, 16 / 9, .1, 120);
+  scene.background = new T.Color(0x0a1210); scene.fog = new T.Fog(0x0a1210, 22, 48);
+  const IH = 320;
   function fit() { const r = canvas.parentElement.getBoundingClientRect(), a = Math.max(.5, r.width / Math.max(1, r.height)); R3.setSize(Math.round(IH * a), IH, false); cam.aspect = a; cam.updateProjectionMatrix() }
   new ResizeObserver(fit).observe(canvas.parentElement); fit();
   X.bayer($("dith"), .35);
   const rnd = X.rng(11);
-  const S = .01, wx = x => (x - C.NET) * S, wy = y => y * S;
-  scene.add(new T.AmbientLight(0x7d8aa0, .75));
-  const sun = new T.DirectionalLight(0xffdcae, .65); sun.position.set(3, 6, 5); scene.add(sun);
-  const lampA = new T.PointLight(0xff7a40, 1.1, 9); lampA.position.set(-3.5, 3.2, 0); scene.add(lampA);
-  const lampB = new T.PointLight(0x7ab8ff, .8, 9); lampB.position.set(3.5, 3.2, 0); scene.add(lampB);
-  /* sand + court */
-  const sand = X.tex([64, 64], (x, w, h) => { x.fillStyle = "#b8925a"; x.fillRect(0, 0, w, h); for (let i = 0; i < 260; i++) { x.fillStyle = rnd() < .5 ? "#a3804c" : "#c9a66c"; x.fillRect(rnd() * w | 0, rnd() * h | 0, 2, 1) } }, [16, 6]);
-  const ground = new T.Mesh(new T.PlaneGeometry(40, 16, 20, 8), X.mat({ map: sand })); ground.rotation.x = -Math.PI / 2; ground.position.z = -3; scene.add(ground);
+  scene.add(new T.AmbientLight(0x7d8aa0, .8));
+  const sun = new T.DirectionalLight(0xffdcae, .6); sun.position.set(4, 10, 8); scene.add(sun);
+  const lampA = new T.PointLight(0xff7a40, 1.2, 16); lampA.position.set(-6, 5, -2); scene.add(lampA);
+  const lampB = new T.PointLight(0x7ab8ff, .9, 16); lampB.position.set(6, 5, -2); scene.add(lampB);
+  /* sand and court */
+  const sand = X.tex([64, 64], (x, w, h) => { x.fillStyle = "#b8925a"; x.fillRect(0, 0, w, h); for (let i = 0; i < 260; i++) { x.fillStyle = rnd() < .5 ? "#a3804c" : "#c9a66c"; x.fillRect(rnd() * w | 0, rnd() * h | 0, 2, 1) } }, [14, 9]);
+  const ground = new T.Mesh(new T.PlaneGeometry(56, 36, 28, 18), X.mat({ map: sand })); ground.rotation.x = -Math.PI / 2; ground.position.z = -4; scene.add(ground);
   const lineM = X.basic({ color: 0xf6ecd0 });
-  const line = (w, d, x, z) => { const m = new T.Mesh(new T.BoxGeometry(w, .01, d), lineM); m.position.set(x, .005, z); scene.add(m) };
-  line(8, .05, 0, 1.6); line(8, .05, 0, -1.6); line(.05, 3.2, -4, 0); line(.05, 3.2, 4, 0);
-  /* sea and sky */
-  const sea = new T.Mesh(new T.PlaneGeometry(60, 20), X.basic({ color: 0x0d2a3a })); sea.rotation.x = -Math.PI / 2; sea.position.set(0, -.02, -19); scene.add(sea);
+  const line = (w, d, x, z) => { const m = new T.Mesh(new T.BoxGeometry(w, .02, d), lineM); m.position.set(x, .01, z); scene.add(m) };
+  line(16.1, .1, 0, C.HW); line(16.1, .1, 0, -C.HW); line(.1, 8.1, -C.HL, 0); line(.1, 8.1, C.HL, 0);
+  /* sea, sky, stalls, lanterns */
+  const sea = new T.Mesh(new T.PlaneGeometry(90, 30), X.basic({ color: 0x0d2a3a })); sea.rotation.x = -Math.PI / 2; sea.position.set(0, -.02, -36); scene.add(sea);
   const starG = new T.BufferGeometry(), sp = [];
-  for (let i = 0; i < 160; i++) sp.push((rnd() - .5) * 50, 5 + rnd() * 10, -18 - rnd() * 4);
+  for (let i = 0; i < 200; i++) sp.push((rnd() - .5) * 90, 8 + rnd() * 18, -40 - rnd() * 6);
   starG.setAttribute("position", new T.Float32BufferAttribute(sp, 3));
   scene.add(new T.Points(starG, new T.PointsMaterial({ color: 0xd9f5c9, size: 2, sizeAttenuation: false })));
-  /* market stalls behind the court */
   const STALL = [0xd8321f, 0xf2c23a, 0x2a8fd8, 0x1f5a3a, 0xb8206a];
-  for (let i = -5; i <= 5; i++) {
-    const c = STALL[(i + 5) % STALL.length], x = i * 2.4, z = -7.5;
-    const body = new T.Mesh(new T.BoxGeometry(2, 1.6, 1.2), X.mat({ color: 0x2a1d12 })); body.position.set(x, .8, z); scene.add(body);
-    const awn = new T.Mesh(new T.BoxGeometry(2.2, .12, 1.5), X.mat({ color: c })); awn.position.set(x, 1.75, z + .2); awn.rotation.x = .25; scene.add(awn);
-    const glow = new T.Mesh(new T.PlaneGeometry(1.6, .9), X.basic({ color: rnd() < .7 ? 0xffd27a : 0x3a463e })); glow.position.set(x, .9, z + .61); scene.add(glow);
+  for (let i = -6; i <= 6; i++) {
+    const c = STALL[(i + 6) % STALL.length], x = i * 3.6, z = -12;
+    const body = new T.Mesh(new T.BoxGeometry(3, 2.4, 1.8), X.mat({ color: 0x2a1d12 })); body.position.set(x, 1.2, z); scene.add(body);
+    const awn = new T.Mesh(new T.BoxGeometry(3.3, .18, 2.2), X.mat({ color: c })); awn.position.set(x, 2.6, z + .3); awn.rotation.x = .25; scene.add(awn);
+    const glow = new T.Mesh(new T.PlaneGeometry(2.4, 1.3), X.basic({ color: rnd() < .7 ? 0xffd27a : 0x3a463e })); glow.position.set(x, 1.3, z + .91); scene.add(glow);
   }
-  /* lantern strings */
   const LAN = [0xd8321f, 0xf2c23a, 0xff8a3a, 0xb8206a];
-  for (const [z, y0] of [[-3.2, 4.2], [-5, 4.6]]) for (let i = 0; i <= 26; i++) {
-    const x = -10 + i * (20 / 26), y = y0 - .55 * Math.cos((x / 10) * Math.PI / 2);
-    const l = new T.Mesh(new T.BoxGeometry(.16, .2, .16), X.basic({ color: LAN[i % LAN.length] })); l.position.set(x, y, z); scene.add(l);
+  for (const [z, y0] of [[-7, 5.6], [-10, 6.2]]) for (let i = 0; i <= 30; i++) {
+    const x = -16 + i * (32 / 30), y = y0 - .9 * Math.cos((x / 16) * Math.PI / 2);
+    const l = new T.Mesh(new T.BoxGeometry(.26, .32, .26), X.basic({ color: LAN[i % LAN.length] })); l.position.set(x, y, z); scene.add(l);
   }
-  /* net */
-  const netT = X.tex([32, 32], (x, w, h) => { x.clearRect(0, 0, w, h); x.fillStyle = "rgba(240,235,220,.9)"; for (let i = 0; i < w; i += 4) { x.fillRect(i, 0, 1, h); x.fillRect(0, i, w, 1) } }, [6, 3]);
-  const net = new T.Mesh(new T.PlaneGeometry(3.6, 1.16), new T.MeshBasicMaterial({ map: netT, transparent: true, alphaTest: .4, side: T.DoubleSide }));
-  net.rotation.y = Math.PI / 2; net.position.set(0, .62, 0); scene.add(net);
-  const band = new T.Mesh(new T.BoxGeometry(.05, .07, 3.6), X.basic({ color: 0xf6ecd0 })); band.position.set(0, 1.2, 0); scene.add(band);
-  for (const z of [-1.85, 1.85]) { const p = new T.Mesh(new T.BoxGeometry(.09, 1.4, .09), X.mat({ color: 0x5d6366 })); p.position.set(0, .7, z); scene.add(p) }
-  /* ball + shadow */
+  /* net, posts, antennas */
+  const netT = X.tex([32, 32], (x, w, h) => { x.clearRect(0, 0, w, h); x.fillStyle = "rgba(240,235,220,.9)"; for (let i = 0; i < w; i += 4) { x.fillRect(i, 0, 1, h); x.fillRect(0, i, w, 1) } }, [9, 1]);
+  const net = new T.Mesh(new T.PlaneGeometry(9, C.NETB), new T.MeshBasicMaterial({ map: netT, transparent: true, alphaTest: .4, side: T.DoubleSide }));
+  net.rotation.y = Math.PI / 2; net.position.set(0, C.NETH - C.NETB / 2, 0); scene.add(net);
+  const band = new T.Mesh(new T.BoxGeometry(.08, .12, 9.6), X.basic({ color: 0xf6ecd0 })); band.position.set(0, C.NETH - .06, 0); scene.add(band);
+  const low = new T.Mesh(new T.BoxGeometry(.05, .05, 9.6), X.basic({ color: 0xc8bfa8 })); low.position.set(0, C.NETH - C.NETB, 0); scene.add(low);
+  const cl = new T.Mesh(new T.BoxGeometry(.12, .02, 8.1), lineM); cl.position.set(0, .01, 0); scene.add(cl);
+  for (const z of [-4.9, 4.9]) { const p = new T.Mesh(new T.BoxGeometry(.12, C.NETH + .15, .12), X.mat({ color: 0x5d6366 })); p.position.set(0, (C.NETH + .15) / 2, z); scene.add(p) }
+  const antT = X.tex([4, 16], (x, w, h) => { for (let i = 0; i < h; i += 2) { x.fillStyle = (i / 2) % 2 ? "#f6ecd0" : "#d8321f"; x.fillRect(0, i, w, 2) } });
+  for (const z of [-C.ANT, C.ANT]) { const a = new T.Mesh(new T.BoxGeometry(.04, 1.8, .04), X.basic({ map: antT })); a.position.set(0, C.NETH - C.NETB + .9, z); scene.add(a) }
+  /* ball, shadow, landing ring */
   const ballT = X.tex([32, 16], (x, w, h) => { x.fillStyle = "#fff6dc"; x.fillRect(0, 0, w, h); x.fillStyle = "#f2c23a"; x.fillRect(0, 5, w, 3); x.fillStyle = "#2a8fd8"; x.fillRect(0, 10, w, 2) });
-  const ball = new T.Mesh(new T.IcosahedronGeometry(.13, 1), X.mat({ map: ballT })); scene.add(ball);
+  const ball = new T.Mesh(new T.IcosahedronGeometry(.17, 1), X.mat({ map: ballT })); scene.add(ball);
   const shadowM = new T.MeshBasicMaterial({ color: 0, transparent: true, opacity: .35, depthWrite: false });
-  const mkShadow = r => { const s = new T.Mesh(new T.CircleGeometry(r, 10), shadowM); s.rotation.x = -Math.PI / 2; s.position.y = .012; scene.add(s); return s };
-  const ballSh = mkShadow(.14);
-  /* players: chunky low-poly figures */
+  const mkShadow = r => { const s = new T.Mesh(new T.CircleGeometry(r, 10), shadowM); s.rotation.x = -Math.PI / 2; s.position.y = .015; scene.add(s); return s };
+  const ballSh = mkShadow(.18);
+  const ring = new T.Mesh(new T.RingGeometry(.3, .42, 16), new T.MeshBasicMaterial({ color: 0xf2c23a, transparent: true, opacity: .75, depthWrite: false, side: T.DoubleSide }));
+  ring.rotation.x = -Math.PI / 2; ring.position.y = .02; scene.add(ring);
+  /* players: chunky low-poly figures, about 1.9 m tall */
   const SKIN = [0xf1c7a0, 0x8d5a3b, 0xd9a273, 0x5e3a24, 0xe8b48c, 0xb87850];
   const SHIRT = [[0xd8321f, 0x7a1a10], [0x2a8fd8, 0x16466e]], HAIR = [0x1d140c, 0x3a2414, 0xf2c23a, 0x6b3d1e];
   const figs = [];
@@ -157,22 +177,22 @@
     x.fillStyle = you ? "#f2c23a" : "rgba(7,17,11,.8)"; x.fillRect(80 - w / 2, 4, w, 24);
     x.fillStyle = you ? "#1d140c" : (team ? "#8cc8ff" : "#ff8a70"); x.fillText(text, 80, 17);
     const t = new T.CanvasTexture(c); t.magFilter = t.minFilter = T.NearestFilter;
-    const s = new T.Sprite(new T.SpriteMaterial({ map: t, depthTest: false, transparent: true })); s.scale.set(1.1, .22, 1); s.renderOrder = 5; return s;
+    const s = new T.Sprite(new T.SpriteMaterial({ map: t, depthTest: false, transparent: true })); s.scale.set(1.9, .38, 1); s.renderOrder = 5; return s;
   }
   function makeFig(seat, team, name, you) {
-    const g = new T.Group(), sh = SHIRT[team], m = c => X.mat({ color: c });
-    const legs = [-1, 1].map(s => { const p = new T.Group(); p.position.set(0, .3, s * .06); const l = new T.Mesh(new T.BoxGeometry(.09, .3, .09), m(SKIN[seat % SKIN.length])); l.position.y = -.15; p.add(l); g.add(p); return p });
-    const shorts = new T.Mesh(new T.BoxGeometry(.24, .13, .2), m(sh[1])); shorts.position.y = .34; g.add(shorts);
-    const torso = new T.Mesh(new T.BoxGeometry(.26, .27, .2), m(sh[0])); torso.position.y = .53; g.add(torso);
-    const head = new T.Mesh(new T.BoxGeometry(.2, .2, .2), m(SKIN[(seat * 3 + 1) % SKIN.length])); head.position.y = .77; g.add(head);
-    const hair = new T.Mesh(new T.BoxGeometry(.22, .07, .22), m(HAIR[seat % HAIR.length])); hair.position.set(-.01, .88, 0); g.add(hair);
-    const eye = new T.Mesh(new T.BoxGeometry(.02, .04, .1), X.basic({ color: 0x1d140c })); eye.position.set(.1, .79, 0); g.add(eye);
-    const arms = [-1, 1].map(s => { const p = new T.Group(); p.position.set(0, .64, s * .14); const a = new T.Mesh(new T.BoxGeometry(.07, .27, .07), m(SKIN[(seat * 3 + 1) % SKIN.length])); a.position.y = -.13; p.add(a); g.add(p); return p });
-    const tag = nameTag(name, you, team); tag.position.y = 1.12; g.add(tag);
-    const shadow = mkShadow(.2);
-    g.scale.setScalar(.92);
+    const g = new T.Group(), body = new T.Group(), sh = SHIRT[team], m = c => X.mat({ color: c }), skin = SKIN[(seat * 3 + 1) % SKIN.length];
+    const legs = [-1, 1].map(s => { const p = new T.Group(); p.position.set(0, .3, s * .06); const l = new T.Mesh(new T.BoxGeometry(.09, .3, .09), m(SKIN[seat % SKIN.length])); l.position.y = -.15; p.add(l); body.add(p); return p });
+    const shorts = new T.Mesh(new T.BoxGeometry(.24, .13, .2), m(sh[1])); shorts.position.y = .34; body.add(shorts);
+    const torso = new T.Mesh(new T.BoxGeometry(.26, .27, .2), m(sh[0])); torso.position.y = .53; body.add(torso);
+    const head = new T.Mesh(new T.BoxGeometry(.2, .2, .2), m(skin)); head.position.y = .77; body.add(head);
+    const hair = new T.Mesh(new T.BoxGeometry(.22, .07, .22), m(HAIR[seat % HAIR.length])); hair.position.set(-.01, .88, 0); body.add(hair);
+    const eye = new T.Mesh(new T.BoxGeometry(.02, .04, .1), X.basic({ color: 0x1d140c })); eye.position.set(.1, .79, 0); body.add(eye);
+    const arms = [-1, 1].map(s => { const p = new T.Group(); p.position.set(0, .64, s * .14); const a = new T.Mesh(new T.BoxGeometry(.07, .27, .07), m(skin)); a.position.y = -.13; p.add(a); body.add(p); return p });
+    body.scale.setScalar(2.05); g.add(body);
+    const tag = nameTag(name, you, team); tag.position.y = 2.45; g.add(tag);
+    const shadow = mkShadow(.38);
     scene.add(g);
-    return { g, legs, arms, tag, shadow, seat, phase: rnd() * 6 };
+    return { g, body, legs, arms, shadow, phase: rnd() * 6 };
   }
   function setFigs(players, me) {
     for (const f of figs) { scene.remove(f.g); scene.remove(f.shadow) }
@@ -181,30 +201,37 @@
   }
   let shake = 0, camX = 0;
   const v3 = new T.Vector3();
-  /* draw a view: {ball:{x,y,vx}, players:[{x,y,vx,ground,swing,face,team}], ...} */
+  /* where will the ball land (for the ring on the sand) */
+  function landing(b) {
+    const s = { x: b.x, y: b.y, z: b.z, vx: b.vx || 0, vy: b.vy || 0, vz: b.vz || 0 };
+    for (let i = 0; i < 300; i++) { const r = ballStep(s); if (r === "ground") return s; if (r === "antenna" || r === "under") return null }
+    return null;
+  }
   function draw(V, dt) {
-    const two = V.players.length > 2;
     V.players.forEach((p, i) => {
       const f = figs[i]; if (!f) return;
-      const mates = V.players.filter(q => q.team === p.team), z = two ? (mates[0] === p ? -.45 : .45) : 0;
-      f.g.position.set(wx(p.x), wy(p.y), z);
-      f.g.rotation.y = p.face > 0 ? 0 : Math.PI;
-      f.phase += dt * Math.min(1, Math.abs(p.vx) / 200) * 14;
-      const run = p.ground ? Math.sin(f.phase) * .7 * Math.min(1, Math.abs(p.vx) / 200) : 0;
+      f.g.position.set(p.x, p.y, p.z);
+      f.body.rotation.y = -p.face;
+      const sp = Math.hypot(p.vx, p.vz);
+      f.phase += dt * Math.min(1, sp / 5) * 14;
+      const run = p.ground ? Math.sin(f.phase) * .7 * Math.min(1, sp / 5) : 0;
       f.legs[0].rotation.z = run + (p.ground ? 0 : .5); f.legs[1].rotation.z = -run + (p.ground ? 0 : -.3);
-      const up = p.swing > 0 ? 2.8 : (p.ground ? 0 : 1.2);
+      const up = p.swing ? (p.ground ? 1.6 : 2.9) : (p.ground ? 0 : 1.2);
       f.arms.forEach((a, k) => { a.rotation.z += ((up ? up : (k ? -run : run) * .6) - a.rotation.z) * .45 });
-      f.shadow.position.set(wx(p.x), .013, z); f.shadow.scale.setScalar(Math.max(.4, 1 - p.y / 300));
+      f.shadow.position.set(p.x, .015, p.z); f.shadow.scale.setScalar(Math.max(.4, 1 - p.y / 3));
     });
-    ball.position.set(wx(V.ball.x), wy(V.ball.y), 0);
-    ball.rotation.z -= (V.ball.vx || 0) * dt * .02;
-    ballSh.position.set(wx(V.ball.x), .012, 0); ballSh.scale.setScalar(Math.max(.3, 1 - V.ball.y / 500));
-    camX += (wx(V.ball.x) * .14 - camX) * Math.min(1, dt * 3);
+    ball.position.set(V.ball.x, V.ball.y, V.ball.z);
+    ball.rotation.z -= (V.ball.vx || 0) * dt * .8; ball.rotation.x += (V.ball.vz || 0) * dt * .8;
+    ballSh.position.set(V.ball.x, .015, V.ball.z); ballSh.scale.setScalar(Math.max(.3, 1 - V.ball.y / 8));
+    const L = V.state === "play" && V.ball.y > .5 ? landing(V.ball) : null;
+    ring.visible = !!L; if (L) ring.position.set(L.x, .02, L.z);
+    camX += (V.ball.x * .25 - camX) * Math.min(1, dt * 2.5);
     shake *= Math.pow(.02, dt);
-    cam.position.set(camX + (Math.random() - .5) * shake, 2.1 + (Math.random() - .5) * shake, 7.0);
-    cam.lookAt(camX * .6, 1.6, 0);
+    /* very wide screens (phones held sideways) put the court higher, clear of the thumb controls */
+    const wide = cam.aspect > 1.95;
+    cam.position.set(camX + (Math.random() - .5) * shake, (wide ? 8.6 : 7.6) + (Math.random() - .5) * shake, wide ? 14.2 : 15.2);
+    cam.lookAt(camX * .7, wide ? -1.3 : .9, -.4);
     R3.render(scene, cam);
-    /* arrow when the ball flies above the screen */
     v3.copy(ball.position).project(cam);
     const ob = $("offb");
     if (v3.y > 1.02) { ob.style.display = "block"; ob.style.left = Math.max(3, Math.min(97, (v3.x + 1) * 50)) + "%" } else ob.style.display = "none";
@@ -214,38 +241,37 @@
   let lastBanner = "", toastT = 0;
   function hud(V) {
     $("sL").textContent = V.score[0]; $("sR").textContent = V.score[1]; $("sTo").textContent = "to " + V.target;
-    const dots = t => V.state === "play" && V.touchTeam === t ? "●".repeat(Math.min(3, V.touches)) + "○".repeat(Math.max(0, 3 - V.touches)) : "";
+    const dots = t => V.state === "play" && V.touchTeam === t && V.touches <= 3 && V.lastKind !== "serve" ? "●".repeat(V.touches) + "○".repeat(3 - V.touches) : "";
     $("dL").textContent = dots(0); $("dR").textContent = dots(1);
     let b = "";
     const mp = V.score.some((s, t) => s >= V.target - 1 && s > V.score[1 - t]);
+    const why = { In: "IN", Out: "OUT", "Double touch": "DOUBLE TOUCH", "Four touches": "FOUR TOUCHES", "Outside the antenna": "OUTSIDE THE ANTENNA", "Under the net": "UNDER THE NET" }[V.why] || "";
     if (V.paused) b = "PAUSED";
     else if (V.state === "over") b = `${TEAM[V.winner].toUpperCase()} WIN<small>${V.score[0]} – ${V.score[1]}</small>`;
-    else if (V.state === "point") b = `POINT ${TEAM[V.lastPoint] ? TEAM[V.lastPoint].toUpperCase() : ""}`;
-    else if (V.state === "serve" && V.timer < 100) b = V.server === V.me ? `YOUR SERVE<small>${matchMedia("(pointer:coarse)").matches ? "Tap HIT" : "Press HIT"} to serve${mp ? " · match point" : ""}</small>` : (mp ? "MATCH POINT" : "");
-    if (V.demo) b = b && !/WIN/.test(b) ? "" : b;
+    else if (V.state === "point") b = `${why}<small>point ${TEAM[V.lastPoint] || ""}</small>`;
+    else if (V.state === "serve" && V.server === V.me) b = V.held ? `YOUR SERVE<small>${coarse() ? "Tap" : "Press"} HIT to toss${mp ? " · match point" : ""}</small>` : `<small>HIT again while the ball is up</small>`;
+    else if (V.state === "serve" && V.timer < 90 && mp) b = "MATCH POINT";
+    if (V.demo && !/WIN/.test(b)) b = V.state === "point" ? b : "";
     if (b !== lastBanner) { $("banner").innerHTML = b; lastBanner = b; if (b) $("live").textContent = $("banner").textContent }
     $("cL").textContent = V.cornerL || ""; $("cR").textContent = V.cornerR || "";
     if (toastT && performance.now() > toastT) { $("toast").hidden = true; toastT = 0 }
   }
   function toast(t, ms) { $("toast").textContent = t; $("toast").hidden = false; toastT = performance.now() + (ms || 3500) }
-  function present(ev, me) {
-    if (ev[0] === "hit") { sfx(ev[2]); if (ev[2] === "spike") shake = .12 }
-    else if (ev[0] === "serve") sfx("serve");
+  function present(ev) {
+    if (ev[0] === "hit") { sfx(ev[2]); if (ev[2] === "spike" || ev[2] === "block") shake = .18 }
+    else if (ev[0] === "toss") sfx("toss");
+    else if (ev[0] === "net") sfx("net");
     else if (ev[0] === "pt") sfx("point");
     else if (ev[0] === "win") sfx("win");
-    void me;
   }
 
   /* ================= sessions ================= */
   /* sess.kind: demo | solo | host | guest */
   let sess = null, acc = 0, lastT = performance.now();
-  function viewOf(m, extra) {
-    return Object.assign({
-      ball: m.ball, players: m.players.map(p => ({ x: p.x, y: p.y, vx: p.vx, ground: p.ground, swing: p.swing, face: p.face, team: p.team })),
-      score: m.score, target: m.target, state: m.state, timer: m.timer, server: m.server, touches: m.touches, touchTeam: m.touchTeam,
-      winner: m.winner, lastPoint: m.lastPoint, paused: m.paused
-    }, extra);
-  }
+  const viewOf = (m, extra) => Object.assign({
+    ball: m.ball, held: m.ball.held, players: m.players, score: m.score, target: m.target, state: m.state, timer: m.timer, server: m.server,
+    touches: m.touches, touchTeam: m.touchTeam, lastKind: m.lastKind, winner: m.winner, lastPoint: m.lastPoint, why: m.why, paused: m.paused
+  }, extra);
   function startLocal(kind, seats, target, me) {
     stopSession();
     const m = newMatch(seats, target);
@@ -255,83 +281,97 @@
     if (kind !== "demo") { playing = true; show("pPlay") }
   }
   function startDemo() { startLocal("demo", [0, 0, 1, 1].map((t, i) => ({ team: t, kind: "cpu", name: ["Mo", "Ash", "Rin", "Juno"][i] })), 7, -1) }
-  function stopSession() {
-    if (sess && sess.pingI) clearInterval(sess.pingI);
-    sess = null; playing = false; keys.clear(); touchK.clear();
-  }
+  function stopSession() { if (sess && sess.pingI) clearInterval(sess.pingI); sess = null; playing = false; keys.clear(); touchK.clear(); stickBits = 0 }
   function localTick() {
     const m = sess.m, inputs = {};
     if (sess.me >= 0) inputs[sess.me] = { b: readBits(), seen: 1e9 };
     if (sess.kind === "host") for (const g of room.H.inside()) if (g.seat >= 0 && m.players[g.seat] && m.players[g.seat].kind === "net") {
-      const x = room.H.nextInput(g); inputs[g.seat] = { b: x.b, seen: x.stale ? 1e9 : x.seen };
+      const x = room.H.nextInput(g);
+      inputs[g.seat] = { b: x.b, seen: x.stale ? 1e9 : x.seen };
     }
+    /* paused: inputs that arrive are thrown away, so nothing happens on resume */
+    if (m.paused) { if (sess.kind === "host") { for (const g of room.H.inside()) g.q.length = 0; if (m.tick % SNAP_EVERY === 0) sendSnap() } return step(m, inputs) }
     step(m, inputs);
-    for (const e of m.events) { present(e, sess.me); if (sess.kind === "host") sess.sent.push([m.tick, ...e]) }
+    for (const e of m.events) { present(e); if (sess.kind === "host") sess.sent.push([m.tick, ...e]) }
     if (sess.kind === "host" && m.tick % SNAP_EVERY === 0) sendSnap();
     if (m.state === "over" && m.timer === 1) onOver();
     if (sess.kind === "demo" && m.state === "over" && m.timer > 240) startDemo();
   }
 
   /* ---------- host side ---------- */
-  const r1 = v => Math.round(v * 10) / 10;
+  const r2 = v => Math.round(v * 100) / 100;
+  let pauseSnapT = 0;
   function sendSnap() {
-    const m = sess.m, ev = sess.sent; sess.sent = [];
+    const m = sess.m;
+    if (m.paused) { const t = performance.now(); if (t - pauseSnapT < 100) return; pauseSnapT = t }
+    const ev = sess.sent; sess.sent = [];
+    const b = m.ball;
     const base = {
-      t: "s", k: m.tick, st: STATES.indexOf(m.state), tm: m.timer, b: [r1(m.ball.x), r1(m.ball.y), r1(m.ball.vx), r1(m.ball.vy)],
-      p: m.players.map(p => [r1(p.x), r1(p.y), r1(p.vx), r1(p.vy), (p.ground ? 1 : 0) | (p.swing > 0 ? 2 : 0) | (p.face > 0 ? 4 : 0)]),
-      sc: m.score, tt: m.touchTeam, tc: m.touches, ts: m.touchSeq, lt: m.lastToucher, sv: m.server, w: m.winner, lp: m.lastPoint == null ? -1 : m.lastPoint,
+      t: "s", k: m.tick, st: STATES.indexOf(m.state), tm: m.timer, b: [r2(b.x), r2(b.y), r2(b.z), r2(b.vx), r2(b.vy), r2(b.vz), b.held ? 1 : 0],
+      p: m.players.map(p => [r2(p.x), r2(p.y), r2(p.z), r2(p.vx), r2(p.vy), r2(p.vz), (p.ground ? 1 : 0) | (p.swing > 0 ? 2 : 0), r2(p.face)]),
+      sc: m.score, tt: m.touchTeam, tc: m.touches, ts: m.touchSeq, lt: m.lastToucher, lk: m.lastKind, sv: m.server, w: m.winner, lp: m.lastPoint, wy: m.why,
       pa: m.paused ? 1 : 0, ev, pg: m.players.map(p => p.kind === "net" ? Math.round((seatGuest(p.seat) || {}).rtt || 0) : -1)
     };
     for (const g of room.H.inside()) if (g.seat >= 0) room.H.send(g, Object.assign({}, base, { a: g.ack }));
   }
-  const seatGuest = s => room && [...room.H.inside()].find(g => g.seat === s);
+  const seatGuest = s => room && room.H.inside().find(g => g.seat === s);
 
   /* ---------- guest side ---------- */
   function startGuest(d) {
     stopSession();
-    const seats = d.seats.map(s => ({ team: s.team ? 1 : 0, kind: s.kind === "cpu" ? "cpu" : "net", name: N.cleanName(s.name) }));
-    sess = { kind: "guest", me: d.you | 0, seats, target: d.target | 0, snaps: [], off: null, own: null, hist: [], seq: 0, pred: null, armed: 0, err: { x: 0, y: 0 }, lastEvK: 0, viewBall: null, predSound: 0 };
+    const seats = d.seats.map((s, i) => ({ seat: i, team: s.team ? 1 : 0, kind: s.kind === "cpu" ? "cpu" : "net", name: N.cleanName(s.name) }));
+    sess = { kind: "guest", me: d.you | 0, seats, target: d.target | 0, snaps: [], off: null, own: null, hist: [], seq: 0, pred: null, err: { x: 0, z: 0 }, lastEvK: 0, cur: null, viewBall: null, predHit: 0 };
     setFigs(seats, sess.me);
     prevHeld = 0; playing = true; show("pPlay");
   }
   const nowTicks = () => performance.now() / TICK;
   const renderTick = () => sess.off == null ? 0 : nowTicks() + sess.off - INTERP;
   function onSnap(d) {
-    if (!sess || sess.kind !== "guest" || !Array.isArray(d.p) || !Array.isArray(d.b) || d.p.length !== sess.seats.length) return;
+    if (!sess || sess.kind !== "guest" || !Array.isArray(d.p) || !Array.isArray(d.b) || d.p.length !== sess.seats.length || !d.p.every(Array.isArray)) return;
     const o = d.k - nowTicks();
     if (sess.off == null || o > sess.off) sess.off = o; else sess.off += (o - sess.off) * .02;
     sess.snaps.push(d); if (sess.snaps.length > 40) sess.snaps.shift();
-    /* own player: take the host's word, then replay the presses it hasn't seen yet */
+    sess.latest = d;
+    /* own player: take the host's word, then replay the inputs it hasn't seen yet */
     const sp = d.p[sess.me];
     if (sp && typeof d.a === "number") {
-      const was = sess.own && { x: sess.own.x, y: sess.own.y };
-      if (!sess.own) sess.own = { team: sess.seats[sess.me].team, x: 0, y: 0, vx: 0, vy: 0, ground: true, face: 1, jbuf: 0, cool: 0, swing: 0, bump: 0 };
-      const o2 = sess.own; o2.x = +sp[0] || 0; o2.y = +sp[1] || 0; o2.vx = +sp[2] || 0; o2.vy = +sp[3] || 0; o2.ground = !!(sp[4] & 1);
+      const was = sess.own && { x: sess.own.x, z: sess.own.z };
+      if (!sess.own) sess.own = { seat: sess.me, team: sess.seats[sess.me].team, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, ground: true, face: 0, jbuf: 0, cool: 0, swing: 0, swingK: "hit" };
+      const o2 = sess.own, serving = STATES[d.st] === "serve" && d.sv === sess.me;
+      o2.x = +sp[0] || 0; o2.y = +sp[1] || 0; o2.z = +sp[2] || 0; o2.vx = +sp[3] || 0; o2.vy = +sp[4] || 0; o2.vz = +sp[5] || 0; o2.ground = !!(sp[6] & 1);
       sess.hist = sess.hist.filter(h => h.q > d.a);
-      for (const h of sess.hist) movePlayer(o2, h.b);
-      if (was) { const ex = was.x - o2.x, ey = was.y - o2.y; if (Math.hypot(ex, ey) > 90) sess.err = { x: 0, y: 0 }; else { sess.err.x += ex; sess.err.y += ey } }
+      const sw = o2.swing, cl = o2.cool;
+      for (const h of sess.hist) movePlayer(o2, h.b, serving);
+      o2.swing = sw; o2.cool = cl;
+      if (was) { const ex = was.x - o2.x, ez = was.z - o2.z; if (Math.hypot(ex, ez) > 2) sess.err = { x: 0, z: 0 }; else { sess.err.x += ex; sess.err.z += ez } }
     }
   }
   function guestTick() {
-    if (!sess.own) return;
+    if (!sess.own || !sess.latest) return;
+    const L = sess.latest;
+    /* host paused: don't move or swing, and don't send presses that would land after the pause */
+    if (L.pa) { readBits(); room.G.send({ t: "i", q: ++sess.seq, b: 0, v: Math.max(0, Math.round(renderTick())) }); sess.hist.push({ q: sess.seq, b: 0 }); return }
     const bits = readBits(), rt = renderTick();
     sess.seq++;
     room.G.send({ t: "i", q: sess.seq, b: bits, v: Math.max(0, Math.round(rt)) });
     sess.hist.push({ q: sess.seq, b: bits }); if (sess.hist.length > 180) sess.hist.shift();
-    movePlayer(sess.own, bits);
-    /* show my own hit straight away; the host confirms it a moment later */
-    if (bits & B.PHIT) { sess.armed = 9; sess.own.swing = 10 }
-    const vb = sess.viewBall, st = sess.lastState;
-    if (sess.armed > 0) {
-      sess.armed--;
-      if (!sess.pred && vb && st === "play" && sess.own.cool <= 0 && reaches(sess.own, vb.x, vb.y)) {
-        const v = hitVelocity(sess.own, bits | (prevHeld & B.DOWN), vb.y);
-        sess.pred = { x: vb.x, y: vb.y, vx: v.vx, vy: v.vy, seq: sess.viewTs, age: 0, out: 0 };
-        sess.own.cool = 14; sess.armed = 0; sfx(v.kind); sess.predSound = sess.seq;
-        if (v.kind === "spike") shake = .12;
+    const o = sess.own, cur = sess.cur, serving = cur && STATES[cur.st] === "serve" && cur.sv === sess.me;
+    movePlayer(o, bits & ~(B.PHIT | B.PSET), serving);
+    /* same swing rules as the host: one swing at a time, then a recovery */
+    if ((bits & (B.PHIT | B.PSET)) && o.swing === 0 && o.cool === 0) { o.swing = C.SWING; o.swingK = bits & B.PHIT ? "hit" : "set" }
+    const vb = sess.viewBall;
+    if (o.swing > 0 && !sess.pred && vb && cur && STATES[cur.st] === "play") {
+      const q = reach(o, o.swingK, vb.x, vb.y, vb.z);
+      if (q >= 0) {
+        /* show my own hit straight away; the host confirms it a moment later */
+        const ctx = { touchTeam: cur.tt, touches: cur.tc, touchSeq: cur.ts, players: sess.seats.map((s, i) => ({ seat: i, team: s.team, x: i === sess.me ? o.x : cur.p[i][0], z: i === sess.me ? o.z : cur.p[i][2] })) };
+        const v = computeHit(ctx, o, bits, vb, q, o.swingK);
+        sess.pred = { x: vb.x, y: vb.y, z: vb.z, vx: v.vx, vy: v.vy, vz: v.vz, seq: cur.ts, age: 0, out: 0 };
+        o.swing = 0; o.cool = C.AFTER; sfx(v.kind); sess.predHit = 1;
+        if (v.kind === "spike") shake = .18;
       }
     }
-    if (sess.pred) { ballOnly(null, sess.pred); sess.pred.age++; if (sess.pred.age > 40 && !sess.pred.out) sess.pred.out = 1 }
+    if (sess.pred) { if (ballStep(sess.pred) === "ground") sess.pred.vx = sess.pred.vy = sess.pred.vz = 0; sess.pred.age++; if (sess.pred.age > 40 && !sess.pred.out) sess.pred.out = 1 }
   }
   /* what a guest sees: everyone else ~115 ms in the past, smoothly; their own player right now */
   function guestView(dt) {
@@ -340,48 +380,46 @@
     let a = sn[0], b = sn[0];
     for (let i = 0; i < sn.length; i++) { if (sn[i].k <= rt) a = sn[i]; if (sn[i].k > rt) { b = sn[i]; break } b = sn[i] }
     const span = b.k - a.k, f = span > 0 ? Math.max(0, Math.min(1, (rt - a.k) / span)) : 0;
-    const ext = span > 0 ? 0 : Math.max(0, Math.min(6, rt - a.k)) / 60;
-    const L = (u, v) => u + (v - u) * f;
-    const cur = rt >= b.k ? b : a;
-    for (const s of sn) if (s.k <= rt && s.k > sess.lastEvK) { sess.lastEvK = s.k; for (const e of (Array.isArray(s.ev) ? s.ev : [])) {
-      if (e[1] === "hit" && e[2] === sess.me && sess.predSound) { sess.predSound = 0; continue }
-      present(e.slice(1), sess.me) } }
-    let bx = L(a.b[0], b.b[0]) + a.b[2] * ext, by = Math.max(C.BR, L(a.b[1], b.b[1]) + a.b[3] * ext - 310 * ext * ext);
-    sess.viewTs = cur.ts; sess.lastState = STATES[cur.st] || "play";
-    sess.viewBall = { x: bx, y: by };
+    const ext = span > 0 || a.pa ? 0 : Math.max(0, Math.min(6, rt - a.k)) / 60;
+    const Lp = (u, v) => u + (v - u) * f;
+    const cur = sess.cur = rt >= b.k ? b : a;
+    for (const s of sn) if (s.k <= rt && s.k > sess.lastEvK) {
+      sess.lastEvK = s.k;
+      for (const e of (Array.isArray(s.ev) ? s.ev : [])) { if (e[1] === "hit" && e[2] === sess.me && sess.predHit) { sess.predHit = 0; continue } present(e.slice(1)) }
+    }
+    let bx = Lp(a.b[0], b.b[0]) + a.b[3] * ext, by = Math.max(C.R, Lp(a.b[1], b.b[1]) + a.b[4] * ext - 5.5 * ext * ext), bz = Lp(a.b[2], b.b[2]) + a.b[5] * ext;
+    sess.viewBall = { x: bx, y: by, z: bz };
+    let bv = { vx: a.b[3], vy: a.b[4], vz: a.b[5] };
     /* blend my predicted hit back into the host's ball once the host has it (or turned it down) */
     const P = sess.pred;
     if (P) {
       if (!P.out && cur.ts > P.seq) P.out = 1;
       if (P.out) P.out += dt * 7;
       const k = Math.min(1, P.out ? P.out - 1 : 0);
-      bx = P.x + (bx - P.x) * k; by = P.y + (by - P.y) * k;
+      bx = P.x + (bx - P.x) * k; by = P.y + (by - P.y) * k; bz = P.z + (bz - P.z) * k;
+      if (k < .5) bv = P;
       if (P.out >= 2) sess.pred = null;
     }
-    const dec = Math.pow(.0005, dt); sess.err.x *= dec; sess.err.y *= dec;
+    const dec = Math.pow(.0005, dt); sess.err.x *= dec; sess.err.z *= dec;
     const players = sess.seats.map((s, i) => {
-      if (i === sess.me) { const o = sess.own; return { x: o.x + sess.err.x, y: Math.max(0, o.y + sess.err.y), vx: o.vx, ground: o.ground, swing: o.swing, face: o.face, team: s.team } }
-      const pa = a.p[i], pb = b.p[i];
-      return { x: L(pa[0], pb[0]) + pa[2] * ext, y: L(pa[1], pb[1]), vx: pa[2], ground: !!(cur.p[i][4] & 1), swing: cur.p[i][4] & 2 ? 5 : 0, face: cur.p[i][4] & 4 ? 1 : -1, team: s.team };
+      if (i === sess.me) { const o = sess.own; return { x: o.x + sess.err.x, y: o.y, z: o.z + sess.err.z, vx: o.vx, vz: o.vz, ground: o.ground, swing: o.swing > 0, face: o.face, team: s.team } }
+      const pa = a.p[i], pb = b.p[i], pc = cur.p[i];
+      return { x: Lp(pa[0], pb[0]) + pa[3] * ext, y: Lp(pa[1], pb[1]), z: Lp(pa[2], pb[2]) + pa[5] * ext, vx: pa[3], vz: pa[5], ground: !!(pc[6] & 1), swing: !!(pc[6] & 2), face: +pc[7] || 0, team: s.team };
     });
     const pg = Array.isArray(cur.pg) ? cur.pg : [];
     return {
-      ball: { x: bx, y: by, vx: a.b[2] }, players, score: cur.sc, target: sess.target, state: STATES[cur.st] || "play", timer: cur.tm, server: cur.sv,
-      touches: cur.tc, touchTeam: cur.tt, winner: cur.w, lastPoint: cur.lp, paused: !!cur.pa, me: sess.me,
+      ball: { x: bx, y: by, z: bz, vx: bv.vx, vy: bv.vy, vz: bv.vz }, held: !!cur.b[6], players, score: cur.sc, target: sess.target, state: STATES[cur.st] || "play", timer: cur.tm, server: cur.sv,
+      touches: cur.tc, touchTeam: cur.tt, lastKind: cur.lk, winner: cur.w, lastPoint: cur.lp, why: cur.wy, paused: !!(sess.latest && sess.latest.pa), me: sess.me,
       cornerL: `ping ${pg[sess.me] > 0 ? pg[sess.me] : "–"} ms`
     };
   }
 
   /* ================= main loops ================= */
-  /* the game ticks on a timer (so a host keeps running smoothly), drawing happens on animation frames */
+  /* the game ticks on a timer (so a host keeps running smoothly); drawing happens on animation frames */
   setInterval(() => {
     const now = performance.now(); acc += now - lastT; lastT = now;
     let n = 0;
-    while (acc >= TICK && n < 8) {
-      acc -= TICK; n++;
-      if (!sess) continue;
-      if (sess.kind === "guest") guestTick(); else localTick();
-    }
+    while (acc >= TICK && n < 8) { acc -= TICK; n++; if (!sess) continue; if (sess.kind === "guest") guestTick(); else localTick() }
     if (acc > TICK * 8) acc = 0;
   }, 4);
   let lastF = performance.now();
@@ -390,8 +428,8 @@
     let V = null;
     if (sess && sess.kind === "guest") V = guestView(dt);
     else if (sess) {
-      const m = sess.m;
-      V = viewOf(m, { me: sess.me, demo: sess.kind === "demo" });
+      V = viewOf(sess.m, { me: sess.me, demo: sess.kind === "demo" });
+      V.players = sess.m.players.map(p => ({ x: p.x, y: p.y, z: p.z, vx: p.vx, vz: p.vz, ground: p.ground, swing: p.swing > 0, face: p.face, team: p.team }));
       if (sess.kind === "demo") V.cornerL = "DEMO";
       if (sess.kind === "host") V.cornerL = "hosting · " + room.H.inside().filter(g => g.seat >= 0).map(g => `${g.name} ${Math.round(g.rtt)} ms`).join(" · ");
     }
@@ -415,18 +453,23 @@
     if (id === "pControls") ctlFrom = panels.find(p => !p.hidden).id;
     if (id === "pMenu" && sess && sess.kind !== "demo") { leave(); return }
     show(id);
-    if (id === "pJoin") $("joinCode").focus();
+    if (id === "pJoin") ($("joinCode").value ? $("pJoin").querySelector(".nameIn") : $("joinCode")).focus();
   });
   $("ctlBack").onclick = () => show(ctlFrom === "pPause" ? "pPause" : "pMenu");
-  function seg(id, cb) {
+  function seg(id) {
     const el = $(id);
-    el.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; el.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); if (cb) cb(+b.dataset.v) });
+    el.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; el.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)) });
     return () => +el.querySelector("[aria-pressed=true]").dataset.v;
   }
   const soloMode = seg("soloMode"), soloPts = seg("soloPts"), hostMode = seg("hostMode"), hostPts = seg("hostPts");
-  $("name").value = store.get("name", "");
-  $("name").addEventListener("change", e => { e.target.value = N.cleanName(e.target.value); store.set("name", e.target.value) });
-  const myName = () => N.cleanName($("name").value);
+  /* one name, editable from the menu, the host screen and the join screen */
+  const nameIns = [...document.querySelectorAll(".nameIn")];
+  nameIns.forEach(el => {
+    el.value = store.get("name", "");
+    el.addEventListener("input", () => { for (const o of nameIns) if (o !== el) o.value = el.value });
+    el.addEventListener("change", () => { const v = el.value.trim() ? N.cleanName(el.value) : ""; for (const o of nameIns) o.value = v; store.set("name", v) });
+  });
+  const myName = () => N.cleanName(nameIns[0].value);
 
   $("soloGo").onclick = () => {
     const two = soloMode() === 2, seats = [{ team: 0, kind: "local", name: myName() }];
@@ -440,7 +483,7 @@
     if (!$("pPause").hidden || (!$("pControls").hidden && ctlFrom === "pPause")) { resume(); return }
     if (sess.kind !== "guest") sess.m.paused = true;
     $("pauseP").textContent = sess.kind === "guest" ? "The match keeps going for the others while this menu is open." : sess.kind === "host" ? "The match is paused for everyone." : "";
-    keys.clear(); touchK.clear(); show("pPause");
+    keys.clear(); touchK.clear(); stickBits = 0; show("pPause");
   }
   function resume() { if (sess && sess.kind !== "guest") sess.m.paused = false; prevHeld = heldBits(); show("pPlay") }
   $("pauseBtn").onclick = togglePause; $("resume").onclick = resume;
@@ -464,8 +507,9 @@
 
   /* ---------- hosting ---------- */
   let room = null, reqQ = [];
+  const peerOK = () => window.Peer || (N.DEV && new URLSearchParams(location.search).get("net") === "local");
   $("hostGo").onclick = () => {
-    if (!window.Peer && !(N.DEV && new URLSearchParams(location.search).get("net") === "local")) { say($("hostMsg"), "Online play couldn't load. Check your connection or ad blocker and reload.", 0); return }
+    if (!peerOK()) { say($("hostMsg"), "Online play couldn't load. Check your connection or ad blocker and reload.", 0); return }
     say($("hostMsg"), "Opening a room…", 1);
     const mode = hostMode(), seats = mode === 2 ? ["host", "empty", "empty", "empty"] : ["host", "empty"];
     room = { mode, target: hostPts(), seats: seats.map(k => ({ kind: k, gid: null })), H: null };
@@ -481,7 +525,7 @@
         const s = room && room.seats.find(x => x.gid === g.id);
         if (s) {
           s.kind = "empty"; s.gid = null;
-          if (sess && sess.kind === "host" && g.seat >= 0 && sess.m.players[g.seat]) { const p = sess.m.players[g.seat]; p.kind = "cpu"; toast(`${g.name} left. The CPU takes over.`) }
+          if (sess && sess.kind === "host" && g.seat >= 0 && sess.m.players[g.seat]) { sess.m.players[g.seat].kind = "cpu"; toast(`${g.name} left. The CPU takes over.`) }
         }
         renderRoom(); lobbyOut();
       }
@@ -497,7 +541,7 @@
     if (humans() >= room.seats.length) { room.H.decline(curReq, "The room is full."); curReq = null; nextReq(); return }
     $("reqName").textContent = curReq.name;
     let left = 60; $("reqT").textContent = left;
-    reqTimer = setInterval(() => { left--; $("reqT").textContent = Math.max(0, left); if (left <= 0) { closeReq() } }, 1000);
+    reqTimer = setInterval(() => { left--; $("reqT").textContent = Math.max(0, left); if (left <= 0) closeReq() }, 1000);
     if (!$("req").open) $("req").showModal();
     $("reqNo").focus();
   }
@@ -524,7 +568,6 @@
       if (g) { const k = document.createElement("button"); k.className = "x"; k.textContent = "Kick"; k.onclick = () => { room.H.kick(g); room.H.blocked.add(g.conn.peer) }; l.append(k) } who.append(l) };
     li(myName(), "(you, host)");
     for (const g of gs) li(g.name, g.rtt ? `${Math.round(g.rtt)} ms` : "", g);
-    /* seats: pick who plays where */
     const box = $("seats"); box.textContent = "";
     const n = room.seats.length / 2;
     for (let t = 0; t < 2; t++) {
@@ -547,13 +590,13 @@
     }
     const parked = gs.filter(g => !room.seats.some(s => s.gid === g.id));
     const empties = room.seats.filter(s => s.kind === "empty").length;
-    $("seatNote").textContent = [room.mode === 2 ? "2 v 2" : "1 v 1", `to ${room.target}`, empties ? `Empty seats are played by the CPU.` : "", parked.length ? `Not seated (will watch the score only): ${parked.map(g => g.name).join(", ")}.` : ""].filter(Boolean).join(" · ");
+    $("seatNote").textContent = [room.mode === 2 ? "2 v 2" : "1 v 1", `to ${room.target}`, empties ? "Empty seats are played by the CPU." : "", parked.length ? `Not seated: ${parked.map(g => g.name).join(", ")}.` : ""].filter(Boolean).join(" · ");
     $("startGo").disabled = !room.seats.some(s => s.kind === "host");
-    $("startGo").title = room.seats.some(s => s.kind === "host") ? "" : "Give yourself a seat first";
+    $("startGo").title = $("startGo").disabled ? "Give yourself a seat first" : "";
   }
   function lobbyOut() {
     if (!room || !room.H) return;
-    const seats = room.seats.map(s => ({ kind: s.kind === "guest" ? "guest" : s.kind, name: s.kind === "host" ? myName() : s.kind === "guest" ? ((room.H.guests.get(s.gid) || {}).name || "?") : "" }));
+    const seats = room.seats.map(s => ({ kind: s.kind, name: s.kind === "host" ? myName() : s.kind === "guest" ? ((room.H.guests.get(s.gid) || {}).name || "?") : "" }));
     for (const g of room.H.inside()) room.H.send(g, { t: "lobby", mode: room.mode, target: room.target, seats, you: room.seats.findIndex(s => s.gid === g.id) });
   }
   $("lock").onchange = e => { if (room) room.H.locked = e.target.checked };
@@ -564,7 +607,7 @@
   $("startGo").onclick = startMatch;
   function startMatch() {
     if (!room) return;
-    /* build the match: left team first, then right; empty seats become CPU players */
+    /* left team first, then right; empty seats become CPU players */
     const n = room.seats.length / 2, seats = [], gseat = new Map();
     room.seats.forEach((s, i) => {
       const team = i < n ? 0 : 1;
@@ -584,7 +627,7 @@
   function closeRoom() { if (room && room.H) room.H.close(); room = null; reqQ = []; if ($("req").open) closeReq(); stopSession(); startDemo(); show("pMenu") }
   $("roomClose").onclick = closeRoom;
   setInterval(() => { if (room && room.H && !room.H.inGame && !$("pRoom").hidden) { room.H.ping(); renderRoomPings() } }, 1000);
-  function renderRoomPings() { const lis = $("who").querySelectorAll("li small"); const gs = room.H.inside(); gs.forEach((g, i) => { if (lis[i + 1]) lis[i + 1].textContent = g.rtt ? `${Math.round(g.rtt)} ms` : "" }) }
+  function renderRoomPings() { const lis = $("who").querySelectorAll("li small"); room.H.inside().forEach((g, i) => { if (lis[i + 1]) lis[i + 1].textContent = g.rtt ? `${Math.round(g.rtt)} ms` : "" }) }
 
   /* ---------- joining ---------- */
   $("joinCode").addEventListener("input", e => { const c = N.cleanCode(e.target.value); e.target.value = c.length > 4 ? N.fmtCode(c) : c });
@@ -592,14 +635,15 @@
     e.preventDefault();
     const code = N.cleanCode($("joinCode").value);
     if (code.length !== 8) { say($("joinMsg"), "Room codes have 8 characters, like ABCD-EFGH.", 0); return }
-    if (!window.Peer && !(N.DEV && new URLSearchParams(location.search).get("net") === "local")) { say($("joinMsg"), "Online play couldn't load. Check your connection or ad blocker and reload.", 0); return }
+    if (!peerOK()) { say($("joinMsg"), "Online play couldn't load. Check your connection or ad blocker and reload.", 0); return }
+    for (const el of nameIns) el.dispatchEvent(new Event("change"));
     say($("joinMsg"), "Connecting…", 1);
     $("waitH").textContent = "Connecting…"; $("waitP").textContent = "Looking for the room."; $("gSeats").textContent = "";
     show("pWait");
     room = { G: null };
     room.G = N.Guest({
       code, name: myName(),
-      onWait() { $("waitH").textContent = "Waiting for the host…"; $("waitP").textContent = "The host has to let you in." },
+      onWait() { $("waitH").textContent = "Waiting for the host…"; $("waitP").textContent = `The host has to let you in. They'll see you as "${myName()}".` },
       onMsg: guestMsg,
       onClose(why) { const wasIn = !!sess && sess.kind === "guest"; room = null; stopSession(); startDemo(); $("msgH").textContent = wasIn ? "Match over" : "Couldn't join"; $("msgP").textContent = why; show("pMsg") }
     });
@@ -635,6 +679,6 @@
   if (jm) { $("joinCode").value = N.fmtCode(N.cleanCode(jm[1])); show("pJoin"); history.replaceState(null, "", location.pathname + location.search) }
   else show("pMenu");
   /* read-only peek for automated tests, only on localhost */
-  if (N.DEV) window.__ns = () => sess && sess.m ? { state: sess.m.state, timer: sess.m.timer, ball: { ...sess.m.ball }, score: sess.m.score.slice() } : null;
+  if (N.DEV) window.__ns = () => sess && sess.m ? { state: sess.m.state, timer: sess.m.timer, ball: { ...sess.m.ball }, score: sess.m.score.slice(), paused: sess.m.paused, players: sess.m.players.map(p => ({ x: p.x, z: p.z, y: p.y })) } : sess && sess.kind === "guest" ? { guest: true, own: sess.own && { x: sess.own.x, z: sess.own.z }, paused: !!(sess.latest && sess.latest.pa) } : null;
   addEventListener("beforeunload", () => { if (room && room.H) room.H.close(); if (room && room.G) room.G.leave() });
 })();

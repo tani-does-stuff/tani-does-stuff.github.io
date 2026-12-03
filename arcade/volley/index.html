@@ -99,16 +99,17 @@ kbd{display:inline-block;min-width:1.8em;text-align:center;border:2px solid #000
 
 /* in-game deck: key hints on desktop, arcade buttons on touch screens */
 .pad{display:none;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;user-select:none;-webkit-user-select:none;touch-action:none}
-.pad .lr{display:flex;gap:10px}
+.stick{position:relative;width:130px;height:130px;border-radius:50%;background:#fff6dc;border:4px solid #000;box-shadow:0 5px 0 #000;touch-action:none}
+.knob{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:var(--ink);border:3px solid #000;pointer-events:none}
 .pad .ab{display:flex;gap:12px}
 .pad button{-webkit-tap-highlight-color:transparent;touch-action:none;border:4px solid #000;box-shadow:0 5px 0 #000;font:400 16px "Archivo Black",sans-serif;color:var(--ink);cursor:pointer}
 .pad .dir{width:62px;height:62px;border-radius:12px;background:#fff6dc;font-size:22px}
 .pad .rnd{width:76px;height:76px;border-radius:50%}
-.pad .jump{background:var(--blu);color:#fff}.pad .hit{background:var(--red);color:#fff}
+.pad .jump{background:var(--blu);color:#fff}.pad .hit{background:var(--red);color:#fff}.pad .set{background:var(--mus);width:62px;height:62px;align-self:flex-end}
 .pad button.on{transform:translateY(4px);box-shadow:0 1px 0 #000}
 .hint{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;font-size:14px}
 @media(pointer:coarse){.pad{display:grid}.hint{display:none}}
-@media(max-width:380px){.pad .dir{width:54px;height:54px}.pad .rnd{width:66px;height:66px}}
+@media(max-width:400px){.stick{width:112px;height:112px}.pad .rnd{width:64px;height:64px;font-size:14px}.pad .set{width:54px;height:54px}.pad .ab{gap:8px}}
 /* phones held sideways: the screen fills the view and the buttons float over it */
 @media(pointer:coarse) and (orientation:landscape) and (max-height:560px){
  body.playing{overflow:hidden;height:100svh}
@@ -118,7 +119,9 @@ kbd{display:inline-block;min-width:1.8em;text-align:center;border:2px solid #000
  body.playing .body{border:0;padding:0;background:#000;min-height:100svh;display:block}
  body.playing .screen{max-width:none;width:100%;height:100svh;aspect-ratio:auto;border:0;border-radius:0}
  body.playing #pPlay{position:fixed;inset:auto 0 0 0;background:none;border:0;box-shadow:none;padding:0 max(14px,env(safe-area-inset-right)) 14px max(14px,env(safe-area-inset-left));pointer-events:none}
- body.playing #pPlay .pad{pointer-events:auto;opacity:.82}
+ body.playing #pPlay .pad{pointer-events:auto;opacity:.68}
+ body.playing .stick{width:108px;height:108px}body.playing .knob{width:46px;height:46px;margin:-23px 0 0 -23px}
+ body.playing .pad .rnd{width:66px;height:66px;font-size:14px}body.playing .pad .set{width:54px;height:54px}
  body.playing #pPlay .meta{position:fixed;top:8px;right:max(10px,env(safe-area-inset-right));pointer-events:auto}
  body.playing #pPlay .meta .btn{min-height:38px;padding:6px 10px;font-size:13px}
  body.playing #pPlay .hint,body.playing #pPlay .rot{display:none}
@@ -159,14 +162,14 @@ footer{max-width:1040px;margin:0 auto 30px;padding:0 max(2vw,12px);font-size:13p
       <!-- main menu -->
       <section class="panel" id="pMenu">
         <h2>Insert coin</h2>
-        <p>Bump, set, spike. First to the target score, win by two.</p>
+        <p>Pass, set, spike. Balls landing out score for the other side. First to the target score, win by two.</p>
         <div class="big">
           <button class="btn" data-go="pSolo">▶ Play the CPU</button>
           <button class="btn red" data-go="pHost">Host online match</button>
           <button class="btn blu" data-go="pJoin">Join with a code</button>
           <button class="btn ghost" data-go="pControls">Controls</button>
         </div>
-        <div class="row"><label class="f" style="flex:1;min-width:200px">Your name<input type="text" id="name" maxlength="14" autocomplete="nickname" placeholder="Player"></label>
+        <div class="row"><label class="f" style="flex:1;min-width:200px">Your name<input type="text" id="name" class="nameIn" maxlength="14" autocomplete="nickname" placeholder="Player"></label>
           <label class="chk" style="align-self:end"><input type="checkbox" id="mute"> Sound off</label></div>
       </section>
 
@@ -188,6 +191,7 @@ footer{max-width:1040px;margin:0 auto 30px;padding:0 max(2vw,12px);font-size:13p
           <div><p class="note">Format</p><div class="seg" id="hostMode"><button data-v="1" aria-pressed="true">1 v 1</button><button data-v="2" aria-pressed="false">2 v 2</button></div></div>
           <div><p class="note">Play to</p><div class="seg" id="hostPts"><button data-v="7" aria-pressed="false">7</button><button data-v="11" aria-pressed="true">11</button><button data-v="15" aria-pressed="false">15</button></div></div>
         </div>
+        <label class="f" style="margin-top:12px;max-width:320px">Your name<input type="text" class="nameIn" maxlength="14" autocomplete="nickname" placeholder="Player"></label>
         <p class="note" style="margin-top:12px">You get a private room code. Only people you give it to can ask to join, and nobody gets in until you press <b>Allow</b>.</p>
         <div class="row"><button class="btn red" id="hostGo">Open room</button><button class="btn ghost" data-go="pMenu">Back</button></div>
         <p class="msg" id="hostMsg" role="status"></p>
@@ -211,7 +215,8 @@ footer{max-width:1040px;margin:0 auto 30px;padding:0 max(2vw,12px);font-size:13p
       <section class="panel" id="pJoin" hidden>
         <h2>Join a match</h2>
         <form id="joinF" class="row" autocomplete="off">
-          <label class="f" style="flex:1;min-width:180px">Room code<input type="text" id="joinCode" maxlength="9" placeholder="ABCD-EFGH" autocapitalize="characters" spellcheck="false" inputmode="text"></label>
+          <label class="f" style="flex:1;min-width:160px">Your name<input type="text" class="nameIn" maxlength="14" autocomplete="nickname" placeholder="Player"></label>
+          <label class="f" style="flex:1;min-width:160px">Room code<input type="text" id="joinCode" maxlength="9" placeholder="ABCD-EFGH" autocapitalize="characters" spellcheck="false" inputmode="text"></label>
           <button class="btn blu" style="align-self:end">Ask to join</button>
           <button type="button" class="btn ghost" style="align-self:end" data-go="pMenu">Back</button>
         </form>
@@ -232,18 +237,20 @@ footer{max-width:1040px;margin:0 auto 30px;padding:0 max(2vw,12px);font-size:13p
         <table class="keys">
           <thead><tr><th>Action</th><th>Keyboard</th><th>Gamepad</th><th>Touch</th></tr></thead>
           <tbody>
-            <tr><td>Move</td><td><kbd>A</kbd><kbd>D</kbd> or <kbd>←</kbd><kbd>→</kbd></td><td>Left stick or D-pad</td><td>◀ ▶</td></tr>
-            <tr><td>Jump</td><td><kbd>W</kbd>, <kbd>↑</kbd> or <kbd>Space</kbd></td><td>A / Cross</td><td>JUMP</td></tr>
-            <tr><td>Hit</td><td><kbd>J</kbd>, <kbd>K</kbd> or <kbd>Enter</kbd></td><td>X / Square or B / Circle</td><td>HIT</td></tr>
-            <tr><td>Set (high, soft)</td><td>Hold <kbd>S</kbd> or <kbd>↓</kbd> + Hit</td><td>Down + hit</td><td>▼ + HIT</td></tr>
+            <tr><td>Move</td><td><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows</td><td>Left stick or D-pad</td><td>Joystick</td></tr>
+            <tr><td>Jump</td><td><kbd>Space</kbd></td><td>A / Cross</td><td>JUMP</td></tr>
+            <tr><td>Hit: pass, spike, serve</td><td><kbd>J</kbd></td><td>X / Square</td><td>HIT</td></tr>
+            <tr><td>Set (in the air: tip)</td><td><kbd>K</kbd></td><td>B / Circle</td><td>SET</td></tr>
             <tr><td>Pause</td><td><kbd>Esc</kbd> or <kbd>P</kbd></td><td>Start</td><td>Pause button</td></tr>
           </tbody>
         </table>
         <ul class="tips">
-          <li><b>On the ground</b> Hit is a bump: a high ball. Hold toward the net to push it forward.</li>
-          <li><b>In the air</b> above your head, Hit is a spike. Hold toward the net for a steep one, away for a soft lob.</li>
-          <li>Each side gets three touches. Serve with Hit, or the game serves for you after 5 seconds.</li>
-          <li><b>Online lag</b> is forgiven: your hits count against where the ball was on your screen, a press up to 150 ms early still connects, and so does a jump pressed just before landing.</li>
+          <li><b>Serve:</b> stand behind your baseline, press Hit to toss, then Hit again while the ball is up. Hold a direction to aim. Jump before the second press for a jump serve.</li>
+          <li><b>Three touches:</b> Hit to pass it up near the net, Set to put it high for the spike, then jump and Hit to spike. Hold a direction while spiking to aim: toward the net goes deep, up and down go across the court.</li>
+          <li><b>In or out:</b> balls landing outside the lines are a point for the other team, so you can let a long one go. The ring on the sand shows where the ball will come down.</li>
+          <li><b>Block:</b> jump at the net when the other team spikes. A block doesn't count as one of your three touches.</li>
+          <li><b>Timing:</b> a clean contact goes where you aim; a stretched one wanders. After every swing there's a short recovery, so pick your moment.</li>
+          <li><b>Online lag</b> is forgiven: your hits count against where the ball was on your screen, and a jump pressed just before landing still counts.</li>
         </ul>
         <div class="row"><button class="btn ghost" id="ctlBack">Back</button></div>
       </section>
@@ -251,12 +258,12 @@ footer{max-width:1040px;margin:0 auto 30px;padding:0 max(2vw,12px);font-size:13p
       <!-- in game -->
       <section class="panel" id="pPlay" hidden>
         <div class="pad" id="pad">
-          <div class="lr"><button class="dir" data-k="L" aria-label="Move left">◀</button><button class="dir" data-k="DOWN" aria-label="Set (hold with hit)">▼</button><button class="dir" data-k="R" aria-label="Move right">▶</button></div>
+          <div class="stick" id="stick" aria-label="Move"><div class="knob" id="knob"></div></div>
           <span></span>
-          <div class="ab"><button class="rnd jump" data-k="JUMP">JUMP</button><button class="rnd hit" data-k="HIT">HIT</button></div>
+          <div class="ab"><button class="rnd set" data-k="SET">SET</button><button class="rnd jump" data-k="JUMP">JUMP</button><button class="rnd hit" data-k="HIT">HIT</button></div>
         </div>
         <div class="row meta" style="justify-content:space-between;margin-bottom:0">
-          <div class="hint"><span><kbd>A</kbd><kbd>D</kbd> move</span><span><kbd>W</kbd> jump</span><span><kbd>J</kbd> hit</span><span><kbd>S</kbd>+<kbd>J</kbd> set</span><span><kbd>Esc</kbd> pause</span></div>
+          <div class="hint"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move</span><span><kbd>Space</kbd> jump</span><span><kbd>J</kbd> hit</span><span><kbd>K</kbd> set</span><span><kbd>Esc</kbd> pause</span></div>
           <button class="btn ghost" id="pauseBtn">❚❚ Pause</button>
         </div>
         <p class="rot note">Turn your phone sideways for a bigger screen.</p>
