@@ -79,7 +79,7 @@ video.media{background:#000;aspect-ratio:auto;height:auto}
 .cabi .sc b{display:block;color:var(--k);font:600 12px Archivo,sans-serif;text-transform:uppercase;letter-spacing:.06em}
 .cabi .go{display:block;padding:0 12px 10px;font:400 14px "Archivo Black",sans-serif;color:var(--mus)}
 a.cabi:hover,a.cabi:focus-visible{outline:3px solid var(--mus);outline-offset:2px;transform:translate(-1px,-1px)}
-.cabi.soon{opacity:.62}.cabi.soon .go{color:#cfc7ad}
+.cabi.soon{opacity:.62}.cabi.soon .sc.blank{display:grid;place-items:center;min-height:120px;color:#6f8a76;font:400 15px "Archivo Black",sans-serif;letter-spacing:.08em;text-transform:uppercase;text-align:center}
 label{display:block;font-weight:600;font-size:14px;margin-bottom:3px}
 input,textarea{width:100%;font:16px Archivo,sans-serif;background:#fffaf0;border:2px solid var(--ink);padding:10px;margin-bottom:12px;color:var(--ink)}
 textarea{resize:vertical}
@@ -199,8 +199,9 @@ const SKILLS=[
 const CABINETS=[
  {id:"satisfactory",title:"Production Line",game:"Satisfactory",col:"#f2c23a",href:"arcade/satisfactory/",
   desc:"Pick what you want per minute and get every machine, the power and the raw resources. Then open the node map: every resource node, your save on top, and a base planner that finds where to build."},
- {id:"minecraft",title:"Block Order",game:"Minecraft",col:"#4caf50",soon:true,desc:"A layer-by-layer build planner with a block shopping list."},
- {id:"league",title:"Lane Notes",game:"League of Legends",col:"#2a8fd8",soon:true,desc:"Matchup flashcards: cooldowns and power spikes for your lane."}
+ /* empty cabinets, waiting for a game */
+ {id:"empty1",col:"#5a5048",soon:true},
+ {id:"empty2",col:"#5a5048",soon:true}
 ];
 const STALLS=[
  {id:"about",tab:"About",sign:"TANI'S",sub:"open since 2023",col:"#d8321f"},
@@ -241,8 +242,8 @@ const VIEWS={
   <p style="margin:0 0 4px;font-weight:600">Languages</p><p>Dutch (native), English (good)</p>${nextLink(i)}</div>`,
  arcade:i=>`<header><h2>Arcade</h2><p>Small tools for the games I play. Insert coin.</p></header><div class="in">
   <p>Every cabinet is a little web app that runs in your browser. No account and no tracking: your saves stay on your device.</p>
-  <div class="cabs">${CABINETS.map(c=>`<${c.soon?"div":"a"} class="cabi${c.soon?" soon":""}" ${c.soon?"":`href="${c.href}"`} style="--k:${c.col}">
-   <span class="mq">${c.title}</span><span class="sc"><b>${c.game}</b>${c.desc}</span><span class="go">${c.soon?"Out of order · coming soon":"Play ▶"}</span></${c.soon?"div":"a"}>`).join("")}</div>
+  <div class="cabs">${CABINETS.map(c=>`<${c.soon?"div":"a"} ${c.soon?'aria-label="Empty cabinet, more coming soon" ':""}class="cabi${c.soon?" soon":""}" ${c.soon?"":`href="${c.href}"`} style="--k:${c.col}">
+   ${c.soon?`<span class="mq">&nbsp;</span><span class="sc blank">More coming soon</span>`:`<span class="mq">${c.title}</span><span class="sc"><b>${c.game}</b>${c.desc}</span><span class="go">Play ▶</span>`}</${c.soon?"div":"a"}>`).join("")}</div>
   ${nextLink(i)}</div>`,
  contact:i=>`<header><h2>Place an order</h2><p>Work, questions or just a hello.</p></header><div class="in"><form id="f" novalidate>
   <label for="n">Name</label><input id="n" name="name" autocomplete="name" required>
