@@ -1,4 +1,5 @@
-/* Night Spike networking.
+/* Arcade networking, shared by the online cabinets (Night Spike, The Back Room).
+   Each cabinet calls NSNet.config({prefix, proto}) so their rooms never mix.
    Players connect peer to peer with WebRTC (PeerJS). The free PeerJS server only introduces the two
    browsers; game data then goes directly between them. The host runs the match; guests send inputs.
 
@@ -11,8 +12,8 @@
    - Guests only send button presses; the host decides what happens, so a guest can't fake the score. */
 (function (root) {
   const ALPHA = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
-  const PREFIX = "tds-nightspike-";
-  const PROTO = 5;
+  let PREFIX = "tds-nightspike-";
+  let PROTO = 5;
 
   function newCode() {
     const a = new Uint32Array(8); crypto.getRandomValues(a);
@@ -95,7 +96,7 @@
       H.guests.set(g.id, g);
       conn.on("open", () => {
         if (H.blocked.has(conn.peer)) return refuse("The host declined.");
-        if (H.locked || H.inGame) return refuse(H.inGame ? "A match is already running." : "The room is locked.");
+        if (H.locked || H.inGame) return refuse(H.inGame ? "A game is already running." : "The room is locked.");
         if (H.full && H.full()) return refuse("The room is full.");
         if (pending >= 3) return refuse("The host is busy, try again.");
         /* the guest must say hello within 5 s */
@@ -128,6 +129,7 @@
         /* keep latency low: if inputs pile up, drop the oldest but keep their button presses */
         while (g.q.length > 6) { const x = g.q.shift(); g.q[0].b |= x.b & 1920 }
       } else if (d.t === "po" && num(d.ts, 0, 1e13)) g.rtt = g.rtt ? g.rtt * .7 + (now - d.ts) * .3 : now - d.ts;
+      else if (o.onMsg) o.onMsg(g, d);   /* anything else: the cabinet checks it */
     }
     function drop(g, why) { if (why) try { g.conn.send({ t: "no", why }) } catch (_) {} H.guests.delete(g.id); clearTimeout(g.reqTimer); setTimeout(() => g.conn.close(), 300); o.onGone(g) }
     function decline(g, why) {
@@ -192,5 +194,6 @@
     return guest ? "Connection failed." : "Couldn't open a room.";
   }
 
-  root.NSNet = { Host, Guest, newCode, cleanCode, fmtCode, cleanName, num, DEV };
+  function config(c) { if (c.prefix) PREFIX = String(c.prefix); if (c.proto) PROTO = c.proto | 0 }
+  root.NSNet = { Host, Guest, config, newCode, cleanCode, fmtCode, cleanName, num, DEV };
 })(window);

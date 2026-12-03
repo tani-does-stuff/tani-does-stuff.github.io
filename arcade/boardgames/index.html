@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Back Room · tani-does-stuff arcade</title>
+<meta name="description" content="The Back Room: a board game bar. Pick a box off the shelf and host a private online table for friends.">
+<link rel="icon" type="image/png" href="../../assets/avatar.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600&family=VT323&display=swap" rel="stylesheet">
+<style>
+/* The site's night-market palette, warmed up for a bar: dark wood, brass, amber lamps, green felt. */
+:root{--bg:#0b100d;--ink:#1d140c;--board:#f6ecd0;--red:#d8321f;--mus:#f2c23a;--blu:#2a8fd8;--txt:#efe9d8;--dim:#b9a98a;
+ --wood:#3b2414;--wood2:#2a180c;--wood3:#5a371c;--brass:#c9a24a;--felt:#1d5a3a;--felt2:#154630;--chalk:#26302b;--neon:#ff5fa2;--neon2:#5fe3ff;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg) radial-gradient(ellipse at 50% -10%,rgba(242,170,58,.16),transparent 60%);color:var(--txt);font:16px/1.5 Archivo,system-ui,sans-serif;min-height:100svh}
+a{color:inherit}
+button,input,select{font:inherit}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px max(3vw,16px)}
+.brand{font:400 clamp(16px,2vw,22px)/1 "Archivo Black",sans-serif;background:var(--mus);color:var(--ink);padding:8px 12px;transform:rotate(-1.5deg);text-decoration:none;white-space:nowrap;flex-shrink:0}
+.back{white-space:nowrap;flex-shrink:0;font-weight:600;text-decoration:none;border:2px solid var(--txt);padding:8px 12px;min-height:40px;display:inline-flex;align-items:center}
+.back:hover,.back:focus-visible{border-color:var(--mus);outline:none}
+@media(max-width:520px){.back .long{display:none}}
+
+.cab{max-width:1100px;margin:8px auto 40px;padding:0 max(2vw,12px)}
+.marquee{position:relative;background:var(--ink);border:6px solid #000;border-bottom:0;padding:16px 22px 14px;overflow:hidden;box-shadow:inset 0 0 0 3px var(--brass),0 0 50px rgba(242,170,58,.25)}
+.marquee::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 46px,rgba(0,0,0,.25) 46px 48px)}
+.marquee h1{position:relative;margin:0;font:400 clamp(30px,6vw,60px)/.95 "Archivo Black",sans-serif;color:var(--mus);letter-spacing:.03em;text-shadow:.05em .05em 0 var(--red),.1em .1em 0 #000}
+.marquee p{position:relative;margin:8px 0 0;font-weight:600;color:var(--board)}
+
+/* ---------- the bar ---------- */
+.room{position:relative;border:6px solid #000;overflow:hidden;
+ background:
+  radial-gradient(ellipse 40% 55% at 22% 0%,rgba(255,190,90,.28),transparent 70%),
+  radial-gradient(ellipse 40% 55% at 78% 0%,rgba(255,190,90,.22),transparent 70%),
+  repeating-linear-gradient(90deg,var(--wood2) 0 2px,var(--wood) 2px 64px,#33200f 64px 66px,var(--wood) 66px 128px)}
+.wall{position:relative;display:grid;grid-template-columns:minmax(0,1.45fr) minmax(260px,1fr);gap:18px;padding:22px 22px 0;align-items:start}
+@media(max-width:820px){.wall{grid-template-columns:1fr;padding:16px 12px 0}}
+.lamp{position:absolute;top:0;width:90px;height:34px;border-radius:0 0 50px 50px;background:#1a110a;box-shadow:0 18px 60px 30px rgba(255,190,90,.25)}
+.lamp::after{content:"";position:absolute;left:50%;bottom:-8px;width:26px;height:12px;margin-left:-13px;border-radius:50%;background:#ffe2a6;box-shadow:0 0 22px 8px rgba(255,210,140,.7)}
+.lamp.a{left:18%}.lamp.b{left:72%}
+@media(max-width:820px){.lamp{display:none}}
+.neon{font:400 clamp(20px,3.4vw,34px)/1.1 "Archivo Black",sans-serif;color:#ffd6ea;text-shadow:0 0 4px #fff,0 0 12px var(--neon),0 0 26px var(--neon),0 0 44px var(--neon);letter-spacing:.06em;margin:22px 0 4px;text-align:center}
+.neon small{display:block;font:400 clamp(16px,2.4vw,24px) VT323,monospace;color:#d6fbff;text-shadow:0 0 4px #fff,0 0 12px var(--neon2),0 0 26px var(--neon2);letter-spacing:.18em;margin-top:6px}
+@media(prefers-reduced-motion:no-preference){.neon{animation:flick 7s infinite}}
+@keyframes flick{0%,92%,96%,100%{opacity:1}93%,95%{opacity:.55}}
+.bottles{display:flex;justify-content:center;align-items:flex-end;gap:10px;height:62px;margin:6px 0 0;padding:0 10px;border-bottom:10px solid var(--wood3);box-shadow:0 6px 0 #1a0f07}
+.bottles i{display:block;width:16px;border-radius:7px 7px 3px 3px;opacity:.85}
+
+/* shelf of game boxes */
+.shelf{margin:26px 0 0}
+.shelf h2{font:400 15px "Archivo Black",sans-serif;color:var(--dim);letter-spacing:.12em;text-transform:uppercase;margin:0 0 8px;text-align:center}
+.boxes{display:flex;justify-content:center;align-items:flex-end;gap:clamp(10px,2.4vw,24px);padding:0 8px;min-height:210px;perspective:900px}
+.plank{height:18px;background:linear-gradient(var(--wood3),#3d240f);border-top:3px solid #7a4b24;box-shadow:0 10px 18px rgba(0,0,0,.55);margin:0 -4px}
+.gbox{appearance:none;border:0;padding:0;background:none;cursor:pointer;width:clamp(104px,17vw,150px);transform-origin:50% 100%;transition:transform .25s ease,filter .25s;color:inherit;text-align:left}
+.gbox svg{display:block;width:100%;height:auto;box-shadow:6px 6px 0 rgba(0,0,0,.55);border:3px solid #000}
+.gbox .lbl{display:block;margin-top:6px;font:600 13px Archivo,sans-serif;color:var(--board);text-align:center}
+.gbox:hover,.gbox:focus-visible{transform:translateY(-8px) rotateX(6deg);outline:none;filter:brightness(1.1)}
+.gbox:focus-visible svg{outline:3px solid var(--mus);outline-offset:3px}
+.gbox[aria-pressed=true]{transform:translateY(-16px) rotate(-3deg) scale(1.04)}
+.gbox[aria-pressed=true] svg{box-shadow:10px 14px 0 rgba(0,0,0,.6),0 0 0 3px var(--mus)}
+.gbox.dusty{cursor:default;filter:grayscale(.6) brightness(.75)}
+.gbox.dusty:hover{transform:none}
+@media(prefers-reduced-motion:reduce){.gbox{transition:none}}
+
+/* chalkboard */
+.chalk{background:var(--chalk);border:10px solid var(--wood3);box-shadow:inset 0 0 40px rgba(0,0,0,.6),6px 6px 0 #000;padding:16px 18px;color:#eef3ee;font-family:Archivo,sans-serif;position:relative;min-height:300px;
+ background-image:radial-gradient(rgba(255,255,255,.04) 1px,transparent 1px);background-size:6px 6px}
+.chalk h3{margin:0 0 4px;font:400 clamp(22px,3vw,30px)/1.1 "Archivo Black",sans-serif;letter-spacing:.02em;color:#fff;text-shadow:0 0 1px #fff}
+.chalk .tag{font:400 22px VT323,monospace;color:#cfe8d6;margin:0 0 10px}
+.chalk p{margin:0 0 10px;color:#dfe7df}
+.chalk ul{list-style:none;padding:0;margin:0 0 12px;display:flex;flex-wrap:wrap;gap:8px 18px;font:400 20px VT323,monospace;color:#ffe9a8}
+.chalk .soon{display:inline-block;border:2px dashed rgba(255,233,168,.7);color:#ffe9a8;padding:2px 10px;font:400 18px VT323,monospace;margin-bottom:12px}
+.chalk .hint{font:400 22px VT323,monospace;color:#cfe8d6}
+
+/* counter + deck */
+.counter{margin-top:22px;background:linear-gradient(#6b4220,#4a2c14);border-top:8px solid #8a5a2b;box-shadow:inset 0 6px 0 rgba(255,255,255,.08);padding:16px 22px 22px}
+@media(max-width:820px){.counter{padding:12px}}
+.deck{background:var(--board);color:var(--ink);border:4px solid #000;box-shadow:4px 4px 0 #000;padding:16px 18px}
+.deck h2{margin:0 0 6px;font:400 20px/1.2 "Archivo Black",sans-serif}
+.deck p{margin:0 0 10px}
+.note{font-size:14px;color:#5b4a35}
+.panel[hidden]{display:none!important}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0}
+.btn{appearance:none;border:3px solid #000;background:var(--mus);color:var(--ink);font:400 16px "Archivo Black",sans-serif;padding:10px 16px;min-height:46px;cursor:pointer;box-shadow:3px 3px 0 #000;text-decoration:none;display:inline-flex;align-items:center;gap:8px}
+.btn.red{background:var(--red);color:#fff}.btn.blu{background:var(--blu);color:#fff}.btn.ghost{background:#fff6dc}
+.chalk .btn{box-shadow:3px 3px 0 #000}
+.btn:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 #000}
+.btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #000}
+.btn:focus-visible{outline:3px solid var(--blu);outline-offset:2px}
+.btn[disabled]{opacity:.45;cursor:not-allowed;transform:none;box-shadow:3px 3px 0 #000}
+label.f{display:grid;gap:4px;font-weight:600;font-size:14px}
+input[type=text]{border:3px solid #000;background:#fff;color:var(--ink);padding:9px 10px;min-height:46px;width:100%}
+input[type=text]:focus{outline:3px solid var(--blu);outline-offset:1px}
+.seg{display:inline-flex;border:3px solid #000;box-shadow:3px 3px 0 #000;flex-wrap:wrap}
+.seg button{border:0;background:#fff6dc;color:var(--ink);font:400 15px "Archivo Black",sans-serif;padding:9px 14px;min-height:44px;cursor:pointer}
+.seg button+button{border-left:3px solid #000}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--mus)}
+.code{font:400 clamp(30px,7vw,48px)/1 VT323,monospace;letter-spacing:.12em;background:#07110b;color:#d9f5c9;border:3px solid #000;padding:8px 14px;display:inline-block}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;align-items:start}
+.who{list-style:none;padding:0;margin:8px 0 0}
+.who li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:2px dotted #c8b892}
+.who small{color:#5b4a35}
+.x{border:2px solid #000;background:#fff;color:var(--red);font:600 14px Archivo,sans-serif;min-height:36px;padding:0 10px;cursor:pointer}
+.chk{display:flex;gap:8px;align-items:center;font-weight:600;min-height:40px}
+.chk input{width:20px;height:20px;accent-color:var(--red)}
+.msg{font-weight:600;min-height:1.5em}.msg.err{color:#a01e10}.msg.ok{color:#1f5a3a}
+.dot{display:inline-block;width:14px;height:14px;border-radius:50%;border:2px solid #000;vertical-align:-2px;margin-right:6px}
+
+/* the table: felt, seats around it */
+.table{display:block;width:100%;max-width:440px;margin:0 auto;height:auto}
+.swatches{display:flex;flex-wrap:wrap;gap:8px}
+.swatches button{width:40px;height:40px;border-radius:50%;border:3px solid #000;cursor:pointer;box-shadow:2px 2px 0 #000;position:relative}
+.swatches button[aria-pressed=true]{outline:3px solid var(--ink);outline-offset:3px}
+.swatches button:disabled{opacity:.3;cursor:not-allowed}
+.swatches button:focus-visible{outline:3px solid var(--blu);outline-offset:3px}
+.felt{background:radial-gradient(ellipse at 50% 40%,#25714a,var(--felt2));border:12px solid var(--wood3);box-shadow:inset 0 0 50px rgba(0,0,0,.5),6px 6px 0 #000;padding:18px;color:var(--board);text-align:center}
+.felt h2{font:400 clamp(22px,3.4vw,32px) "Archivo Black",sans-serif;margin:8px 0 6px}
+.felt p{margin:0 auto 10px;max-width:520px}
+
+dialog{border:4px solid #000;background:var(--board);color:var(--ink);box-shadow:6px 6px 0 #000;padding:18px;max-width:min(420px,92vw)}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+dialog h2{margin:0 0 8px;font:400 22px "Archivo Black",sans-serif}
+footer{max-width:1100px;margin:0 auto 30px;padding:0 max(2vw,12px);font-size:13px;color:var(--dim)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+</head>
+<body>
+<header class="bar">
+  <a class="brand" href="../../#about">TANI DOES STUFF</a>
+  <a class="back" href="../../#arcade" aria-label="Back to the arcade">←<span class="long">&nbsp;Back to the</span>&nbsp;arcade</a>
+</header>
+
+<div class="cab">
+  <div class="marquee"><h1>THE BACK ROOM</h1><p>A board game bar · take a box off the shelf and host a table for your friends</p></div>
+  <div class="room">
+    <span class="lamp a" aria-hidden="true"></span><span class="lamp b" aria-hidden="true"></span>
+    <div class="wall">
+      <div>
+        <div class="neon" aria-hidden="true">BOARD GAMES<small>★ TABLES OPEN LATE ★</small></div>
+        <div class="bottles" id="bottles" aria-hidden="true"></div>
+        <div class="shelf">
+          <h2 id="shelfH">The shelf</h2>
+          <div class="boxes" id="boxes" role="group" aria-labelledby="shelfH"></div>
+          <div class="plank" aria-hidden="true"></div>
+        </div>
+      </div>
+      <!-- chalkboard: the picked game -->
+      <section class="chalk" id="chalk" aria-live="polite"></section>
+    </div>
+
+    <div class="counter">
+      <div class="deck">
+        <!-- at the bar -->
+        <section class="panel" id="pMain">
+          <div class="grid2">
+            <div><h2>Host a table</h2><p>Pick a box off the shelf. The chalkboard shows what it is, and you can open a private table from there.</p></div>
+            <form id="joinF" autocomplete="off">
+              <h2>Join a table</h2>
+              <div class="row" style="margin-top:0">
+                <label class="f" style="flex:1;min-width:150px">Your name<input type="text" class="nameIn" maxlength="14" autocomplete="nickname" placeholder="Player"></label>
+                <label class="f" style="flex:1;min-width:150px">Table code<input type="text" id="joinCode" maxlength="9" placeholder="ABCD-EFGH" autocapitalize="characters" spellcheck="false"></label>
+              </div>
+              <button class="btn blu">Ask to sit down</button>
+              <p class="msg" id="joinMsg" role="status"></p>
+            </form>
+          </div>
+        </section>
+
+        <!-- host setup -->
+        <section class="panel" id="pHost" hidden>
+          <h2 id="hostH">Host a table</h2>
+          <div class="row">
+            <label class="f" style="flex:1;min-width:180px;max-width:320px">Your name<input type="text" class="nameIn" maxlength="14" autocomplete="nickname" placeholder="Player"></label>
+            <div><p class="note" style="margin:0 0 4px">Seats at the table</p><div class="seg" id="hostSeats"></div></div>
+          </div>
+          <p class="note">You get a private table code. Only people you give it to can ask to sit down, and nobody joins until you press <b>Allow</b>.</p>
+          <div class="row"><button class="btn red" id="hostGo">Open the table</button><button class="btn ghost" data-go="pMain">Back</button></div>
+          <p class="msg" id="hostMsg" role="status"></p>
+        </section>
+
+        <!-- host lobby -->
+        <section class="panel" id="pRoom" hidden>
+          <div class="grid2">
+            <div>
+              <h2 id="roomH">Your table</h2>
+              <span class="code" id="roomCode">····-····</span>
+              <div class="row"><button class="btn ghost" id="copyLink">Copy invite link</button><button class="btn ghost" id="copyCode">Copy code</button><button class="btn ghost" id="newCode" title="People already at the table stay">New code</button></div>
+              <p class="msg" id="roomMsg" role="status"></p>
+              <h2 style="margin-top:8px">Players</h2>
+              <ul class="who" id="who"></ul>
+              <label class="chk"><input type="checkbox" id="lock"> Lock the table (no new requests)</label>
+            </div>
+            <div>
+              <svg class="table" id="tableSvg" viewBox="0 0 400 330" role="img" aria-label="Seats around the table"></svg>
+              <p class="note" style="margin:8px 0 4px">Your colour</p>
+              <div class="swatches" id="hostSw"></div>
+            </div>
+          </div>
+          <p class="note" id="startNote"></p>
+          <div class="row"><button class="btn" id="startGo">▶ Start the game</button><button class="btn ghost" id="roomClose">Close the table</button></div>
+          <p class="note">Keep this tab open while you host: your browser runs the table. Players you let in connect straight to you, so like any peer-to-peer game they can see your network address. Only share the code with people you know.</p>
+        </section>
+
+        <!-- guest waiting / lobby -->
+        <section class="panel" id="pWait" hidden>
+          <div class="grid2">
+            <div>
+              <h2 id="waitH">Connecting…</h2>
+              <p id="waitP">Looking for the table.</p>
+              <div id="gExtra" hidden>
+                <p class="note" style="margin:8px 0 4px">Your colour</p>
+                <div class="swatches" id="guestSw"></div>
+                <label class="chk" style="margin-top:8px"><input type="checkbox" id="ready"> I'm ready</label>
+              </div>
+              <div class="row"><button class="btn ghost" id="leaveRoom">Leave</button></div>
+            </div>
+            <svg class="table" id="gTableSvg" viewBox="0 0 400 330" role="img" aria-label="Seats around the table" hidden></svg>
+          </div>
+        </section>
+
+        <!-- the game itself (placeholder until the rules are in) -->
+        <section class="panel" id="pTable" hidden>
+          <div class="felt">
+            <svg class="table" id="playSvg" viewBox="0 0 400 330" role="img" aria-label="Players at the table"></svg>
+            <h2 id="playH">The box is open</h2>
+            <p id="playP">Everyone's connected and seated. The board and rules for this game are coming next.</p>
+            <div class="row" style="justify-content:center" id="playRow"></div>
+          </div>
+        </section>
+
+        <section class="panel" id="pMsg" hidden>
+          <h2 id="msgH">Couldn't join</h2>
+          <p id="msgP"></p>
+          <div class="row"><button class="btn" data-go="pMain">Back to the bar</button></div>
+        </section>
+      </div>
+    </div>
+  </div>
+</div>
+
+<dialog id="req" aria-labelledby="reqH">
+  <h2 id="reqH">Someone wants to sit down</h2>
+  <p><b id="reqName"></b> is asking to join your table.</p>
+  <p class="note">Only allow people you know. This request closes in <span id="reqT">60</span> s.</p>
+  <div class="row"><button class="btn" id="reqYes">Allow</button><button class="btn red" id="reqNo">Decline</button></div>
+</dialog>
+<div class="sr" aria-live="polite" id="live"></div>
+
+<footer>The Back Room is a cabinet in tani's arcade. The games on the shelf are originals in the making; their boards and rules come next. Online tables are peer to peer: <a href="https://peerjs.com/">PeerJS</a> (MIT) and its free server only introduce the players, then everything goes directly between them. Nothing is stored except your name, in this browser.</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="../shared/net.js"></script>
+<script>NSNet.config({ prefix: "tds-backroom-", proto: 1 })</script>
+<script src="bg.js"></script>
+</body>
+</html>
