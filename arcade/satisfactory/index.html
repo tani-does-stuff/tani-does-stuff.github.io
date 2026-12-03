@@ -319,6 +319,13 @@ function fitView(){const f=$("screen").querySelector(".flow");if(!f||!FL)return;
 const sig=()=>plan.id+FL.o+FL.nodes.length;
 function zoomAt(px,py,f){const k=clampZ(VW.k*f),r=k/VW.k;VW.tx=px-(px-VW.tx)*r;VW.ty=py-(py-VW.ty)*r;VW.k=k;applyView()}
 function initView(){if(!$("screen").querySelector(".flow"))return;if(!VW||VW.sig!==sig())fitView();else applyView()}
+/* a dropped box never sits on another: slide it out along the shortest way, a few passes for chains of overlaps */
+function unstack(n){const{nodes,W,H}=FL,gap=12;
+ for(let pass=0;pass<12;pass++){let hit=false;
+  for(const m of nodes){if(m===n)continue;const ox=Math.min(n.x+W,m.x+W)-Math.max(n.x,m.x)+gap,oy=Math.min(n.y+H,m.y+H)-Math.max(n.y,m.y)+gap;
+   if(ox<=0||oy<=0)continue;hit=true;
+   if(ox<oy)n.x+=n.x+W/2<m.x+W/2?-ox:ox;else n.y+=n.y+H/2<m.y+H/2?-oy:oy}
+  if(!hit)break}}
 function saveDraft(){S.draft=pack(plan,Object.keys(plan.bundle||{}).length>0);store.write(S)}
 function render(){
  const sc=$("screen");
@@ -396,6 +403,7 @@ for(const[ev1,f]of[["mouseover",e=>{const n=e.target.closest(".nd");hl(n&&n.data
 const PT=new Map();let G=null,noClick=false;
 const local=(f,x,y)=>{const r=f.getBoundingClientRect();return[x-r.left,y-r.top]};
 function startGesture(f,e){const pts=[...PT.values()];
+ if(G&&G.type==="node"&&G.moved){unstack(G.n);relink()}
  if(G&&G.type==="node"&&G.moved)FL.LY[G.n.key]=[Math.round(G.n.x),Math.round(G.n.y)];
  if(pts.length>=2){const[a,b]=pts,[mx,my]=local(f,(a.x+b.x)/2,(a.y+b.y)/2);G={type:"pinch",f,d:Math.hypot(a.x-b.x,a.y-b.y)||1,mx,my,v:{...VW},moved:true};return}
  const p=pts[0],nd=e&&e.target.closest(".nd"),n=nd&&FL.N.get(nd.dataset.k);
@@ -408,11 +416,12 @@ addEventListener("pointermove",e=>{if(!G||!PT.has(e.pointerId))return;PT.set(e.p
   const k=clampZ(G.v.k*Math.hypot(a.x-b.x,a.y-b.y)/G.d),cx=(G.mx-G.v.tx)/G.v.k,cy=(G.my-G.v.ty)/G.v.k;
   VW.k=k;VW.tx=mx-cx*k;VW.ty=my-cy*k;applyView();return}
  const dx=e.clientX-G.sx,dy=e.clientY-G.sy;
- if(!G.moved){if(Math.hypot(dx,dy)<5)return;G.moved=true;G.f.classList.add("grab");hl(null)}
+ if(!G.moved){if(Math.hypot(dx,dy)<5)return;G.moved=true;G.f.classList.add("grab");hl(null);
+  if(G.type==="node"){const el=G.f.querySelector(`.nd[data-k="${CSS.escape(G.n.key)}"]`);if(el)el.parentNode.appendChild(el)}}
  if(G.type==="pan"){VW.tx=G.v.tx+dx;VW.ty=G.v.ty+dy;applyView()}
  else{G.n.x=G.nx+dx/VW.k;G.n.y=G.ny+dy/VW.k;relink()}});
 function endPointer(e){if(!PT.has(e.pointerId))return;PT.delete(e.pointerId);if(!G)return;
- if(G.type==="node"&&G.moved){FL.LY[G.n.key]=[Math.round(G.n.x),Math.round(G.n.y)];saveDraft();const r=G.f.querySelector('[data-fz="reset"]');if(r)r.disabled=false}
+ if(G.type==="node"&&G.moved){unstack(G.n);relink();FL.LY[G.n.key]=[Math.round(G.n.x),Math.round(G.n.y)];saveDraft();const r=G.f.querySelector('[data-fz="reset"]');if(r)r.disabled=false}
  if(G.moved){noClick=true;setTimeout(()=>noClick=false,0)}
  if(PT.size){const v={...VW};G.v=v;startGesture(G.f,null)}else{G.f.classList.remove("grab");G=null}}
 addEventListener("pointerup",endPointer);addEventListener("pointercancel",endPointer);
@@ -426,7 +435,7 @@ $("screen").addEventListener("wheel",e=>{const f=e.target.closest(".flow");if(!f
 /* keyboard: arrows move a focused box */
 $("screen").addEventListener("keydown",e=>{const nd=e.target.closest&&e.target.closest(".flow .nd");if(!nd||!FL)return;
  const m={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(!m)return;e.preventDefault();
- const n=FL.N.get(nd.dataset.k),st=e.shiftKey?60:15;n.x+=m[0]*st;n.y+=m[1]*st;relink();FL.LY[n.key]=[Math.round(n.x),Math.round(n.y)];saveDraft();
+ const n=FL.N.get(nd.dataset.k),st=e.shiftKey?60:15;n.x+=m[0]*st;n.y+=m[1]*st;unstack(n);relink();FL.LY[n.key]=[Math.round(n.x),Math.round(n.y)];saveDraft();
  const r=$("screen").querySelector('[data-fz="reset"]');if(r)r.disabled=false});
 let rz;addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(()=>{if(view==="flow"&&plan.targets.length)render()},200)});
 $("supAdd").addEventListener("submit",e=>{e.preventDefault();
