@@ -30,8 +30,8 @@
     <text x="75" y="100" font-family="Archivo Black,Arial Black,sans-serif" font-size="44" fill="#7d7064" text-anchor="middle">?</text>
     <text x="75" y="140" font-family="Archivo,Arial,sans-serif" font-weight="700" font-size="11" fill="#a89878" text-anchor="middle">more games soon</text></svg>`;
   const GAMES = {
-    hexfield: { title: "Hexfield", tag: "trade · build · settle", min: 3, max: 4, time: "60–90 min", cover: hexCover, spine: 0xc0392b,
-      blurb: "Settle a hex island. Gather timber, clay, grain, wool and stone, trade with the table, build roads and towns, and race to ten points." },
+    hexfield: { title: "Hexfield", tag: "trade · build · settle", min: 3, max: 4, time: "60–90 min", cover: hexCover, spine: 0xc0392b, playable: true,
+      blurb: "Sky Islands: settle islands drifting above the clouds. Gather cloudwood, stone, feathers, sky wheat and crystal, trade with the table, string rope bridges, and race to ten glory." },
     frontlines: { title: "Frontlines", tag: "conquer the map", min: 2, max: 6, time: "60–120 min", cover: frontCover, spine: 0x1d140c,
       blurb: "Command armies across a world map. Reinforce, attack with the dice, and hold whole regions for bonus troops. Last one standing wins." }
   };
@@ -50,8 +50,9 @@
     picked = id; BAR.pick(id); gamesList();
     const g = GAMES[id];
     if (!g) { BAR.setChalk(CHALK0); show("pMain"); return }
-    BAR.setChalk([{ t: g.title }, { t: g.tag, c: "#cfe8d6" }, { t: `${g.min}-${g.max} players · ${g.time}`, c: "#ffe9a8" }, { t: "Board and rules coming soon", c: "#ffe9a8" }]);
-    $("boxInfo").innerHTML = `<h3>${esc(g.title)}</h3><p class="tag">${esc(g.tag)}</p><p>${esc(g.blurb)}</p><ul><li>${g.min}–${g.max} players</li><li>${g.time}</li></ul><span class="soon">Board and rules coming soon</span>`;
+    const note = g.playable ? "Ready to play" : "Board and rules coming soon";
+    BAR.setChalk([{ t: g.title }, { t: g.tag, c: "#cfe8d6" }, { t: `${g.min}-${g.max} players · ${g.time}`, c: "#ffe9a8" }, { t: note, c: "#ffe9a8" }]);
+    $("boxInfo").innerHTML = `<h3>${esc(g.title)}</h3><p class="tag">${esc(g.tag)}</p><p>${esc(g.blurb)}</p><ul><li>${g.min}–${g.max} players</li><li>${g.time}</li></ul><span class="soon">${note}</span>`;
     show("pBox");
   }
   BAR.onPick(id => pick(picked === id ? null : id));
@@ -66,7 +67,8 @@
     for (const p of panels) p.hidden = p.id !== id;
     /* the camera follows: the shelf while browsing, the table once you're sitting at one */
     const atTable = id === "pRoom" || id === "pTable" || (id === "pWait" && !$("gExtra").hidden);
-    BAR.view(atTable ? "table" : "shelf");
+    BAR.view(id === "pGame" ? "board" : atTable ? "table" : "shelf");
+    if (id !== "pGame") HexBoard.hide();
     $("hint3d").textContent = id === "pMain" ? "click a box on the shelf" : "";
   }
   document.addEventListener("click", e => { const g = e.target.closest("[data-go]"); if (g) { if (g.dataset.go === "pMain" && room) leave(); else if (g.dataset.go === "pMain") pick(null); else show(g.dataset.go) } });
@@ -83,7 +85,7 @@
   const peerOK = () => window.Peer || (N.DEV && new URLSearchParams(location.search).get("net") === "local");
 
   /* ---------- the table (3D) ---------- */
-  const table3d = (players, max, me, game, open) => BAR.table(players.map(p => ({ n: p.n, c: COLORS[p.c] ? COLORS[p.c][1] : "#888", r: p.r, h: p.h })), max, me, game, !!open);
+  const table3d = (players, max, me, game, open, noBox) => BAR.table(players.map(p => ({ n: p.n, c: COLORS[p.c] ? COLORS[p.c][1] : "#888", r: p.r, h: p.h })), max, me, game, !!open, !!noBox);
   function swatches(el, mine, taken, onPick) {
     el.innerHTML = COLORS.map(([n, c], i) => `<button style="background:${c}" data-c="${i}" aria-label="${n}" aria-pressed="${i === mine}" ${taken.includes(i) && i !== mine ? "disabled" : ""}></button>`).join("");
     el.onclick = e => { const b = e.target.closest("button[data-c]"); if (b && !b.disabled) onPick(+b.dataset.c) };
@@ -119,10 +121,14 @@
         /* the only things a seated guest may change: their colour and whether they're ready */
         if (d.t === "col" && N.num(d.c, 0, COLORS.length - 1) && !taken(g).includes(d.c | 0)) { g.c = d.c | 0; renderRoom(); lobbyOut() }
         else if (d.t === "rdy" && typeof d.r === "boolean") { g.r = d.r; renderRoom(); lobbyOut() }
+        /* a move in the game: the rules check everything */
+        else if (d.t === "hx" && room.hx && g.seat > 0 && d.a && typeof d.a === "object" && !Array.isArray(d.a)) {
+          const e = room.hx.apply(g.seat, d.a); if (e) room.H.send(g, { t: "hxerr", m: e });
+        }
       },
       onGone(g) {
         reqQ = reqQ.filter(x => x !== g); if (curReq === g) closeReq();
-        if (room && room.playing && g.state === "in") toastRoom(`${g.name} left the table.`);
+        if (room && room.playing && g.state === "in") { toastRoom(`${g.name} left the table.`); if (room.hx && g.seat > 0) room.hx.away(g.seat, true) }
         renderRoom(); lobbyOut();
       }
     });
@@ -152,9 +158,18 @@
   $("reqNo").onclick = () => { if (curReq) room.H.decline(curReq); closeReq() };
   $("req").addEventListener("cancel", e => { e.preventDefault(); $("reqNo").click() });
 
+  /* Hexfield options (host) */
+  const HX = { theme: "sky", board: "random", target: 10, friendly: false };
+  $("hxTheme").innerHTML = Object.entries(HexThemes).map(([id, t]) => `<option value="${id}">${esc(t.name)}</option>`).join("") + `<option disabled>More themes soon</option>`;
+  $("hxTheme").onchange = e => { HX.theme = e.target.value; lobbyOut() };
+  for (const [id, key, num] of [["hxBoard", "board", false], ["hxTarget", "target", true]]) $(id).onclick = e => { const b = e.target.closest("button"); if (!b) return; $(id).querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); HX[key] = num ? +b.dataset.v : b.dataset.v; lobbyOut() };
+  $("hxFriendly").onchange = e => { HX.friendly = e.target.checked; lobbyOut() };
+  const hxSummary = o => `${(HexThemes[o.theme] || HexThemes.sky).name} · ${o.board === "balanced" ? "balanced" : "random"} island · ${o.target} ${(HexThemes[o.theme] || HexThemes.sky).vp} to win${o.friendly ? " · friendly gull" : ""}`;
+
   function renderRoom() {
     if (!room || !room.H) return;
     const g = GAMES[room.game], ps = seated();
+    $("hxOpts").hidden = room.game !== "hexfield";
     $("roomH").textContent = `Your ${g.title} table`;
     const who = $("who"); who.textContent = "";
     for (const p of ps) {
@@ -173,7 +188,7 @@
   function lobbyOut() {
     if (!room || !room.H) return;
     const ps = seated().map(p => ({ n: p.n, c: p.c, r: p.r, h: p.h }));
-    room.H.inside().forEach((g, i) => room.H.send(g, { t: "lobby", game: room.game, max: room.max, players: ps, you: i + 1 }));
+    room.H.inside().forEach((g, i) => room.H.send(g, { t: "lobby", game: room.game, max: room.max, players: ps, you: i + 1, opts: room.game === "hexfield" ? HX : null }));
   }
   $("lock").onchange = e => { if (room) room.H.locked = e.target.checked };
   $("newCode").onclick = () => { if (!room) return; $("roomCode").textContent = "····-····"; room.H.rotate() };
@@ -184,10 +199,30 @@
     if (!room || $("startGo").disabled) return;
     room.playing = true; room.H.inGame = true;
     const ps = seated().map(p => ({ n: p.n, c: p.c, r: p.r, h: p.h }));
-    room.H.inside().forEach((g, i) => room.H.send(g, { t: "go", game: room.game, players: ps, you: i + 1 }));
-    playView(room.game, ps, 0, true);
+    room.H.inside().forEach((g, i) => { g.seat = i + 1; room.H.send(g, { t: "go", game: room.game, players: ps, you: i + 1, opts: room.game === "hexfield" ? HX : null }) });
+    if (room.game === "hexfield") startHex(ps, 0, HX, true);
+    else playView(room.game, ps, 0, true);
   };
-  function backToLobby() { if (!room) return; room.playing = false; room.H.inGame = false; for (const g of room.H.inside()) g.r = false; show("pRoom"); renderRoom(); lobbyOut() }
+  /* ---------- Hexfield ---------- */
+  function startHex(ps, me, opts, host) {
+    const theme = HexThemes[opts && opts.theme] || HexThemes.sky;
+    table3d(ps, ps.length, me, "hexfield", true, true);
+    room.ctrl = HexGame.Client({
+      seat: me, host, theme,
+      send: host ? (a => { const e = room.hx.apply(0, a); if (e) room.ctrl.error(e) }) : (a => room.G.send({ t: "hx", a })),
+      onBack: backToLobby, onLeave: host ? closeRoom : leave
+    });
+    if (host) {
+      const players = ps.map(p => ({ name: p.n, color: COLORS[p.c][1] }));
+      room.hx = HexGame.Host(players, { board: opts.board, target: opts.target, friendly: opts.friendly }, (seat, v, lines, away) => {
+        if (seat === 0) { if (room && room.ctrl) room.ctrl.receive(v, lines, away); return }
+        const g = room.H.inside().find(x => x.seat === seat); if (g) room.H.send(g, { t: "hx", v, log: lines, away });
+      });
+      room.hx.publish();
+    }
+    show("pGame");
+  }
+  function backToLobby() { if (!room) return; room.playing = false; room.H.inGame = false; room.hx = null; room.ctrl = null; for (const g of room.H.inside()) g.r = false; show("pRoom"); renderRoom(); lobbyOut() }
   function closeRoom() { if (room && room.H) room.H.close(); room = null; reqQ = []; if ($("req").open) closeReq(); pick(null) }
   $("roomClose").onclick = closeRoom;
   setInterval(() => { if (room && room.H) { room.H.ping(); if (!$("pRoom").hidden) renderRoom() } }, 1500);
@@ -227,13 +262,16 @@
   };
   function guestMsg(d) {
     if (!room || !room.guest) return;
+    if (d.t === "hx" && room.ctrl && d.v && typeof d.v === "object" && Array.isArray(d.v.players)) { room.ctrl.receive(d.v, Array.isArray(d.log) ? d.log : [], d.away); return }
+    if (d.t === "hxerr" && room.ctrl) { room.ctrl.error(String(d.m || "").slice(0, 140)); return }
     if ((d.t === "lobby" || d.t === "go") && Array.isArray(d.players) && d.players.length <= 6) {
       const ps = d.players.slice(0, 6).map(p => ({ n: N.cleanName(p && p.n), c: N.num(p && p.c, 0, 5) ? p.c | 0 : 0, r: !!(p && p.r), h: !!(p && p.h) }));
       const you = N.num(d.you, 0, 5) ? d.you | 0 : -1, g = GAMES[d.game] || { title: "a game", min: 2 }, max = N.num(d.max, 2, 6) ? d.max | 0 : ps.length;
       room.seatedOnce = true;
-      if (d.t === "go") { playView(d.game, ps, you, false); return }
+      if (d.t === "go") { if (d.game === "hexfield") startHex(ps, you, d.opts || {}, false); else playView(d.game, ps, you, false); return }
+      room.ctrl = null;
       $("waitH").textContent = `You're at the ${g.title} table`;
-      $("waitP").textContent = "Pick a colour and say when you're ready. The host starts the game.";
+      $("waitP").textContent = "Pick a colour and say when you're ready. The host starts the game." + (d.opts && d.game === "hexfield" ? ` (${hxSummary({ theme: String(d.opts.theme), board: d.opts.board === "balanced" ? "balanced" : "random", target: N.num(d.opts.target, 3, 20) ? d.opts.target | 0 : 10, friendly: !!d.opts.friendly })})` : "");
       $("gExtra").hidden = false;
       table3d(ps, max, you, d.game, false);
       const mine = ps[you] ? ps[you].c : 0;
@@ -250,5 +288,7 @@
   const jm = location.hash.match(/join=([0-9A-Za-z-]{8,9})/);
   if (jm) { $("joinCode").value = N.fmtCode(N.cleanCode(jm[1])); history.replaceState(null, "", location.pathname + location.search); (nameIns[0].value ? $("joinCode") : nameIns[0]).focus() }
   show("pMain");
+  /* for automated tests on localhost only: see this player's game view and act as them */
+  if (N.DEV) window.__bg = { view: () => room && room.ctrl && room.ctrl.view(), act: a => room && room.ctrl && room.ctrl.act(a) };
   addEventListener("beforeunload", () => { if (room && room.H) room.H.close(); if (room && room.G) room.G.leave() });
 })();

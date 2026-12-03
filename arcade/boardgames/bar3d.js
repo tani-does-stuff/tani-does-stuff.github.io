@@ -4,7 +4,7 @@
   "use strict";
   /* if three.js couldn't load, the menus still work without the scene */
   const noop = () => {};
-  if (!window.PSX || !window.THREE) { window.BAR = { setGames: noop, setChalk: noop, pick: noop, view: noop, table: noop, onPick: noop }; return }
+  if (!window.PSX || !window.THREE) { window.BAR = { setGames: noop, setChalk: noop, pick: noop, view: noop, table: noop, onPick: noop, ctx: null }; return }
   const X = window.PSX, T = X.T;
   const canvas = document.getElementById("gl");
   const R3 = new T.WebGLRenderer({ canvas, antialias: false });
@@ -158,8 +158,8 @@
   }
   /* players: [{n, c (css colour), r ready, h host}], max seats, me (index) */
   let tableKey = "";
-  function table(players, max, me, game, open) {
-    const key = JSON.stringify([players, max, me, game, open]);
+  function table(players, max, me, game, open, noBox) {
+    const key = JSON.stringify([players, max, me, game, open, noBox]);
     if (key === tableKey) return; tableKey = key;
     for (const f of figs) scene.remove(f.g); figs = [];
     stools.forEach((s, i) => {
@@ -173,7 +173,7 @@
       figs.push(f);
     });
     if (tableBox) { scene.remove(tableBox); tableBox = null } if (tableLid) { scene.remove(tableLid); tableLid = null }
-    const src = games.find(m => m.userData.id === game);
+    const src = noBox ? null : games.find(m => m.userData.id === game);
     if (src) {
       tableBox = new T.Mesh(src.geometry, src.material); tableBox.rotation.set(-Math.PI / 2, 0, .3); tableBox.position.set(TB.x, TB.y + .07, TB.z); scene.add(tableBox);
       if (open) {
@@ -187,7 +187,8 @@
   /* ---------- camera: glides between the shelf and the table ---------- */
   const VIEWS = {
     shelf: { p: new T.Vector3(-.25, 1.45, -1.25), l: new T.Vector3(-.35, 1.2, -3.9) },
-    table: { p: new T.Vector3(0, 3.55, 3.05), l: new T.Vector3(0, .45, .05) }   // high enough that the nearest player never blocks the table
+    table: { p: new T.Vector3(0, 3.55, 3.05), l: new T.Vector3(0, .45, .05) },   // high enough that the nearest player never blocks the table
+    board: { p: new T.Vector3(0, 2.15, 1.1), l: new T.Vector3(0, .86, .28) }      // looking down at a game board on the table
   };
   let view = "shelf", camP = VIEWS.shelf.p.clone(), camL = VIEWS.shelf.l.clone();
   cam.position.copy(camP); cam.lookAt(camL);
@@ -205,11 +206,16 @@
     return h ? h.object : null;
   }
   canvas.addEventListener("pointermove", e => { if (view !== "shelf") { canvas.style.cursor = ""; hover = null; return } hover = hit(e); canvas.style.cursor = hover ? "pointer" : "" });
-  canvas.addEventListener("click", e => { if (view !== "shelf") return; const h = hit(e); if (h) onPick(h.userData.id) });
+  const clickHooks = [];
+  canvas.addEventListener("click", e => {
+    if (view === "shelf") { const h = hit(e); if (h) onPick(h.userData.id); return }
+    for (const f of clickHooks) f(e);
+  });
   canvas.addEventListener("pointerleave", () => { hover = null });
 
   /* ---------- loop ---------- */
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const frameHooks = [];
   let last = performance.now();
   function frame(now) {
     const dt = Math.min(.1, (now - last) / 1000); last = now;
@@ -227,6 +233,7 @@
     /* neon flicker and breathing figures */
     if (!reduce) { const f = Math.random() < .015 ? .4 : 1; neonM.color.setScalar(f); neonL.intensity = .8 * f }
     for (const f of figs) { f.phase += dt; f.b.position.y = Math.sin(f.phase * 2) * .006; f.arms.forEach((a, i) => { a.rotation.z = .9 + Math.sin(f.phase * 1.3 + i) * .05 }) }
+    for (const f of frameHooks) f(dt, now);
     R3.render(scene, cam);
     requestAnimationFrame(frame);
   }
@@ -237,6 +244,8 @@
     pick(id) { picked = id },
     view(v) { if (VIEWS[v]) view = v },
     table,
-    onPick(f) { onPick = f }
+    onPick(f) { onPick = f },
+    /* for game boards built on top of the bar (hexfield/board3d.js) */
+    ctx: { scene, T, X, M, TB, cam, canvas, ray, ndc, reduce, frame: f => frameHooks.push(f), click: f => clickHooks.push(f), view: () => view }
   };
 })();

@@ -87,6 +87,36 @@ input[type=text]:focus{outline:3px solid var(--blu);outline-offset:1px}
 .swatches button:disabled{opacity:.3;cursor:not-allowed}
 .swatches button:focus-visible{outline:3px solid var(--blu);outline-offset:3px}
 
+/* Hexfield */
+.sel{border:3px solid #000;background:#fff;min-height:46px;padding:0 10px;color:var(--ink);font:600 15px Archivo,sans-serif}
+.gstatus{margin:0 0 8px;font:400 18px/1.3 "Archivo Black",sans-serif}
+.gstatus small{display:block;font:600 14px Archivo,sans-serif;color:#5b4a35}
+.gplayers{display:flex;flex-wrap:wrap;gap:8px}
+.gp{display:flex;align-items:center;gap:8px;border:3px solid #000;background:#fff6dc;padding:4px 10px;font-size:14px;box-shadow:2px 2px 0 #000}
+.gp.turn{background:var(--mus)}
+.gp b{font:400 15px "Archivo Black",sans-serif}
+.gp .st{color:#5b4a35;font-weight:600}
+.badge{display:inline-block;border:2px solid #000;background:var(--ink);color:var(--mus);font:600 11px Archivo,sans-serif;padding:0 5px}
+.gh{margin:0 0 6px;font:400 15px "Archivo Black",sans-serif}
+.hand{display:flex;flex-wrap:wrap;gap:8px}
+.rc{width:68px;border:3px solid #000;box-shadow:2px 2px 0 #000;padding:4px 4px 6px;text-align:center;font:600 11px/1.2 Archivo,sans-serif;color:var(--ink)}
+.rc b{display:block;font:400 24px/1.1 "Archivo Black",sans-serif}
+.devs{margin-top:10px;display:grid;gap:6px}
+.dv{display:flex;align-items:center;justify-content:space-between;gap:10px;border:2px solid #000;background:#fff;padding:6px 8px;font-size:14px}
+.dv small{display:block;color:#5b4a35}
+.btn.sm{min-height:38px;padding:4px 10px;font-size:13px}
+.btn[aria-pressed=true]{background:var(--ink);color:var(--mus)}
+.cost{display:block;font:600 11px Archivo,sans-serif;opacity:.8}
+.pick{border:3px solid #000;background:#fff6dc;padding:10px;margin-top:10px}
+.pick h3{margin:0 0 6px;font:400 15px "Archivo Black",sans-serif}
+.steps{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.step{display:flex;align-items:center;gap:4px;border:2px solid #000;background:#fff;padding:2px 4px;font-size:13px}
+.step button{width:30px;height:30px;border:2px solid #000;background:#fff6dc;font-weight:700;cursor:pointer}
+.step b{min-width:16px;text-align:center}
+.step i{width:10px;height:10px;border:1px solid #000;display:inline-block}
+.glogd{margin-top:10px}.glogd summary{cursor:pointer;font-weight:600}
+.glog{margin:6px 0 0;padding-left:20px;max-height:180px;overflow:auto;font-size:14px}
+.glog li{margin:2px 0}
 dialog{border:4px solid #000;background:var(--board);color:var(--ink);box-shadow:6px 6px 0 #000;padding:18px;max-width:min(420px,92vw)}
 dialog::backdrop{background:rgba(0,0,0,.6)}
 dialog h2{margin:0 0 8px;font:400 22px "Archivo Black",sans-serif}
@@ -161,6 +191,15 @@ footer{max-width:1100px;margin:0 auto 30px;padding:0 max(2vw,12px);font-size:13p
             <div class="swatches" id="hostSw"></div>
           </div>
         </div>
+        <div id="hxOpts" hidden>
+          <h2 style="margin-top:6px">Game options</h2>
+          <div class="row">
+            <label class="f">Theme<select id="hxTheme" class="sel"></select></label>
+            <div><p class="note" style="margin:0 0 4px">Island</p><div class="seg" id="hxBoard"><button data-v="random" aria-pressed="true">Random</button><button data-v="balanced" aria-pressed="false">Balanced</button></div></div>
+            <div><p class="note" style="margin:0 0 4px">Glory to win</p><div class="seg" id="hxTarget"><button data-v="8" aria-pressed="false">8</button><button data-v="10" aria-pressed="true">10</button><button data-v="12" aria-pressed="false">12</button></div></div>
+          </div>
+          <label class="chk"><input type="checkbox" id="hxFriendly"> Friendly gull: it can't target anyone with 2 glory or less</label>
+        </div>
         <p class="note" id="startNote"></p>
         <div class="row"><button class="btn" id="startGo">▶ Start the game</button><button class="btn ghost" id="roomClose">Close the table</button></div>
         <p class="note">Keep this tab open while you host: your browser runs the table. Players you let in connect straight to you, so like any peer-to-peer game they can see your network address. Only share the code with people you know.</p>
@@ -185,6 +224,24 @@ footer{max-width:1100px;margin:0 auto 30px;padding:0 max(2vw,12px);font-size:13p
         <div class="row" id="playRow"></div>
       </section>
 
+      <!-- Hexfield -->
+      <section class="panel" id="pGame" hidden>
+        <p class="gstatus" id="gStatus" role="status"></p>
+        <div class="gplayers" id="gPlayers"></div>
+        <div class="grid2" style="margin-top:10px">
+          <div>
+            <h3 class="gh">Your hand</h3>
+            <div class="hand" id="gHand"></div>
+            <div class="devs" id="gDevs"></div>
+          </div>
+          <div>
+            <div class="row" id="gActs" style="margin-top:0"></div>
+            <div id="gPrompt"></div>
+          </div>
+        </div>
+        <details class="glogd"><summary>Game log</summary><ol class="glog" id="gLog"></ol></details>
+      </section>
+
       <section class="panel" id="pMsg" hidden>
         <h2 id="msgH">Couldn't join</h2>
         <p id="msgP"></p>
@@ -202,7 +259,7 @@ footer{max-width:1100px;margin:0 auto 30px;padding:0 max(2vw,12px);font-size:13p
 </dialog>
 <div class="sr" aria-live="polite" id="live"></div>
 
-<footer>The Back Room is a cabinet in tani's arcade. The games on the shelf are originals in the making; their boards and rules come next. Online tables are peer to peer: <a href="https://peerjs.com/">PeerJS</a> (MIT) and its free server only introduce the players, then everything goes directly between them. Nothing is stored except your name, in this browser.</footer>
+<footer>The Back Room is a cabinet in tani's arcade. Hexfield is playable (Sky Islands theme, an original take on the classic hex trading game); more games are on the way. Online tables are peer to peer: <a href="https://peerjs.com/">PeerJS</a> (MIT) and its free server only introduce the players, then everything goes directly between them. Nothing is stored except your name, in this browser.</footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
@@ -210,6 +267,10 @@ footer{max-width:1100px;margin:0 auto 30px;padding:0 max(2vw,12px);font-size:13p
 <script src="../shared/net.js"></script>
 <script>NSNet.config({ prefix: "tds-backroom-", proto: 1 })</script>
 <script src="bar3d.js"></script>
+<script src="hexfield/themes.js"></script>
+<script src="hexfield/rules.js"></script>
+<script src="hexfield/board3d.js"></script>
+<script src="hexfield/game.js"></script>
 <script src="bg.js"></script>
 </body>
 </html>
