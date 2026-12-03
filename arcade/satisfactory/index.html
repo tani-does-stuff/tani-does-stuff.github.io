@@ -101,6 +101,35 @@ td select:focus{outline:3px solid var(--mus)}
  .bl td:nth-child(2){grid-column:1/-1;order:4}
  .bl td select{max-width:100%;width:100%}
 }
+.seg{display:inline-flex;border:2px solid #2c4a37;margin:18px 0 10px}
+.seg button{background:none;border:0;color:var(--dim);font:400 15px "Archivo Black",sans-serif;padding:8px 14px;min-height:40px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--mus);color:var(--ink)}
+.seg button:focus-visible{outline:3px solid var(--mus);outline-offset:2px}
+.flow{overflow:auto;border:2px solid #2c4a37;background:rgba(217,245,201,.03);max-height:70svh;margin-bottom:6px;-webkit-overflow-scrolling:touch}
+.flow svg{display:block;font-family:Archivo,sans-serif}
+.flow .e{fill:none;stroke:var(--mus);opacity:.7}
+.flow .e.liq{stroke:#5aa9e6}
+.flow .e.lo{stroke:var(--red);stroke-dasharray:6 4}
+.flow .lb rect{fill:#07110b;stroke:#2c4a37}
+.flow .lb text{fill:var(--ph);font:400 15px VT323,monospace;text-anchor:middle}
+.flow .nd rect{fill:#0f1f15;stroke:#3c6a4c;stroke-width:2}
+.flow .nd .t{fill:#fff;font-weight:600;font-size:13px}
+.flow .nd .s{fill:var(--dim);font-size:11.5px}
+.flow .nd.make{cursor:pointer}
+.flow .nd.make:hover rect,.flow .nd:focus rect{stroke:var(--mus)}
+.flow .nd:focus{outline:none}
+.flow .nd.raw rect,.flow .nd.import rect{fill:var(--grn);stroke:#4fae78}
+.flow .nd.out rect{fill:var(--mus);stroke:#000}.flow .nd.out .t,.flow .nd.out .s{fill:var(--ink)}
+.flow .nd.left rect{fill:#2a1210;stroke:var(--red)}
+.flow svg.hl .e,.flow svg.hl .lb{opacity:.12}
+.flow svg.hl .e.on{opacity:1}.flow svg.hl .lb.on{opacity:1}
+.flow svg.hl .nd.on rect{stroke:var(--mus);stroke-width:3}
+.screen h2+.seg{margin-top:6px}
+.zoom{display:inline-block;margin-left:8px}
+.zoom button{background:none;border:2px solid #2c4a37;color:var(--ph);font:600 13px Archivo,sans-serif;min-height:40px;padding:0 12px;cursor:pointer}
+.zoom button:hover,.zoom button:focus-visible{border-color:var(--mus);outline:none}
+.flow:not(.fit){cursor:grab}.flow.grab{cursor:grabbing;user-select:none}
+.flow.fit{max-height:none;overflow:hidden}.flow.fit svg{width:100%;height:auto}
 footer{font-size:13px;color:#cfc7ad;padding:0 max(3vw,16px) 24px;max-width:1240px;margin:0 auto}
 @media(max-width:520px){.screen{border-width:8px;border-radius:12px;padding:12px}.body{padding:8px}.row{grid-template-columns:minmax(0,1fr) 80px}.row .btn{grid-column:1/-1}}
 </style>
@@ -185,24 +214,30 @@ function recipeFor(item){
  return RAW.has(item)?null:defaultRecipe(item);
 }
 function solve(){
- const rows=new Map(),inputs={},surplus={};let loops=false;
- function need(item,qty,depth){
-  const s=surplus[item]||0;if(s>0){const u=Math.min(s,qty);surplus[item]=s-u;qty-=u}
+ /* edges: every flow of an item between two nodes. Node keys:
+    r:<recipe> a production step · in:<item> mined/imported · out:<item> a target · left:<item> a leftover */
+ const rows=new Map(),inputs={},spare={},edges=new Map();let loops=false;
+ const edge=(src,dst,item,q)=>{const k=src+"|"+dst+"|"+item,e=edges.get(k)||{src,dst,item,q:0};e.q+=q;edges.set(k,e)};
+ function need(item,qty,depth,dst){
+  for(const s of spare[item]||[]){if(qty<=1e-9)break;const u=Math.min(s.q,qty);if(u>1e-9){s.q-=u;qty-=u;edge(s.src,dst,item,u)}}
   if(qty<=1e-9)return;
   const r=recipeFor(item);
-  if(!r||depth>40){if(r)loops=true;inputs[item]=(inputs[item]||0)+qty;return}
-  const out=r.p.find(p=>p[0]===item),n=qty/perMin(r,out[1]);
-  const row=rows.get(r.id)||{r,item,n:0,depth};row.n+=n;row.depth=Math.min(row.depth,depth);rows.set(r.id,row);
-  for(const p of r.p)if(p[0]!==item)surplus[p[0]]=(surplus[p[0]]||0)+perMin(r,p[1])*n;
-  for(const[i,a]of r.i)need(i,perMin(r,a)*n,depth+1);
+  if(!r||depth>40){if(r)loops=true;inputs[item]=(inputs[item]||0)+qty;edge("in:"+item,dst,item,qty);return}
+  const out=r.p.find(p=>p[0]===item),n=qty/perMin(r,out[1]),key="r:"+r.id;
+  const row=rows.get(r.id)||{r,item,n:0,depth,key};row.n+=n;row.depth=Math.min(row.depth,depth);rows.set(r.id,row);
+  edge(key,dst,item,qty);
+  for(const p of r.p)if(p[0]!==item)(spare[p[0]]=spare[p[0]]||[]).push({src:key,q:perMin(r,p[1])*n});
+  for(const[i,a]of r.i)need(i,perMin(r,a)*n,depth+1,key);
  }
- plan.targets.forEach(([it,q])=>need(it,q,0));
+ plan.targets.forEach(([it,q])=>need(it,q,0,"out:"+it));
+ const surplus={};
+ for(const[item,list]of Object.entries(spare))for(const s of list)if(s.q>1e-6){surplus[item]=(surplus[item]||0)+s.q;edge(s.src,"left:"+item,item,s.q)}
  let power=0,mach=0;
  for(const row of rows.values()){
   const m=D.machines[row.r.m],base=row.r.pw??m.p,cnt=Math.ceil(row.n-1e-9),clk=cnt?row.n/cnt:0;
   row.cnt=cnt;row.clk=clk;row.mw=cnt*base*Math.pow(clk,1.321929);power+=row.mw;mach+=cnt;
  }
- return{rows:[...rows.values()].sort((a,b)=>a.depth-b.depth),inputs,surplus,power,mach,loops};
+ return{rows:[...rows.values()].sort((a,b)=>a.depth-b.depth),inputs,surplus,power,mach,loops,edges:[...edges.values()]};
 }
 
 /* ---------- render ---------- */
@@ -213,6 +248,66 @@ function options(item){
   `<option value="import"${!cur?" selected":""}>Bring it in (mine or import)</option></select>`;
 }
 const io=(r,list,k)=>list.map(([i,a])=>`${fmt(perMin(r,a)*k)} ${esc(D.items[i].n)}`).join(", ");
+
+/* ---------- flow diagram: layered SVG, left→right on wide screens, top→bottom on narrow ones ---------- */
+let view=(()=>{try{return localStorage.getItem(KEY+".view")||"list"}catch(_){return"list"}})();
+let zoom=null;
+const cut=(t,n)=>t.length>n?t.slice(0,n-1)+"…":t;
+function flow(R){
+ const N=new Map(),node=(key,o)=>{if(!N.has(key))N.set(key,{key,...o,ins:[],outs:[]});return N.get(key)};
+ for(const w of R.rows)node(w.key,{kind:"make",item:w.item,label:D.items[w.item].n,sub:`${w.cnt}× ${D.machines[w.r.m].n}`});
+ for(const e of R.edges){
+  const[st,si]=e.src.split(/:(.*)/),[dt,di]=e.dst.split(/:(.*)/);
+  if(st==="in")node(e.src,{kind:RAW.has(si)?"raw":"import",item:si,label:D.items[si].n,q:0});
+  if(dt==="out")node(e.dst,{kind:"out",item:di,label:D.items[di].n,q:0});
+  if(dt==="left")node(e.dst,{kind:"left",item:di,label:D.items[di].n,q:0});
+  const a=N.get(e.src),b=N.get(e.dst);if(!a||!b)continue;
+  a.outs.push(e);b.ins.push(e);if(a.q!=null)a.q+=e.q;if(b.q!=null&&b.kind!=="raw")b.q+=e.q;
+ }
+ for(const n of N.values()){if(n.kind==="raw"||n.kind==="import")n.sub=`${fmt(n.q)} /min · ${n.kind==="raw"?"mine":"bring in"}`;
+  if(n.kind==="out")n.sub=`${fmt(n.q)} /min · target`;if(n.kind==="left")n.sub=`${fmt(n.q)} /min · leftover`}
+ /* layer = steps away from the targets; inputs all go to the far end */
+ const nodes=[...N.values()];nodes.forEach(n=>n.L=0);
+ for(let k=0;k<nodes.length;k++){let ch=false;for(const n of nodes){if(n.kind==="out"||n.kind==="left")continue;
+  const L=Math.max(0,...n.outs.map(e=>N.get(e.dst).L+1));if(L!==n.L&&L<=nodes.length){n.L=L;ch=true}}if(!ch)break}
+ const maxM=Math.max(1,...nodes.filter(n=>n.kind==="make").map(n=>n.L));
+ nodes.forEach(n=>{if(n.kind==="raw"||n.kind==="import")n.L=maxM+1;if(n.kind==="left")n.L=Math.max(0,N.get(n.ins[0].src).L-1)});
+ const maxL=Math.max(...nodes.map(n=>n.L)),cols=[];
+ nodes.forEach(n=>{const c=maxL-n.L;(cols[c]=cols[c]||[]).push(n)});
+ for(let c=0;c<=maxL;c++)cols[c]=cols[c]||[];
+ /* order each column by the average position of its neighbours (a few sweeps cut crossings) */
+ const pos=()=>cols.forEach(col=>col.forEach((n,i)=>n.i=(i+.5)/col.length));pos();
+ for(let sw=0;sw<6;sw++){cols.forEach(col=>{col.forEach(n=>{const nb=[...n.ins.map(e=>N.get(e.src)),...n.outs.map(e=>N.get(e.dst))];
+  n.b=nb.length?nb.reduce((s,m)=>s+m.i,0)/nb.length:n.i});col.sort((a,b)=>a.b-b.b)});pos()}
+ /* geometry */
+ const vert=$("screen").clientWidth<640;
+ const W=vert?148:176,H=52,GA=vert?84:118,GB=vert?14:22;
+ const most=Math.max(...cols.map(c=>c.length)),span=most*(vert?W:H)+(most-1)*GB;
+ cols.forEach((col,c)=>{const len=col.length*(vert?W:H)+(col.length-1)*GB,off=(span-len)/2;
+  col.forEach((n,i)=>{const a=c*((vert?H:W)+GA),b=off+i*((vert?W:H)+GB);[n.x,n.y]=vert?[b,a]:[a,b]})});
+ const SW=vert?span:cols.length*W+(cols.length-1)*GA,SH=vert?cols.length*H+(cols.length-1)*GA:span;
+ /* ports: spread a node's edges along its side, ordered by where the other end sits */
+ const maxQ=Math.max(...R.edges.map(e=>e.q)),wid=e=>2+7*Math.sqrt(e.q/maxQ);
+ const side=vert?(n=>n.x):(n=>n.y),len=vert?W:H;
+ for(const n of nodes){
+  n.outs.sort((a,b)=>side(N.get(a.dst))-side(N.get(b.dst))).forEach((e,i,l)=>e.o=(i+1)/(l.length+1)*len);
+  n.ins.sort((a,b)=>side(N.get(a.src))-side(N.get(b.src))).forEach((e,i,l)=>e.t=(i+1)/(l.length+1)*len)}
+ let paths="",labels="";
+ for(const e of R.edges){const a=N.get(e.src),b=N.get(e.dst);if(!a||!b)continue;
+  const[x1,y1]=vert?[a.x+e.o,a.y+H]:[a.x+W,a.y+e.o],[x2,y2]=vert?[b.x+e.t,b.y]:[b.x,b.y+e.t];
+  const m=vert?(y1+y2)/2:(x1+x2)/2,d=vert?`M${x1} ${y1}C${x1} ${m} ${x2} ${m} ${x2} ${y2}`:`M${x1} ${y1}C${m} ${y1} ${m} ${y2} ${x2} ${y2}`;
+  const liq=D.items[e.item].l,cls=`e${liq?" liq":""}${b.kind==="left"?" lo":""}`;
+  paths+=`<path class="${cls}" d="${d}" stroke-width="${wid(e).toFixed(1)}" data-a="${esc(e.src)}" data-b="${esc(e.dst)}"><title>${fmt(e.q)} ${esc(D.items[e.item].n)} /min</title></path>`;
+  const multi=a.kind==="make"&&R.rows.find(w=>w.key===a.key).r.p.length>1;
+  const t=`${fmt(e.q)}${multi?" "+cut(D.items[e.item].n,14):"/min"}`,tw=t.length*6.2+10;
+  const lx=vert?x1+(x2-x1)*.5:(x1+x2)/2,ly=vert?m:y1+(y2-y1)*.5;
+  labels+=`<g class="lb" data-a="${esc(e.src)}" data-b="${esc(e.dst)}"><rect x="${(lx-tw/2).toFixed(1)}" y="${(ly-9).toFixed(1)}" width="${tw.toFixed(1)}" height="17" rx="3"/><text x="${lx.toFixed(1)}" y="${(ly+4).toFixed(1)}">${esc(t)}</text></g>`}
+ const boxes=nodes.map(n=>`<g class="nd ${n.kind}" data-k="${esc(n.key)}" tabindex="0" transform="translate(${n.x.toFixed(1)} ${n.y.toFixed(1)})"><title>${esc(n.label)} · ${esc(n.sub)}</title>
+  <rect width="${W}" height="${H}" rx="4"/><text class="t" x="10" y="21">${esc(cut(n.label,vert?18:22))}</text><text class="s" x="10" y="39">${esc(cut(n.sub,vert?22:27))}</text></g>`).join("");
+ const fit=zoom==="fit";
+ return `<div class="zoom"><button data-zoom="${fit?"full":"fit"}">${fit?"Zoom in":"Overview"}</button></div><div class="flow${fit?" fit":""}"><svg viewBox="-8 -8 ${SW+16} ${SH+16}" width="${SW+16}" height="${SH+16}" role="img" aria-label="Flow diagram of the production line">${paths}${labels}${boxes}</svg></div>
+  <p class="io">${vert?"Inputs at the top, targets at the bottom.":"Inputs on the left, targets on the right."} Line thickness follows the rate; blue lines are fluids, dashed red goes to leftovers. Drag to move around, tap a machine to change its recipe.</p>`;
+}
 function render(){
  const sc=$("screen");
  $("targets").innerHTML=plan.targets.length?plan.targets.map(([it,q],k)=>`<li><span>${esc(D.items[it].n)}</span>
@@ -230,20 +325,23 @@ function render(){
   <div class="stat"><b>${R.rows.length}</b><span>production steps</span></div>
   <div class="stat"><b>${ins.length}</b><span>inputs to bring in</span></div></div>
   ${R.loops?`<p class="alt">These recipes loop into each other, so part of the line is shown as an input.</p>`:""}
-  <h2>Build list</h2><div class="tw"><table class="bl"><thead><tr><th>Makes</th><th>Recipe</th><th class="n">Machines</th><th class="n">MW</th></tr></thead><tbody>
+  <div class="seg" role="group" aria-label="View"><button data-view="list" aria-pressed="${view!=="flow"}">Build list</button><button data-view="flow" aria-pressed="${view==="flow"}">Flow</button></div>
+  ${view==="flow"?flow(R):`<div class="tw"><table class="bl"><thead><tr><th>Makes</th><th>Recipe</th><th class="n">Machines</th><th class="n">MW</th></tr></thead><tbody>
   ${R.rows.map(w=>{const m=D.machines[w.r.m];return `<tr><td><span class="it">${esc(D.items[w.item].n)}</span><span class="io">${io(w.r,w.r.p,w.n)} /min</span></td>
    <td>${options(w.item)}<span class="io">${esc(m.n)} · in: ${io(w.r,w.r.i,w.n)}</span></td>
    <td class="n">${w.cnt} ×<span class="io">${fmt(w.clk*100)}% clock</span></td><td class="n">${fmt(w.mw)}<span class="io">MW</span></td></tr>`}).join("")}
-  </tbody></table></div>
+  </tbody></table></div>`}
   <h2>Inputs per minute</h2><div class="tw"><table><thead><tr><th>Item</th><th class="n">Per min</th><th></th></tr></thead><tbody>
   ${ins.map(([i,q])=>`<tr><td><span class="it">${esc(D.items[i].n)}</span>${RAW.has(i)?`<span class="pill">raw</span>`:""}</td><td class="n">${fmt(q)}</td>
    <td>${!RAW.has(i)&&BY[i]?`<button class="lnk" data-make="${i}">Make it here instead</button>`:""}</td></tr>`).join("")}
   </tbody></table></div>
   ${sur.length?`<h2>Leftovers per minute</h2><div class="tw"><table><tbody>${sur.map(([i,q])=>`<tr><td><span class="it">${esc(D.items[i].n)}</span><span class="io">byproduct: sink it, store it or feed it into another line</span></td><td class="n">${fmt(q)}</td></tr>`).join("")}</tbody></table></div>`:""}
   <p class="io" style="margin-top:12px">Machine counts are rounded up; the clock shows how far to underclock them so the line runs evenly. Power assumes that underclock. ★ marks an alternate recipe.</p>`;
+ centerFlow();
 }
 
 /* ---------- autosave the working plan; explicit Save puts it in a slot ---------- */
+function centerFlow(){const f=$("screen").querySelector(".flow:not(.fit)");if(f)f.scrollLeft=(f.scrollWidth-f.clientWidth)/2}
 function touch(){S.cur=plan.id;S.draft=pack(plan);S.draftId=plan.id;store.write(S);render()}
 const say=(el,t,ok)=>{el.className="out "+(ok?"ok":"err");el.textContent=t;clearTimeout(el._t);el._t=setTimeout(()=>{el.textContent=""},4000)};
 
@@ -257,6 +355,21 @@ $("targets").addEventListener("change",e=>{const k=e.target.dataset.k;if(k==null
 $("targets").addEventListener("click",e=>{const k=e.target.dataset.del;if(k==null)return;plan.targets.splice(+k,1);touch()});
 $("screen").addEventListener("change",e=>{const it=e.target.dataset.item;if(!it)return;plan.choice[it]=e.target.value;touch()});
 $("screen").addEventListener("click",e=>{const it=e.target.dataset.make;if(!it)return;const r=defaultRecipe(it);if(r){plan.choice[it]=r.id;touch()}});
+$("screen").addEventListener("click",e=>{
+ const z=e.target.closest("[data-zoom]");if(z){zoom=z.dataset.zoom;render();return}
+ const v=e.target.closest("[data-view]");if(v){view=v.dataset.view;try{localStorage.setItem(KEY+".view",view)}catch(_){};render();return}
+ const n=e.target.closest(".nd.make");if(n){view="list";render();const sel=[...$("screen").querySelectorAll("select")].find(s=>("r:"+(recipeFor(s.dataset.item)||{}).id)===n.dataset.k);if(sel){sel.scrollIntoView({block:"center"});sel.focus()}}});
+$("screen").addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.closest(".nd.make")){e.preventDefault();e.target.dispatchEvent(new MouseEvent("click",{bubbles:true}))}});
+const hl=k=>{const svg=$("screen").querySelector(".flow svg");if(!svg)return;svg.classList.toggle("hl",!!k);
+ svg.querySelectorAll("[data-a]").forEach(el=>el.classList.toggle("on",!!k&&(el.dataset.a===k||el.dataset.b===k)));
+ svg.querySelectorAll(".nd").forEach(el=>el.classList.toggle("on",el.dataset.k===k))};
+for(const[ev1,f]of[["mouseover",e=>{const n=e.target.closest(".nd");hl(n&&n.dataset.k)}],["focusin",e=>{const n=e.target.closest(".nd");hl(n&&n.dataset.k)}],["mouseleave",()=>hl(null)]])$("screen").addEventListener(ev1,f);
+/* drag to pan the flow diagram with a mouse (touch already scrolls natively) */
+let drag=null;
+$("screen").addEventListener("pointerdown",e=>{const f=e.target.closest(".flow:not(.fit)");if(!f||e.pointerType!=="mouse"||e.target.closest(".nd.make"))return;drag={f,x:e.clientX,y:e.clientY,l:f.scrollLeft,t:f.scrollTop};f.classList.add("grab")});
+addEventListener("pointermove",e=>{if(!drag)return;drag.f.scrollLeft=drag.l-(e.clientX-drag.x);drag.f.scrollTop=drag.t-(e.clientY-drag.y)});
+addEventListener("pointerup",()=>{if(drag){drag.f.classList.remove("grab");drag=null}});
+let rz;addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(()=>{if(view==="flow"&&plan.targets.length)render()},200)});
 $("pname").addEventListener("input",e=>{plan.name=e.target.value;S.draft=pack(plan);store.write(S)});
 
 $("save").onclick=()=>{

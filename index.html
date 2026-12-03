@@ -14,7 +14,7 @@
    PICTURE first-person low-poly corridor that walks to the chosen stall
    COLOUR sodium-lit dark green, sign cream, ketchup red, mustard yellow
    TYPE Archivo Black signs + Archivo text
-   LAYOUT desktop: corridor full screen, board docked right, tabs top. phone: short corridor band, board flows below, tab bar fixed at the bottom */
+   LAYOUT desktop: corridor full screen, board docked right, tabs top. phone: short corridor band, board flows below, a walk dock at the bottom (prev / current stall + directory / next) */
 :root{--bg:#0b100d;--ink:#1d140c;--board:#f6ecd0;--red:#d8321f;--mus:#f2c23a;--grn:#1f5a3a;--blu:#2a4fa8;--txt:#efe9d8;color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
@@ -89,6 +89,7 @@ input:focus,textarea:focus{outline:3px solid var(--mus)}
 .out.ok{color:var(--grn)}.out.err{color:var(--red)}
 footer{font-size:13px;color:#cfc7ad;padding:16px max(3vw,16px)}
 
+@media(min-width:900px) and (max-width:1199px){.tabs{gap:4px}.tabs a{padding:0 9px;font-size:13px}.tabs a i{display:none}}
 /* desktop: corridor fills the screen, board docks right */
 @media(min-width:900px){
  body{height:100svh;overflow:hidden}
@@ -98,12 +99,37 @@ footer{font-size:13px;color:#cfc7ad;padding:16px max(3vw,16px)}
  .walk{position:fixed;z-index:4;left:max(3vw,16px);bottom:max(18px,env(safe-area-inset-bottom))}
  footer{position:fixed;z-index:4;left:max(3vw,16px);bottom:76px;padding:0;text-shadow:0 1px 3px #000}
 }
-/* phone and narrow panes: one scrolling column, tabs at the thumb */
+/* phone dock: walk back and forth with your thumb; the middle opens a directory of every stall */
+.dock{display:none}
+.dir{border:0;padding:0;margin:auto 0 0;width:100%;max-width:100%;max-height:85svh;background:var(--board);color:var(--ink);border-top:6px solid #2a1d12;box-shadow:0 -4px 0 var(--mus)}
+.dir::backdrop{background:rgba(5,8,6,.72)}
+.dir[open]{animation:up .22s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+@media(prefers-reduced-motion:reduce){.dir[open]{animation:none}}
+.dir-h{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 8px}
+.dir-h h2{margin:0;font:400 22px "Archivo Black",sans-serif}
+.dir-h button{width:44px;height:44px;border:2px solid var(--ink);background:none;font:400 22px "Archivo Black",sans-serif;color:var(--ink);cursor:pointer}
+.dir-l{list-style:none;margin:0;padding:4px 16px calc(16px + env(safe-area-inset-bottom));display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.dir-l a{display:flex;flex-direction:column;justify-content:space-between;min-height:76px;padding:10px 12px;background:var(--c);color:#fff6e0;text-decoration:none;border:3px solid var(--ink);box-shadow:3px 3px 0 #000}
+.dir-l a b{font:400 17px/1.05 "Archivo Black",sans-serif}
+.dir-l a small{font-size:12.5px;font-weight:600;opacity:.9}
+.dir-l a span{font:400 12px "Archivo Black",sans-serif;opacity:.75}
+.dir-l a[aria-current=page]{outline:3px solid var(--mus);outline-offset:2px}
+.dir-l a:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+/* phone and narrow panes: one scrolling column, the dock at the thumb */
 @media(max-width:899px){
  .bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:2px solid #22302a}
- .tabs{position:fixed;z-index:6;left:0;right:0;bottom:0;gap:0;background:#0b100d;border-top:2px solid #2a3a32;padding:6px 6px max(6px,env(safe-area-inset-bottom))}
- .tabs a{flex:1;flex-direction:column;gap:3px;min-height:54px;padding:0 4px;font-size:13px;border:0;background:none}
- .tabs a[aria-current=page]{background:var(--c)}
+ .tabs{display:none}
+ .dock{display:grid;grid-template-columns:56px minmax(0,1fr) 56px;gap:8px;position:fixed;z-index:6;left:0;right:0;bottom:0;background:#0b100d;border-top:2px solid #2a3a32;padding:8px 10px max(8px,env(safe-area-inset-bottom))}
+ .dk-step{min-height:54px;background:var(--mus);color:var(--ink);border:3px solid var(--ink);box-shadow:3px 3px 0 #000;font:400 18px "Archivo Black",sans-serif;cursor:pointer}
+ .dk-step:disabled{opacity:.35;box-shadow:none}
+ .dk-step:active:not(:disabled){transform:translate(2px,2px);box-shadow:1px 1px 0 #000}
+ .dk-here{display:grid;grid-template-columns:14px minmax(0,1fr) auto;align-items:center;gap:10px;min-height:54px;padding:0 14px;background:var(--c,#d8321f);color:#fff;border:3px solid var(--ink);text-align:left;cursor:pointer}
+ .dk-here i{width:14px;height:14px;border-radius:50%;background:var(--mus);box-shadow:0 0 0 2px var(--ink)}
+ .dk-here b{display:block;font:400 17px/1.1 "Archivo Black",sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .dk-here small{display:block;font:600 12px Archivo,sans-serif;opacity:.9}
+ .dk-here em{font-style:normal;font-size:18px}
+ .dk-step:focus-visible,.dk-here:focus-visible{outline:3px solid var(--mus);outline-offset:2px}
  .scene{height:min(38svh,320px);min-height:220px}
  .here{display:flex}
  .walk{display:none}
@@ -124,6 +150,15 @@ footer{font-size:13px;color:#cfc7ad;padding:16px max(3vw,16px)}
 <div class="walk"><button id="prev">◀ Back</button><button id="next">Next stall ▶</button></div>
 <main class="board" id="board" aria-live="polite"></main>
 <footer>© Guus van der Snel · tani-does-stuff</footer>
+<nav class="dock" aria-label="Walk the market">
+  <button class="dk-step" id="dPrev" aria-label="Previous stall">◀</button>
+  <button class="dk-here" id="dMenu" aria-haspopup="dialog" aria-controls="dir"><i id="dDot"></i><span><b id="dName"></b><small id="dNum"></small></span><em aria-hidden="true">▴</em></button>
+  <button class="dk-step" id="dNext" aria-label="Next stall">▶</button>
+</nav>
+<dialog class="dir" id="dir" aria-labelledby="dirT">
+  <div class="dir-h"><h2 id="dirT">Market directory</h2><button id="dClose" aria-label="Close directory">×</button></div>
+  <ol class="dir-l" id="dirList"></ol>
+</dialog>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="psx.js"></script>
@@ -181,6 +216,11 @@ const STALLS=[
 const $=id=>document.getElementById(id);
 const board=$("board"),tabs=$("tabs"),isPhone=()=>matchMedia("(max-width:899px)").matches;
 tabs.innerHTML=STALLS.map(s=>`<a href="#${s.id}" style="--c:${s.col}"><i></i>${s.tab}</a>`).join("");
+const dir=$("dir");
+$("dirList").innerHTML=STALLS.map((s,k)=>`<li><a href="#${s.id}" style="--c:${s.col}"><span>${String(k+1).padStart(2,"0")}</span><b>${s.tab}</b><small>${s.sub}</small></a></li>`).join("");
+$("dMenu").onclick=()=>{dir.showModal?dir.showModal():dir.setAttribute("open","");const a=dir.querySelector("[aria-current]");if(a)a.focus()};
+$("dClose").onclick=()=>dir.close();
+dir.addEventListener("click",e=>{if(e.target===dir||e.target.closest("a"))dir.close()});
 const nextLink=i=>{const n=STALLS[i+1];return `<div class="next"><span>${i+1} / ${STALLS.length}</span>${n?`<a href="#${n.id}">Next stall: ${n.tab} →</a>`:`<a href="#about">Back to the start ↺</a>`}</div>`};
 function project(p,i){return `<header><h2>${p.title}</h2><p>${p.role} · ${p.status}</p></header><div class="in">
  <div class="chips">${p.tech.map(t=>`<span class="chip">${t}</span>`).join("")}<span class="chip l">${p.license}</span></div>
@@ -229,7 +269,10 @@ function go(id,fromNav){
  board.innerHTML=VIEWS[s.id]?VIEWS[s.id](i):project(PROJECTS.find(p=>p.id===s.id),i);
  board.scrollTop=0;bindForm();
  tabs.querySelectorAll("a").forEach((a,j)=>j===i?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"));
- $("hereName").textContent=s.sign;$("prev").disabled=i===0;$("next").disabled=i===STALLS.length-1;
+ $("hereName").textContent=s.sign;
+ $("dName").textContent=s.tab;$("dNum").textContent=`Stall ${i+1} of ${STALLS.length} · all stalls`;$("dMenu").style.setProperty("--c",s.col);
+ $("dPrev").disabled=i===0;$("dNext").disabled=i===STALLS.length-1;
+ $("dirList").querySelectorAll("a").forEach((a,j)=>j===i?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"));$("prev").disabled=i===0;$("next").disabled=i===STALLS.length-1;
  document.title=i?`${s.tab} · tani-does-stuff`:"tani-does-stuff";
  targetZ=-i*9;if(PSX.reduce||!fromNav)camZ=targetZ;
  if(fromNav&&isPhone()&&scrollY>board.offsetTop-80)board.scrollIntoView({block:"start"});
@@ -237,7 +280,7 @@ function go(id,fromNav){
 const fromHash=nav=>go((location.hash||"#about").slice(1),nav);
 addEventListener("hashchange",()=>fromHash(true));
 const step=d=>{const n=STALLS[cur+d];if(n)location.hash=n.id};
-$("prev").onclick=()=>step(-1);$("next").onclick=()=>step(1);
+$("prev").onclick=$("dPrev").onclick=()=>step(-1);$("next").onclick=$("dNext").onclick=()=>step(1);
 addEventListener("keydown",e=>{if(e.target.closest("form,input,textarea"))return;if(e.key==="ArrowRight")step(1);if(e.key==="ArrowLeft")step(-1)});
 let tx=null;const sc=$("scene");
 sc.addEventListener("touchstart",e=>{tx=e.touches[0].clientX},{passive:true});
