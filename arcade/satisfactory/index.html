@@ -262,7 +262,7 @@ function flow(R){
   n.b=nb.length?nb.reduce((s,m)=>s+m.i,0)/nb.length:n.i});col.sort((a,b)=>a.b-b.b)});pos()}
  /* geometry */
  const vert=$("screen").clientWidth<640;
- const W=vert?148:176,H=52,GA=vert?84:118,GB=vert?14:22;
+ const W=vert?148:176,H=52,GA=vert?84:150,GB=vert?14:22;
  const most=Math.max(...cols.map(c=>c.length)),span=most*(vert?W:H)+(most-1)*GB;
  cols.forEach((col,c)=>{const len=col.length*(vert?W:H)+(col.length-1)*GB,off=(span-len)/2;
   col.forEach((n,i)=>{const a=c*((vert?H:W)+GA),b=off+i*((vert?W:H)+GB);[n.x,n.y]=vert?[b,a]:[a,b]})});
@@ -274,11 +274,11 @@ function flow(R){
  const edges=R.edges.filter(e=>N.get(e.src)&&N.get(e.dst)),maxQ=Math.max(...edges.map(e=>e.q),1e-9);
  for(const e of edges){const a=N.get(e.src),multi=a.kind==="make"&&R.rows.find(w=>w.key===a.key).r.p.length>1;
   e.txt=`${fmt(e.q)}${multi?" "+cut(D.items[e.item].n,14):"/min"}`;e.tw=e.txt.length*6.2+10;e.w=2+7*Math.sqrt(e.q/maxQ)}
- FL={N,nodes,edges,W,H,vert,o,LY};ports();
+ FL={N,nodes,edges,W,H,vert,o,LY};ports();placeLabels();
  let paths="",labels="";
  edges.forEach((e,i)=>{const g=eg(e),b=N.get(e.dst),liq=D.items[e.item].l,da=`data-i="${i}" data-a="${esc(e.src)}" data-b="${esc(e.dst)}"`;
   paths+=`<path class="e${liq?" liq":""}${b.kind==="left"?" lo":""}" d="${g.d}" stroke-width="${e.w.toFixed(1)}" ${da}><title>${fmt(e.q)} ${esc(D.items[e.item].n)} /min</title></path>`;
-  labels+=`<g class="lb" ${da}><rect x="${(g.lx-e.tw/2).toFixed(1)}" y="${(g.ly-9).toFixed(1)}" width="${e.tw.toFixed(1)}" height="17" rx="3"/><text x="${g.lx.toFixed(1)}" y="${(g.ly+4).toFixed(1)}">${esc(e.txt)}</text></g>`});
+  labels+=`<g class="lb" ${da}><rect x="${(e.lx-e.tw/2).toFixed(1)}" y="${(e.ly-9).toFixed(1)}" width="${e.tw.toFixed(1)}" height="17" rx="3"/><text x="${e.lx.toFixed(1)}" y="${(e.ly+4).toFixed(1)}">${esc(e.txt)}</text></g>`});
  const boxes=nodes.map(n=>`<g class="nd ${n.kind}" data-k="${esc(n.key)}" tabindex="0" transform="translate(${n.x.toFixed(1)} ${n.y.toFixed(1)})"><title>${esc(n.label)} · ${esc(n.sub)}</title>
   <rect width="${W}" height="${H}" rx="4"/><text class="t" x="10" y="21">${esc(cut(n.label,vert?18:22))}</text><text class="s" x="10" y="39">${esc(cut(n.sub,vert?22:27))}</text></g>`).join("");
  const moved=Object.keys(LY).length;
@@ -296,14 +296,24 @@ function eg(e){const{N,W,H,vert}=FL,a=N.get(e.src),b=N.get(e.dst);
  const[x1,y1]=vert?[a.x+e.o,a.y+H]:[a.x+W,a.y+e.o],[x2,y2]=vert?[b.x+e.t,b.y]:[b.x,b.y+e.t];
  /* a box dragged behind its consumer still gets a smooth S-curve */
  const bend=Math.max(40,Math.abs(vert?y2-y1:x2-x1)/2);
- const d=vert?`M${x1} ${y1}C${x1} ${y1+bend} ${x2} ${y2-bend} ${x2} ${y2}`:`M${x1} ${y1}C${x1+bend} ${y1} ${x2-bend} ${y2} ${x2} ${y2}`;
- return{d,lx:(x1+x2)/2,ly:(y1+y2)/2}}
+ const c=vert?[x1,y1+bend,x2,y2-bend]:[x1+bend,y1,x2-bend,y2];
+ return{d:`M${x1} ${y1}C${c[0]} ${c[1]} ${c[2]} ${c[3]} ${x2} ${y2}`,b:[x1,y1,...c,x2,y2]}}
+/* rate labels: each slides along its own line to the first spot clear of boxes and other labels; heavy lines pick first */
+const LT=[.5,.44,.56,.38,.62,.32,.68,.26,.74,.2,.8,.15,.85,.1,.9];
+function placeLabels(){const{nodes,edges,W,H}=FL,taken=nodes.map(n=>[n.x-4,n.y-4,n.x+W+4,n.y+H+4]);
+ const hit=r=>taken.reduce((s,o)=>s+Math.max(0,Math.min(r[2],o[2])-Math.max(r[0],o[0]))*Math.max(0,Math.min(r[3],o[3])-Math.max(r[1],o[1])),0);
+ for(const e of edges.slice().sort((a,b)=>b.q-a.q)){const[x0,y0,x1,y1,x2,y2,x3,y3]=eg(e).b;let best=null;
+  /* on the line first; if it's crowded everywhere, step just off it (sideways to the flow) */
+  outer:for(const off of[0,19,-19,38,-38])for(const t of LT){const u=1-t;let px=u*u*u*x0+3*u*u*t*x1+3*u*t*t*x2+t*t*t*x3,py=u*u*u*y0+3*u*u*t*y1+3*u*t*t*y2+t*t*t*y3;
+   if(FL.vert)px+=off*(e.tw/38);else py+=off;
+   const r=[px-e.tw/2-2,py-11,px+e.tw/2+2,py+10],a=hit(r)+(off?.5:0);if(!best||a<best.a)best={a,px,py,r};if(a<1)break outer}
+  e.lx=best.px;e.ly=best.py;taken.push(best.r)}}
 /* move one box: shift it and redraw every line (ports can reshuffle) */
-function relink(){const svg=$("screen").querySelector(".flow svg");if(!svg||!FL)return;ports();
+function relink(){const svg=$("screen").querySelector(".flow svg");if(!svg||!FL)return;ports();placeLabels();
  for(const n of FL.nodes){const el=svg.querySelector(`.nd[data-k="${CSS.escape(n.key)}"]`);if(el)el.setAttribute("transform",`translate(${n.x.toFixed(1)} ${n.y.toFixed(1)})`)}
  svg.querySelectorAll("path.e").forEach(p=>{const e=FL.edges[p.dataset.i],g=eg(e);p.setAttribute("d",g.d);
   const lb=svg.querySelector(`.lb[data-i="${p.dataset.i}"]`),r=lb.firstChild,t=lb.lastChild;
-  r.setAttribute("x",(g.lx-e.tw/2).toFixed(1));r.setAttribute("y",(g.ly-9).toFixed(1));t.setAttribute("x",g.lx.toFixed(1));t.setAttribute("y",(g.ly+4).toFixed(1))})}
+  r.setAttribute("x",(e.lx-e.tw/2).toFixed(1));r.setAttribute("y",(e.ly-9).toFixed(1));t.setAttribute("x",e.lx.toFixed(1));t.setAttribute("y",(e.ly+4).toFixed(1))})}
 /* view: pan + zoom kept across re-renders of the same plan */
 const ZMIN=.2,ZMAX=2.5,clampZ=k=>Math.min(ZMAX,Math.max(ZMIN,k));
 function applyView(){const f=$("screen").querySelector(".flow");if(!f||!VW)return;
@@ -314,7 +324,9 @@ function fitView(){const f=$("screen").querySelector(".flow");if(!f||!FL)return;
  let k=Math.min(1,(cw-80)/(x1-x0),(ch-40)/(y1-y0)),cx=(x0+x1)/2,cy=(y0+y1)/2;
  /* too big to read when fitted: start readable, on the targets */
  if(k<.45){k=.75;const t=nodes.filter(n=>n.kind==="out");if(t.length){cx=t.reduce((s,n)=>s+n.x,0)/t.length+W/2;cy=t.reduce((s,n)=>s+n.y,0)/t.length+H/2;
-  if(FL.vert)cy=Math.max(y0+ch/2/k-20,cy-ch/2/k+H+30);else cx=Math.max(x0+cw/2/k-20,cx-cw/2/k+W+40)}}
+  /* targets sit near the far edge (clear of the buttons), the rest of the line fills the window */
+  const tr=Math.max(...t.map(n=>n.x))+W,tb=Math.max(...t.map(n=>n.y))+H;
+  if(FL.vert)cy=Math.max(y0-20/k+ch/2/k,tb+50/k-ch/2/k);else cx=Math.max(x0-20/k+cw/2/k,tr+70/k-cw/2/k)}}
  VW={k,tx:cw/2-cx*k,ty:ch/2-cy*k,sig:sig()};applyView()}
 const sig=()=>plan.id+FL.o+FL.nodes.length;
 function zoomAt(px,py,f){const k=clampZ(VW.k*f),r=k/VW.k;VW.tx=px-(px-VW.tx)*r;VW.ty=py-(py-VW.ty)*r;VW.k=k;applyView()}
