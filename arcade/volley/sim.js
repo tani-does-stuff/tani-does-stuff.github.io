@@ -153,12 +153,14 @@
     }
     const dh = Math.hypot(bx - p.x, bz - p.z), rel = by - p.y;
     let max, lo, hi, mid;
-    if (!p.ground) { max = 1.05; lo = 1.2; hi = 3.1; mid = 2.4 }
+    if (!p.ground) { max = 1.15; lo = 1.2; hi = 3.15; mid = 2.4 }
     else if (kind === "set") { max = 1.05; lo = .8; hi = 2.9; mid = 1.9 }
     else { max = fast ? 1.6 : 1.2; lo = fast ? .05 : .15; hi = 2.0; mid = .85 }
     if (dh > max || rel < lo || rel > hi) return -1;
     return clamp(1 - .55 * dh / max - .45 * Math.abs(rel - mid) / ((hi - lo) / 2), 0, 1);
   }
+  /* jump timing: anything within about 1.2 m/s of the top of the jump counts as perfect */
+  const jumpTiming = p => 1 - clamp((Math.abs(p.vy) - 1.2) / (C.JUMP - 1.2), 0, 1);
   /* early or late, for the feedback popup */
   function grade(p, kind, by, q, tq) {
     const g = tq == null ? q : .5 * q + .5 * tq;
@@ -200,17 +202,17 @@
     const tgt = p.aim && p.aim.on ? p.aim : { x: d * 4.6, z: clamp(-p.z * .4, -2.5, 2.5) };
     let out, gr;
     if (kind === "serve") {
-      const jump = !p.ground, tq = jump ? 1 - Math.min(1, Math.abs(p.vy) / C.JUMP) : null;
+      const jump = !p.ground, tq = jump ? jumpTiming(p) : null;
       clearNet(b, tgt.x, 0, tgt.z, (jump ? 1.08 : 1.4) + (1 - q) * .3 + (jump ? (1 - tq) * .25 : 0));
       out = jump ? "spike" : "serve"; gr = grade(p, "hit", ball.y, q, tq);
     } else if (!p.ground && kind === "hit") {
       /* attack: power from timing at the top of the jump, from a real set, and from being close to the net */
-      const tq = 1 - Math.min(1, Math.abs(p.vy) / C.JUMP), fromSet = ctx.touchTeam === p.team && ctx.lastKind === "set";
+      const tq = jumpTiming(p), fromSet = ctx.touchTeam === p.team && ctx.lastKind === "set";
       const high = ball.y > C.NETH + .1;
-      let power = (.4 + .35 * q + .25 * tq) * (fromSet ? 1 : .6) * (high ? 1 : .55);
-      const T = .74 + (1 - power) * .5 + Math.max(0, Math.abs(ball.x) - 3) * .07;
+      let power = (.48 + .3 * q + .22 * tq) * (fromSet ? 1 : .6) * (high ? 1 : .55);
+      const T = .66 + (1 - power) * .6 + Math.max(0, Math.abs(ball.x) - 3) * .07;
       clearNet(b, tgt.x, 0, tgt.z, T);
-      out = power > .72 ? "spike" : "attack"; gr = grade(p, "hit", ball.y, q, tq);
+      out = power > .68 ? "spike" : "attack"; gr = grade(p, "hit", ball.y, q, tq);
     } else if (!p.ground) {
       clearNet(b, d * Math.min(Math.abs(tgt.x), 2.2) * Math.sign(tgt.x * d || 1), 0, tgt.z, .9 + (1 - q) * .2);
       out = "tip"; gr = grade(p, "set", ball.y, q, null);
@@ -299,7 +301,7 @@
   /* blocks: a player in the air at the net stops a ball crossing in front of them */
   function tryBlock(m, prevX) {
     const b = m.ball;
-    if ((prevX < 0) === (b.x < 0) || m.blocked) return;
+    if ((prevX < 0) === (b.x < 0) || m.blocked || m.lastKind === "serve") return;   /* a serve can't be blocked */
     for (const p of m.players) {
       if (p.ground || Math.abs(p.x) > 1.4 || Math.abs(p.z - b.z) > 1.05) continue;
       if ((b.x < 0) !== (p.team === 0) || m.touchTeam === p.team) continue;
