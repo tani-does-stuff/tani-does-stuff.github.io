@@ -12,7 +12,7 @@ const store={
  write(s){try{localStorage.setItem(KEY,JSON.stringify(s));return true}catch(_){return false}}
 };
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-const blank=()=>({id:uid(),name:"",targets:[],choice:{},supplies:[],bundle:{}});
+const blank=()=>({id:uid(),name:"",targets:[],choice:{},supplies:[],bundle:{},layout:{}});
 /* a supply: something this plan gets instead of building it.
    src "manual" = you typed the rate (q); otherwise src is the id of a saved plan and the rate follows that plan,
    from its targets, or from its leftovers when left is set. keep = how much to hold back (unit "min" or "pct"). */
@@ -25,13 +25,18 @@ const b64d=s=>JSON.parse(decodeURIComponent(escape(atob(s.replace(/-/g,"+").repl
 const findPlan=(id,host)=>S.plans[id]||((host&&host.bundle)||{})[id]||(plan.bundle||{})[id]||null;
 /* every saved plan this one draws from, directly or through other plans */
 function linked(p,acc={}){for(const x of p.supplies||[])if(x.src!=="manual"&&x.src!==plan.id&&!acc[x.src]){const q=findPlan(x.src,p);if(q){acc[x.src]=q;linked(q,acc)}}return acc}
-const packOne=p=>({v:2,id:p.id,n:p.name,t:p.targets,c:p.choice,s:p.supplies||[]});
+/* layout: boxes moved by hand in the flow view, per orientation (h = left to right, v = top to bottom) */
+const packOne=p=>{const o={v:2,id:p.id,n:p.name,t:p.targets,c:p.choice,s:p.supplies||[]},l={};
+ for(const k of["h","v"])if(p.layout&&p.layout[k]&&Object.keys(p.layout[k]).length)l[k]=p.layout[k];
+ if(Object.keys(l).length)o.l=l;return o};
 /* withLinks bundles the linked plans so a share link or file carries the whole chain */
 const pack=(p,withLinks)=>{const o=packOne(p);if(withLinks){const l=linked(p);if(Object.keys(l).length)o.b=Object.values(l).map(packOne)}return o};
 function unpackOne(o){if(!o||!Array.isArray(o.t))throw 0;const p=blank();if(o.id)p.id=String(o.id).slice(0,40);p.name=String(o.n||"").slice(0,60);
  p.targets=o.t.filter(t=>Array.isArray(t)&&D.items[t[0]]&&+t[1]>0).map(t=>[t[0],+t[1]]);
  for(const[k,v]of Object.entries(o.c||{}))if(D.items[k]&&(v==="import"||D.recipes.some(r=>r.id===v)))p.choice[k]=v;
  p.supplies=(Array.isArray(o.s)?o.s:[]).filter(x=>x&&D.items[x.item]&&typeof x.src==="string").map(x=>({src:x.src.slice(0,40),item:x.item,q:Math.max(0,+x.q||0),keep:Math.max(0,+x.keep||0),unit:x.unit==="pct"?"pct":"min",left:!!x.left}));
+ if(o.l&&typeof o.l==="object")for(const k of["h","v"]){const m=o.l[k];if(!m||typeof m!=="object")continue;p.layout[k]={};
+  for(const[key,v]of Object.entries(m))if(Array.isArray(v)&&isFinite(v[0])&&isFinite(v[1]))p.layout[k][String(key).slice(0,80)]=[Math.round(+v[0]),Math.round(+v[1])]}
  return p}
 function unpack(o){const p=unpackOne(o);if(Array.isArray(o.b))for(const b of o.b){try{const q=unpackOne(b);if(q.id!==p.id)p.bundle[q.id]=q}catch(_){}}return p}
 
