@@ -7,11 +7,11 @@
     NETH: 2.24, NETB: 1.0,   // net top height, and height of the net band (below it the ball passes under)
     ANT: 4.3,                // the ball must cross the net between the antennas, |z| < ANT
     R: .11, G: 11, DT: 1 / 60, SUB: 4,
-    RUN: 6.2, ACC: 45, JUMP: 4.7, GP: 15,
+    RUN: 5.9, SPRINT: 6.9, ACC: 30, DEC: 46, TURN: 62, FACE: 13, JUMP: 4.7, GP: 15,
     HIST: 64,
     SWING: 14, SWING_ASSIST: 24,   // ticks a swing stays live looking for the ball (longer with assist)
     WHIFF: 20, AFTER: 26,          // recovery after a missed swing / after a contact
-    SLIDE: 20, SLIDEV: 9.5, DOWN: 28,
+    SLIDE: 22, DOWN: 22, GETUP: 9,   // slide ticks, ticks on the sand, of which the last GETUP allow a slow start
     AIMV: 9,                       // crosshair speed, m/s
     GRACE: 12                      // ticks a landing next to an online player waits for their late save
   };
@@ -40,7 +40,7 @@
         seat: i, team: s.team, kind: s.kind, name: s.name,
         x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, ground: true, face: 0,
         swing: 0, swingK: "hit", swingSeen: 0, swingLen: C.SWING, cool: 0, jbuf: 0, lastB: 0,
-        slide: 0, down: 0, sdx: 1, sdz: 0, slideSeen: 0, digSeq: -1,
+        slide: 0, down: 0, sdx: 1, sdz: 0, sv0: 0, slideSeen: 0, digSeq: -1, ix: 0, iz: 0, runT: 0,
         aim: { on: false, x: 0, z: 0 },
         ai: { seq: -1, wait: 0, ex: 0, ez: 0, leave: false, block: false, dive: false, tx: 0, tz: 0 }
       })),
@@ -54,7 +54,7 @@
   function resetRally(m) {
     for (const p of m.players) {
       const h = home(m, p); p.x = h.x; p.z = h.z; p.y = 0; p.vx = p.vy = p.vz = 0; p.ground = true;
-      p.swing = 0; p.cool = 0; p.slide = 0; p.down = 0; p.aim.on = false; p.face = p.team ? Math.PI : 0;
+      p.swing = 0; p.cool = 0; p.slide = 0; p.down = 0; p.aim.on = false; p.face = p.team ? Math.PI : 0; p.ix = p.iz = 0; p.runT = 0;
     }
     const t = m.players.filter(p => p.team === m.serveTeam), s = t[m.serveIdx[m.serveTeam] % t.length];
     m.server = s.seat; s.x = -dirOf(s.team) * (C.HL + 1); s.z = 1.2;
@@ -67,32 +67,67 @@
   }
 
   /* ---------------- players ---------------- */
+  /* movement with weight: speed builds over a moment (and a bit more on a longer run), braking is quick but not
+     instant, reversing turns sharply, the body turns toward where it's going, and slides carry your running speed */
+  const angTo = (a, b) => { let d = b - a; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return d };
   function movePlayer(p, b, serving) {
     let mx = (b & B.R ? 1 : 0) - (b & B.L ? 1 : 0), mz = (b & B.D ? 1 : 0) - (b & B.U ? 1 : 0);
     const n = Math.hypot(mx, mz); if (n) { mx /= n; mz /= n }
-    /* slide: a fast lunge along the sand, then a moment lying down */
+    const spd = Math.hypot(p.vx, p.vz);
+    /* slide: launched from your running speed, steerable a little, easing out */
     if ((b & B.PSLIDE) && p.ground && !p.slide && !p.down && !p.swing && !serving) {
-      if (n) { p.sdx = mx; p.sdz = mz } else { p.sdx = Math.cos(p.face); p.sdz = Math.sin(p.face) }
-      p.face = Math.atan2(p.sdz, p.sdx); p.slide = C.SLIDE; p.jbuf = 0;
+      if (n) { p.sdx = mx; p.sdz = mz } else if (spd > .5) { p.sdx = p.vx / spd; p.sdz = p.vz / spd } else { p.sdx = Math.cos(p.face); p.sdz = Math.sin(p.face) }
+      p.sv0 = clamp(Math.max(7.4, spd * 1.35), 7.4, 9.8); p.slide = C.SLIDE; p.jbuf = 0; p.runT = 0;
+      p.face = Math.atan2(p.sdz, p.sdx);
     }
-    if (p.slide || p.down) {
-      const v = p.slide ? C.SLIDEV * (.45 + .55 * p.slide / C.SLIDE) : 0;
-      p.vx += (p.sdx * v - p.vx) * (p.slide ? .5 : .25); p.vz += (p.sdz * v - p.vz) * (p.slide ? .5 : .25);
-      if (p.slide && --p.slide === 0) p.down = C.DOWN; else if (p.down) p.down--;
+    if (p.slide) {
+      if (n) { const t = angTo(Math.atan2(p.sdz, p.sdx), Math.atan2(mz, mx)), r = Math.atan2(p.sdz, p.sdx) + clamp(t, -.035, .035); p.sdx = Math.cos(r); p.sdz = Math.sin(r) }
+      const f = p.slide / C.SLIDE, v = p.sv0 * (1 - .78 * (1 - f) * (1 - f));   // eases out toward the end
+      p.vx += (p.sdx * v - p.vx) * .7; p.vz += (p.sdz * v - p.vz) * .7;
+      p.face = Math.atan2(p.sdz, p.sdx);
+      if (--p.slide === 0) p.down = C.DOWN;
       mx = mz = 0; b &= ~(B.PJUMP | B.JUMP); p.jbuf = 0;
-    } else if (n) p.face = Math.atan2(mz, mx);
+    } else if (p.down) {
+      /* on the sand: skid to a stop, then push back up (a slow first step is allowed at the end) */
+      p.down--;
+      const up = p.down < C.GETUP;
+      if (!up) { p.vx *= .82; p.vz *= .82; mx = mz = 0 }
+      b &= ~(B.PJUMP | B.JUMP); p.jbuf = 0;
+      if (up) { mx *= .45; mz *= .45 }
+    }
     /* in the air (or holding a tossed serve) the direction keys steer the crosshair, not the player */
-    const ctl = p.ground && !p.aim.on ? 1 : .08, sp = p.swing > 0 && p.ground ? .45 : 1, a = C.ACC * C.DT * ctl;
     if (p.aim.on) mx = mz = 0;
-    if (!p.slide && !p.down) { p.vx += clamp(mx * C.RUN * sp - p.vx, -a, a); p.vz += clamp(mz * C.RUN * sp - p.vz, -a, a) }
+    /* eased input: switching between straight and diagonal doesn't jerk */
+    p.ix += (mx - p.ix) * .4; p.iz += (mz - p.iz) * .4;
+    if (!p.slide && !(p.down && p.down >= C.GETUP)) {
+      const il = Math.hypot(p.ix, p.iz), moving = il > .2;
+      p.runT = moving ? Math.min(40, p.runT + 1) : Math.max(0, p.runT - 4);
+      let top = C.RUN + (C.SPRINT - C.RUN) * clamp((p.runT - 14) / 26, 0, 1);
+      if (p.swing > 0 && p.ground) top *= .6;
+      if (p.down) top *= .45;
+      const tx = il > 1 ? p.ix / il * top : p.ix * top, tz = il > 1 ? p.iz / il * top : p.iz * top;
+      let dvx = tx - p.vx, dvz = tz - p.vz;
+      /* which kind of change: speeding up, braking, or turning against the current run */
+      const dot = p.vx * tx + p.vz * tz;
+      let acc = !moving ? C.DEC : dot < 0 ? C.TURN : C.ACC;
+      if (moving && dot < 0) p.runT = Math.min(p.runT, 8);
+      if (!p.ground) acc *= p.aim.on ? .06 : .22;
+      const dl = Math.hypot(dvx, dvz), lim = acc * C.DT;
+      if (dl > lim) { dvx *= lim / dl; dvz *= lim / dl }
+      p.vx += dvx; p.vz += dvz;
+    }
+    /* face where you're going, turning smoothly */
+    const sp2 = Math.hypot(p.vx, p.vz);
+    if (!p.slide && sp2 > .6) p.face += clamp(angTo(p.face, Math.atan2(p.vz, p.vx)), -C.FACE * C.DT, C.FACE * C.DT);
     if (b & B.PJUMP) p.jbuf = 7;               // a jump pressed just before landing still counts
     if (p.jbuf > 0) { p.jbuf--; if (p.ground) { p.vy = C.JUMP; p.ground = false; p.jbuf = 0 } }
     p.x += p.vx * C.DT; p.z += p.vz * C.DT;
     if (!p.ground) { p.vy -= C.GP * C.DT; p.y += p.vy * C.DT; if (p.y <= 0) { p.y = 0; p.vy = 0; p.ground = true } }
-    const d = dirOf(p.team);
+    const d = dirOf(p.team), ox = p.x;
     if (serving) p.x = d > 0 ? clamp(p.x, -C.HL - 3, -C.HL - .2) : clamp(p.x, C.HL + .2, C.HL + 3);
     else p.x = d > 0 ? clamp(p.x, -C.HL - 3, -.35) : clamp(p.x, .35, C.HL + 3);
-    p.z = clamp(p.z, -C.HW - 2.5, C.HW + 2.5);
+    if (p.x !== ox) p.vx = 0;
+    const oz = p.z; p.z = clamp(p.z, -C.HW - 2.5, C.HW + 2.5); if (p.z !== oz) p.vz = 0;
     if (p.cool > 0) p.cool--;
     if (p.swing > 0) { p.swing--; if (p.swing === 0 && p.cool === 0) p.cool = C.WHIFF }
   }
@@ -165,14 +200,14 @@
     let out, gr;
     if (kind === "serve") {
       const jump = !p.ground, tq = jump ? 1 - Math.min(1, Math.abs(p.vy) / C.JUMP) : null;
-      clearNet(b, tgt.x, 0, tgt.z, (jump ? .95 : 1.35) + (1 - q) * .3 + (jump ? (1 - tq) * .25 : 0));
+      clearNet(b, tgt.x, 0, tgt.z, (jump ? 1.08 : 1.4) + (1 - q) * .3 + (jump ? (1 - tq) * .25 : 0));
       out = jump ? "spike" : "serve"; gr = grade(p, "hit", ball.y, q, tq);
     } else if (!p.ground && kind === "hit") {
       /* attack: power from timing at the top of the jump, from a real set, and from being close to the net */
       const tq = 1 - Math.min(1, Math.abs(p.vy) / C.JUMP), fromSet = ctx.touchTeam === p.team && ctx.lastKind === "set";
       const high = ball.y > C.NETH + .1;
       let power = (.4 + .35 * q + .25 * tq) * (fromSet ? 1 : .6) * (high ? 1 : .55);
-      const T = .56 + (1 - power) * .55 + Math.max(0, Math.abs(ball.x) - 3) * .07;
+      const T = .74 + (1 - power) * .5 + Math.max(0, Math.abs(ball.x) - 3) * .07;
       clearNet(b, tgt.x, 0, tgt.z, T);
       out = power > .72 ? "spike" : "attack"; gr = grade(p, "hit", ball.y, q, tq);
     } else if (!p.ground) {
@@ -182,9 +217,18 @@
       clearNet(b, d * 5, 0, clamp(-p.z * .5, -2.5, 2.5), 1.4);
       out = "free"; gr = grade(p, kind, ball.y, q, null);
     } else {
-      const t = passTarget(ctx, p, kind === "set" ? "set" : "pass", q);
-      launch(b, t.x, t.y, t.z, kind === "dig" ? t.T + .15 : t.T);
-      out = kind === "dig" ? "dig" : kind === "set" ? "set" : "pass"; gr = grade(p, kind, ball.y, q, null);
+      /* receiving the other side's ball: the harder it comes in, the less clean the touch, and it pushes your ball
+         along its own direction. Setting a hard ball overhead is much harder than passing it. */
+      let qq = q, ox = 0, oz = 0;
+      if (myT === 0) {
+        const vin = Math.hypot(ball.vx || 0, ball.vy || 0, ball.vz || 0), hard = clamp((vin - 6) / 9, 0, 1), setting = kind === "set";
+        qq = clamp(q * (1 - hard * (setting ? .8 : .4)) - (setting ? .12 : 0), 0, 1);
+        const hv = Math.hypot(ball.vx || 0, ball.vz || 0) || 1, push = hard * (setting ? 2.2 : 1.1);
+        ox = (ball.vx || 0) / hv * push; oz = (ball.vz || 0) / hv * push;
+      }
+      const t = passTarget(ctx, p, kind === "set" ? "set" : "pass", qq);
+      launch(b, t.x + ox, t.y, clamp(t.z + oz, -C.HW - 1, C.HW + 1), kind === "dig" ? t.T + .15 : t.T);
+      out = kind === "dig" ? "dig" : kind === "set" ? "set" : "pass"; gr = grade(p, kind, ball.y, qq, null);
     }
     return { vx: b.vx, vy: b.vy, vz: b.vz, kind: out, grade: gr };
   }

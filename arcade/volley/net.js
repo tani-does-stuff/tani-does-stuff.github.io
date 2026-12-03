@@ -12,7 +12,7 @@
 (function (root) {
   const ALPHA = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
   const PREFIX = "tds-nightspike-";
-  const PROTO = 4;
+  const PROTO = 5;
 
   function newCode() {
     const a = new Uint32Array(8); crypto.getRandomValues(a);

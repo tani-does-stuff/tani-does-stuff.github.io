@@ -362,7 +362,7 @@
       inputs[g.seat] = { b: x.b, seen: x.stale ? 1e9 : x.seen };
     }
     /* paused: inputs that arrive are thrown away, so nothing happens on resume */
-    if (m.paused) { if (sess.kind === "host") { for (const g of room.H.inside()) g.q.length = 0; if (m.tick % SNAP_EVERY === 0) sendSnap() } return step(m, inputs) }
+    if (m.paused) { if (sess.kind === "host") { for (const g of room.H.inside()) g.q.length = 0; sendSnap() } return step(m, inputs) }   /* sendSnap throttles itself while paused */
     step(m, inputs);
     for (const e of m.events) { present(e, sess.me); if (sess.kind === "host") sess.sent.push([m.tick, ...e]) }
     if (sess.kind === "host" && m.tick % SNAP_EVERY === 0) sendSnap();
@@ -380,7 +380,7 @@
     const b = m.ball;
     const base = {
       t: "s", k: m.tick, st: STATES.indexOf(m.state), tm: m.timer, b: [r2(b.x), r2(b.y), r2(b.z), r2(b.vx), r2(b.vy), r2(b.vz), b.held ? 1 : 0],
-      p: m.players.map(p => [r2(p.x), r2(p.y), r2(p.z), r2(p.vx), r2(p.vy), r2(p.vz), (p.ground ? 1 : 0) | (p.swing > 0 ? 2 : 0) | (p.slide || p.down ? 4 : 0) | (p.aim.on ? 8 : 0), r2(p.face), r2(p.aim.x), r2(p.aim.z)]),
+      p: m.players.map(p => [r2(p.x), r2(p.y), r2(p.z), r2(p.vx), r2(p.vy), r2(p.vz), (p.ground ? 1 : 0) | (p.swing > 0 ? 2 : 0) | (p.slide || p.down ? 4 : 0) | (p.aim.on ? 8 : 0), r2(p.face), r2(p.aim.x), r2(p.aim.z), r2(p.ix), r2(p.iz), p.runT]),
       sc: m.score, tt: m.touchTeam, tc: m.touches, ts: m.touchSeq, lt: m.lastToucher, lk: m.lastKind, sv: m.server, w: m.winner, lp: m.lastPoint, wy: m.why,
       pa: m.paused ? 1 : 0, ev, pg: m.players.map(p => p.kind === "net" ? Math.round((seatGuest(p.seat) || {}).rtt || 0) : -1)
     };
@@ -408,12 +408,13 @@
     const sp = d.p[sess.me];
     if (sp && typeof d.a === "number") {
       const was = sess.own && { x: sess.own.x, z: sess.own.z };
-      if (!sess.own) sess.own = { seat: sess.me, team: sess.seats[sess.me].team, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, ground: true, face: 0, jbuf: 0, cool: 0, swing: 0, swingK: "hit", swingLen: C.SWING, slide: 0, down: 0, sdx: 1, sdz: 0, digSeq: -1, aim: { on: false, x: 0, z: 0 } };
+      if (!sess.own) sess.own = { seat: sess.me, team: sess.seats[sess.me].team, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, ground: true, face: 0, jbuf: 0, cool: 0, swing: 0, swingK: "hit", swingLen: C.SWING, slide: 0, down: 0, sdx: 1, sdz: 0, digSeq: -1, sv0: 0, ix: 0, iz: 0, runT: 0, aim: { on: false, x: 0, z: 0 } };
       const o2 = sess.own, serving = STATES[d.st] === "serve" && d.sv === sess.me;
       o2.x = +sp[0] || 0; o2.y = +sp[1] || 0; o2.z = +sp[2] || 0; o2.vx = +sp[3] || 0; o2.vy = +sp[4] || 0; o2.vz = +sp[5] || 0; o2.ground = !!(sp[6] & 1);
+      o2.ix = +sp[10] || 0; o2.iz = +sp[11] || 0; o2.runT = +sp[12] || 0;
       sess.hist = sess.hist.filter(h => h.q > d.a);
       /* the host's slide timers aren't sent; replaying from them would restart a slide, so keep ours */
-      const keep = { swing: o2.swing, cool: o2.cool, slide: o2.slide, down: o2.down, sdx: o2.sdx, sdz: o2.sdz, face: o2.face, aim: o2.aim };
+      const keep = { swing: o2.swing, cool: o2.cool, slide: o2.slide, down: o2.down, sdx: o2.sdx, sdz: o2.sdz, sv0: o2.sv0, face: o2.face, aim: o2.aim };
       for (const h of sess.hist) movePlayer(o2, h.b & ~B.PSLIDE, serving);
       Object.assign(o2, keep);
       if (was) { const ex = was.x - o2.x, ez = was.z - o2.z; if (Math.hypot(ex, ez) > 2) sess.err = { x: 0, z: 0 }; else { sess.err.x += ex; sess.err.z += ez } }
