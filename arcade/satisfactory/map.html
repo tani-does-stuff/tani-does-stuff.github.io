@@ -140,6 +140,7 @@ footer{font-size:13px;color:#cfc7ad;padding:0 max(3vw,16px) 24px;max-width:1400p
         <div class="chips" id="resChips"></div>
         <div class="chips" id="purChips" style="margin-top:8px"></div>
         <label class="chk"><input type="checkbox" id="showTaken" checked> Show nodes you've already tapped</label>
+        <label class="chk"><input type="checkbox" id="showLabels" checked> Show biome names</label>
       </section>
       <section>
         <h2>3 · Base planner</h2>
@@ -160,7 +161,7 @@ footer{font-size:13px;color:#cfc7ad;padding:0 max(3vw,16px) 24px;max-width:1400p
     </div>
   </div>
 </div>
-<footer>Node positions from the open-source <a href="https://github.com/rockfactory/satisfactory-logistics">satisfactory-logistics</a> dataset (MIT), save reading by <a href="https://github.com/etothepii4/satisfactory-file-parser">satisfactory-file-parser</a> (MIT). No game map art is used. Satisfactory is a game by Coffee Stain Studios; this fan tool is not affiliated with them.</footer>
+<footer>Node positions from the open-source <a href="https://github.com/rockfactory/satisfactory-logistics">satisfactory-logistics</a> dataset (MIT), save reading by <a href="https://github.com/etothepii4/satisfactory-file-parser">satisfactory-file-parser</a> (MIT). Biome names and grid from the <a href="https://satisfactory.wiki.gg/wiki/World">Satisfactory Wiki</a> (CC BY-NC-SA 3.0); the coastline is traced from node and pickup positions, so it's approximate. No game map art is used. Satisfactory is a game by Coffee Stain Studios; this fan tool is not affiliated with them.</footer>
 
 <script src="core.js"></script>
 <script>
@@ -173,7 +174,7 @@ const NAMES={GeothermalEnergy:"Geyser"};
 const TYPE={n:"Resource node",w:"Resource well",c:"Well pressurizer spot",g:"Geyser"};
 const PUR=["Impure","Normal","Pure"],PMUL=[.5,1,2];
 const m=v=>Math.round(v/100).toLocaleString()+" m";
-let NODES=[],SAVE=null,SITES=[],SEL=-1;
+let NODES=[],SAVE=null,SITES=[],SEL=-1,GEO={outline:[],areas:[]};
 const pref=(()=>{try{return JSON.parse(localStorage.getItem(MKEY))||{}}catch(_){return{}}})();
 pref.res=pref.res||{};pref.pur=pref.pur||[1,1,1];pref.skip=pref.skip||{Water:1};
 const keep=()=>{try{localStorage.setItem(MKEY,JSON.stringify(pref))}catch(_){}};
@@ -188,11 +189,11 @@ function applySave(){
 }
 function saveCard(){
  const c=$("savecard");if(!SAVE){c.style.display="none";return}
- const tapped=NODES.filter(n=>n.taken).length,h=Math.floor(SAVE.playtime/3600);
+ const tapped=NODES.filter(n=>n.taken).length,h=Math.floor(SAVE.playtime/3600),rnd=NODES.filter(n=>n.r!==n.r0||n.p!==n.p0).length;
  c.style.display="block";
- c.innerHTML=`<b>${esc(SAVE.name||"Your save")}</b>${h?` · ${h} h played`:""}<br>${tapped} nodes tapped · ${SAVE.buildings.toLocaleString()} buildings outlined
+ c.innerHTML=`<b>${esc(SAVE.name||"Your save")}</b>${h?` · ${h} h played`:""}<br>${tapped} nodes tapped · ${SAVE.buildings.toLocaleString()} buildings outlined${rnd?`<br><b>Random nodes on:</b> ${rnd} nodes changed, the map shows your world's layout`:""}
   <div class="btns"><button class="btn sm" id="forget" style="background:#000">Forget this save</button></div>`;
- $("forget").onclick=()=>{SAVE=null;try{localStorage.removeItem(MKEY+".save")}catch(_){};applySave();saveCard();SITES=[];renderSites();draw();say($("saveOut"),"Save removed from this browser.",1)};
+ $("forget").onclick=()=>{SAVE=null;try{localStorage.removeItem(MKEY+".save")}catch(_){};applySave();saveCard();chips();SITES=[];renderSites();draw();say($("saveOut"),"Save removed from this browser.",1)};
 }
 const say=(el,t,ok)=>{el.className="out "+(ok?"ok":"err");el.textContent=t};
 
@@ -209,7 +210,7 @@ function readSave(file){
   if(d.type==="error"){say($("saveOut"),"Couldn't read that save: "+d.message,0);return}
   SAVE={name:d.name,playtime:d.playtime,used:d.used,overrides:d.overrides,players:d.players,buildings:d.buildings,cell:d.cell,footprint:Array.from(d.footprint)};
   try{localStorage.setItem(MKEY+".save",JSON.stringify(SAVE))}catch(_){}
-  applySave();saveCard();say($("saveOut"),"Save loaded. Kept in this browser until you remove it.",1);
+  applySave();saveCard();chips();say($("saveOut"),"Save loaded. Kept in this browser until you remove it.",1);
   fitTo(SAVE.footprint.length?footBox():null);SITES=[];renderSites();draw()};
  worker.onerror=()=>{$("prog").style.display="none";say($("saveOut"),"The save reader crashed. The file may be too big for this device.",0)};
  file.arrayBuffer().then(buf=>worker.postMessage({buffer:buf,name:file.name.replace(/\.sav$/i,"")},[buf]));
@@ -228,7 +229,7 @@ function chips(){
  const order=Object.keys(COL).filter(r=>count[r]);
  $("resChips").innerHTML=order.map(r=>`<button class="chip" style="--c:${COL[r]}" data-r="${r}" aria-pressed="${pref.res[r]!==0}"><i></i>${esc(rname(r))} <small>${count[r]}</small></button>`).join("");
  $("purChips").innerHTML=PUR.map((p,i)=>`<button class="chip" data-p="${i}" aria-pressed="${!!pref.pur[i]}">${p}</button>`).join("");
- $("legend").innerHTML=`<span>${glyphSvg("n",0)} impure</span><span>${glyphSvg("n",1)} normal</span><span>${glyphSvg("n",2)} pure</span><span>${glyphSvg("w",1)} well</span><span>${glyphSvg("g",1)} geyser</span><span>${glyphSvg("x",1)} tapped</span><span><svg width="12" height="12"><rect width="12" height="12" fill="rgba(242,194,58,.5)"/></svg> your buildings</span>`;
+ $("legend").innerHTML=`<span>${glyphSvg("n",0)} impure</span><span>${glyphSvg("n",1)} normal</span><span>${glyphSvg("n",2)} pure</span><span>${glyphSvg("w",1)} well</span><span>${glyphSvg("g",1)} geyser</span><span>${glyphSvg("x",1)} tapped</span><span><svg width="12" height="12"><rect width="12" height="12" fill="rgba(242,194,58,.5)"/></svg> your buildings</span><span><svg width="16" height="10"><path d="M1 5H15" stroke="#8fb29a" stroke-dasharray="4 3" stroke-width="1.5"/></svg> coastline (approx.)</span><span style="color:#f2c23a;font-weight:600">ABC</span><span style="margin-left:-8px">starting area</span>`;
 }
 function glyphSvg(t,p){const c="#d9f5c9";
  if(t==="w")return`<svg width="14" height="14" viewBox="-7 -7 14 14"><path d="M0-6 6 0 0 6-6 0Z" fill="${c}"/></svg>`;
@@ -238,6 +239,8 @@ function glyphSvg(t,p){const c="#d9f5c9";
 $("resChips").addEventListener("click",e=>{const b=e.target.closest("[data-r]");if(!b)return;const r=b.dataset.r;pref.res[r]=pref.res[r]===0?1:0;b.setAttribute("aria-pressed",pref.res[r]!==0);keep();draw()});
 $("purChips").addEventListener("click",e=>{const b=e.target.closest("[data-p]");if(!b)return;const i=+b.dataset.p;pref.pur[i]=pref.pur[i]?0:1;b.setAttribute("aria-pressed",!!pref.pur[i]);keep();draw()});
 $("showTaken").onchange=e=>{pref.hideTaken=!e.target.checked;keep();draw()};
+$("showLabels").onchange=e=>{pref.labels=e.target.checked?1:0;keep();draw()};
+if(pref.labels===0)$("showLabels").checked=false;
 const visible=n=>n.t!=="c"&&pref.res[n.r]!==0&&pref.pur[n.p]&&!(pref.hideTaken&&n.taken);
 
 /* ---------- map view: pan + zoom on a canvas ---------- */
@@ -265,6 +268,9 @@ function paint(){raf=0;if(!W||!D)return;const g=cx2;g.setTransform(DPR,0,0,DPR,0
  for(let x=Math.ceil(BOUNDS.x0/step)*step;x<=BOUNDS.x1;x+=step){const[s]=toS(x,0);g.moveTo(Math.round(s)+.5,b0);g.lineTo(Math.round(s)+.5,b1)}
  for(let y=Math.ceil(BOUNDS.y0/step)*step;y<=BOUNDS.y1;y+=step){const[,t]=toS(0,y);g.moveTo(a0,Math.round(t)+.5);g.lineTo(a1,Math.round(t)+.5)}
  g.stroke();g.strokeStyle="#2c4a37";g.lineWidth=2;g.strokeRect(a0,b0,a1-a0,b1-b0);
+ /* approximate coastline */
+ if(GEO.outline.length){g.beginPath();for(const r of GEO.outline){for(let k=0;k<r.length;k+=2){const[x,y]=toS(r[k],r[k+1]);k?g.lineTo(x,y):g.moveTo(x,y)}g.closePath()}
+  g.fillStyle="rgba(42,79,58,.42)";g.fill("evenodd");g.strokeStyle="rgba(143,178,154,.55)";g.lineWidth=1.5;g.setLineDash([5,4]);g.stroke();g.setLineDash([])}
  /* your buildings */
  if(SAVE){const c=SAVE.cell,f=SAVE.footprint,sz=Math.max(1.5,c*V.s);g.fillStyle="rgba(242,194,58,.42)";
   for(let i=0;i<f.length;i+=2){const[x,y]=toS(f[i]*c,f[i+1]*c);if(x>-sz&&y>-sz&&x<W+sz&&y<H+sz)g.fillRect(x-sz/2,y-sz/2,sz,sz)}
@@ -286,6 +292,14 @@ function paint(){raf=0;if(!W||!D)return;const g=cx2;g.setTransform(DPR,0,0,DPR,0
   if(n.p===0){g.lineWidth=1.6;g.stroke()}else{g.globalAlpha*=n.p===1?.55:1;g.fill();g.globalAlpha=dim?.3:1;g.lineWidth=n.p===2?2:1.4;g.strokeStyle=n.p===2?"#fff":c;g.stroke()}
   if(hot.has(n)){g.strokeStyle="#f2c23a";g.lineWidth=2.5;g.beginPath();g.arc(x,y,r+4,0,7);g.stroke()}}
  g.globalAlpha=1;
+ /* biome names */
+ if(pref.labels!==0&&GEO.areas.length){const fs=Math.max(10,Math.min(17,V.s*14000));g.textAlign="center";g.lineJoin="round";
+  const box=[],ord=GEO.areas.slice().sort((p,q)=>q[3]-p[3]);
+  for(const[a,x,y,st]of ord){const[sx,sy]=toS(x,y);if(sx<-80||sy<-20||sx>W+80||sy>H+20)continue;
+   const t=a.toUpperCase(),f=st?fs+2:fs;g.font=`${st?"400":"600"} ${f}px ${st?'"Archivo Black"':"Archivo"},sans-serif`;
+   const w=g.measureText(t).width/2+4,r=[sx-w,sy-f,sx+w,sy+4];if(box.some(o=>r[0]<o[2]&&r[2]>o[0]&&r[1]<o[3]&&r[3]>o[1]))continue;box.push(r);
+   g.lineWidth=4;g.strokeStyle="rgba(7,17,11,.9)";g.strokeText(t,sx,sy);g.fillStyle=st?"#f2c23a":"rgba(239,233,216,.82)";g.fillText(t,sx,sy)}
+  g.textAlign="left"}
  /* site markers */
  SITES.forEach((s,i)=>{const[x,y]=toS(s.x,s.y);const on=i===SEL;g.fillStyle=on?"#d8321f":"#f2c23a";g.strokeStyle="#000";g.lineWidth=3;
   g.beginPath();g.moveTo(x,y);g.lineTo(x-11,y-20);g.lineTo(x+11,y-20);g.closePath();g.fill();g.stroke();
@@ -321,6 +335,7 @@ function hover(sx,sy,pinned){let best=null,bd=14*14;
  const how=n.t==="w"?"Well extractor":n.r==="LiquidOil"?"Oil extractor":`Miner Mk.${$("miner").value}`;
  t.innerHTML=`<b>${esc(rname(n.r))}</b>${n.t==="g"?"":PUR[n.p]+" · "}${TYPE[n.t]}<br>
   <span class="k">at</span> ${m(n.x)}, ${m(n.y)} <span class="k">· height</span> ${m(n.z)}<br>
+  ${n.r!==n.r0||n.p!==n.p0?`<span class="k">Randomized · normally ${n.t==="g"?"":PUR[n.p0].toLowerCase()+" "}${esc(rname(n.r0))}</span><br>`:""}
   ${n.taken?`<span class="taken">Tapped</span> by ${esc(n.taken.by.replace(/Mk(\d)/," Mk.$1"))}${n.taken.clock&&n.taken.clock!==1?` at ${Math.round(n.taken.clock*100)}%`:""}`:`<span class="free">${SAVE?"Free":"Not checked"}</span>`}
   ${n.t!=="g"&&n.t!=="c"?`<br><span class="k">${how} @ ${Math.round($("clock").value*100)}%:</span> ${fmt(rate(n))} ${u}/min`:""}`;
  t.style.display="block";const tw=t.offsetWidth,th=t.offsetHeight;
@@ -382,6 +397,7 @@ $("sites").addEventListener("click",e=>{const b=e.target.closest("[data-site]");
  renderSites();draw()});
 
 /* ---------- boot ---------- */
+fetch("geo.json").then(r=>r.json()).then(g=>{GEO=g;draw()}).catch(()=>{});
 Promise.all([fetch("data.json").then(r=>r.json()),fetch("nodes.json").then(r=>r.json())]).then(([d,nd])=>{
  loadData(d);
  NODES=nd.nodes.map(([id,r,p,x,y,z,t])=>({id,r0:r,p0:p,r,p,x,y,z,t,taken:null}));
