@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>tani-does-stuff</title>
+<meta name="description" content="Portfolio of Guus van der Snel (tani-does-stuff): web and .NET developer.">
+<link rel="icon" type="image/png" href="assets/avatar.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion, grimy but usable: an underground food-stall arcade after closing
+   IDEA every section is a lit stall; the board on the counter is the readable menu
+   PICTURE first-person low-poly corridor that walks to the chosen stall
+   COLOUR sodium-lit dark green, sign cream, ketchup red, mustard yellow
+   TYPE Archivo Black signs + Archivo text
+   LAYOUT desktop: corridor full screen, board docked right, tabs top. phone: short corridor band, board flows below, tab bar fixed at the bottom */
+:root{--bg:#0b100d;--ink:#1d140c;--board:#f6ecd0;--red:#d8321f;--mus:#f2c23a;--grn:#1f5a3a;--blu:#2a4fa8;--txt:#efe9d8;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--txt);font:16px/1.55 Archivo,system-ui,sans-serif}
+a{color:inherit}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px max(3vw,16px);padding-top:max(12px,env(safe-area-inset-top))}
+.brand{font:400 clamp(17px,2vw,24px)/1 "Archivo Black",sans-serif;background:var(--mus);color:var(--ink);padding:8px 12px;transform:rotate(-1.5deg);text-decoration:none;white-space:nowrap}
+.tabs{display:flex;gap:6px}
+.tabs a{display:flex;align-items:center;justify-content:center;gap:6px;font:600 14px Archivo,sans-serif;min-height:40px;padding:0 14px;border:2px solid var(--txt);background:rgba(0,0,0,.55);color:var(--txt);text-decoration:none}
+.tabs a i{width:10px;height:10px;border-radius:50%;background:var(--c)}
+.tabs a:hover{border-color:var(--mus)}
+.tabs a[aria-current=page]{background:var(--c);border-color:var(--c);color:#fff}
+.tabs a:focus-visible{outline:3px solid var(--mus);outline-offset:2px}
+.scene{position:relative;overflow:hidden;touch-action:pan-y}
+.scene canvas{position:absolute;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated}
+.scene.nogl{background:linear-gradient(180deg,#1e2422 0 30%,#0b100d 30% 70%,#4b5751 100%)}
+.dither{position:absolute;inset:0;pointer-events:none;background-size:8px 8px;image-rendering:pixelated}
+.here{position:absolute;left:max(3vw,16px);bottom:30px;display:none;align-items:center;gap:10px;font:600 13px Archivo,sans-serif;color:#cfc7ad;text-shadow:0 1px 3px #000}
+.here b{font:400 18px "Archivo Black",sans-serif;color:#fff}
+.walk{display:flex;gap:10px}
+.walk button{font:400 15px "Archivo Black",sans-serif;min-height:48px;padding:0 16px;background:var(--mus);color:var(--ink);border:3px solid var(--ink);cursor:pointer;box-shadow:4px 4px 0 #000}
+.walk button:disabled{opacity:.4;cursor:default}
+.walk button:active:not(:disabled){transform:translate(2px,2px);box-shadow:2px 2px 0 #000}
+.board{background:var(--board);color:var(--ink);border:6px solid #2a1d12;box-shadow:0 0 0 2px var(--mus),0 0 60px rgba(242,194,58,.22)}
+.board header{background:var(--c,var(--red));color:#fff6e0;padding:16px 20px}
+.board h1,.board h2{font:400 clamp(30px,3.2vw,42px)/1.02 "Archivo Black",sans-serif;margin:0;letter-spacing:-.01em}
+.board header p{margin:4px 0 0;font-weight:600}
+.in{padding:18px 20px 20px}
+.in p{margin:0 0 14px}
+.menu{list-style:none;margin:0 0 16px;padding:0}
+.menu li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:8px;padding:9px 0;border-bottom:2px dotted #c7b58c}
+.menu li b{font:400 15px "Archivo Black",sans-serif;color:var(--red)}
+.menu a{font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.chip{background:var(--grn);color:#fff;font-weight:600;font-size:13px;padding:3px 8px;white-space:nowrap}
+.chip.l{background:var(--ink)}
+.media{width:100%;display:block;border:3px solid var(--ink);margin-bottom:14px;background:#fff;aspect-ratio:16/9;object-fit:contain}
+.media.logo{aspect-ratio:auto;padding:12px}
+.me{display:grid;grid-template-columns:104px minmax(0,1fr);gap:16px;align-items:center;margin-bottom:14px}
+.me img{width:104px;height:104px;object-fit:cover;border:3px solid var(--ink);image-rendering:pixelated;background:#0b100d}
+.me p{margin:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;margin:0 8px 8px 0;background:var(--ink);color:var(--mus);font:400 15px "Archivo Black",sans-serif;text-decoration:none;border:0;cursor:pointer}
+.btn:hover,.btn:focus-visible{background:var(--red);color:#fff;outline:none}
+.btn:disabled{opacity:.6;cursor:wait}
+.next{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:10px;padding-top:14px;border-top:3px solid var(--ink);font-weight:600}
+.next a{font:400 16px "Archivo Black",sans-serif;color:var(--red);text-decoration:none;min-height:44px;display:flex;align-items:center}
+.next a:hover{text-decoration:underline}
+label{display:block;font-weight:600;font-size:14px;margin-bottom:3px}
+input,textarea{width:100%;font:16px Archivo,sans-serif;background:#fffaf0;border:2px solid var(--ink);padding:10px;margin-bottom:12px;color:var(--ink)}
+textarea{resize:vertical}
+input:focus,textarea:focus{outline:3px solid var(--mus)}
+.hp{position:absolute;left:-9999px}
+.out{font-weight:600;margin:4px 0 0;min-height:1.5em}
+.out.ok{color:var(--grn)}.out.err{color:var(--red)}
+footer{font-size:13px;color:#cfc7ad;padding:16px max(3vw,16px)}
+
+/* desktop: corridor fills the screen, board docks right */
+@media(min-width:900px){
+ body{height:100svh;overflow:hidden}
+ .bar{position:fixed;top:0;left:0;right:0;z-index:5}
+ .scene{position:fixed;inset:0}
+ .board{position:fixed;z-index:4;top:76px;right:max(3vw,16px);max-height:calc(100svh - 92px);width:min(480px,40vw);overflow:auto;overscroll-behavior:contain}
+ .walk{position:fixed;z-index:4;left:max(3vw,16px);bottom:max(18px,env(safe-area-inset-bottom))}
+ footer{position:fixed;z-index:4;left:max(3vw,16px);bottom:76px;padding:0;text-shadow:0 1px 3px #000}
+}
+/* phone and narrow panes: one scrolling column, tabs at the thumb */
+@media(max-width:899px){
+ .bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:2px solid #22302a}
+ .tabs{position:fixed;z-index:6;left:0;right:0;bottom:0;gap:0;background:#0b100d;border-top:2px solid #2a3a32;padding:6px 6px max(6px,env(safe-area-inset-bottom))}
+ .tabs a{flex:1;flex-direction:column;gap:3px;min-height:54px;padding:0 4px;font-size:13px;border:0;background:none}
+ .tabs a[aria-current=page]{background:var(--c)}
+ .scene{height:min(38svh,320px);min-height:220px}
+ .here{display:flex}
+ .walk{display:none}
+ .board{margin:-18px 12px 0;position:relative;z-index:2;scroll-margin-top:72px}
+ footer{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+}
+@media(max-width:420px){.me{grid-template-columns:80px minmax(0,1fr)}.me img{width:80px;height:80px}.in{padding:16px}.board header{padding:14px 16px}}
+</style>
+</head>
+<body>
+<header class="bar">
+  <a class="brand" href="#about">TANI DOES STUFF</a>
+  <nav class="tabs" id="tabs" aria-label="Sections"></nav>
+</header>
+<div class="scene" id="scene"><canvas id="c" aria-hidden="true"></canvas><div class="dither" id="dith"></div>
+  <div class="here" id="here"><b id="hereName"></b><span>swipe to walk</span></div>
+</div>
+<div class="walk"><button id="prev">◀ Back</button><button id="next">Next stall ▶</button></div>
+<main class="board" id="board" aria-live="polite"></main>
+<footer>© Guus van der Snel · tani-does-stuff</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="psx.js"></script>
+<script>
+{
+/* ---------- content (recovered from the old portfolio, links updated) ---------- */
+const ME={handle:"tani-does-stuff",name:"Guus van der Snel",role:"Web developer",avatar:"assets/avatar.png",
+ links:[{label:"GitHub",href:"https://github.com/tani-does-stuff"},{label:"LinkedIn",href:"https://www.linkedin.com/in/guus-van-der-snel-631818266/"}]};
+/* Set this to the Formspree endpoint (https://formspree.io/f/xxxx) when going live. Empty = preview mode. */
+const FORM_ENDPOINT="https://formspree.io/f/manrgovk";
+const PROJECTS=[
+ {id:"openpos",title:"OpenPOS",role:"Student developer",status:"School project",tech:[".NET MAUI","C#","SQL Server"],license:"GPL v3.0",logo:"assets/openpos_logo_v1.png",
+  desc:"An open-source point-of-sale system built for small businesses and entrepreneurs. It modernises retail checkout and sales management without complex infrastructure, running natively on Windows, Android, iOS and macOS from a single codebase.",
+  details:["Modular architecture split across dedicated API, controller, database and model layers","Integrated Tikkie payment processing for iDEAL-style Dutch transactions","Cross-platform deployment via .NET MAUI: one codebase for desktop and mobile","SQL Server persistence layer with 669+ commits and automated CI/CD quality workflows"],
+  repo:"https://github.com/ICTOOSDDd4/OpenPOS"},
+ {id:"qpid",title:"Qanteon Q-PID",role:"Internship, software engineer",status:"In production",tech:["C#",".NET 10","Avalonia 11","Azure IoT Hub","SSH / MQTT"],license:"Proprietary",video:"assets/qpid-demo.mp4",poster:"assets/qpid-poster.jpg",
+  desc:"A self-contained Windows tray application that streams live BMS datapoint change events to Azure IoT Hub. Built during an internship at Kieback&Peter, Q-PID bridges on-site Linux BMS installations to cloud IoT infrastructure through a resilient, secure and configurable pipeline.",
+  details:["Connects to Linux BMS VMs over SSH, runs DPfilter remotely and parses BACnet and LON change events from stdout","Entra ID device-code sign-in with an Infisical OIDC session: no secrets ever written to disk","Offline SQLite cache (up to 100k messages) that drains automatically when MQTTS reconnects","Avalonia 11 tray UI with a WorkerController managing the IHost lifecycle and auto-restart on crash","Configurable throttling, batching and a DryRun mode for safe on-site demos","Self-installs to C:\\q-pid\\ on first launch, with auto-update from an Azure Blob URL"],
+  repo:null}
+];
+const STALLS=[
+ {id:"about",tab:"About",sign:"TANI'S",sub:"open since 2023",col:"#d8321f"},
+ {id:"openpos",tab:"OpenPOS",sign:"OPENPOS",sub:"checkout · open late",col:"#1f7a4a"},
+ {id:"qpid",tab:"Q-PID",sign:"Q-PID",sub:"live IoT · production",col:"#2a4fa8"},
+ {id:"contact",tab:"Contact",sign:"ORDERS",sub:"leave a note",col:"#b06a12"}
+];
+
+/* ---------- board ---------- */
+const $=id=>document.getElementById(id);
+const board=$("board"),tabs=$("tabs"),isPhone=()=>matchMedia("(max-width:899px)").matches;
+tabs.innerHTML=STALLS.map(s=>`<a href="#${s.id}" style="--c:${s.col}"><i></i>${s.tab}</a>`).join("");
+const nextLink=i=>{const n=STALLS[i+1];return `<div class="next"><span>${i+1} / ${STALLS.length}</span>${n?`<a href="#${n.id}">Next stall: ${n.tab} →</a>`:`<a href="#about">Back to the start ↺</a>`}</div>`};
+function project(p,i){return `<header><h2>${p.title}</h2><p>${p.role} · ${p.status}</p></header><div class="in">
+ <div class="chips">${p.tech.map(t=>`<span class="chip">${t}</span>`).join("")}<span class="chip l">${p.license}</span></div>
+ ${p.video?`<video class="media" src="${p.video}" poster="${p.poster}" autoplay muted loop playsinline preload="metadata" aria-label="${p.title} demo"></video>`:`<img class="media logo" src="${p.logo}" alt="${p.title} logo">`}
+ <p>${p.desc}</p><ul class="menu">${p.details.map((d,k)=>`<li><b>${String(k+1).padStart(2,"0")}</b><span>${d}</span></li>`).join("")}</ul>
+ ${p.repo?`<a class="btn" href="${p.repo}">View the code</a>`:`<span class="chip l">Private repository</span>`}${nextLink(i)}</div>`}
+const VIEWS={
+ about:i=>`<header><h1>Tani</h1><p>${ME.name} · ${ME.role}</p></header><div class="in">
+  <div class="me"><img src="${ME.avatar}" alt="Tani's avatar: a round orange sprout creature with a clover on its head"><p>I build web and .NET software that has to keep running: a cross-platform checkout for small shops, and a tray app that keeps building data flowing to Azure when the network drops.</p></div>
+  <ul class="menu">${PROJECTS.map((p,k)=>`<li><b>${String(k+1).padStart(2,"0")}</b><span><a href="#${p.id}">${p.title}</a>, ${p.role.toLowerCase()}, ${p.status.toLowerCase()}</span></li>`).join("")}</ul>
+  ${ME.links.map(l=>`<a class="btn" href="${l.href}">${l.label}</a>`).join("")}<a class="btn" href="#contact">Get in touch</a>${nextLink(i)}</div>`,
+ contact:i=>`<header><h2>Place an order</h2><p>Work, questions or just a hello.</p></header><div class="in"><form id="f" novalidate>
+  <label for="n">Name</label><input id="n" name="name" autocomplete="name" required>
+  <label for="e">Email</label><input id="e" type="email" name="email" autocomplete="email" required>
+  <label for="m">Message</label><textarea id="m" name="message" rows="5" required></textarea>
+  <input class="hp" type="text" name="_gotcha" tabindex="-1" autocomplete="off" aria-hidden="true">
+  <button class="btn" type="submit" id="send">Send message</button><p class="out" id="o" role="status"></p></form>${nextLink(i)}</div>`
+};
+function bindForm(){
+ const f=$("f");if(!f)return;const o=$("o"),b=$("send");
+ f.addEventListener("submit",async e=>{e.preventDefault();o.className="out";
+  if(!f.checkValidity()){o.className="out err";o.textContent="Fill in your name, a valid email and a message.";return}
+  if(!FORM_ENDPOINT){o.className="out ok";o.textContent="Preview mode: the form works, but no mail service is connected yet.";return}
+  b.disabled=true;o.textContent="Sending…";
+  try{const r=await fetch(FORM_ENDPOINT,{method:"POST",body:new FormData(f),headers:{Accept:"application/json"}});
+   if(!r.ok)throw 0;f.reset();o.className="out ok";o.textContent="Thanks! Your message is on its way.";}
+  catch(_){o.className="out err";o.textContent="That didn't go through. Try again in a moment.";}
+  finally{b.disabled=false}});
+}
+let cur=-1,targetZ=0,camZ=0;
+function go(id,fromNav){
+ const i=Math.max(0,STALLS.findIndex(s=>s.id===id));if(i===cur)return;cur=i;const s=STALLS[i];
+ board.style.setProperty("--c",s.col);
+ board.innerHTML=VIEWS[s.id]?VIEWS[s.id](i):project(PROJECTS.find(p=>p.id===s.id),i);
+ board.scrollTop=0;bindForm();
+ tabs.querySelectorAll("a").forEach((a,j)=>j===i?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"));
+ $("hereName").textContent=s.sign;$("prev").disabled=i===0;$("next").disabled=i===STALLS.length-1;
+ document.title=i?`${s.tab} · tani-does-stuff`:"tani-does-stuff";
+ targetZ=-i*9;if(PSX.reduce||!fromNav)camZ=targetZ;
+ if(fromNav&&isPhone()&&scrollY>board.offsetTop-80)board.scrollIntoView({block:"start"});
+}
+const fromHash=nav=>go((location.hash||"#about").slice(1),nav);
+addEventListener("hashchange",()=>fromHash(true));
+const step=d=>{const n=STALLS[cur+d];if(n)location.hash=n.id};
+$("prev").onclick=()=>step(-1);$("next").onclick=()=>step(1);
+addEventListener("keydown",e=>{if(e.target.closest("form,input,textarea"))return;if(e.key==="ArrowRight")step(1);if(e.key==="ArrowLeft")step(-1)});
+let tx=null;const sc=$("scene");
+sc.addEventListener("touchstart",e=>{tx=e.touches[0].clientX},{passive:true});
+sc.addEventListener("touchend",e=>{if(tx===null)return;const dx=e.changedTouches[0].clientX-tx;tx=null;if(Math.abs(dx)>40)step(dx<0?1:-1)},{passive:true});
+fromHash(false);
+
+/* ---------- corridor ---------- */
+let visible=true;
+new IntersectionObserver(es=>{visible=es[0].isIntersecting}).observe(sc);
+try{
+const X=PSX,T=X.T,R=X.rng(21);
+X.bayer($("dith"),.4);
+const st=X.stage({canvas:$("c"),height:isPhone()?192:224,fov:62,paused:()=>!visible||document.hidden,onFrame:(t,dt)=>{
+ camZ+=(targetZ-camZ)*Math.min(1,dt*2.6);
+ const moving=Math.abs(targetZ-camZ)>.2,bob=moving?Math.sin(t*9)*.05:0,a=st.camera.aspect;
+ const narrow=a<1.1;
+ st.camera.fov=narrow?74:62;st.camera.updateProjectionMatrix();
+ st.camera.position.set(narrow?-1.3:-.6,1.6+bob,camZ+(narrow?2.6:4));
+ st.camera.lookAt(narrow?2.9:1.6,1.5,camZ-(narrow?2:4));
+ flick.intensity=R()<.06?.2:1.2;
+}});
+const S=st.scene;S.background=new T.Color(0x050806);S.fog=new T.Fog(0x0a120d,6,40);
+S.add(new T.AmbientLight(0x4d6a58,.65));
+const tiles=X.tex([64,64],(x,w,h)=>{x.fillStyle="#7d8c84";x.fillRect(0,0,w,h);for(let i=0;i<4;i++)for(let j=0;j<4;j++){x.fillStyle=`hsl(150,${6+R()*6}%,${44+R()*10}%)`;x.fillRect(i*16+1,j*16+1,15,15)}for(let k=0;k<14;k++){x.fillStyle=`rgba(${70+R()*30|0},40,20,${.2+R()*.35})`;x.beginPath();x.ellipse(R()*w,R()*h,2+R()*9,1+R()*5,R()*3,0,7);x.fill()}},[3,30]);
+const shutter=X.tex([32,32],(x,w,h)=>{x.fillStyle="#5d6366";x.fillRect(0,0,w,h);for(let y=0;y<h;y+=3){x.fillStyle="#3d4244";x.fillRect(0,y,w,1)}x.fillStyle="rgba(120,40,20,.45)";x.fillRect(4,22,10,8)});
+const ceil=X.tex([32,32],(x,w,h)=>{x.fillStyle="#1e2422";x.fillRect(0,0,w,h);x.fillStyle="#141816";x.fillRect(0,15,w,2);x.fillRect(15,0,2,h)},[4,30]);
+const sign=s=>X.tex([128,32],(x,w,h)=>{x.fillStyle=s.col;x.fillRect(0,0,w,h);x.fillStyle="#fff6dc";x.font="900 15px Arial Black,Arial,sans-serif";x.fillText(s.sign,6,17);x.font="8px Arial";x.fillText(s.sub,6,27);x.fillStyle="#f2c23a";x.beginPath();x.arc(112,16,10,0,7);x.fill()});
+const floor=new T.Mesh(new T.PlaneGeometry(6,120,6,60),X.mat({map:tiles}));floor.rotation.x=-Math.PI/2;floor.position.z=-50;S.add(floor);
+const top=new T.Mesh(new T.PlaneGeometry(6,120,4,40),X.mat({map:ceil}));top.rotation.x=Math.PI/2;top.position.set(0,3.6,-50);S.add(top);
+for(let z=4;z>-110;z-=3){const w=new T.Mesh(new T.PlaneGeometry(3,3.6),X.mat({map:shutter}));w.position.set(-3,1.8,z);w.rotation.y=Math.PI/2;S.add(w)}
+const flick=new T.PointLight(0xe8ffe6,1.2,9);flick.position.set(0,3.2,-14);S.add(flick);
+STALLS.forEach((s,i)=>{const z=-i*9-2,c=new T.Color(s.col);
+ const counter=new T.Mesh(new T.BoxGeometry(1.4,1.1,5),X.mat({color:c.clone().multiplyScalar(.7)}));counter.position.set(2.5,.55,z);S.add(counter);
+ const shelf=new T.Mesh(new T.BoxGeometry(.3,2,5),X.mat({color:0x3a2a1e}));shelf.position.set(2.95,2,z);S.add(shelf);
+ for(let k=0;k<8;k++){const b=new T.Mesh(new T.BoxGeometry(.35,.45,.35),X.mat({color:new T.Color().setHSL(R(),.6,.55)}));b.position.set(2.6,1.32,z-2+k*.55);S.add(b)}
+ const sm=X.basic({map:sign(s)}),dk=X.mat({color:0x222222});
+ const sg=new T.Mesh(new T.BoxGeometry(.3,1,5),[sm,sm,dk,dk,dk,dk]);sg.position.set(2.6,3.05,z);sg.rotation.y=Math.PI;S.add(sg);
+ const l=new T.PointLight(c.clone().lerp(new T.Color(0xffe0a0),.5),1.7,7);l.position.set(1.6,2.4,z);S.add(l);
+});
+/* the avatar as a poster on the first stall */
+new T.TextureLoader().load("assets/avatar.png",tx=>{tx.magFilter=tx.minFilter=T.NearestFilter;tx.generateMipmaps=false;
+ const p=new T.Mesh(new T.PlaneGeometry(1.3,1.3),X.mat({map:tx}));p.position.set(2.79,2.05,-3.4);p.rotation.y=-Math.PI/2;S.add(p)});
+const stool=(x,z)=>{const t=new T.Mesh(new T.CylinderGeometry(.45,.45,.1,10),X.mat({color:0xd8b84a}));t.position.set(x,1,z);S.add(t);const p=new T.Mesh(new T.CylinderGeometry(.06,.06,1,6),X.mat({color:0x555555}));p.position.set(x,.5,z);S.add(p)};
+stool(-1.8,-6);stool(-1.6,-7.4);stool(-1.9,-24);
+}catch(err){sc.classList.add("nogl")}
+}
+</script>
+</body>
+</html>
