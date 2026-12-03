@@ -130,6 +130,19 @@ td select:focus{outline:3px solid var(--mus)}
 .zoom button:hover,.zoom button:focus-visible{border-color:var(--mus);outline:none}
 .flow:not(.fit){cursor:grab}.flow.grab{cursor:grabbing;user-select:none}
 .flow.fit{max-height:none;overflow:hidden}.flow.fit svg{width:100%;height:auto}
+.sup{list-style:none;margin:6px 0 0;padding:0}
+.sup li{padding:8px 0;border-bottom:2px dotted #c7b58c}
+.sup .top{display:grid;grid-template-columns:minmax(0,1fr) 40px;gap:8px;align-items:center}
+.sup .top b{display:block}
+.sup .top small{display:block;color:#6d5a40;font-size:12.5px}
+.sup .top small.bad{color:var(--red);font-weight:600}
+.sup .ctl{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin-top:6px;font-size:13.5px;font-weight:600}
+.sup .ctl input{width:74px;padding:5px 6px;font-size:15px}
+.sup .ctl select{width:auto;padding:5px 4px;font-size:14px}
+.sup .ctl .use{margin-left:auto;background:var(--grn);color:#fff;padding:3px 8px;white-space:nowrap}
+.sup .ctl .avail{white-space:nowrap}
+.flow .nd.sup rect{fill:#3a1f5c;stroke:#a07ad8}
+.pill.p{background:#5b3a8c}
 footer{font-size:13px;color:#cfc7ad;padding:0 max(3vw,16px) 24px;max-width:1240px;margin:0 auto}
 @media(max-width:520px){.screen{border-width:8px;border-radius:12px;padding:12px}.body{padding:8px}.row{grid-template-columns:minmax(0,1fr) 80px}.row .btn{grid-column:1/-1}}
 </style>
@@ -156,7 +169,23 @@ footer{font-size:13px;color:#cfc7ad;padding:0 max(3vw,16px) 24px;max-width:1240p
         <ul class="tgt" id="targets"></ul>
       </section>
       <section>
-        <div class="hd"><h2>2 · Save slots</h2></div>
+        <div class="hd"><h2>2 · What do you already have?</h2></div>
+        <p class="note" style="margin:0 0 10px">Supplies get used before anything new is built. Hold some back for storage with <b>Keep</b>.</p>
+        <form id="supAdd" class="row" autocomplete="off">
+          <div><label for="supItem">Item</label><input id="supItem" list="allitems" placeholder="e.g. Plastic" required></div>
+          <div><label for="supRate">Per minute</label><input id="supRate" type="number" min="0.01" step="any" value="60" required></div>
+          <button class="btn round y" type="submit" aria-label="Add supply">+</button>
+        </form>
+        <datalist id="allitems"></datalist>
+        <div class="row" style="grid-template-columns:minmax(0,1fr) auto;margin-top:10px">
+          <div><label for="linkSel">Or use a saved plan's output</label><select id="linkSel"></select></div>
+          <button class="btn sm" id="linkBtn" style="min-height:44px">Link</button>
+        </div>
+        <p class="out" id="supOut" role="status"></p>
+        <ul class="sup" id="supplies"></ul>
+      </section>
+      <section>
+        <div class="hd"><h2>3 · Save slots</h2></div>
         <label for="pname">Plan name</label>
         <input id="pname" maxlength="60" placeholder="Untitled factory">
         <div class="btns" style="margin-top:10px">
@@ -190,16 +219,29 @@ const store={
  read(){try{return JSON.parse(localStorage.getItem(KEY))||{plans:{},cur:null}}catch(_){return{plans:{},cur:null}}},
  write(s){try{localStorage.setItem(KEY,JSON.stringify(s));return true}catch(_){return false}}
 };
-const blank=()=>({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:"",targets:[],choice:{}});
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const blank=()=>({id:uid(),name:"",targets:[],choice:{},supplies:[],bundle:{}});
+/* a supply: something this plan gets instead of building it.
+   src "manual" = you typed the rate (q); otherwise src is the id of a saved plan and the rate follows that plan,
+   from its targets, or from its leftovers when left is set. keep = how much to hold back (unit "min" or "pct"). */
+const clone=p=>JSON.parse(JSON.stringify(p));
 let S=store.read(),plan=blank();
 
 /* share links: plan packed into the URL hash, so the link alone carries it */
 const b64e=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
 const b64d=s=>JSON.parse(decodeURIComponent(escape(atob(s.replace(/-/g,"+").replace(/_/g,"/")))));
-const pack=p=>({v:1,n:p.name,t:p.targets,c:p.choice});
-function unpack(o){if(!o||!Array.isArray(o.t))throw 0;const p=blank();p.name=String(o.n||"").slice(0,60);
+const findPlan=(id,host)=>S.plans[id]||((host&&host.bundle)||{})[id]||(plan.bundle||{})[id]||null;
+/* every saved plan this one draws from, directly or through other plans */
+function linked(p,acc={}){for(const x of p.supplies||[])if(x.src!=="manual"&&x.src!==plan.id&&!acc[x.src]){const q=findPlan(x.src,p);if(q){acc[x.src]=q;linked(q,acc)}}return acc}
+const packOne=p=>({v:2,id:p.id,n:p.name,t:p.targets,c:p.choice,s:p.supplies||[]});
+/* withLinks bundles the linked plans so a share link or file carries the whole chain */
+const pack=(p,withLinks)=>{const o=packOne(p);if(withLinks){const l=linked(p);if(Object.keys(l).length)o.b=Object.values(l).map(packOne)}return o};
+function unpackOne(o){if(!o||!Array.isArray(o.t))throw 0;const p=blank();if(o.id)p.id=String(o.id).slice(0,40);p.name=String(o.n||"").slice(0,60);
  p.targets=o.t.filter(t=>Array.isArray(t)&&D.items[t[0]]&&+t[1]>0).map(t=>[t[0],+t[1]]);
- for(const[k,v]of Object.entries(o.c||{}))if(D.items[k]&&(v==="import"||D.recipes.some(r=>r.id===v)))p.choice[k]=v;return p}
+ for(const[k,v]of Object.entries(o.c||{}))if(D.items[k]&&(v==="import"||D.recipes.some(r=>r.id===v)))p.choice[k]=v;
+ p.supplies=(Array.isArray(o.s)?o.s:[]).filter(x=>x&&D.items[x.item]&&typeof x.src==="string").map(x=>({src:x.src.slice(0,40),item:x.item,q:Math.max(0,+x.q||0),keep:Math.max(0,+x.keep||0),unit:x.unit==="pct"?"pct":"min",left:!!x.left}));
+ return p}
+function unpack(o){const p=unpackOne(o);if(Array.isArray(o.b))for(const b of o.b){try{const q=unpackOne(b);if(q.id!==p.id)p.bundle[q.id]=q}catch(_){}}return p}
 
 /* ---------- solver ---------- */
 const perMin=(r,amt)=>amt*60/r.t;
@@ -208,20 +250,34 @@ function defaultRecipe(item){
  const ok=r=>!/^Unpackage/.test(r.n)&&!/^Packaged/.test(r.n);
  return (c.find(r=>!r.a&&r.p[0][0]===item&&ok(r))||c.find(r=>!r.a&&ok(r))||c.find(r=>r.p[0][0]===item&&ok(r))||c[0]||null);
 }
-function recipeFor(item){
- const ch=plan.choice[item];if(ch==="import")return null;
+function recipeFor(item,p=plan){
+ const ch=p.choice[item];if(ch==="import")return null;
  if(ch){const r=D.recipes.find(r=>r.id===ch);if(r)return r}
  return RAW.has(item)?null:defaultRecipe(item);
 }
-function solve(){
+/* what one supply row can give: available, held back, usable */
+function supplyInfo(x,p,seen){
+ let avail=0,from="Typed in",missing=false,circular=false;
+ if(x.src==="manual")avail=x.q;
+ else{const q=findPlan(x.src,p);
+  if(!q)missing=true;else if(seen.has(q.id))circular=true;
+  else{const R=solve(q,new Set([...seen,p.id]));avail=x.left?(R.surplus[x.item]||0):q.targets.filter(t=>t[0]===x.item).reduce((s,t)=>s+t[1],0);
+   from=(x.left?"Leftover of ":"From ")+(q.name||"Untitled factory")}}
+ const keep=x.unit==="pct"?avail*Math.min(100,x.keep)/100:Math.min(avail,x.keep);
+ return{avail,keep,usable:Math.max(0,avail-keep),from,missing,circular}}
+function solve(p=plan,seen=new Set()){
  /* edges: every flow of an item between two nodes. Node keys:
-    r:<recipe> a production step · in:<item> mined/imported · out:<item> a target · left:<item> a leftover */
+    r:<recipe> a production step · in:<item> mined/imported · out:<item> a target · left:<item> a leftover · sup:<n> a supply */
  const rows=new Map(),inputs={},spare={},edges=new Map();let loops=false;
+ const sup=(p.supplies||[]).map((x,k)=>({k,item:x.item,...supplyInfo(x,p,new Set([...seen,p.id])),used:0})),pool={};
+ for(const x of sup)if(x.usable>1e-9)(pool[x.item]=pool[x.item]||[]).push(x);
  const edge=(src,dst,item,q)=>{const k=src+"|"+dst+"|"+item,e=edges.get(k)||{src,dst,item,q:0};e.q+=q;edges.set(k,e)};
  function need(item,qty,depth,dst){
   for(const s of spare[item]||[]){if(qty<=1e-9)break;const u=Math.min(s.q,qty);if(u>1e-9){s.q-=u;qty-=u;edge(s.src,dst,item,u)}}
   if(qty<=1e-9)return;
-  const r=recipeFor(item);
+  if(depth>0)for(const x of pool[item]||[]){if(qty<=1e-9)break;const u=Math.min(x.usable-x.used,qty);if(u>1e-9){x.used+=u;qty-=u;edge("sup:"+x.k,dst,item,u)}}
+  if(qty<=1e-9)return;
+  const r=recipeFor(item,p);
   if(!r||depth>40){if(r)loops=true;inputs[item]=(inputs[item]||0)+qty;edge("in:"+item,dst,item,qty);return}
   const out=r.p.find(p=>p[0]===item),n=qty/perMin(r,out[1]),key="r:"+r.id;
   const row=rows.get(r.id)||{r,item,n:0,depth,key};row.n+=n;row.depth=Math.min(row.depth,depth);rows.set(r.id,row);
@@ -229,7 +285,7 @@ function solve(){
   for(const p of r.p)if(p[0]!==item)(spare[p[0]]=spare[p[0]]||[]).push({src:key,q:perMin(r,p[1])*n});
   for(const[i,a]of r.i)need(i,perMin(r,a)*n,depth+1,key);
  }
- plan.targets.forEach(([it,q])=>need(it,q,0,"out:"+it));
+ p.targets.forEach(([it,q])=>need(it,q,0,"out:"+it));
  const surplus={};
  for(const[item,list]of Object.entries(spare))for(const s of list)if(s.q>1e-6){surplus[item]=(surplus[item]||0)+s.q;edge(s.src,"left:"+item,item,s.q)}
  let power=0,mach=0;
@@ -237,7 +293,7 @@ function solve(){
   const m=D.machines[row.r.m],base=row.r.pw??m.p,cnt=Math.ceil(row.n-1e-9),clk=cnt?row.n/cnt:0;
   row.cnt=cnt;row.clk=clk;row.mw=cnt*base*Math.pow(clk,1.321929);power+=row.mw;mach+=cnt;
  }
- return{rows:[...rows.values()].sort((a,b)=>a.depth-b.depth),inputs,surplus,power,mach,loops,edges:[...edges.values()]};
+ return{rows:[...rows.values()].sort((a,b)=>a.depth-b.depth),inputs,surplus,power,mach,loops,sup,edges:[...edges.values()]};
 }
 
 /* ---------- render ---------- */
@@ -259,19 +315,21 @@ function flow(R){
  for(const e of R.edges){
   const[st,si]=e.src.split(/:(.*)/),[dt,di]=e.dst.split(/:(.*)/);
   if(st==="in")node(e.src,{kind:RAW.has(si)?"raw":"import",item:si,label:D.items[si].n,q:0});
+  if(st==="sup"){const x=R.sup[+si];node(e.src,{kind:"sup",item:x.item,label:D.items[x.item].n,q:0,from:x.from})}
   if(dt==="out")node(e.dst,{kind:"out",item:di,label:D.items[di].n,q:0});
   if(dt==="left")node(e.dst,{kind:"left",item:di,label:D.items[di].n,q:0});
   const a=N.get(e.src),b=N.get(e.dst);if(!a||!b)continue;
   a.outs.push(e);b.ins.push(e);if(a.q!=null)a.q+=e.q;if(b.q!=null&&b.kind!=="raw")b.q+=e.q;
  }
  for(const n of N.values()){if(n.kind==="raw"||n.kind==="import")n.sub=`${fmt(n.q)} /min · ${n.kind==="raw"?"mine":"bring in"}`;
+  if(n.kind==="sup")n.sub=`${fmt(n.q)} /min · ${n.from.replace(/^From /,"from ").replace(/^Typed in$/,"supply")}`;
   if(n.kind==="out")n.sub=`${fmt(n.q)} /min · target`;if(n.kind==="left")n.sub=`${fmt(n.q)} /min · leftover`}
  /* layer = steps away from the targets; inputs all go to the far end */
  const nodes=[...N.values()];nodes.forEach(n=>n.L=0);
  for(let k=0;k<nodes.length;k++){let ch=false;for(const n of nodes){if(n.kind==="out"||n.kind==="left")continue;
   const L=Math.max(0,...n.outs.map(e=>N.get(e.dst).L+1));if(L!==n.L&&L<=nodes.length){n.L=L;ch=true}}if(!ch)break}
  const maxM=Math.max(1,...nodes.filter(n=>n.kind==="make").map(n=>n.L));
- nodes.forEach(n=>{if(n.kind==="raw"||n.kind==="import")n.L=maxM+1;if(n.kind==="left")n.L=Math.max(0,N.get(n.ins[0].src).L-1)});
+ nodes.forEach(n=>{if(n.kind==="raw"||n.kind==="import"||n.kind==="sup")n.L=maxM+1;if(n.kind==="left")n.L=Math.max(0,N.get(n.ins[0].src).L-1)});
  const maxL=Math.max(...nodes.map(n=>n.L)),cols=[];
  nodes.forEach(n=>{const c=maxL-n.L;(cols[c]=cols[c]||[]).push(n)});
  for(let c=0;c<=maxL;c++)cols[c]=cols[c]||[];
@@ -306,7 +364,7 @@ function flow(R){
   <rect width="${W}" height="${H}" rx="4"/><text class="t" x="10" y="21">${esc(cut(n.label,vert?18:22))}</text><text class="s" x="10" y="39">${esc(cut(n.sub,vert?22:27))}</text></g>`).join("");
  const fit=zoom==="fit";
  return `<div class="zoom"><button data-zoom="${fit?"full":"fit"}">${fit?"Zoom in":"Overview"}</button></div><div class="flow${fit?" fit":""}"><svg viewBox="-8 -8 ${SW+16} ${SH+16}" width="${SW+16}" height="${SH+16}" role="img" aria-label="Flow diagram of the production line">${paths}${labels}${boxes}</svg></div>
-  <p class="io">${vert?"Inputs at the top, targets at the bottom.":"Inputs on the left, targets on the right."} Line thickness follows the rate; blue lines are fluids, dashed red goes to leftovers. Drag to move around, tap a machine to change its recipe.</p>`;
+  <p class="io">${vert?"Inputs at the top, targets at the bottom.":"Inputs on the left, targets on the right."} Line thickness follows the rate; blue lines are fluids, dashed red goes to leftovers, purple boxes are supplies. Drag to move around, tap a machine to change its recipe.</p>`;
 }
 function render(){
  const sc=$("screen");
@@ -314,6 +372,17 @@ function render(){
   <input type="number" min="0.01" step="any" value="${q}" data-k="${k}" aria-label="${esc(D.items[it].n)} per minute">
   <button class="x" data-del="${k}" aria-label="Remove ${esc(D.items[it].n)}">×</button></li>`).join(""):`<li class="empty" style="display:block;border:0">No targets yet. Add an item above.</li>`;
  $("pname").value=plan.name;
+ const others=Object.values(S.plans).filter(p=>p.id!==plan.id).sort((a,b)=>(a.name||"").localeCompare(b.name||""));
+ $("linkSel").innerHTML=others.length?others.map(p=>`<option value="${p.id}">${esc(p.name||"Untitled factory")} (${p.targets.map(t=>D.items[t[0]].n).slice(0,2).map(esc).join(", ")}${p.targets.length>2?"…":""})</option>`).join(""):`<option value="">Save another plan first</option>`;
+ $("linkSel").disabled=$("linkBtn").disabled=!others.length;
+ const SI=(plan.supplies||[]).map(x=>supplyInfo(x,plan,new Set([plan.id])));
+ $("supplies").innerHTML=(plan.supplies||[]).length?plan.supplies.map((x,k)=>{const i=SI[k],nm=D.items[x.item].n;
+  const src=i.missing?`<small class="bad">The linked plan was deleted</small>`:i.circular?`<small class="bad">Circular link: that plan uses this one</small>`:`<small>${esc(i.from)}</small>`;
+  return `<li><div class="top"><span><b>${esc(nm)}</b>${src}</span><button class="x" data-sdel="${k}" aria-label="Remove supply ${esc(nm)}">×</button></div>
+  <div class="ctl">${x.src==="manual"?`<label class="avail" style="margin:0">Have <input type="number" min="0" step="any" value="${x.q}" data-sq="${k}" aria-label="${esc(nm)} available per minute"> /min</label>`:`<span class="avail">Makes ${fmt(i.avail)} /min</span>`}
+   <label style="margin:0">Keep <input type="number" min="0" step="any" value="${x.keep}" data-sk="${k}" aria-label="Amount of ${esc(nm)} to hold back"></label>
+   <select data-su="${k}" aria-label="Keep unit"><option value="min"${x.unit!=="pct"?" selected":""}>/min</option><option value="pct"${x.unit==="pct"?" selected":""}>%</option></select>
+   <span class="use">${fmt(i.usable)} usable</span></div></li>`}).join(""):`<li class="empty" style="border:0">Nothing yet. Add an item, or link a plan that makes it.</li>`;
  const saves=Object.values(S.plans).sort((a,b)=>b.updated-a.updated);
  $("saves").innerHTML=saves.length?saves.map(p=>`<li class="${p.id===plan.id?"on":""}"><span><b>${esc(p.name||"Untitled factory")}</b><small>${p.targets.length} target${p.targets.length===1?"":"s"} · ${new Date(p.updated).toLocaleString()}</small></span>
   <button class="btn sm" data-load="${p.id}">Load</button><button class="x" data-rm="${p.id}" aria-label="Delete ${esc(p.name||"plan")}">×</button></li>`).join(""):`<li class="empty" style="display:block;border:0">No saved plans yet.</li>`;
@@ -331,9 +400,12 @@ function render(){
    <td>${options(w.item)}<span class="io">${esc(m.n)} · in: ${io(w.r,w.r.i,w.n)}</span></td>
    <td class="n">${w.cnt} ×<span class="io">${fmt(w.clk*100)}% clock</span></td><td class="n">${fmt(w.mw)}<span class="io">MW</span></td></tr>`}).join("")}
   </tbody></table></div>`}
+  ${R.sup.length?`<h2>Supplies</h2><div class="tw"><table><thead><tr><th>Item</th><th class="n">Usable</th><th class="n">Used</th><th class="n">Spare</th></tr></thead><tbody>
+  ${R.sup.map(x=>`<tr><td><span class="it">${esc(D.items[x.item].n)}</span><span class="io">${esc(x.from)}${x.keep>1e-9?` · ${fmt(x.keep)} /min kept for storage`:""}</span></td><td class="n">${fmt(x.usable)}</td><td class="n">${fmt(x.used)}</td><td class="n">${fmt(Math.max(0,x.usable-x.used))}</td></tr>`).join("")}
+  </tbody></table></div>`:""}
   <h2>Inputs per minute</h2><div class="tw"><table><thead><tr><th>Item</th><th class="n">Per min</th><th></th></tr></thead><tbody>
   ${ins.map(([i,q])=>`<tr><td><span class="it">${esc(D.items[i].n)}</span>${RAW.has(i)?`<span class="pill">raw</span>`:""}</td><td class="n">${fmt(q)}</td>
-   <td>${!RAW.has(i)&&BY[i]?`<button class="lnk" data-make="${i}">Make it here instead</button>`:""}</td></tr>`).join("")}
+   <td>${!RAW.has(i)&&BY[i]&&plan.choice[i]==="import"?`<button class="lnk" data-make="${i}">Make it here instead</button>`:""}</td></tr>`).join("")}
   </tbody></table></div>
   ${sur.length?`<h2>Leftovers per minute</h2><div class="tw"><table><tbody>${sur.map(([i,q])=>`<tr><td><span class="it">${esc(D.items[i].n)}</span><span class="io">byproduct: sink it, store it or feed it into another line</span></td><td class="n">${fmt(q)}</td></tr>`).join("")}</tbody></table></div>`:""}
   <p class="io" style="margin-top:12px">Machine counts are rounded up; the clock shows how far to underclock them so the line runs evenly. Power assumes that underclock. ★ marks an alternate recipe.</p>`;
@@ -342,7 +414,7 @@ function render(){
 
 /* ---------- autosave the working plan; explicit Save puts it in a slot ---------- */
 function centerFlow(){const f=$("screen").querySelector(".flow:not(.fit)");if(f)f.scrollLeft=(f.scrollWidth-f.clientWidth)/2}
-function touch(){S.cur=plan.id;S.draft=pack(plan);S.draftId=plan.id;store.write(S);render()}
+function touch(){S.cur=plan.id;S.draft=pack(plan,Object.keys(plan.bundle||{}).length>0);S.draftId=plan.id;store.write(S);render()}
 const say=(el,t,ok)=>{el.className="out "+(ok?"ok":"err");el.textContent=t;clearTimeout(el._t);el._t=setTimeout(()=>{el.textContent=""},4000)};
 
 $("add").addEventListener("submit",e=>{e.preventDefault();
@@ -351,7 +423,7 @@ $("add").addEventListener("submit",e=>{e.preventDefault();
  if(!(q>0)){say($("addOut"),"Enter a rate above 0.",0);return}
  const ex=plan.targets.find(t=>t[0]===id);ex?ex[1]+=q:plan.targets.push([id,q]);
  $("item").value="";touch();$("item").focus()});
-$("targets").addEventListener("change",e=>{const k=e.target.dataset.k;if(k==null)return;const q=+e.target.value;if(q>0){plan.targets[k][1]=q;touch()}});
+$("targets").addEventListener("change",e=>{const k=e.target.dataset.k;if(k==null)return;const q=+e.target.value;if(q>0){plan.targets[k][1]=q;setTimeout(touch)}});
 $("targets").addEventListener("click",e=>{const k=e.target.dataset.del;if(k==null)return;plan.targets.splice(+k,1);touch()});
 $("screen").addEventListener("change",e=>{const it=e.target.dataset.item;if(!it)return;plan.choice[it]=e.target.value;touch()});
 $("screen").addEventListener("click",e=>{const it=e.target.dataset.make;if(!it)return;const r=defaultRecipe(it);if(r){plan.choice[it]=r.id;touch()}});
@@ -370,22 +442,40 @@ $("screen").addEventListener("pointerdown",e=>{const f=e.target.closest(".flow:n
 addEventListener("pointermove",e=>{if(!drag)return;drag.f.scrollLeft=drag.l-(e.clientX-drag.x);drag.f.scrollTop=drag.t-(e.clientY-drag.y)});
 addEventListener("pointerup",()=>{if(drag){drag.f.classList.remove("grab");drag=null}});
 let rz;addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(()=>{if(view==="flow"&&plan.targets.length)render()},200)});
-$("pname").addEventListener("input",e=>{plan.name=e.target.value;S.draft=pack(plan);store.write(S)});
+$("supAdd").addEventListener("submit",e=>{e.preventDefault();
+ const id=NAME2ID[$("supItem").value.trim().toLowerCase()],q=+$("supRate").value;
+ if(!id){say($("supOut"),"Pick an item from the list.",0);return}
+ if(!(q>0)){say($("supOut"),"Enter a rate above 0.",0);return}
+ plan.supplies.push({src:"manual",item:id,q,keep:0,unit:"min"});$("supItem").value="";touch()});
+$("linkBtn").onclick=()=>{const q=S.plans[$("linkSel").value];if(!q)return;
+ if([q,...Object.values(linked(q))].some(z=>(z.supplies||[]).some(x=>x.src===plan.id))){say($("supOut"),"That plan already uses this one, so linking would loop.",0);return}
+ const R=solve(q,new Set([plan.id]));let n=0;
+ for(const[it]of q.targets)if(!plan.supplies.some(x=>x.src===q.id&&x.item===it&&!x.left)){plan.supplies.push({src:q.id,item:it,keep:0,unit:"min"});n++}
+ for(const[it,v]of Object.entries(R.surplus))if(v>1e-6&&!plan.supplies.some(x=>x.src===q.id&&x.item===it&&x.left)){plan.supplies.push({src:q.id,item:it,keep:0,unit:"min",left:true});n++}
+ say($("supOut"),n?`Linked ${n} output${n===1?"":"s"} from ${q.name||"that plan"}. Remove the ones you don't need.`:"Already linked.",!!n);touch()};
+$("supplies").addEventListener("change",e=>{const d=e.target.dataset,v=+e.target.value;
+ if(d.sq!=null&&v>=0)plan.supplies[d.sq].q=v;else if(d.sk!=null&&v>=0)plan.supplies[d.sk].keep=v;else if(d.su!=null)plan.supplies[d.su].unit=e.target.value;else return;setTimeout(touch)});
+$("supplies").addEventListener("click",e=>{const k=e.target.dataset.sdel;if(k==null)return;plan.supplies.splice(+k,1);touch()});
+$("pname").addEventListener("input",e=>{plan.name=e.target.value;S.draft=pack(plan,Object.keys(plan.bundle||{}).length>0);store.write(S)});
 
 $("save").onclick=()=>{
  if(!plan.targets.length){say($("saveOut"),"Add a target before saving.",0);return}
- S.plans[plan.id]={id:plan.id,name:plan.name,targets:plan.targets.map(t=>[...t]),choice:{...plan.choice},updated:Date.now()};
+ /* plans that came bundled with a share link or file get their own slots, so the links keep working */
+ for(const[id,b]of Object.entries(plan.bundle||{}))if(!S.plans[id])S.plans[id]={...clone(b),bundle:{},updated:Date.now()};
+ plan.bundle={};
+ S.plans[plan.id]={...clone(plan),updated:Date.now()};
  store.write(S)?say($("saveOut"),"Saved in this browser.",1):say($("saveOut"),"This browser blocks storage (private mode?). Use Export file instead.",0);render()};
 $("new").onclick=()=>{plan=blank();touch()};
 $("saves").addEventListener("click",e=>{
  const l=e.target.dataset.load,rm=e.target.dataset.rm;
- if(l){const p=S.plans[l];plan={id:p.id,name:p.name,targets:p.targets.map(t=>[...t]),choice:{...p.choice}};touch()}
- if(rm&&confirm(`Delete "${S.plans[rm].name||"Untitled factory"}"?`)){delete S.plans[rm];if(plan.id===rm)plan.id=blank().id;touch()}});
+ if(l){const p=clone(S.plans[l]);delete p.updated;plan={...blank(),...p,supplies:p.supplies||[],bundle:{}};touch()}
+ const users=rm?Object.values(S.plans).filter(p=>(p.supplies||[]).some(x=>x.src===rm)).map(p=>p.name||"Untitled factory"):[];
+ if(rm&&confirm(`Delete "${S.plans[rm].name||"Untitled factory"}"?${users.length?`\n\n${users.join(", ")} use${users.length===1?"s":""} it as a supply and will lose that.`:""}`)){delete S.plans[rm];if(plan.id===rm)plan.id=blank().id;touch()}});
 $("share").onclick=async()=>{
- const url=location.href.split("#")[0]+"#p="+b64e(pack(plan));
+ const url=location.href.split("#")[0]+"#p="+b64e(pack(plan,true));
  try{await navigator.clipboard.writeText(url);say($("saveOut"),"Share link copied.",1)}catch(_){prompt("Copy this link:",url)}};
 $("exp").onclick=()=>{
- const blob=new Blob([JSON.stringify({app:"tds-production-line",...pack(plan)},null,2)],{type:"application/json"});
+ const blob=new Blob([JSON.stringify({app:"tds-production-line",...pack(plan,true)},null,2)],{type:"application/json"});
  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=(plan.name||"factory").replace(/[^\w-]+/g,"-")+".json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
 $("imp").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;
  try{plan=unpack(JSON.parse(await f.text()));touch();say($("saveOut"),"Imported. Press Save to keep it.",1)}catch(_){say($("saveOut"),"That file is not a Production Line plan.",0)}};
@@ -397,9 +487,12 @@ fetch("data.json").then(r=>r.json()).then(d=>{
  const names=Object.keys(d.items).filter(i=>BY[i]).sort((a,b)=>d.items[a].n.localeCompare(d.items[b].n));
  for(const i in d.items)NAME2ID[d.items[i].n.toLowerCase()]=i;
  $("items").innerHTML=names.map(i=>`<option value="${esc(d.items[i].n)}">`).join("");
+ $("allitems").innerHTML=Object.keys(d.items).sort((a,b)=>d.items[a].n.localeCompare(d.items[b].n)).map(i=>`<option value="${esc(d.items[i].n)}">`).join("");
  const h=location.hash.match(/^#p=([\w-]+)/);
  if(h){try{plan=unpack(b64d(h[1]));history.replaceState(null,"",location.pathname);say($("saveOut"),"Opened a shared plan. Press Save to keep it.",1)}catch(_){say($("saveOut"),"That share link is broken.",0)}}
  else if(S.draft){try{plan=unpack(S.draft);if(S.draftId)plan.id=S.draftId}catch(_){}}
+ /* saves from before supplies existed */
+ for(const p of Object.values(S.plans)){p.supplies=p.supplies||[];p.bundle=p.bundle||{}}
  touch();
 }).catch(()=>{$("screen").innerHTML=`<div class="idle"><b>OUT OF ORDER</b><p>The recipe data didn't load. Refresh to try again.</p></div>`});
 }
