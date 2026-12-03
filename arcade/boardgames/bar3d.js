@@ -207,7 +207,32 @@
   }
   canvas.addEventListener("pointermove", e => { if (view !== "shelf") { canvas.style.cursor = ""; hover = null; return } hover = hit(e); canvas.style.cursor = hover ? "pointer" : "" });
   const clickHooks = [];
+  /* ---------- board camera: zoom and tilt, nothing else ---------- */
+  const BC0 = { pitch: Math.atan2(1.29, .82), dist: 1.53 }, BC = { ...BC0 };
+  const PITCH = [.62, 1.5], DIST = [.72, 2.2];
+  const clampBC = () => { BC.pitch = Math.min(PITCH[1], Math.max(PITCH[0], BC.pitch)); BC.dist = Math.min(DIST[1], Math.max(DIST[0], BC.dist)) };
+  const ptrs = new Map(); let dragged = false, pinch0 = 0, start = null;
+  canvas.addEventListener("pointerdown", e => { if (view !== "board") return; ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); start = { y: e.clientY, pitch: BC.pitch, moved: 0 }; dragged = false;
+    if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y) * BC.dist } });
+  canvas.addEventListener("pointermove", e => {
+    if (view !== "board" || !ptrs.has(e.pointerId)) return;
+    ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (ptrs.size === 2) { const [a, b] = [...ptrs.values()], d = Math.hypot(a.x - b.x, a.y - b.y); if (pinch0 && d) BC.dist = pinch0 / d; dragged = true; clampBC(); return }   /* pinch: spread fingers to zoom in */
+    const dy = e.clientY - start.y; start.moved = Math.max(start.moved, Math.abs(dy));
+    if (start.moved > 6) { dragged = true; BC.pitch = start.pitch + dy * .006; clampBC() }
+  });
+  const up = e => { ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch0 = 0 };
+  canvas.addEventListener("pointerup", up); canvas.addEventListener("pointercancel", up);
+  canvas.addEventListener("wheel", e => { if (view !== "board") return; e.preventDefault(); BC.dist *= Math.exp(e.deltaY * .0012); clampBC() }, { passive: false });
+  const camctl = document.getElementById("camctl");
+  if (camctl) camctl.addEventListener("click", e => {
+    const b = e.target.closest("[data-cam]"); if (!b) return;
+    const c = b.dataset.cam;
+    if (c === "in") BC.dist *= .85; else if (c === "out") BC.dist /= .85; else if (c === "up") BC.pitch += .12; else if (c === "down") BC.pitch -= .12; else Object.assign(BC, BC0);
+    clampBC();
+  });
   canvas.addEventListener("click", e => {
+    if (dragged) { dragged = false; return }    /* that was a tilt, not a click */
     if (view === "shelf") { const h = hit(e); if (h) onPick(h.userData.id); return }
     for (const f of clickHooks) f(e);
   });
@@ -220,7 +245,12 @@
   function frame(now) {
     const dt = Math.min(.1, (now - last) / 1000); last = now;
     const V = VIEWS[view], k = 1 - Math.pow(.02, dt);
-    const bo = backOff(), want = V.p.clone().add(V.p.clone().sub(V.l).normalize().multiplyScalar(bo));
+    let want;
+    if (view === "board") {
+      /* the board camera: fixed heading, players choose the tilt and the zoom */
+      const d = BC.dist + backOff() * .7;
+      want = V.l.clone().add(new T.Vector3(0, Math.sin(BC.pitch) * d, Math.cos(BC.pitch) * d));
+    } else { const bo = backOff(); want = V.p.clone().add(V.p.clone().sub(V.l).normalize().multiplyScalar(bo)) }
     camP.lerp(want, reduce ? 1 : k); camL.lerp(V.l, reduce ? 1 : k);
     cam.position.copy(camP); cam.lookAt(camL);
     /* the picked box slides out of the shelf and turns to you; hovering nudges a box */
@@ -242,7 +272,7 @@
   window.BAR = {
     setGames, setChalk,
     pick(id) { picked = id },
-    view(v) { if (VIEWS[v]) view = v },
+    view(v) { if (!VIEWS[v]) return; view = v; if (camctl) camctl.hidden = v !== "board"; canvas.style.touchAction = v === "board" ? "none" : "" },
     table,
     onPick(f) { onPick = f },
     /* for game boards built on top of the bar (hexfield/board3d.js) */

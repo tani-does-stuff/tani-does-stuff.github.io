@@ -11,14 +11,14 @@
         { n: "Stone", c: "#a3a8b0", d: "blocks cut from quarry islands" },
         { n: "Feathers", c: "#7cc4e8", d: "shed by the giant sky birds" },
         { n: "Sky wheat", c: "#e3c25b", d: "grown on the windy terraces" },
-        { n: "Crystal", c: "#9a6ad8", d: "mined from the crystal peaks" }
+        { n: "Crystal", c: "#a9b4cc", d: "mined from the crystal peaks" }
       ],
       tile: {
         wood: { n: "Cloudwood forest", c: 0x2f8a3a }, brick: { n: "Stone quarry", c: 0x6f7686 }, wool: { n: "Feather nests", c: 0x3d9ccc },
-        grain: { n: "Sky wheat fields", c: 0xd6a21e }, ore: { n: "Crystal peaks", c: 0x7036c8 }, desert: { n: "Cloud bank", c: 0xf4f6fa }
+        grain: { n: "Sky wheat fields", c: 0xd6a21e }, ore: { n: "Crystal peaks", c: 0x6f7c9c }, desert: { n: "Cloud bank", c: 0xf4f6fa }
       },
-      piece: { road: "rope bridge", stall: "windmill hut", city: "airship dock" },
-      pieces: { road: "rope bridges", stall: "windmill huts", city: "airship docks" },
+      piece: { road: "rope bridge", stall: "cottage", city: "airship dock" },
+      pieces: { road: "rope bridges", stall: "cottages", city: "airship docks" },
       robber: "the Storm Gull",
       cards: {
         knight: { n: "Sky Rider", d: "Move the Storm Gull and take a card from someone next to it. Three or more Sky Riders can earn the Sky Patrol." },

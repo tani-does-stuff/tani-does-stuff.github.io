@@ -6,6 +6,7 @@
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const total = r => r.reduce((a, b) => a + b, 0);
   const has = (r, c) => c.every((v, i) => r[i] >= v);
+  const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
   /* only touch the DOM when something changed, so a button never disappears under someone's click */
   const setHTML = (el, h) => { if (el._h !== h) { el.innerHTML = h; el._h = h } };
 
@@ -158,24 +159,31 @@
       /* wind cards */
       const canPlay = d => !d.fresh && d.k !== "vp" && !v.devPlayed && myTurn && (v.phase === "main" || (v.phase === "roll" && d.k === "knight"));
       setHTML($("gDevs"), (me.dev || []).map((d, i) => `<div class="dv"><span><b>${esc(th.cards[d.k].n)}</b>${d.fresh ? " (new: playable next turn)" : ""}<small>${esc(th.cards[d.k].d)}</small></span>${d.k !== "vp" ? `<button class="btn sm" data-play="${d.k}" ${canPlay(d) ? "" : "disabled"}>Play</button>` : ""}</div>`).join(""));
-      /* actions */
+      /* turn buttons */
       const A = [];
-      const costTxt = c => resList(c);
       if (v.phase === "over") {
         if (o.host) A.push(`<button class="btn" data-x="back">Back to the lobby</button>`);
         A.push(`<button class="btn ghost" data-x="leave">${o.host ? "Close the table" : "Leave the table"}</button>`);
-      } else if (myTurn && v.phase === "roll") A.push(`<button class="btn" data-x="roll">🎲 Roll the dice</button>`);
-      else if (myTurn && v.phase === "main") {
-        const L = v.legal;
-        const b = (m, label, cost, ok) => A.push(`<button class="btn sm${mode === m ? "" : " ghost"}" data-mode="${m}" aria-pressed="${mode === m}" ${ok ? "" : "disabled"}>${label}<span class="cost">${costTxt(cost)}</span></button>`);
-        b("road", `Build a ${th.piece.road}`, R.COST.road, L.road.length > 0);
-        b("stall", `Build a ${th.piece.stall}`, R.COST.stall, L.stall.length > 0);
-        b("city", `Upgrade to an ${th.piece.city}`, R.COST.city, L.city.length > 0);
-        A.push(`<button class="btn sm ghost" data-x="buy" ${has(me.res, R.COST.dev) && v.deck ? "" : "disabled"}>Buy a ${th.card.toLowerCase()}<span class="cost">${costTxt(R.COST.dev)}</span></button>`);
-        A.push(`<button class="btn sm ghost" data-x="trade" aria-pressed="${!!(pickRes && pickRes.kind === "trade")}">Trade</button>`);
-        A.push(`<button class="btn sm red" data-x="end">End turn</button>`);
+      } else {
+        const rollOk = myTurn && v.phase === "roll", mainOk = myTurn && v.phase === "main";
+        A.push(`<button class="btn${rollOk ? "" : " ghost"}" data-x="roll" ${rollOk ? "" : "disabled"}>🎲 Roll</button>`);
+        A.push(`<button class="btn sm ghost" data-x="trade" aria-pressed="${!!(pickRes && pickRes.kind === "trade")}" ${mainOk ? "" : "disabled"}>Trade</button>`);
+        A.push(`<button class="btn sm red" data-x="end" ${mainOk ? "" : "disabled"}>End turn</button>`);
       }
       setHTML($("gActs"), A.join(""));
+      /* the build menu is always open, so everyone can plan: costs, what you can afford, and pieces left */
+      const L = v.legal, mainOk = myTurn && v.phase === "main";
+      const chips = c => c.map((n, r) => n ? `<span class="cc" style="background:${th.res[r].c}" title="${esc(RN(r))}">${n > 1 ? n + "×" : ""}${esc(RN(r))}</span>` : "").join("");
+      const row = (key, label, cost, left, total, can, data) => {
+        const afford = has(me.res, cost);
+        return `<div class="bm${afford ? " ok" : ""}"><button class="btn sm${mode === key ? "" : " ghost"}" ${data} aria-pressed="${mode === key}" ${can ? "" : "disabled"}>${label}</button>
+          <span class="bc">${chips(cost)}</span><span class="bl">${left}${total ? ` of ${total}` : ""} left</span></div>`;
+      };
+      setHTML($("gBuild"), `<h3 class="gh">Build <small>${mainOk ? "pick one, then click a glowing spot" : myTurn ? "" : "on your turn"}</small></h3>
+        ${row("road", cap(th.piece.road), R.COST.road, me.left.road, R.SUPPLY.road, mainOk && L.road.length > 0, 'data-mode="road"')}
+        ${row("stall", cap(th.piece.stall), R.COST.stall, me.left.stall, R.SUPPLY.stall, mainOk && L.stall.length > 0, 'data-mode="stall"')}
+        ${row("city", cap(th.piece.city) + ` <small>(upgrades a ${esc(th.piece.stall)})</small>`, R.COST.city, me.left.city, R.SUPPLY.city, mainOk && L.city.length > 0, 'data-mode="city"')}
+        ${row("dev", cap(th.card), R.COST.dev, v.deck, 0, mainOk && has(me.res, R.COST.dev) && v.deck > 0, 'data-x="buy"')}`);
       /* prompts */
       setHTML($("gPrompt"), prompt(me, myTurn));
       setHTML($("gLog"), log.slice(-40).reverse().map(l => `<li>${l}</li>`).join(""));
@@ -211,9 +219,9 @@
         return `<div class="pick"><h3>Offer to the table</h3><p class="note" style="margin:0">You give</p>${steppers("give", pickRes.give, me.res)}<p class="note" style="margin:0">You want</p>${steppers("want", pickRes.want)}
           <button class="btn sm" data-x="offer" ${total(pickRes.give) && total(pickRes.want) ? "" : "disabled"}>Offer it</button>
           <h3 style="margin-top:12px">Trade with ${esc(th.bank)} or a ${esc(th.port)}</h3>
-          <div class="row" style="margin:4px 0"><label class="f">Give<select class="sel" id="bkGive">${[0, 1, 2, 3, 4].map(r => `<option value="${r}" ${me.res[r] < rates[r] ? "disabled" : ""}>${rates[r]} ${esc(RN(r))}</option>`).join("")}</select></label>
+          <div class="row" style="margin:4px 0"><label class="f">Give<select class="sel" id="bkGive">${me.res.some((n, r) => n >= rates[r]) ? "" : `<option value="" selected disabled>Not enough of anything yet</option>`}${[0, 1, 2, 3, 4].map(r => `<option value="${r}" ${me.res[r] < rates[r] ? "disabled" : ""}>${rates[r]} ${esc(RN(r))}</option>`).join("")}</select></label>
           <label class="f">Get<select class="sel" id="bkGet">${[0, 1, 2, 3, 4].map(r => `<option value="${r}">1 ${esc(RN(r))}</option>`).join("")}</select></label>
-          <button class="btn sm" data-x="bank" style="align-self:end">Trade</button></div>
+          <button class="btn sm" data-x="bank" style="align-self:end" ${me.res.some((n, r) => n >= rates[r]) ? "" : "disabled"}>Trade</button></div>
           <button class="btn sm ghost" data-x="close">Close</button></div>`;
       }
       return "";
