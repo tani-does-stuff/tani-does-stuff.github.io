@@ -53,6 +53,9 @@ a{color:inherit}
 .chip.l{background:var(--ink)}
 .media{width:100%;display:block;border:3px solid var(--ink);margin-bottom:14px;background:#fff;aspect-ratio:16/9;object-fit:contain}
 .media.logo{aspect-ratio:auto;padding:12px}
+video.media{background:#000;aspect-ratio:auto;height:auto}
+.vnote a{font-style:normal;font-weight:600}
+.vnote{font-size:13px;font-style:italic;color:#5a4a36;margin:-8px 0 14px}
 .me{display:grid;grid-template-columns:104px minmax(0,1fr);gap:16px;align-items:center;margin-bottom:14px}
 .me img{width:104px;height:104px;object-fit:cover;border:3px solid var(--ink);image-rendering:pixelated;background:#0b100d}
 .me p{margin:0}
@@ -131,6 +134,11 @@ const PROJECTS=[
  {id:"qpid",title:"Qanteon Q-PID",role:"Graduation internship, Kieback&Peter",status:"Jan – Jun 2026",tech:["C#",".NET 10","Avalonia 11","Azure IoT Hub","SSH / MQTT"],license:"Proprietary",video:"assets/qpid-demo.mp4",poster:"assets/qpid-poster.jpg",
   desc:"A self-contained Windows tray application that streams live BMS datapoint change events to Azure IoT Hub. Built during my graduation internship at Kieback&Peter, Q-PID bridges on-site Linux BMS installations to cloud IoT infrastructure through a resilient, secure and configurable pipeline.",
   details:["Connects to Linux BMS VMs over SSH, runs DPfilter remotely and parses BACnet and LON change events from stdout","Entra ID device-code sign-in with an Infisical OIDC session: no secrets ever written to disk","Offline SQLite cache (up to 100k messages) that drains automatically when MQTTS reconnects","Avalonia 11 tray UI with a WorkerController managing the IHost lifecycle and auto-restart on crash","Configurable throttling, batching and a DryRun mode for safe on-site demos","Self-installs to C:\\q-pid\\ on first launch, with auto-update from an Azure Blob URL"],
+  repo:null},
+ {id:"pyramid",title:"pyramid",role:"Personal project",status:"Runs at home",tech:["Python (stdlib only)","JavaScript","xterm.js","systemd","PWA"],license:"Private",video:"assets/pyramid-tour.mp4",poster:"assets/pyramid-poster.jpg",
+  note:"Recorded on a demo install with made-up players and data, not the live server.",
+  desc:"A self-hosted control panel for my home Minecraft server (a NeoForge modpack), running on an old laptop with Ubuntu Server. No frameworks, no pip packages and no build step: one Python process serves the whole panel, and it installs from a single generated script.",
+  details:["Server control: start, stop and restart, a live log, console commands, players online, world archives and modpack updates","Nightly auto-stop with an in-game countdown, which you can extend or cancel from the panel","Browser shell: xterm.js over a websocket backed by a pty","Notes with a rich-text Markdown editor and version history, plus image boards with uploads and add-from-link","Vault: private notes and boards encrypted at rest (PIN-wrapped master key, PBKDF2-SHA256, HMAC-SHA256)","Machine page: temperatures, memory per server, SSD health, and estimated power use and cost from Dutch hourly energy prices","Workout routines generated through the Claude Code CLI, and Claude Code sessions started on the server","Installable as an app (PWA) over HTTPS, plus an mc command-line tool for everything over SSH"],
   repo:null}
 ];
 const JOBS=[
@@ -149,6 +157,7 @@ const STALLS=[
  {id:"work",tab:"Work",sign:"SHIFTS",sub:"work history",col:"#7a3aa8"},
  {id:"openpos",tab:"OpenPOS",sign:"OPENPOS",sub:"checkout · open late",col:"#1f7a4a"},
  {id:"qpid",tab:"Q-PID",sign:"Q-PID",sub:"live IoT · production",col:"#2a4fa8"},
+ {id:"pyramid",tab:"pyramid",sign:"PYRAMID",sub:"home server panel",col:"#0f6e6a"},
  {id:"contact",tab:"Contact",sign:"ORDERS",sub:"leave a note",col:"#b06a12"}
 ];
 
@@ -160,6 +169,7 @@ const nextLink=i=>{const n=STALLS[i+1];return `<div class="next"><span>${i+1} / 
 function project(p,i){return `<header><h2>${p.title}</h2><p>${p.role} · ${p.status}</p></header><div class="in">
  <div class="chips">${p.tech.map(t=>`<span class="chip">${t}</span>`).join("")}<span class="chip l">${p.license}</span></div>
  ${p.video?`<video class="media" src="${p.video}" poster="${p.poster}" autoplay muted loop playsinline preload="metadata" aria-label="${p.title} demo"></video>`:`<img class="media logo" src="${p.logo}" alt="${p.title} logo">`}
+ ${p.note?`<p class="vnote">${p.note} <a href="${p.video}">Watch full size</a></p>`:""}
  <p>${p.desc}</p><ul class="menu">${p.details.map((d,k)=>`<li><b>${String(k+1).padStart(2,"0")}</b><span>${d}</span></li>`).join("")}</ul>
  ${p.repo?`<a class="btn" href="${p.repo}">View the code</a>`:`<span class="chip l">Private repository</span>`}${nextLink(i)}</div>`}
 const VIEWS={
