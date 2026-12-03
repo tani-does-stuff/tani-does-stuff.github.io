@@ -16,7 +16,7 @@
     GRACE: 12                      // ticks a landing next to an online player waits for their late save
   };
   /* input bits: held keys, "pressed this tick" edges (never lost), and the player's assist setting */
-  const B = { L: 1, R: 2, U: 4, D: 8, JUMP: 16, HIT: 32, SET: 64, PJUMP: 128, PHIT: 256, PSET: 512, PSLIDE: 1024, ASSIST: 2048 };
+  const B = { L: 1, R: 2, U: 4, D: 8, JUMP: 16, HIT: 32, SET: 64, PJUMP: 128, PHIT: 256, PSET: 512, PSLIDE: 1024, ASSIST: 2048, SOFT: 4096 };   // SOFT: the direction bits come from assist (never sent over the network)
   const HELD = 127 | 2048, PRESS = 1920, DIRS = 15;
 
   const dirOf = team => team ? -1 : 1;
@@ -73,6 +73,7 @@
   function movePlayer(p, b, serving) {
     let mx = (b & B.R ? 1 : 0) - (b & B.L ? 1 : 0), mz = (b & B.D ? 1 : 0) - (b & B.U ? 1 : 0);
     const n = Math.hypot(mx, mz); if (n) { mx /= n; mz /= n }
+    if (b & B.SOFT) { mx *= .45; mz *= .45 }   /* assist only nudges you along, at under half speed */
     const spd = Math.hypot(p.vx, p.vz);
     /* slide: launched from your running speed, steerable a little, easing out */
     if ((b & B.PSLIDE) && p.ground && !p.slide && !p.down && !p.swing && !serving) {
@@ -334,8 +335,8 @@
     if (Math.abs(pt.x) > C.HL + .5 || Math.abs(pt.z) > C.HW + .5) return 0;            // going out: leave it
     if (mates.some(o => o !== p && Math.hypot(o.x - pt.x, o.z - pt.z) < Math.hypot(p.x - pt.x, p.z - pt.z) - .3)) return 0;
     const tx = pt.x - dirOf(p.team) * .2, dx = tx - p.x, dz = pt.z - p.z;
-    if (Math.hypot(dx, dz) > 6 || Math.hypot(dx, dz) < .3) return 0;
-    return (dx > .25 ? B.R : dx < -.25 ? B.L : 0) | (dz > .25 ? B.D : dz < -.25 ? B.U : 0);
+    if (Math.hypot(dx, dz) > 3.5 || Math.hypot(dx, dz) < .5) return 0;
+    return B.SOFT | (dx > .25 ? B.R : dx < -.25 ? B.L : 0) | (dz > .25 ? B.D : dz < -.25 ? B.U : 0);
   }
 
   /* inputs: per seat {b, seen} (seen = the tick the player was looking at when they pressed) */
