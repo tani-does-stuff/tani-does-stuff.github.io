@@ -59,6 +59,13 @@ a{color:inherit}
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;margin:0 8px 8px 0;background:var(--ink);color:var(--mus);font:400 15px "Archivo Black",sans-serif;text-decoration:none;border:0;cursor:pointer}
 .btn:hover,.btn:focus-visible{background:var(--red);color:#fff;outline:none}
 .btn:disabled{opacity:.6;cursor:wait}
+.tl{list-style:none;margin:0 0 18px;padding:0}
+.tl li{display:grid;grid-template-columns:112px minmax(0,1fr);gap:12px;padding:12px 0;border-bottom:2px dotted #c7b58c}
+.tl li.now .when{background:var(--red);color:#fff;padding:2px 8px;align-self:start;justify-self:start}
+.tl .when{font:400 14px "Archivo Black",sans-serif;color:var(--red)}
+.tl b{font:400 17px "Archivo Black",sans-serif}
+.tl p{margin:2px 0 0}
+@media(max-width:420px){.tl li{grid-template-columns:minmax(0,1fr);gap:2px}}
 .next{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:10px;padding-top:14px;border-top:3px solid var(--ink);font-weight:600}
 .next a{font:400 16px "Archivo Black",sans-serif;color:var(--red);text-decoration:none;min-height:44px;display:flex;align-items:center}
 .next a:hover{text-decoration:underline}
@@ -112,22 +119,34 @@ footer{font-size:13px;color:#cfc7ad;padding:16px max(3vw,16px)}
 <script>
 {
 /* ---------- content (recovered from the old portfolio, links updated) ---------- */
-const ME={handle:"tani-does-stuff",name:"Guus van der Snel",role:"Web developer",avatar:"assets/avatar.png",
+const ME={handle:"tani-does-stuff",name:"Guus van der Snel",role:"Software developer, .NET & React",avatar:"assets/avatar.png",
  links:[{label:"GitHub",href:"https://github.com/tani-does-stuff"},{label:"LinkedIn",href:"https://www.linkedin.com/in/guus-van-der-snel-631818266/"}]};
 /* Set this to the Formspree endpoint (https://formspree.io/f/xxxx) when going live. Empty = preview mode. */
 const FORM_ENDPOINT="https://formspree.io/f/manrgovk";
 const PROJECTS=[
- {id:"openpos",title:"OpenPOS",role:"Student developer",status:"School project",tech:[".NET MAUI","C#","SQL Server"],license:"GPL v3.0",logo:"assets/openpos_logo_v1.png",
+ {id:"openpos",title:"OpenPOS",role:"Student developer, Windesheim",status:"School project",tech:[".NET MAUI","C#","SQL Server"],license:"GPL v3.0",logo:"assets/openpos_logo_v1.png",
   desc:"An open-source point-of-sale system built for small businesses and entrepreneurs. It modernises retail checkout and sales management without complex infrastructure, running natively on Windows, Android, iOS and macOS from a single codebase.",
   details:["Modular architecture split across dedicated API, controller, database and model layers","Integrated Tikkie payment processing for iDEAL-style Dutch transactions","Cross-platform deployment via .NET MAUI: one codebase for desktop and mobile","SQL Server persistence layer with 669+ commits and automated CI/CD quality workflows"],
   repo:"https://github.com/ICTOOSDDd4/OpenPOS"},
- {id:"qpid",title:"Qanteon Q-PID",role:"Internship, software engineer",status:"In production",tech:["C#",".NET 10","Avalonia 11","Azure IoT Hub","SSH / MQTT"],license:"Proprietary",video:"assets/qpid-demo.mp4",poster:"assets/qpid-poster.jpg",
-  desc:"A self-contained Windows tray application that streams live BMS datapoint change events to Azure IoT Hub. Built during an internship at Kieback&Peter, Q-PID bridges on-site Linux BMS installations to cloud IoT infrastructure through a resilient, secure and configurable pipeline.",
+ {id:"qpid",title:"Qanteon Q-PID",role:"Graduation internship, Kieback&Peter",status:"Jan – Jun 2026",tech:["C#",".NET 10","Avalonia 11","Azure IoT Hub","SSH / MQTT"],license:"Proprietary",video:"assets/qpid-demo.mp4",poster:"assets/qpid-poster.jpg",
+  desc:"A self-contained Windows tray application that streams live BMS datapoint change events to Azure IoT Hub. Built during my graduation internship at Kieback&Peter, Q-PID bridges on-site Linux BMS installations to cloud IoT infrastructure through a resilient, secure and configurable pipeline.",
   details:["Connects to Linux BMS VMs over SSH, runs DPfilter remotely and parses BACnet and LON change events from stdout","Entra ID device-code sign-in with an Infisical OIDC session: no secrets ever written to disk","Offline SQLite cache (up to 100k messages) that drains automatically when MQTTS reconnects","Avalonia 11 tray UI with a WorkerController managing the IHost lifecycle and auto-restart on crash","Configurable throttling, batching and a DryRun mode for safe on-site demos","Self-installs to C:\\q-pid\\ on first launch, with auto-update from an Azure Blob URL"],
   repo:null}
 ];
+const JOBS=[
+ {when:"Now",where:"Stadsbeheer BV",what:"Software engineer.",now:true},
+ {when:"Jan – Jun 2026",where:"Kieback&Peter, Zwolle",what:"Graduation internship, software engineer. Built Q-PID: C#/.NET 10 and Avalonia 11, Entra ID and Infisical OIDC auth, offline SQLite cache with MQTTS recovery.",link:"qpid"},
+ {when:"Jan – Jun 2025",where:"038 Games, Zwolle",what:"Game developer intern. Co-developed a mobile game in Unity, built React front ends and ran Docker containers for CI/CD and dev environments."},
+ {when:"Oct 2024 – Jan 2025",where:"Ilionx, Zwolle",what:"Software developer intern. Built an SEO toolkit for Umbraco in AngularJS, set up and integrated an internal REST API, and tried out token-based AI workflows."}
+];
+const SKILLS=[
+ {g:"Main stack",items:["C#",".NET 10",".NET MAUI","React"]},
+ {g:"Also used",items:["JavaScript","Node.js","AngularJS","Avalonia 11","Unity"]},
+ {g:"Data & infra",items:["SQL Server","SQLite","Azure IoT Hub","Docker","CI/CD"]}
+];
 const STALLS=[
  {id:"about",tab:"About",sign:"TANI'S",sub:"open since 2023",col:"#d8321f"},
+ {id:"work",tab:"Work",sign:"SHIFTS",sub:"work history",col:"#7a3aa8"},
  {id:"openpos",tab:"OpenPOS",sign:"OPENPOS",sub:"checkout · open late",col:"#1f7a4a"},
  {id:"qpid",tab:"Q-PID",sign:"Q-PID",sub:"live IoT · production",col:"#2a4fa8"},
  {id:"contact",tab:"Contact",sign:"ORDERS",sub:"leave a note",col:"#b06a12"}
@@ -145,9 +164,15 @@ function project(p,i){return `<header><h2>${p.title}</h2><p>${p.role} · ${p.sta
  ${p.repo?`<a class="btn" href="${p.repo}">View the code</a>`:`<span class="chip l">Private repository</span>`}${nextLink(i)}</div>`}
 const VIEWS={
  about:i=>`<header><h1>Tani</h1><p>${ME.name} · ${ME.role}</p></header><div class="in">
-  <div class="me"><img src="${ME.avatar}" alt="Tani's avatar: a round orange sprout creature with a clover on its head"><p>I build web and .NET software that has to keep running: a cross-platform checkout for small shops, and a tray app that keeps building data flowing to Azure when the network drops.</p></div>
-  <ul class="menu">${PROJECTS.map((p,k)=>`<li><b>${String(k+1).padStart(2,"0")}</b><span><a href="#${p.id}">${p.title}</a>, ${p.role.toLowerCase()}, ${p.status.toLowerCase()}</span></li>`).join("")}</ul>
+  <div class="me"><img src="${ME.avatar}" alt="Tani's avatar: a round orange sprout creature with a clover on its head"><p>Software developer from Zwolle, focused on .NET and React. I like software that keeps running: a cross-platform checkout for small shops, and a tray app that keeps building data flowing to Azure when the network drops. Currently a software engineer at <b>Stadsbeheer BV</b>.</p></div>
+  ${SKILLS.map(k=>`<p style="margin:0 0 4px;font-weight:600">${k.g}</p><div class="chips">${k.items.map(t=>`<span class="chip">${t}</span>`).join("")}</div>`).join("")}
+  <ul class="menu">${PROJECTS.map((p,k)=>`<li><b>${String(k+1).padStart(2,"0")}</b><span><a href="#${p.id}">${p.title}</a>, ${p.role.toLowerCase()}</span></li>`).join("")}</ul>
   ${ME.links.map(l=>`<a class="btn" href="${l.href}">${l.label}</a>`).join("")}<a class="btn" href="#contact">Get in touch</a>${nextLink(i)}</div>`,
+ work:i=>`<header><h2>Work history</h2><p>Internships, a graduation project and where I am now.</p></header><div class="in">
+  <ul class="tl">${JOBS.map(j=>`<li${j.now?' class="now"':''}><span class="when">${j.when}</span><div><b>${j.where}</b><p>${j.what}${j.link?` <a href="#${j.link}">See the project →</a>`:""}</p></div></li>`).join("")}</ul>
+  <p style="margin:0 0 4px;font-weight:600">Education</p>
+  <ul class="menu"><li><b>01</b><span>HBO-ICT, Windesheim Zwolle, 2021 – now. Graduation internship done, 3 EC left, planned to finish in the first half of 2027.</span></li></ul>
+  <p style="margin:0 0 4px;font-weight:600">Languages</p><p>Dutch (native), English (good)</p>${nextLink(i)}</div>`,
  contact:i=>`<header><h2>Place an order</h2><p>Work, questions or just a hello.</p></header><div class="in"><form id="f" novalidate>
   <label for="n">Name</label><input id="n" name="name" autocomplete="name" required>
   <label for="e">Email</label><input id="e" type="email" name="email" autocomplete="email" required>
