@@ -1,7 +1,7 @@
 /* Night Spike: input, the PSX scene, game sessions (demo, solo, host, guest) and the menus. */
 (function () {
   "use strict";
-  const { C, B, HELD, newMatch, step, movePlayer, reach, computeHit, ballStep } = NS;
+  const { C, B, DIRS, newMatch, step, movePlayer, steerAim, reach, computeHit, passTarget, assistBits, ballStep } = NS;
   const N = NSNet, X = window.PSX, T = X.T;
   const $ = id => document.getElementById(id);
   const LS = "tds.arcade.volley.";
@@ -77,10 +77,13 @@
     if ((h & B.SET) && !(prevHeld & B.SET)) b |= B.PSET;
     if ((h & SLIDE_HELD) && !(prevHeld & SLIDE_HELD)) b |= B.PSLIDE;
     prevHeld = h; tapped.clear();
-    return b & ~SLIDE_HELD;
+    return (b & ~SLIDE_HELD) | (pro ? 0 : B.ASSIST);
   }
 
   /* ================= sound ================= */
+  let pro = store.get("pro", "0") === "1";
+  $("pro").checked = pro;
+  $("pro").onchange = e => { pro = e.target.checked; store.set("pro", pro ? "1" : "0") };
   let AC = null, muted = store.get("mute", "0") === "1";
   $("mute").checked = muted;
   $("mute").onchange = e => { muted = e.target.checked; store.set("mute", muted ? "1" : "0") };
@@ -177,6 +180,21 @@
   const pathM = new T.PointsMaterial({ color: 0xf6ecd0, size: 4, sizeAttenuation: false, transparent: true, opacity: .9, depthTest: false });
   const path = new T.Points(pathG, pathM); path.renderOrder = 4; scene.add(path);
   const TEAMC = [new T.Color(0xff6a50), new T.Color(0x6cc0ff)];
+  /* my crosshair on the other half while I attack or serve */
+  const cross = new T.Group(); scene.add(cross); cross.position.y = .04;
+  const cm = new T.MeshBasicMaterial({ color: 0xf2c23a, transparent: true, opacity: .95, depthWrite: false, side: T.DoubleSide });
+  const cring = new T.Mesh(new T.RingGeometry(.42, .54, 24), cm); cring.rotation.x = -Math.PI / 2; cross.add(cring);
+  for (const [w, d] of [[1.5, .09], [.09, 1.5]]) { const bar = new T.Mesh(new T.PlaneGeometry(w, d), cm); bar.rotation.x = -Math.PI / 2; cross.add(bar) }
+  /* an opponent winding up: a rough zone where they're aiming */
+  const zone = new T.Mesh(new T.CircleGeometry(1.4, 24), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .16, depthWrite: false, side: T.DoubleSide }));
+  zone.rotation.x = -Math.PI / 2; zone.position.y = .025; scene.add(zone);
+  /* where my pass (J) and set (K) would go */
+  const prev = ["pass", "set"].map((k, i) => { const g = new T.Group(); scene.add(g); g.position.y = .035;
+    const m = new T.MeshBasicMaterial({ color: i ? 0xf2c23a : 0xf6ecd0, transparent: true, opacity: .8, depthWrite: false, side: T.DoubleSide });
+    const r = new T.Mesh(new T.RingGeometry(.2, .28, 16), m); r.rotation.x = -Math.PI / 2; g.add(r);
+    const lab = (() => { const c = document.createElement("canvas"); c.width = 32; c.height = 32; const x = c.getContext("2d"); x.fillStyle = i ? "#f2c23a" : "#f6ecd0"; x.font = "bold 26px Archivo, Arial"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(i ? "K" : "J", 16, 17);
+      const t = new T.CanvasTexture(c); t.magFilter = t.minFilter = T.NearestFilter; const s = new T.Sprite(new T.SpriteMaterial({ map: t, transparent: true, depthTest: false })); s.scale.set(.42, .42, 1); s.position.y = .45; s.renderOrder = 6; return s })();
+    g.add(lab); return g });
   /* players: chunky low-poly figures, about 1.9 m tall */
   const SKIN = [0xf1c7a0, 0x8d5a3b, 0xd9a273, 0x5e3a24, 0xe8b48c, 0xb87850];
   const SHIRT = [[0xd8321f, 0x7a1a10], [0x2a8fd8, 0x16466e]], HAIR = [0x1d140c, 0x3a2414, 0xf2c23a, 0x6b3d1e];
@@ -233,7 +251,7 @@
       f.phase += dt * Math.min(1, sp / 5) * 14;
       const run = p.ground ? Math.sin(f.phase) * .7 * Math.min(1, sp / 5) : 0;
       f.legs[0].rotation.z = run + (p.ground ? 0 : .5); f.legs[1].rotation.z = -run + (p.ground ? 0 : -.3);
-      const up = p.swing ? (p.ground ? 1.6 : 2.9) : (p.ground ? 0 : 1.2);
+      const up = p.swing ? (p.ground ? 1.6 : 2.9) : (p.ground ? 0 : p.aim && p.aim.on ? 2.3 : 1.2);   // arm cocked while lining up an attack
       f.arms.forEach((a, k) => { a.rotation.z += ((up ? up : (k ? -run : run) * .6) - a.rotation.z) * .45 });
       /* sliding / lying on the sand: tip the whole body forward */
       const lie = p.slide ? 1.25 : 0;
@@ -259,6 +277,20 @@
       for (let i = 0; i < pathN; i++) { const j = Math.min(n - 1, Math.floor(i * n / pathN)) * 3; arr[i * 3] = L.pts[j]; arr[i * 3 + 1] = L.pts[j + 1]; arr[i * 3 + 2] = L.pts[j + 2] }
       pathG.attributes.position.needsUpdate = true; pathM.color.copy(c).lerp(new T.Color(0xffffff), .45);
     }
+    /* crosshair, opponent's aim zone, pass and set previews */
+    const meP = V.me >= 0 ? V.players[V.me] : null;
+    cross.visible = !!(meP && meP.aim && meP.aim.on);
+    if (cross.visible) { cross.position.x = meP.aim.x; cross.position.z = meP.aim.z; cross.rotation.y = performance.now() / 900 }
+    const foe = V.players.find(p => p.aim && p.aim.on && !p.ground && (!meP || p.team !== meP.team));
+    zone.visible = !!foe && V.state === "play";
+    if (zone.visible) { zone.position.x = foe.aim.x; zone.position.z = foe.aim.z; zone.material.color.copy(TEAMC[foe.team]) }
+    const showPrev = meP && meP.ground && V.state === "play" && L && (L.x < 0) === (meP.team === 0) && (V.touchTeam !== meP.team || V.touches < 2);
+    prev.forEach((g, i) => {
+      g.visible = !!showPrev;
+      if (!showPrev) return;
+      const t = passTarget({ players: V.players.map((p, k) => ({ seat: k, team: p.team, x: p.x, z: p.z })) }, { seat: V.me, team: meP.team, x: meP.x, z: meP.z }, i ? "set" : "pass", 1);
+      g.position.x = t.x; g.position.z = t.z;
+    });
     camX += (V.ball.x * .25 - camX) * Math.min(1, dt * 2.5);
     shake *= Math.pow(.02, dt);
     /* very wide screens (phones held sideways) put the court higher, clear of the thumb controls */
@@ -289,10 +321,16 @@
     if (b !== lastBanner) { $("banner").innerHTML = b; lastBanner = b; if (b) $("live").textContent = $("banner").textContent }
     $("cL").textContent = V.cornerL || ""; $("cR").textContent = V.cornerR || "";
     if (toastT && performance.now() > toastT) { $("toast").hidden = true; toastT = 0 }
+    if (gradeT && performance.now() > gradeT) { $("grade").hidden = true; gradeT = 0 }
   }
   function toast(t, ms) { $("toast").textContent = t; $("toast").hidden = false; toastT = performance.now() + (ms || 3500) }
-  function present(ev) {
-    if (ev[0] === "hit") { sfx(ev[2]); if (ev[2] === "spike" || ev[2] === "block") shake = .18 }
+  let gradeT = 0;
+  function showGrade(g) {
+    if (!g) return;
+    const el = $("grade"); el.textContent = g; el.className = "grade " + g.toLowerCase(); el.hidden = false; gradeT = performance.now() + 900;
+  }
+  function present(ev, me) {
+    if (ev[0] === "hit") { sfx(ev[2]); if (ev[2] === "spike" || ev[2] === "block") shake = .18; if (ev[1] === me && ev[3]) showGrade(ev[3]) }
     else if (ev[0] === "toss") sfx("toss");
     else if (ev[0] === "net") sfx("net");
     else if (ev[0] === "pt") sfx("point");
@@ -326,7 +364,7 @@
     /* paused: inputs that arrive are thrown away, so nothing happens on resume */
     if (m.paused) { if (sess.kind === "host") { for (const g of room.H.inside()) g.q.length = 0; if (m.tick % SNAP_EVERY === 0) sendSnap() } return step(m, inputs) }
     step(m, inputs);
-    for (const e of m.events) { present(e); if (sess.kind === "host") sess.sent.push([m.tick, ...e]) }
+    for (const e of m.events) { present(e, sess.me); if (sess.kind === "host") sess.sent.push([m.tick, ...e]) }
     if (sess.kind === "host" && m.tick % SNAP_EVERY === 0) sendSnap();
     if (m.state === "over" && m.timer === 1) onOver();
     if (sess.kind === "demo" && m.state === "over" && m.timer > 240) startDemo();
@@ -342,7 +380,7 @@
     const b = m.ball;
     const base = {
       t: "s", k: m.tick, st: STATES.indexOf(m.state), tm: m.timer, b: [r2(b.x), r2(b.y), r2(b.z), r2(b.vx), r2(b.vy), r2(b.vz), b.held ? 1 : 0],
-      p: m.players.map(p => [r2(p.x), r2(p.y), r2(p.z), r2(p.vx), r2(p.vy), r2(p.vz), (p.ground ? 1 : 0) | (p.swing > 0 ? 2 : 0) | (p.slide || p.down ? 4 : 0), r2(p.face)]),
+      p: m.players.map(p => [r2(p.x), r2(p.y), r2(p.z), r2(p.vx), r2(p.vy), r2(p.vz), (p.ground ? 1 : 0) | (p.swing > 0 ? 2 : 0) | (p.slide || p.down ? 4 : 0) | (p.aim.on ? 8 : 0), r2(p.face), r2(p.aim.x), r2(p.aim.z)]),
       sc: m.score, tt: m.touchTeam, tc: m.touches, ts: m.touchSeq, lt: m.lastToucher, lk: m.lastKind, sv: m.server, w: m.winner, lp: m.lastPoint, wy: m.why,
       pa: m.paused ? 1 : 0, ev, pg: m.players.map(p => p.kind === "net" ? Math.round((seatGuest(p.seat) || {}).rtt || 0) : -1)
     };
@@ -370,12 +408,12 @@
     const sp = d.p[sess.me];
     if (sp && typeof d.a === "number") {
       const was = sess.own && { x: sess.own.x, z: sess.own.z };
-      if (!sess.own) sess.own = { seat: sess.me, team: sess.seats[sess.me].team, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, ground: true, face: 0, jbuf: 0, cool: 0, swing: 0, swingK: "hit", slide: 0, down: 0, sdx: 1, sdz: 0 };
+      if (!sess.own) sess.own = { seat: sess.me, team: sess.seats[sess.me].team, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, ground: true, face: 0, jbuf: 0, cool: 0, swing: 0, swingK: "hit", swingLen: C.SWING, slide: 0, down: 0, sdx: 1, sdz: 0, digSeq: -1, aim: { on: false, x: 0, z: 0 } };
       const o2 = sess.own, serving = STATES[d.st] === "serve" && d.sv === sess.me;
       o2.x = +sp[0] || 0; o2.y = +sp[1] || 0; o2.z = +sp[2] || 0; o2.vx = +sp[3] || 0; o2.vy = +sp[4] || 0; o2.vz = +sp[5] || 0; o2.ground = !!(sp[6] & 1);
       sess.hist = sess.hist.filter(h => h.q > d.a);
       /* the host's slide timers aren't sent; replaying from them would restart a slide, so keep ours */
-      const keep = { swing: o2.swing, cool: o2.cool, slide: o2.slide, down: o2.down, sdx: o2.sdx, sdz: o2.sdz, face: o2.face };
+      const keep = { swing: o2.swing, cool: o2.cool, slide: o2.slide, down: o2.down, sdx: o2.sdx, sdz: o2.sdz, face: o2.face, aim: o2.aim };
       for (const h of sess.hist) movePlayer(o2, h.b & ~B.PSLIDE, serving);
       Object.assign(o2, keep);
       if (was) { const ex = was.x - o2.x, ez = was.z - o2.z; if (Math.hypot(ex, ez) > 2) sess.err = { x: 0, z: 0 }; else { sess.err.x += ex; sess.err.z += ez } }
@@ -390,20 +428,27 @@
     sess.seq++;
     room.G.send({ t: "i", q: sess.seq, b: bits, v: Math.max(0, Math.round(rt)) });
     sess.hist.push({ q: sess.seq, b: bits }); if (sess.hist.length > 180) sess.hist.shift();
-    const o = sess.own, cur = sess.cur, serving = cur && STATES[cur.st] === "serve" && cur.sv === sess.me;
-    movePlayer(o, bits & ~(B.PHIT | B.PSET), serving);
+    const o = sess.own, cur = sess.cur, serving = cur && STATES[cur.st] === "serve" && cur.sv === sess.me, vb = sess.viewBall;
+    /* the same crosshair and assist rules as the host, from what this guest can see */
+    const playing = cur && STATES[cur.st] === "play";
+    steerAim(o, bits, (playing && !o.ground && vb && (vb.x < 0) === (o.team === 0)) || (serving && cur && !cur.b[6]));
+    let mb = bits;
+    if ((bits & B.ASSIST) && !(bits & DIRS) && playing && o.ground && !o.slide && !o.down && vb && (cur.tt !== o.team || cur.tc < 2)) {
+      const mates = sess.seats.map((s, i) => i === sess.me ? o : { team: s.team, x: cur.p[i][0], z: cur.p[i][2] }).filter(q => q.team === o.team);
+      mb |= assistBits(vb, o, mates, cur.tt === o.team && cur.tc === 1);
+    }
+    movePlayer(o, mb & ~(B.PHIT | B.PSET), serving);
     /* same swing rules as the host: one swing at a time, then a recovery */
-    if ((bits & (B.PHIT | B.PSET)) && o.swing === 0 && o.cool === 0 && !o.slide && !o.down) { o.swing = C.SWING; o.swingK = bits & B.PHIT ? "hit" : "set" }
-    const vb = sess.viewBall;
+    if ((bits & (B.PHIT | B.PSET)) && o.swing === 0 && o.cool === 0 && !o.slide && !o.down) { o.swingLen = bits & B.ASSIST ? C.SWING_ASSIST : C.SWING; o.swing = o.swingLen; o.swingK = bits & B.PHIT ? "hit" : "set" }
     const kind = o.slide > 0 ? "dig" : o.swingK;
     if ((o.swing > 0 || o.slide > 0) && !sess.pred && vb && cur && STATES[cur.st] === "play" && !(kind === "dig" && cur.lt === sess.me && cur.tt === o.team)) {
-      const q = reach(o, kind, vb.x, vb.y, vb.z);
+      const q = reach(o, kind, vb.x, vb.y, vb.z, Math.hypot(vb.vx, vb.vy, vb.vz) > 11);
       if (q >= 0) {
         /* show my own hit straight away; the host confirms it a moment later */
-        const ctx = { touchTeam: cur.tt, touches: cur.tc, touchSeq: cur.ts, players: sess.seats.map((s, i) => ({ seat: i, team: s.team, x: i === sess.me ? o.x : cur.p[i][0], z: i === sess.me ? o.z : cur.p[i][2] })) };
+        const ctx = { touchTeam: cur.tt, touches: cur.tc, touchSeq: cur.ts, lastKind: cur.lk, players: sess.seats.map((s, i) => ({ seat: i, team: s.team, x: i === sess.me ? o.x : cur.p[i][0], z: i === sess.me ? o.z : cur.p[i][2] })) };
         const v = computeHit(ctx, o, bits, vb, q, kind);
         sess.pred = { x: vb.x, y: vb.y, z: vb.z, vx: v.vx, vy: v.vy, vz: v.vz, seq: cur.ts, age: 0, out: 0 };
-        o.swing = 0; o.cool = C.AFTER; sfx(v.kind); sess.predHit = 1;
+        o.swing = 0; o.cool = C.AFTER; sfx(v.kind); sess.predHit = 1; showGrade(v.grade);
         if (v.kind === "spike") shake = .18;
       }
     }
@@ -421,10 +466,10 @@
     const cur = sess.cur = rt >= b.k ? b : a;
     for (const s of sn) if (s.k <= rt && s.k > sess.lastEvK) {
       sess.lastEvK = s.k;
-      for (const e of (Array.isArray(s.ev) ? s.ev : [])) { if (e[1] === "hit" && e[2] === sess.me && sess.predHit) { sess.predHit = 0; continue } present(e.slice(1)) }
+      for (const e of (Array.isArray(s.ev) ? s.ev : [])) { if (e[1] === "hit" && e[2] === sess.me && sess.predHit) { sess.predHit = 0; continue } present(e.slice(1), sess.me) }
     }
     let bx = Lp(a.b[0], b.b[0]) + a.b[3] * ext, by = Math.max(C.R, Lp(a.b[1], b.b[1]) + a.b[4] * ext - 5.5 * ext * ext), bz = Lp(a.b[2], b.b[2]) + a.b[5] * ext;
-    sess.viewBall = { x: bx, y: by, z: bz };
+    sess.viewBall = { x: bx, y: by, z: bz, vx: a.b[3], vy: a.b[4], vz: a.b[5] };
     let bv = { vx: a.b[3], vy: a.b[4], vz: a.b[5] };
     /* blend my predicted hit back into the host's ball once the host has it (or turned it down) */
     const P = sess.pred;
@@ -438,9 +483,9 @@
     }
     const dec = Math.pow(.0005, dt); sess.err.x *= dec; sess.err.z *= dec;
     const players = sess.seats.map((s, i) => {
-      if (i === sess.me) { const o = sess.own; return { x: o.x + sess.err.x, y: o.y, z: o.z + sess.err.z, vx: o.vx, vz: o.vz, ground: o.ground, swing: o.swing > 0, slide: !!(o.slide || o.down), face: o.face, team: s.team } }
+      if (i === sess.me) { const o = sess.own; return { x: o.x + sess.err.x, y: o.y, z: o.z + sess.err.z, vx: o.vx, vz: o.vz, ground: o.ground, swing: o.swing > 0, slide: !!(o.slide || o.down), face: o.face, team: s.team, aim: o.aim } }
       const pa = a.p[i], pb = b.p[i], pc = cur.p[i];
-      return { x: Lp(pa[0], pb[0]) + pa[3] * ext, y: Lp(pa[1], pb[1]), z: Lp(pa[2], pb[2]) + pa[5] * ext, vx: pa[3], vz: pa[5], ground: !!(pc[6] & 1), swing: !!(pc[6] & 2), slide: !!(pc[6] & 4), face: +pc[7] || 0, team: s.team };
+      return { x: Lp(pa[0], pb[0]) + pa[3] * ext, y: Lp(pa[1], pb[1]), z: Lp(pa[2], pb[2]) + pa[5] * ext, vx: pa[3], vz: pa[5], ground: !!(pc[6] & 1), swing: !!(pc[6] & 2), slide: !!(pc[6] & 4), face: +pc[7] || 0, team: s.team, aim: { on: !!(pc[6] & 8), x: +pc[8] || 0, z: +pc[9] || 0 } };
     });
     const pg = Array.isArray(cur.pg) ? cur.pg : [];
     return {
@@ -465,7 +510,7 @@
     if (sess && sess.kind === "guest") V = guestView(dt);
     else if (sess) {
       V = viewOf(sess.m, { me: sess.me, demo: sess.kind === "demo" });
-      V.players = sess.m.players.map(p => ({ x: p.x, y: p.y, z: p.z, vx: p.vx, vz: p.vz, ground: p.ground, swing: p.swing > 0, slide: !!(p.slide || p.down), face: p.face, team: p.team }));
+      V.players = sess.m.players.map(p => ({ x: p.x, y: p.y, z: p.z, vx: p.vx, vz: p.vz, ground: p.ground, swing: p.swing > 0, slide: !!(p.slide || p.down), face: p.face, team: p.team, aim: { on: p.aim.on, x: p.aim.x, z: p.aim.z } }));
       if (sess.kind === "demo") V.cornerL = "DEMO";
       if (sess.kind === "host") V.cornerL = "hosting · " + room.H.inside().filter(g => g.seat >= 0).map(g => `${g.name} ${Math.round(g.rtt)} ms`).join(" · ");
     }
@@ -715,6 +760,6 @@
   if (jm) { $("joinCode").value = N.fmtCode(N.cleanCode(jm[1])); show("pJoin"); history.replaceState(null, "", location.pathname + location.search) }
   else show("pMenu");
   /* read-only peek for automated tests, only on localhost */
-  if (N.DEV) window.__ns = () => sess && sess.m ? { state: sess.m.state, timer: sess.m.timer, ball: { ...sess.m.ball }, score: sess.m.score.slice(), paused: sess.m.paused, players: sess.m.players.map(p => ({ x: p.x, z: p.z, y: p.y })) } : sess && sess.kind === "guest" ? { guest: true, own: sess.own && { x: sess.own.x, z: sess.own.z }, paused: !!(sess.latest && sess.latest.pa) } : null;
+  if (N.DEV) window.__ns = () => sess && sess.m ? { state: sess.m.state, timer: sess.m.timer, ball: { ...sess.m.ball }, score: sess.m.score.slice(), paused: sess.m.paused, players: sess.m.players.map(p => ({ x: p.x, z: p.z, y: p.y, aim: { ...p.aim } })) } : sess && sess.kind === "guest" ? { guest: true, own: sess.own && { x: sess.own.x, z: sess.own.z }, paused: !!(sess.latest && sess.latest.pa) } : null;
   addEventListener("beforeunload", () => { if (room && room.H) room.H.close(); if (room && room.G) room.G.leave() });
 })();

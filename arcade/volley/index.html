@@ -48,6 +48,10 @@ button,input,select{font:inherit}
 .corner{position:absolute;left:2%;bottom:3%;color:var(--dim);font-size:.85em}
 .corner.r{left:auto;right:2%}
 .offb{position:absolute;top:1%;width:0;height:0;border:.45em solid transparent;border-bottom:.7em solid var(--mus);transform:translateX(-50%);display:none}
+.grade{position:absolute;left:50%;top:24%;transform:translateX(-50%);font:400 clamp(16px,3vw,30px)/1 "Archivo Black",sans-serif;letter-spacing:.06em;text-shadow:2px 2px 0 #000;animation:pop .9s ease-out forwards}
+.grade.perfect{color:var(--mus)}.grade.good{color:var(--ph)}.grade.early,.grade.late{color:#ff8a70}
+@keyframes pop{0%{transform:translate(-50%,8px) scale(.8);opacity:0}15%{transform:translate(-50%,0) scale(1.1);opacity:1}70%{opacity:1}100%{transform:translate(-50%,-10px);opacity:0}}
+@media(prefers-reduced-motion:reduce){.grade{animation:none}}
 .toast{position:absolute;left:50%;bottom:12%;transform:translateX(-50%);background:var(--ink);border:2px solid var(--mus);color:var(--board);font:600 clamp(12px,1.8vw,15px) Archivo,sans-serif;padding:6px 12px;text-shadow:none;white-space:nowrap;max-width:94%;overflow:hidden;text-overflow:ellipsis}
 
 /* control deck */
@@ -154,6 +158,7 @@ footer{max-width:1040px;margin:0 auto 30px;padding:0 max(2vw,12px);font-size:13p
         <div class="offb" id="offb"></div>
         <div class="corner" id="cL"></div><div class="corner r" id="cR"></div>
         <div class="toast" id="toast" hidden></div>
+        <div class="grade" id="grade" hidden></div>
       </div>
       <div class="sr" aria-live="polite" id="live"></div>
     </div>
@@ -170,7 +175,8 @@ footer{max-width:1040px;margin:0 auto 30px;padding:0 max(2vw,12px);font-size:13p
           <button class="btn ghost" data-go="pControls">Controls</button>
         </div>
         <div class="row"><label class="f" style="flex:1;min-width:200px">Your name<input type="text" id="name" class="nameIn" maxlength="14" autocomplete="nickname" placeholder="Player"></label>
-          <label class="chk" style="align-self:end"><input type="checkbox" id="mute"> Sound off</label></div>
+          <label class="chk" style="align-self:end"><input type="checkbox" id="mute"> Sound off</label>
+          <label class="chk" style="align-self:end" title="Turns off the movement assist and the longer swing window"><input type="checkbox" id="pro"> Pro mode (no assist)</label></div>
       </section>
 
       <!-- offline -->
@@ -246,14 +252,18 @@ footer{max-width:1040px;margin:0 auto 30px;padding:0 max(2vw,12px);font-size:13p
           </tbody>
         </table>
         <ul class="tips">
-          <li><b>Serve:</b> stand behind your baseline, press Hit to toss, then Hit again while the ball is up. Hold a direction to aim. Jump before the second press for a jump serve.</li>
-          <li><b>Three touches:</b> Hit to pass it up near the net, Set to put it high for the spike, then jump and Hit to spike. Hold a direction while spiking to aim: toward the net goes deep, up and down go across the court.</li>
+          <li><b>Serve:</b> stand behind your baseline, press Hit to toss, steer the crosshair, then Hit again while the ball is up. Jump before the second press for a jump serve.</li>
+          <li><b>Three touches:</b> Hit to pass it up near the net, Set to put it high for the spike, then jump and Hit to spike. Before you touch the ball, the small J and K markers show where a pass or a set would go.</li>
+          <li><b>Aiming:</b> when you jump to attack, or after tossing a serve, a crosshair appears on the other side. Your direction keys steer it instead of moving you, and the ball goes right there.</li>
+          <li><b>Spike power</b> comes from three things: a real set before it, hitting at the top of your jump, and being close to the net. The other team sees a rough zone where you're aiming, so mix it up.</li>
+          <li><b>Feedback:</b> PERFECT, GOOD, EARLY or LATE pops up after each touch. Timing changes how fast and high the ball goes, never where it goes.</li>
+          <li><b>Assist</b> is on by default: when you're not steering, you drift toward where you can play the ball, and an early press stays live a bit longer. Tick Pro mode in the menu to turn it off.</li>
           <li><b>In or out:</b> balls landing outside the lines are a point for the other team, so you can let a long one go.</li>
           <li><b>Landing marker:</b> the target on the sand shows where the ball will come down, in the colour of the side it lands on. The outer ring closes in as the ball arrives, and dots show the rest of its flight.</li>
           <li><b>Slide:</b> dive along the sand to save a ball you can't run to. A low ball in front of you is dug up automatically, a bit less accurately than a normal pass. You stay down for a moment after, so don't slide for nothing.</li>
-          <li><b>Block:</b> jump at the net when the other team spikes. A block doesn't count as one of your three touches.</li>
-          <li><b>Timing:</b> a clean contact goes where you aim; a stretched one wanders. After every swing there's a short recovery, so pick your moment.</li>
-          <li><b>Online lag</b> is forgiven: your hits count against where the ball was on your screen, and a jump pressed just before landing still counts.</li>
+          <li><b>Block:</b> jump at the net when the other team spikes. A block doesn't count as one of your three touches. Fast balls are easier to get a hand to when you're right there.</li>
+          <li><b>Recovery:</b> after every swing there's a short recovery, longer after a miss, so pick your moment.</li>
+          <li><b>Online lag</b> is forgiven: your hits count against where the ball was on your screen, a ball that lands right next to you waits a moment for your save to arrive, and a jump pressed just before landing still counts.</li>
         </ul>
         <div class="row"><button class="btn ghost" id="ctlBack">Back</button></div>
       </section>
