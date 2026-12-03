@@ -10,11 +10,12 @@
     RUN: 6.2, ACC: 45, JUMP: 4.7, GP: 15,
     HIST: 64,
     SWING: 14,               // ticks a swing stays "live" looking for the ball
-    WHIFF: 20, AFTER: 26     // recovery after a missed swing / after a contact
+    WHIFF: 20, AFTER: 26,    // recovery after a missed swing / after a contact
+    SLIDE: 20, SLIDEV: 9.5, DOWN: 28   // slide: ticks of lunge, its speed, then ticks lying on the sand
   };
   /* input bits: held keys, plus "pressed this tick" edges so a tap is never lost */
-  const B = { L: 1, R: 2, U: 4, D: 8, JUMP: 16, HIT: 32, SET: 64, PJUMP: 128, PHIT: 256, PSET: 512 };
-  const HELD = 127, PRESS = 896;
+  const B = { L: 1, R: 2, U: 4, D: 8, JUMP: 16, HIT: 32, SET: 64, PJUMP: 128, PHIT: 256, PSET: 512, PSLIDE: 1024 };
+  const HELD = 127, PRESS = 1920;
 
   const dirOf = team => team ? -1 : 1;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -39,7 +40,7 @@
       players: seats.map((s, i) => ({
         seat: i, team: s.team, kind: s.kind, name: s.name,
         x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, ground: true, face: 0,
-        swing: 0, swingK: "hit", swingSeen: 0, cool: 0, jbuf: 0, lastB: 0,
+        swing: 0, swingK: "hit", swingSeen: 0, cool: 0, jbuf: 0, lastB: 0, slide: 0, down: 0, sdx: 1, sdz: 0, slideSeen: 0,
         ai: { seq: -1, wait: 0, ex: 0, ez: 0, leave: false, block: false, aim: [0, 0] }
       })),
       hist: new Array(C.HIST), events: []
@@ -50,7 +51,7 @@
   }
 
   function resetRally(m) {
-    for (const p of m.players) { const h = home(m, p); p.x = h.x; p.z = h.z; p.y = 0; p.vx = p.vy = p.vz = 0; p.ground = true; p.swing = 0; p.cool = 0; p.face = p.team ? Math.PI : 0 }
+    for (const p of m.players) { const h = home(m, p); p.x = h.x; p.z = h.z; p.y = 0; p.vx = p.vy = p.vz = 0; p.ground = true; p.swing = 0; p.cool = 0; p.slide = 0; p.down = 0; p.face = p.team ? Math.PI : 0 }
     const t = m.players.filter(p => p.team === m.serveTeam), s = t[m.serveIdx[m.serveTeam] % t.length];
     m.server = s.seat; s.x = -dirOf(s.team) * (C.HL + 1); s.z = 1.2;
     m.state = "serve"; m.timer = 0; m.touches = 0; m.touchTeam = -1; m.lastToucher = -1; m.blocked = false;
@@ -64,10 +65,20 @@
   /* ---------------- players ---------------- */
   function movePlayer(p, b, serving) {
     let mx = (b & B.R ? 1 : 0) - (b & B.L ? 1 : 0), mz = (b & B.D ? 1 : 0) - (b & B.U ? 1 : 0);
-    const n = Math.hypot(mx, mz); if (n) { mx /= n; mz /= n; p.face = Math.atan2(mz, mx) }
+    const n = Math.hypot(mx, mz); if (n) { mx /= n; mz /= n }
+    /* slide: a fast lunge along the sand, then a moment lying down before you can move again */
+    if ((b & B.PSLIDE) && p.ground && !p.slide && !p.down && !p.swing && !serving) {
+      if (n) { p.sdx = mx; p.sdz = mz } else { p.sdx = Math.cos(p.face); p.sdz = Math.sin(p.face) }
+      p.face = Math.atan2(p.sdz, p.sdx); p.slide = C.SLIDE; p.jbuf = 0;
+    }
+    if (p.slide || p.down) {
+      const v = p.slide ? C.SLIDEV * (.45 + .55 * p.slide / C.SLIDE) : 0;
+      p.vx += (p.sdx * v - p.vx) * (p.slide ? .5 : .25); p.vz += (p.sdz * v - p.vz) * (p.slide ? .5 : .25);
+      if (p.slide && --p.slide === 0) p.down = C.DOWN; else if (p.down) p.down--;
+      mx = mz = 0; b &= ~(B.PJUMP | B.JUMP); p.jbuf = 0;
+    } else if (n) p.face = Math.atan2(mz, mx);
     const ctl = p.ground ? 1 : .25, sp = p.swing > 0 && p.ground ? .45 : 1, a = C.ACC * C.DT * ctl;
-    p.vx += clamp(mx * C.RUN * sp - p.vx, -a, a);
-    p.vz += clamp(mz * C.RUN * sp - p.vz, -a, a);
+    if (!p.slide && !p.down) { p.vx += clamp(mx * C.RUN * sp - p.vx, -a, a); p.vz += clamp(mz * C.RUN * sp - p.vz, -a, a) }
     if (b & B.PJUMP) p.jbuf = 7;               // a jump pressed just before landing still counts
     if (p.jbuf > 0) { p.jbuf--; if (p.ground) { p.vy = C.JUMP; p.ground = false; p.jbuf = 0 } }
     p.x += p.vx * C.DT; p.z += p.vz * C.DT;
@@ -83,6 +94,12 @@
 
   /* can a player reach the ball, and how cleanly (q 0..1, -1 = out of reach) */
   function reach(p, kind, bx, by, bz) {
+    if (kind === "dig") {
+      /* sliding: arms stretched out in front, close to the sand */
+      const dh = Math.hypot(bx - (p.x + p.sdx * .6), bz - (p.z + p.sdz * .6)), rel = by - p.y;
+      if (dh > 1.3 || rel < 0 || rel > 1.15) return -1;
+      return clamp(.6 - .35 * dh / 1.3, 0, .6);
+    }
     const dh = Math.hypot(bx - p.x, bz - p.z), rel = by - p.y;
     let max, lo, hi, mid;
     if (!p.ground) { max = 1.05; lo = 1.2; hi = 3.1; mid = 2.4 }
@@ -129,15 +146,15 @@
     } else if (myT >= 2) {
       clearNet(b, d * (5.5 + ax * 1.5) + err(2), 0, az * 2.5 + err(2), 1.4);
       out = "free";
-    } else if (kind === "set") {
+    } else if (kind === "set" && kind !== "dig") {
       const who = mates.length ? mates.reduce((a, o) => Math.abs(o.x) < Math.abs(a.x) ? o : a, mates[0]) : p;
       const tz = clamp((who === p ? p.z : who.z) + az * 1.2, -3, 3);
       launch(b, -d * 1.1 + err(.9), 2.4, tz + err(.9), 1.15);
       out = "set";
     } else {
       const tz = clamp(p.z * .35 + az * 1.2, -2.5, 2.5);
-      launch(b, -d * 2 + err(1.6), 1.5, tz + err(1.6), 1.25);
-      out = "pass";
+      launch(b, -d * 2 + err(1.6), 1.5, tz + err(1.6), kind === "dig" ? 1.4 : 1.25);
+      out = kind === "dig" ? "dig" : "pass";
     }
     return { vx: b.vx, vy: b.vy, vz: b.vz, kind: out };
   }
@@ -189,14 +206,16 @@
 
   /* a live swing tries to meet the ball. Lag compensation: check against the ball as this player saw it
      (up to 20 ticks ago) if nobody touched it since, then replay the ball forward from that moment. */
-  function trySwing(m, p, bits, seen) {
+  function trySwing(m, p, bits, seen, kind) {
+    kind = kind || p.swingK;
     let k = Math.max(m.tick - 20, Math.min(m.tick, seen | 0)), h = null, q = -1, src = null;
     if (k < m.tick) { h = m.hist[k % C.HIST]; if (!h || h.tick !== k || h.seq !== m.touchSeq) h = null }
-    if (h) { q = reach(p, p.swingK, h.x, h.y, h.z); if (q >= 0) src = h }
-    if (!src) { q = reach(p, p.swingK, m.ball.x, m.ball.y, m.ball.z); if (q >= 0) { src = m.ball; k = m.tick } }
+    if (h) { q = reach(p, kind, h.x, h.y, h.z); if (q >= 0) src = h }
+    if (!src) { q = reach(p, kind, m.ball.x, m.ball.y, m.ball.z); if (q >= 0) { src = m.ball; k = m.tick } }
     if (!src) return;
-    const v = computeHit(m, p, bits, src, q, p.swingK);
-    p.swing = 0; p.cool = C.AFTER;
+    if (kind === "dig" && m.lastToucher === p.seat && m.touchTeam === p.team && m.touchSeq === p.digSeq) return;
+    const v = computeHit(m, p, bits, src, q, kind);
+    p.swing = 0; p.cool = C.AFTER; if (kind === "dig") p.digSeq = m.touchSeq + 1;
     if (!touch(m, p, v.kind)) return;
     const nb = { x: src.x, y: src.y, z: src.z, vx: v.vx, vy: v.vy, vz: v.vz };
     for (let i = k; i < m.tick; i++) if (ballStep(nb)) break;
@@ -245,10 +264,12 @@
       const inp = inputs[p.seat] || { b: 0, seen: m.tick };
       let b = inp.b, seen = inp.seen;
       if (p.kind === "cpu") { b = ai(m, p); seen = m.tick }
+      const wasSliding = p.slide;
       movePlayer(p, b, m.state === "serve" && p.seat === m.server);
+      if (p.slide && !wasSliding) p.slideSeen = seen;
       p.lastB = b;
       /* a new swing only once the last one has finished and recovered: no spamming */
-      if ((b & (B.PHIT | B.PSET)) && p.swing === 0 && p.cool === 0) {
+      if ((b & (B.PHIT | B.PSET)) && p.swing === 0 && p.cool === 0 && !p.slide && !p.down) {
         p.swing = C.SWING; p.swingK = b & B.PHIT ? "hit" : "set"; p.swingSeen = seen;
         if (m.state === "serve" && m.server === p.seat) serveAction(m, p, b);
       }
@@ -262,6 +283,8 @@
       else if (m.timer > 480 && b.vy < 0 && b.y < s.y + 2.3) serveHit(m, s, s.lastB, .7);
     } else if (m.state === "play") {
       for (const p of ps) if (p.swing > 0 && m.state === "play") trySwing(m, p, p.lastB, p.swingSeen + (C.SWING - p.swing));
+      /* sliding players dig anything low in front of them */
+      for (const p of ps) if (p.slide > 0 && m.state === "play") trySwing(m, p, p.lastB, p.slideSeen + (C.SLIDE - p.slide), "dig");
       if (m.state === "play") {
         const px = m.ball.x, r = ballStep(m.ball), lt = ps[m.lastToucher];
         if (r === "antenna") fault(m, lt ? lt.team : m.serveTeam, "Outside the antenna");
@@ -303,7 +326,7 @@
     if (A.seq !== m.touchSeq) {
       A.seq = m.touchSeq; A.wait = Math.hypot(ball.vx, ball.vz) > 11 ? 2 + (Math.random() * 4 | 0) : 5 + (Math.random() * 9 | 0);
       const big = Math.random() < .1 ? 1 : 0; A.ex = (Math.random() - .5) * (.6 + big * 2.2); A.ez = (Math.random() - .5) * (.6 + big * 2.2);
-      A.leave = Math.random() < .85; A.block = Math.random() < .55; A.aim = [(Math.random() * 3 | 0) - 1, (Math.random() * 3 | 0) - 1];
+      A.leave = Math.random() < .85; A.block = Math.random() < .55; A.dive = Math.random() < .8; A.aim = [(Math.random() * 3 | 0) - 1, (Math.random() * 3 | 0) - 1];
     }
     if (m.state === "serve") {
       if (m.server === p.seat) {
@@ -323,8 +346,12 @@
       const out = Math.abs(land.x) > C.HL + .35 || Math.abs(land.z) > C.HW + .35;
       const who = mates.reduce((a, o) => Math.hypot(o.x - low.x, o.z - low.z) < Math.hypot(a.x - low.x, a.z - low.z) ? o : a);
       if (out && A.leave) { const h = home(m, p); go(h.x, h.z); return b }
-      if (who === p) go(low.x - d * .25 + A.ex * .5, low.z + A.ez * .5, .1);
-      else { const h = home(m, p); go(h.x * .8, h.z) }
+      if (who === p) {
+        go(low.x - d * .25 + A.ex * .5, low.z + A.ez * .5, .1);
+        /* too far to run to in time: dive for it */
+        const far = Math.hypot(low.x - p.x, low.z - p.z), t = low.t / 60;
+        if (p.ground && !p.slide && !p.down && far > C.RUN * t + .7 && far < C.RUN * t + 2.8 && low.t < 24 && A.dive) b |= B.PSLIDE;
+      } else { const h = home(m, p); go(h.x * .8, h.z) }
       if (p.ground && ball.vy < 0 && reach(p, "hit", ball.x, ball.y, ball.z) > .15) b |= B.PHIT | B.HIT;
       return b;
     }

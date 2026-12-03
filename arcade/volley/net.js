@@ -12,7 +12,7 @@
 (function (root) {
   const ALPHA = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
   const PREFIX = "tds-nightspike-";
-  const PROTO = 2;
+  const PROTO = 3;
 
   function newCode() {
     const a = new Uint32Array(8); crypto.getRandomValues(a);
@@ -123,10 +123,10 @@
         return;
       }
       if (g.state !== "in") return;          // waiting guests can't do anything
-      if (d.t === "i" && num(d.q, 0, 1e9) && num(d.b, 0, 1023) && num(d.v, 0, 1e9)) {
+      if (d.t === "i" && num(d.q, 0, 1e9) && num(d.b, 0, 2047) && num(d.v, 0, 1e9)) {
         g.q.push({ q: d.q | 0, b: d.b | 0, v: d.v | 0 });
         /* keep latency low: if inputs pile up, drop the oldest but keep their button presses */
-        while (g.q.length > 6) { const x = g.q.shift(); g.q[0].b |= x.b & 896 }
+        while (g.q.length > 6) { const x = g.q.shift(); g.q[0].b |= x.b & 1920 }
       } else if (d.t === "po" && num(d.ts, 0, 1e13)) g.rtt = g.rtt ? g.rtt * .7 + (now - d.ts) * .3 : now - d.ts;
     }
     function drop(g, why) { if (why) try { g.conn.send({ t: "no", why }) } catch (_) {} H.guests.delete(g.id); clearTimeout(g.reqTimer); setTimeout(() => g.conn.close(), 300); o.onGone(g) }

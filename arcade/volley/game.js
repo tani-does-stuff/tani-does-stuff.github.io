@@ -13,8 +13,9 @@
 
   /* ================= input ================= */
   const keys = new Set(), touchK = new Set(), tapped = new Set();   /* tapped: pressed since the last tick, so a quick tap is never lost */
-  const KM = { KeyA: "L", ArrowLeft: "L", KeyD: "R", ArrowRight: "R", KeyW: "U", ArrowUp: "U", KeyS: "D", ArrowDown: "D", Space: "JUMP", KeyJ: "HIT", Enter: "HIT", NumpadEnter: "HIT", KeyK: "SET" };
+  const KM = { KeyA: "L", ArrowLeft: "L", KeyD: "R", ArrowRight: "R", KeyW: "U", ArrowUp: "U", KeyS: "D", ArrowDown: "D", Space: "JUMP", KeyJ: "HIT", Enter: "HIT", NumpadEnter: "HIT", KeyK: "SET", ShiftLeft: "SLIDE", ShiftRight: "SLIDE", KeyL: "SLIDE" };
   let playing = false, prevHeld = 0, padStart = false, stickBits = 0;
+  const SLIDE_HELD = 1 << 20;   /* local only: the slide button is held (only the press is sent) */
   addEventListener("keydown", e => {
     unlockAudio();
     if (!playing) return;
@@ -52,7 +53,7 @@
     let b = stickBits;
     const has = k => keys.has(k) || touchK.has(k) || tapped.has(k);
     if (has("L")) b |= B.L; if (has("R")) b |= B.R; if (has("U")) b |= B.U; if (has("D")) b |= B.D;
-    if (has("JUMP")) b |= B.JUMP; if (has("HIT")) b |= B.HIT; if (has("SET")) b |= B.SET;
+    if (has("JUMP")) b |= B.JUMP; if (has("HIT")) b |= B.HIT; if (has("SET")) b |= B.SET; if (has("SLIDE")) b |= SLIDE_HELD;
     const pads = navigator.getGamepads ? navigator.getGamepads() : [];
     let start = false;
     for (const g of pads) {
@@ -60,7 +61,7 @@
       const bt = i => g.buttons[i] && g.buttons[i].pressed, ax = g.axes[0] || 0, ay = g.axes[1] || 0;
       if (ax < -.35 || bt(14)) b |= B.L; if (ax > .35 || bt(15)) b |= B.R;
       if (ay < -.35 || bt(12)) b |= B.U; if (ay > .35 || bt(13)) b |= B.D;
-      if (bt(0)) b |= B.JUMP; if (bt(2) || bt(3)) b |= B.HIT; if (bt(1)) b |= B.SET;
+      if (bt(0)) b |= B.JUMP; if (bt(2) || bt(3)) b |= B.HIT; if (bt(1)) b |= B.SET; if (bt(4) || bt(5) || bt(7)) b |= SLIDE_HELD;
       if (bt(9)) start = true;
     }
     if (start && !padStart && playing) setTimeout(togglePause);
@@ -74,8 +75,9 @@
     if ((h & B.JUMP) && !(prevHeld & B.JUMP)) b |= B.PJUMP;
     if ((h & B.HIT) && !(prevHeld & B.HIT)) b |= B.PHIT;
     if ((h & B.SET) && !(prevHeld & B.SET)) b |= B.PSET;
+    if ((h & SLIDE_HELD) && !(prevHeld & SLIDE_HELD)) b |= B.PSLIDE;
     prevHeld = h; tapped.clear();
-    return b;
+    return b & ~SLIDE_HELD;
   }
 
   /* ================= sound ================= */
@@ -97,7 +99,8 @@
     const s = AC.createBufferSource(), g = AC.createGain(); g.gain.value = vol || .15; s.buffer = buf; s.connect(g).connect(AC.destination); s.start();
   }
   function sfx(k) {
-    if (k === "pass" || k === "free" || k === "roll") tone(260, .09, "square", .1, 180);
+    if (k === "dig") { noise(.07, .1); tone(200, .1, "square", .1, 150) }
+    else if (k === "pass" || k === "free" || k === "roll") tone(260, .09, "square", .1, 180);
     else if (k === "set" || k === "tip") tone(520, .12, "triangle", .14, 700);
     else if (k === "spike") { noise(.12, .2); tone(140, .15, "square", .12, 60) }
     else if (k === "block") { noise(.08, .18); tone(220, .12, "square", .12, 110) }
@@ -163,8 +166,17 @@
   const shadowM = new T.MeshBasicMaterial({ color: 0, transparent: true, opacity: .35, depthWrite: false });
   const mkShadow = r => { const s = new T.Mesh(new T.CircleGeometry(r, 10), shadowM); s.rotation.x = -Math.PI / 2; s.position.y = .015; scene.add(s); return s };
   const ballSh = mkShadow(.18);
-  const ring = new T.Mesh(new T.RingGeometry(.3, .42, 16), new T.MeshBasicMaterial({ color: 0xf2c23a, transparent: true, opacity: .75, depthWrite: false, side: T.DoubleSide }));
-  ring.rotation.x = -Math.PI / 2; ring.position.y = .02; scene.add(ring);
+  /* landing marker: a target in the colour of the side it's coming down on, a ring that closes in as the
+     ball arrives, a thin post up to the ball's height, and a dotted line along the rest of its flight */
+  const mk = new T.Group(); scene.add(mk);
+  const flat = (geo, c, o) => { const m = new T.Mesh(geo, new T.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false, side: T.DoubleSide })); m.rotation.x = -Math.PI / 2; mk.add(m); return m };
+  const mkFill = flat(new T.CircleGeometry(.5, 24), 0xffffff, .22), mkRing = flat(new T.RingGeometry(.44, .56, 28), 0xffffff, .95), mkDot = flat(new T.CircleGeometry(.11, 12), 0xffffff, 1);
+  const mkTime = flat(new T.RingGeometry(.92, 1, 32), 0xffffff, .85);
+  mk.position.y = .03;
+  const pathN = 28, pathG = new T.BufferGeometry(); pathG.setAttribute("position", new T.Float32BufferAttribute(new Float32Array(pathN * 3), 3));
+  const pathM = new T.PointsMaterial({ color: 0xf6ecd0, size: 4, sizeAttenuation: false, transparent: true, opacity: .9, depthTest: false });
+  const path = new T.Points(pathG, pathM); path.renderOrder = 4; scene.add(path);
+  const TEAMC = [new T.Color(0xff6a50), new T.Color(0x6cc0ff)];
   /* players: chunky low-poly figures, about 1.9 m tall */
   const SKIN = [0xf1c7a0, 0x8d5a3b, 0xd9a273, 0x5e3a24, 0xe8b48c, 0xb87850];
   const SHIRT = [[0xd8321f, 0x7a1a10], [0x2a8fd8, 0x16466e]], HAIR = [0x1d140c, 0x3a2414, 0xf2c23a, 0x6b3d1e];
@@ -203,8 +215,13 @@
   const v3 = new T.Vector3();
   /* where will the ball land (for the ring on the sand) */
   function landing(b) {
-    const s = { x: b.x, y: b.y, z: b.z, vx: b.vx || 0, vy: b.vy || 0, vz: b.vz || 0 };
-    for (let i = 0; i < 300; i++) { const r = ballStep(s); if (r === "ground") return s; if (r === "antenna" || r === "under") return null }
+    const s = { x: b.x, y: b.y, z: b.z, vx: b.vx || 0, vy: b.vy || 0, vz: b.vz || 0 }, pts = [];
+    for (let i = 1; i < 300; i++) {
+      const r = ballStep(s);
+      if (i % 2 === 0) pts.push(s.x, s.y, s.z);
+      if (r === "ground") return { x: s.x, z: s.z, t: i, pts };
+      if (r === "antenna" || r === "under") return null;
+    }
     return null;
   }
   function draw(V, dt) {
@@ -218,13 +235,30 @@
       f.legs[0].rotation.z = run + (p.ground ? 0 : .5); f.legs[1].rotation.z = -run + (p.ground ? 0 : -.3);
       const up = p.swing ? (p.ground ? 1.6 : 2.9) : (p.ground ? 0 : 1.2);
       f.arms.forEach((a, k) => { a.rotation.z += ((up ? up : (k ? -run : run) * .6) - a.rotation.z) * .45 });
+      /* sliding / lying on the sand: tip the whole body forward */
+      const lie = p.slide ? 1.25 : 0;
+      f.body.rotation.z += (-lie - f.body.rotation.z) * .35;
+      f.body.position.y += ((p.slide ? .22 : 0) - f.body.position.y) * .35;
+      if (p.slide) { f.arms.forEach(a => { a.rotation.z = 2.9 }); f.legs.forEach(l => { l.rotation.z = 0 }) }
       f.shadow.position.set(p.x, .015, p.z); f.shadow.scale.setScalar(Math.max(.4, 1 - p.y / 3));
     });
     ball.position.set(V.ball.x, V.ball.y, V.ball.z);
     ball.rotation.z -= (V.ball.vx || 0) * dt * .8; ball.rotation.x += (V.ball.vz || 0) * dt * .8;
     ballSh.position.set(V.ball.x, .015, V.ball.z); ballSh.scale.setScalar(Math.max(.3, 1 - V.ball.y / 8));
-    const L = V.state === "play" && V.ball.y > .5 ? landing(V.ball) : null;
-    ring.visible = !!L; if (L) ring.position.set(L.x, .02, L.z);
+    const L = V.state === "play" && V.ball.y > .4 ? landing(V.ball) : null;
+    mk.visible = path.visible = !!L;
+    if (L) {
+      mk.position.x = L.x; mk.position.z = L.z;
+      const c = TEAMC[L.x < 0 ? 0 : 1];
+      for (const o of [mkFill, mkRing, mkDot, mkTime]) o.material.color.copy(c);
+      /* the outer ring closes in on the target as the ball comes down */
+      const k = Math.min(1, L.t / 70); mkTime.scale.setScalar(.55 + k * 1.1); mkTime.material.opacity = .9 - k * .5;
+      mkRing.scale.setScalar(1 + Math.sin(performance.now() / 120) * .06);
+      /* dotted path: spread the predicted points evenly over the dots */
+      const arr = pathG.attributes.position.array, n = L.pts.length / 3;
+      for (let i = 0; i < pathN; i++) { const j = Math.min(n - 1, Math.floor(i * n / pathN)) * 3; arr[i * 3] = L.pts[j]; arr[i * 3 + 1] = L.pts[j + 1]; arr[i * 3 + 2] = L.pts[j + 2] }
+      pathG.attributes.position.needsUpdate = true; pathM.color.copy(c).lerp(new T.Color(0xffffff), .45);
+    }
     camX += (V.ball.x * .25 - camX) * Math.min(1, dt * 2.5);
     shake *= Math.pow(.02, dt);
     /* very wide screens (phones held sideways) put the court higher, clear of the thumb controls */
@@ -308,7 +342,7 @@
     const b = m.ball;
     const base = {
       t: "s", k: m.tick, st: STATES.indexOf(m.state), tm: m.timer, b: [r2(b.x), r2(b.y), r2(b.z), r2(b.vx), r2(b.vy), r2(b.vz), b.held ? 1 : 0],
-      p: m.players.map(p => [r2(p.x), r2(p.y), r2(p.z), r2(p.vx), r2(p.vy), r2(p.vz), (p.ground ? 1 : 0) | (p.swing > 0 ? 2 : 0), r2(p.face)]),
+      p: m.players.map(p => [r2(p.x), r2(p.y), r2(p.z), r2(p.vx), r2(p.vy), r2(p.vz), (p.ground ? 1 : 0) | (p.swing > 0 ? 2 : 0) | (p.slide || p.down ? 4 : 0), r2(p.face)]),
       sc: m.score, tt: m.touchTeam, tc: m.touches, ts: m.touchSeq, lt: m.lastToucher, lk: m.lastKind, sv: m.server, w: m.winner, lp: m.lastPoint, wy: m.why,
       pa: m.paused ? 1 : 0, ev, pg: m.players.map(p => p.kind === "net" ? Math.round((seatGuest(p.seat) || {}).rtt || 0) : -1)
     };
@@ -336,13 +370,14 @@
     const sp = d.p[sess.me];
     if (sp && typeof d.a === "number") {
       const was = sess.own && { x: sess.own.x, z: sess.own.z };
-      if (!sess.own) sess.own = { seat: sess.me, team: sess.seats[sess.me].team, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, ground: true, face: 0, jbuf: 0, cool: 0, swing: 0, swingK: "hit" };
+      if (!sess.own) sess.own = { seat: sess.me, team: sess.seats[sess.me].team, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, ground: true, face: 0, jbuf: 0, cool: 0, swing: 0, swingK: "hit", slide: 0, down: 0, sdx: 1, sdz: 0 };
       const o2 = sess.own, serving = STATES[d.st] === "serve" && d.sv === sess.me;
       o2.x = +sp[0] || 0; o2.y = +sp[1] || 0; o2.z = +sp[2] || 0; o2.vx = +sp[3] || 0; o2.vy = +sp[4] || 0; o2.vz = +sp[5] || 0; o2.ground = !!(sp[6] & 1);
       sess.hist = sess.hist.filter(h => h.q > d.a);
-      const sw = o2.swing, cl = o2.cool;
-      for (const h of sess.hist) movePlayer(o2, h.b, serving);
-      o2.swing = sw; o2.cool = cl;
+      /* the host's slide timers aren't sent; replaying from them would restart a slide, so keep ours */
+      const keep = { swing: o2.swing, cool: o2.cool, slide: o2.slide, down: o2.down, sdx: o2.sdx, sdz: o2.sdz, face: o2.face };
+      for (const h of sess.hist) movePlayer(o2, h.b & ~B.PSLIDE, serving);
+      Object.assign(o2, keep);
       if (was) { const ex = was.x - o2.x, ez = was.z - o2.z; if (Math.hypot(ex, ez) > 2) sess.err = { x: 0, z: 0 }; else { sess.err.x += ex; sess.err.z += ez } }
     }
   }
@@ -358,14 +393,15 @@
     const o = sess.own, cur = sess.cur, serving = cur && STATES[cur.st] === "serve" && cur.sv === sess.me;
     movePlayer(o, bits & ~(B.PHIT | B.PSET), serving);
     /* same swing rules as the host: one swing at a time, then a recovery */
-    if ((bits & (B.PHIT | B.PSET)) && o.swing === 0 && o.cool === 0) { o.swing = C.SWING; o.swingK = bits & B.PHIT ? "hit" : "set" }
+    if ((bits & (B.PHIT | B.PSET)) && o.swing === 0 && o.cool === 0 && !o.slide && !o.down) { o.swing = C.SWING; o.swingK = bits & B.PHIT ? "hit" : "set" }
     const vb = sess.viewBall;
-    if (o.swing > 0 && !sess.pred && vb && cur && STATES[cur.st] === "play") {
-      const q = reach(o, o.swingK, vb.x, vb.y, vb.z);
+    const kind = o.slide > 0 ? "dig" : o.swingK;
+    if ((o.swing > 0 || o.slide > 0) && !sess.pred && vb && cur && STATES[cur.st] === "play" && !(kind === "dig" && cur.lt === sess.me && cur.tt === o.team)) {
+      const q = reach(o, kind, vb.x, vb.y, vb.z);
       if (q >= 0) {
         /* show my own hit straight away; the host confirms it a moment later */
         const ctx = { touchTeam: cur.tt, touches: cur.tc, touchSeq: cur.ts, players: sess.seats.map((s, i) => ({ seat: i, team: s.team, x: i === sess.me ? o.x : cur.p[i][0], z: i === sess.me ? o.z : cur.p[i][2] })) };
-        const v = computeHit(ctx, o, bits, vb, q, o.swingK);
+        const v = computeHit(ctx, o, bits, vb, q, kind);
         sess.pred = { x: vb.x, y: vb.y, z: vb.z, vx: v.vx, vy: v.vy, vz: v.vz, seq: cur.ts, age: 0, out: 0 };
         o.swing = 0; o.cool = C.AFTER; sfx(v.kind); sess.predHit = 1;
         if (v.kind === "spike") shake = .18;
@@ -402,9 +438,9 @@
     }
     const dec = Math.pow(.0005, dt); sess.err.x *= dec; sess.err.z *= dec;
     const players = sess.seats.map((s, i) => {
-      if (i === sess.me) { const o = sess.own; return { x: o.x + sess.err.x, y: o.y, z: o.z + sess.err.z, vx: o.vx, vz: o.vz, ground: o.ground, swing: o.swing > 0, face: o.face, team: s.team } }
+      if (i === sess.me) { const o = sess.own; return { x: o.x + sess.err.x, y: o.y, z: o.z + sess.err.z, vx: o.vx, vz: o.vz, ground: o.ground, swing: o.swing > 0, slide: !!(o.slide || o.down), face: o.face, team: s.team } }
       const pa = a.p[i], pb = b.p[i], pc = cur.p[i];
-      return { x: Lp(pa[0], pb[0]) + pa[3] * ext, y: Lp(pa[1], pb[1]), z: Lp(pa[2], pb[2]) + pa[5] * ext, vx: pa[3], vz: pa[5], ground: !!(pc[6] & 1), swing: !!(pc[6] & 2), face: +pc[7] || 0, team: s.team };
+      return { x: Lp(pa[0], pb[0]) + pa[3] * ext, y: Lp(pa[1], pb[1]), z: Lp(pa[2], pb[2]) + pa[5] * ext, vx: pa[3], vz: pa[5], ground: !!(pc[6] & 1), swing: !!(pc[6] & 2), slide: !!(pc[6] & 4), face: +pc[7] || 0, team: s.team };
     });
     const pg = Array.isArray(cur.pg) ? cur.pg : [];
     return {
@@ -429,7 +465,7 @@
     if (sess && sess.kind === "guest") V = guestView(dt);
     else if (sess) {
       V = viewOf(sess.m, { me: sess.me, demo: sess.kind === "demo" });
-      V.players = sess.m.players.map(p => ({ x: p.x, y: p.y, z: p.z, vx: p.vx, vz: p.vz, ground: p.ground, swing: p.swing > 0, face: p.face, team: p.team }));
+      V.players = sess.m.players.map(p => ({ x: p.x, y: p.y, z: p.z, vx: p.vx, vz: p.vz, ground: p.ground, swing: p.swing > 0, slide: !!(p.slide || p.down), face: p.face, team: p.team }));
       if (sess.kind === "demo") V.cornerL = "DEMO";
       if (sess.kind === "host") V.cornerL = "hosting · " + room.H.inside().filter(g => g.seat >= 0).map(g => `${g.name} ${Math.round(g.rtt)} ms`).join(" · ");
     }
