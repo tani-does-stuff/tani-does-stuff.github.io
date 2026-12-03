@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Node Map · tani-does-stuff arcade</title>
+<meta name="description" content="Every Satisfactory resource node on one map, no fog of war. Import your save to see what you've tapped, and let the base planner pick a spot for a factory.">
+<link rel="icon" type="image/png" href="../../assets/avatar.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600&family=VT323&display=swap" rel="stylesheet">
+<style>
+/* Same cabinet as the planner: marquee, cream control deck, CRT screen. The screen is the map. */
+:root{--bg:#0b100d;--ink:#1d140c;--board:#f6ecd0;--red:#d8321f;--mus:#f2c23a;--grn:#1f5a3a;--cab:#2a4fa8;--scr:#07110b;--ph:#d9f5c9;--dim:#8fb29a;--txt:#efe9d8;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg) radial-gradient(ellipse at 50% -10%,rgba(242,194,58,.14),transparent 60%);color:var(--txt);font:16px/1.5 Archivo,system-ui,sans-serif;min-height:100svh}
+a{color:inherit}
+button,input,select{font:inherit}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px max(3vw,16px)}
+.brand{font:400 clamp(16px,2vw,22px)/1 "Archivo Black",sans-serif;background:var(--mus);color:var(--ink);padding:8px 12px;transform:rotate(-1.5deg);text-decoration:none;white-space:nowrap;flex-shrink:0}
+.back{white-space:nowrap;flex-shrink:0;font-weight:600;text-decoration:none;border:2px solid var(--txt);padding:8px 12px;min-height:40px;display:inline-flex;align-items:center}
+.back:hover,.back:focus-visible{border-color:var(--mus);outline:none}
+.cab{max-width:1400px;margin:8px auto 40px;padding:0 max(2vw,12px)}
+.marquee{position:relative;background:var(--ink);border:6px solid #000;border-bottom:0;padding:18px 22px 0;overflow:hidden;box-shadow:inset 0 0 0 3px var(--mus),0 0 50px rgba(242,194,58,.25)}
+.marquee::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(135deg,transparent 0 22px,rgba(216,50,31,.16) 22px 44px)}
+.marquee h1{position:relative;margin:0;font:400 clamp(30px,6vw,64px)/.95 "Archivo Black",sans-serif;color:var(--mus);letter-spacing:-.01em;text-shadow:3px 3px 0 var(--red),6px 6px 0 #000}
+.marquee p{position:relative;margin:8px 0 0;font-weight:600;color:var(--board)}
+.modes{position:relative;display:flex;gap:6px;margin-top:14px}
+.modes a{font:400 15px "Archivo Black",sans-serif;text-decoration:none;padding:9px 16px 8px;background:#000;color:var(--board);border:3px solid var(--mus);border-bottom:0}
+.modes a[aria-current=page]{background:var(--mus);color:var(--ink)}
+.modes a:hover:not([aria-current]),.modes a:focus-visible{color:var(--mus);outline:none}
+.body{background:var(--cab);border:6px solid #000;padding:14px;display:grid;gap:14px;background-image:linear-gradient(90deg,rgba(0,0,0,.25),transparent 12%,transparent 88%,rgba(0,0,0,.25))}
+@media(min-width:1000px){.body{grid-template-columns:minmax(320px,380px) minmax(0,1fr);align-items:start}.deck{order:0}.body .screen{order:1;position:sticky;top:12px}}
+
+.deck{background:var(--board);color:var(--ink);border:4px solid var(--ink);box-shadow:6px 6px 0 #000}
+.deck h2{font:400 20px/1.1 "Archivo Black",sans-serif;margin:0 0 10px}
+.deck section{padding:14px 16px;border-bottom:3px dashed #c7b58c}
+.deck section:last-child{border-bottom:0}
+label{display:block;font-weight:600;font-size:13px;margin-bottom:3px}
+input,select{width:100%;background:#fffaf0;border:2px solid var(--ink);padding:9px 10px;color:var(--ink);font-size:16px}
+input:focus,select:focus{outline:3px solid var(--mus)}
+input[type=checkbox]{width:auto;accent-color:var(--grn)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 14px;background:var(--ink);color:var(--mus);font:400 14px "Archivo Black",sans-serif;text-decoration:none;border:0;cursor:pointer}
+.btn:hover,.btn:focus-visible{background:var(--red);color:#fff;outline:none}
+.btn.go{background:var(--red);color:#fff;box-shadow:inset 0 -4px 0 rgba(0,0,0,.35),3px 3px 0 #000;min-height:48px;font-size:16px;width:100%}
+.btn.go:hover,.btn.go:focus-visible{background:#b72412}
+.btn.sm{min-height:36px;padding:0 10px;font-size:13px}
+.note{font-size:13px;color:#5a4a36;margin:8px 0 0}
+.note b{overflow-wrap:anywhere}
+.out{font-weight:600;font-size:14px;min-height:1.4em;margin:6px 0 0}
+.out.ok{color:var(--grn)}.out.err{color:var(--red)}
+.drop{display:block;border:3px dashed var(--ink);background:#fffaf0;padding:14px;text-align:center;cursor:pointer;font-weight:600}
+.drop:hover,.drop:focus-within,.drop.over{background:#fff3c4;border-color:var(--red)}
+.drop small{display:block;font-weight:400;color:#5a4a36;font-size:13px}
+.prog{height:12px;border:2px solid var(--ink);background:#fffaf0;margin-top:8px;display:none}
+.prog i{display:block;height:100%;width:0;background:var(--grn)}
+.savecard{display:none;background:var(--ink);color:var(--board);padding:10px 12px;margin-top:10px}
+.savecard b{color:var(--mus)}
+.savecard .btns{margin-top:8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:6px;font:600 13px Archivo,sans-serif;padding:5px 9px;border:2px solid var(--ink);background:#fffaf0;color:var(--ink);cursor:pointer;min-height:34px}
+.chip i{width:12px;height:12px;border-radius:50%;background:var(--c);box-shadow:0 0 0 1.5px var(--ink)}
+.chip small{font-weight:400;color:#6d5a40}
+.chip[aria-pressed=false]{opacity:.45;text-decoration:line-through}
+.chip:focus-visible{outline:3px solid var(--mus);outline-offset:1px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.chk{display:flex;align-items:center;gap:8px;font-weight:600;font-size:14px;margin:8px 0 0}
+.needs{list-style:none;margin:10px 0 0;padding:0}
+.needs li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;padding:5px 0;border-bottom:2px dotted #c7b58c;font-size:14px}
+.needs li i{width:11px;height:11px;border-radius:50%;background:var(--c);box-shadow:0 0 0 1.5px var(--ink)}
+.needs li b{font:400 18px VT323,monospace}
+.needs li.off{opacity:.45}
+.sites{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:10px}
+.site{border:3px solid var(--ink);background:#fffaf0;padding:10px 12px;cursor:pointer;box-shadow:3px 3px 0 #000;text-align:left;width:100%;color:var(--ink);display:block}
+.site:hover,.site:focus-visible{outline:3px solid var(--mus);outline-offset:1px}
+.site[aria-pressed=true]{background:#fff3c4;border-color:var(--red)}
+.site .hd{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.site .hd b{font:400 18px "Archivo Black",sans-serif}
+.site .hd span{font:400 18px VT323,monospace}
+.site ul{list-style:none;margin:6px 0 0;padding:0;font-size:13px}
+.site li{padding:2px 0}
+.site li.short{color:var(--red);font-weight:600}
+.empty{color:#6d5a40;font-style:italic;margin:6px 0 0}
+
+/* the screen */
+.screen{position:relative;background:var(--scr);border:14px solid #111;border-radius:18px;box-shadow:inset 0 0 60px rgba(0,0,0,.9),inset 0 0 0 2px #1c2b22,6px 6px 0 #000;overflow:hidden;height:min(calc(100svh - 40px),860px);min-height:460px}
+.screen canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+.screen canvas.grab{cursor:grabbing}
+.screen::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.2) 0 1px,transparent 1px 3px);mix-blend-mode:multiply}
+.zoom{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px;z-index:2}
+.zoom button{width:40px;height:40px;background:#0f1f15;border:2px solid #3c6a4c;color:var(--ph);font:400 20px "Archivo Black",sans-serif;cursor:pointer}
+.zoom button:hover,.zoom button:focus-visible{border-color:var(--mus);outline:none}
+.hud{position:absolute;left:10px;top:10px;z-index:2;font:400 18px VT323,monospace;color:var(--dim);background:rgba(7,17,11,.8);padding:2px 8px;border:1px solid #2c4a37;pointer-events:none}
+.legend{position:absolute;left:10px;bottom:10px;z-index:2;font-size:12px;color:var(--ph);background:rgba(7,17,11,.85);border:1px solid #2c4a37;padding:6px 8px;display:flex;flex-wrap:wrap;gap:4px 12px;max-width:calc(100% - 20px);pointer-events:none}
+.legend span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.legend svg{display:block}
+.tip{position:absolute;z-index:3;min-width:200px;max-width:260px;background:#0f1f15;border:2px solid var(--mus);color:var(--ph);padding:8px 10px;font-size:13px;pointer-events:none;display:none;box-shadow:4px 4px 0 #000}
+.tip b{display:block;color:#fff;font-size:15px}
+.tip .k{color:var(--dim)}
+.tip .free{color:#7fe0a0;font-weight:600}.tip .taken{color:#ff8a70;font-weight:600}
+.loading{position:absolute;inset:0;display:grid;place-items:center;font:400 40px VT323,monospace;color:var(--mus);z-index:4;background:var(--scr)}
+footer{font-size:13px;color:#cfc7ad;padding:0 max(3vw,16px) 24px;max-width:1400px;margin:0 auto}
+@media(max-width:999px){.screen{height:62svh;min-height:380px}}
+@media(max-width:520px){.screen{border-width:8px;border-radius:12px}.body{padding:8px}.back .long{display:none}.bar{padding-left:12px;padding-right:12px}.modes a{padding:8px 11px 7px;font-size:14px}}
+@media(max-width:360px){.brand{font-size:14px;padding:7px 9px}}
+</style>
+</head>
+<body>
+<header class="bar">
+  <a class="brand" href="../../#about">TANI DOES STUFF</a>
+  <a class="back" href="../../#arcade" aria-label="Back to the arcade">←<span class="long">&nbsp;Back to the</span>&nbsp;arcade</a>
+</header>
+
+<div class="cab">
+  <div class="marquee"><h1>PRODUCTION LINE</h1><p>Every resource node, no fog of war · drop in your save · find a spot to build</p>
+    <nav class="modes" aria-label="Cabinet mode"><a href="./">Planner</a><a href="map.html" aria-current="page">Node map</a></nav></div>
+  <div class="body">
+    <div class="screen" id="screen">
+      <canvas id="map" aria-label="Map of resource nodes. Drag to move, scroll or pinch to zoom." role="img"></canvas>
+      <div class="hud" id="hud"></div>
+      <div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zfit" aria-label="Show the whole map">⌂</button></div>
+      <div class="legend" id="legend"></div>
+      <div class="tip" id="tip" role="status"></div>
+      <div class="loading" id="loading">LOADING…</div>
+    </div>
+
+    <div class="deck">
+      <section>
+        <h2>1 · Your save (optional)</h2>
+        <label class="drop" id="drop" tabindex="0">Drop a .sav here or tap to pick one
+          <small>Read in your browser. Nothing is uploaded.</small>
+          <input type="file" id="file" accept=".sav" hidden></label>
+        <div class="prog" id="prog"><i id="progBar"></i></div>
+        <p class="out" id="saveOut" role="status"></p>
+        <div class="savecard" id="savecard"></div>
+        <p class="note">Saves live in <b>%LOCALAPPDATA%\FactoryGame\Saved\SaveGames\</b> on Windows. The map shows which nodes you've already tapped and outlines everything you've built.</p>
+      </section>
+      <section>
+        <h2>2 · Show</h2>
+        <div class="chips" id="resChips"></div>
+        <div class="chips" id="purChips" style="margin-top:8px"></div>
+        <label class="chk"><input type="checkbox" id="showTaken" checked> Show nodes you've already tapped</label>
+      </section>
+      <section>
+        <h2>3 · Base planner</h2>
+        <label for="plan">Factory</label>
+        <select id="plan"></select>
+        <ul class="needs" id="needs"></ul>
+        <div class="grid2" style="margin-top:10px">
+          <div><label for="miner">Miners</label><select id="miner"><option value="1">Miner Mk.1</option><option value="2" selected>Miner Mk.2</option><option value="3">Miner Mk.3</option></select></div>
+          <div><label for="clock">Clock speed</label><select id="clock"><option value="1">100%</option><option value="1.5">150%</option><option value="2">200%</option><option value="2.5">250%</option></select></div>
+          <div><label for="belt">Belts</label><select id="belt"><option value="60">Mk.1 · 60</option><option value="120">Mk.2 · 120</option><option value="270" selected>Mk.3 · 270</option><option value="480">Mk.4 · 480</option><option value="780">Mk.5 · 780</option><option value="1200">Mk.6 · 1200</option></select></div>
+          <div><label for="reach">Max haul</label><select id="reach"><option value="50000">500 m</option><option value="100000" selected>1 km</option><option value="150000">1.5 km</option><option value="250000">2.5 km</option></select></div>
+        </div>
+        <label class="chk"><input type="checkbox" id="freeOnly" checked> Only use nodes I haven't tapped</label>
+        <button class="btn go" id="find" style="margin-top:12px">Find a spot ▶</button>
+        <p class="out" id="findOut" role="status"></p>
+        <ul class="sites" id="sites"></ul>
+      </section>
+    </div>
+  </div>
+</div>
+<footer>Node positions from the open-source <a href="https://github.com/rockfactory/satisfactory-logistics">satisfactory-logistics</a> dataset (MIT), save reading by <a href="https://github.com/etothepii4/satisfactory-file-parser">satisfactory-file-parser</a> (MIT). No game map art is used. Satisfactory is a game by Coffee Stain Studios; this fan tool is not affiliated with them.</footer>
+
+<script src="core.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const MKEY=KEY+".map";
+const BOUNDS={x0:-324700,x1:425300,y0:-375000,y1:375000};
+const COL={OreIron:"#d3dae3",OreCopper:"#e8833f",Stone:"#efe3b8",Coal:"#8d939c",OreGold:"#f2c23a",RawQuartz:"#ef8fd6",Sulfur:"#c4e33f",OreBauxite:"#c8553a",OreUranium:"#4cf06a",SAM:"#a679ff",LiquidOil:"#b4895a",NitrogenGas:"#7fd8ec",Water:"#3f93f0",GeothermalEnergy:"#ff6a3d"};
+const NAMES={GeothermalEnergy:"Geyser"};
+const TYPE={n:"Resource node",w:"Resource well",c:"Well pressurizer spot",g:"Geyser"};
+const PUR=["Impure","Normal","Pure"],PMUL=[.5,1,2];
+const m=v=>Math.round(v/100).toLocaleString()+" m";
+let NODES=[],SAVE=null,SITES=[],SEL=-1;
+const pref=(()=>{try{return JSON.parse(localStorage.getItem(MKEY))||{}}catch(_){return{}}})();
+pref.res=pref.res||{};pref.pur=pref.pur||[1,1,1];pref.skip=pref.skip||{Water:1};
+const keep=()=>{try{localStorage.setItem(MKEY,JSON.stringify(pref))}catch(_){}};
+const rname=r=>NAMES[r]||(D.items[r]?D.items[r].n:r);
+
+/* ---------- nodes + save state ---------- */
+function applySave(){
+ for(const n of NODES){n.taken=null;n.r=n.r0;n.p=n.p0}
+ if(!SAVE)return;
+ for(const n of NODES){const o=SAVE.overrides[n.id];if(o){if(o[0])n.r=o[0];if(o[1]!=null)n.p=o[1]}
+  const u=SAVE.used[n.id];if(u)n.taken=u}
+}
+function saveCard(){
+ const c=$("savecard");if(!SAVE){c.style.display="none";return}
+ const tapped=NODES.filter(n=>n.taken).length,h=Math.floor(SAVE.playtime/3600);
+ c.style.display="block";
+ c.innerHTML=`<b>${esc(SAVE.name||"Your save")}</b>${h?` · ${h} h played`:""}<br>${tapped} nodes tapped · ${SAVE.buildings.toLocaleString()} buildings outlined
+  <div class="btns"><button class="btn sm" id="forget" style="background:#000">Forget this save</button></div>`;
+ $("forget").onclick=()=>{SAVE=null;try{localStorage.removeItem(MKEY+".save")}catch(_){};applySave();saveCard();SITES=[];renderSites();draw();say($("saveOut"),"Save removed from this browser.",1)};
+}
+const say=(el,t,ok)=>{el.className="out "+(ok?"ok":"err");el.textContent=t};
+
+let worker=null;
+function readSave(file){
+ if(!file)return;
+ if(!/\.sav$/i.test(file.name)){say($("saveOut"),"That isn't a .sav file.",0);return}
+ $("prog").style.display="block";$("progBar").style.width="0";say($("saveOut"),"Reading "+file.name+"…",1);
+ if(worker)worker.terminate();
+ worker=new Worker("save-worker.js");
+ worker.onmessage=e=>{const d=e.data;
+  if(d.type==="progress"){$("progBar").style.width=Math.round(d.p*100)+"%";return}
+  $("prog").style.display="none";worker.terminate();worker=null;
+  if(d.type==="error"){say($("saveOut"),"Couldn't read that save: "+d.message,0);return}
+  SAVE={name:d.name,playtime:d.playtime,used:d.used,overrides:d.overrides,players:d.players,buildings:d.buildings,cell:d.cell,footprint:Array.from(d.footprint)};
+  try{localStorage.setItem(MKEY+".save",JSON.stringify(SAVE))}catch(_){}
+  applySave();saveCard();say($("saveOut"),"Save loaded. Kept in this browser until you remove it.",1);
+  fitTo(SAVE.footprint.length?footBox():null);SITES=[];renderSites();draw()};
+ worker.onerror=()=>{$("prog").style.display="none";say($("saveOut"),"The save reader crashed. The file may be too big for this device.",0)};
+ file.arrayBuffer().then(buf=>worker.postMessage({buffer:buf,name:file.name.replace(/\.sav$/i,"")},[buf]));
+}
+$("file").onchange=e=>{readSave(e.target.files[0]);e.target.value=""};
+$("drop").addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();$("file").click()}});
+for(const el of [$("drop"),$("screen")]){
+ el.addEventListener("dragover",e=>{e.preventDefault();$("drop").classList.add("over")});
+ el.addEventListener("dragleave",()=>$("drop").classList.remove("over"));
+ el.addEventListener("drop",e=>{e.preventDefault();$("drop").classList.remove("over");readSave(e.dataTransfer.files[0])});
+}
+
+/* ---------- filters ---------- */
+function chips(){
+ const count={};for(const n of NODES)if(n.t!=="c")count[n.r]=(count[n.r]||0)+1;
+ const order=Object.keys(COL).filter(r=>count[r]);
+ $("resChips").innerHTML=order.map(r=>`<button class="chip" style="--c:${COL[r]}" data-r="${r}" aria-pressed="${pref.res[r]!==0}"><i></i>${esc(rname(r))} <small>${count[r]}</small></button>`).join("");
+ $("purChips").innerHTML=PUR.map((p,i)=>`<button class="chip" data-p="${i}" aria-pressed="${!!pref.pur[i]}">${p}</button>`).join("");
+ $("legend").innerHTML=`<span>${glyphSvg("n",0)} impure</span><span>${glyphSvg("n",1)} normal</span><span>${glyphSvg("n",2)} pure</span><span>${glyphSvg("w",1)} well</span><span>${glyphSvg("g",1)} geyser</span><span>${glyphSvg("x",1)} tapped</span><span><svg width="12" height="12"><rect width="12" height="12" fill="rgba(242,194,58,.5)"/></svg> your buildings</span>`;
+}
+function glyphSvg(t,p){const c="#d9f5c9";
+ if(t==="w")return`<svg width="14" height="14" viewBox="-7 -7 14 14"><path d="M0-6 6 0 0 6-6 0Z" fill="${c}"/></svg>`;
+ if(t==="g")return`<svg width="14" height="14" viewBox="-7 -7 14 14"><path d="M0-6 6 5H-6Z" fill="${c}"/></svg>`;
+ if(t==="x")return`<svg width="14" height="14" viewBox="-7 -7 14 14"><circle r="5" fill="none" stroke="#777" stroke-width="2"/><path d="M-3-3 3 3M3-3-3 3" stroke="#ff8a70" stroke-width="2"/></svg>`;
+ const r=[3,4.5,6][p];return`<svg width="14" height="14" viewBox="-7 -7 14 14"><circle r="${r}" fill="${p?c:"none"}" fill-opacity="${p===1?.55:1}" stroke="${c}" stroke-width="${p===2?2:1.6}"/></svg>`}
+$("resChips").addEventListener("click",e=>{const b=e.target.closest("[data-r]");if(!b)return;const r=b.dataset.r;pref.res[r]=pref.res[r]===0?1:0;b.setAttribute("aria-pressed",pref.res[r]!==0);keep();draw()});
+$("purChips").addEventListener("click",e=>{const b=e.target.closest("[data-p]");if(!b)return;const i=+b.dataset.p;pref.pur[i]=pref.pur[i]?0:1;b.setAttribute("aria-pressed",!!pref.pur[i]);keep();draw()});
+$("showTaken").onchange=e=>{pref.hideTaken=!e.target.checked;keep();draw()};
+const visible=n=>n.t!=="c"&&pref.res[n.r]!==0&&pref.pur[n.p]&&!(pref.hideTaken&&n.taken);
+
+/* ---------- map view: pan + zoom on a canvas ---------- */
+const cv=$("map"),cx2=cv.getContext("2d");let W=0,H=0,DPR=1;
+const V={x:(BOUNDS.x0+BOUNDS.x1)/2,y:(BOUNDS.y0+BOUNDS.y1)/2,s:.001};
+const toS=(x,y)=>[(x-V.x)*V.s+W/2,(y-V.y)*V.s+H/2],toW=(sx,sy)=>[(sx-W/2)/V.s+V.x,(sy-H/2)/V.s+V.y];
+function fitTo(b){b=b||BOUNDS;const pad=b===BOUNDS?.96:.7;
+ V.x=(b.x0+b.x1)/2;V.y=(b.y0+b.y1)/2;V.s=Math.min(W/(b.x1-b.x0),H/(b.y1-b.y0))*pad;clampView()}
+const minS=()=>Math.min(W/(BOUNDS.x1-BOUNDS.x0),H/(BOUNDS.y1-BOUNDS.y0))*.8;
+function clampView(){V.s=Math.max(minS(),Math.min(.08,V.s));V.x=Math.max(BOUNDS.x0,Math.min(BOUNDS.x1,V.x));V.y=Math.max(BOUNDS.y0,Math.min(BOUNDS.y1,V.y))}
+function footBox(){const f=SAVE.footprint,c=SAVE.cell;let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+ for(let i=0;i<f.length;i+=2){x0=Math.min(x0,f[i]*c);x1=Math.max(x1,f[i]*c);y0=Math.min(y0,f[i+1]*c);y1=Math.max(y1,f[i+1]*c)}
+ const pad=30000;return{x0:x0-pad,x1:x1+pad,y0:y0-pad,y1:y1+pad}}
+function resize(){const r=cv.getBoundingClientRect();DPR=Math.min(2,devicePixelRatio||1);const first=!W;W=r.width;H=r.height;cv.width=W*DPR;cv.height=H*DPR;if(first)fitTo();else clampView();draw()}
+new ResizeObserver(resize).observe(cv);
+
+let raf=0;const draw=()=>{if(!raf)raf=requestAnimationFrame(paint)};
+function paint(){raf=0;if(!W||!D)return;const g=cx2;g.setTransform(DPR,0,0,DPR,0,0);
+ g.fillStyle="#07110b";g.fillRect(0,0,W,H);
+ /* world edge + 500 m grid */
+ const[a0,b0]=toS(BOUNDS.x0,BOUNDS.y0),[a1,b1]=toS(BOUNDS.x1,BOUNDS.y1);
+ g.fillStyle="#0b1a11";g.fillRect(a0,b0,a1-a0,b1-b0);
+ let step=50000;while(step*V.s<60)step*=2;while(step*V.s>240&&step>10000)step/=2;
+ g.strokeStyle="#143022";g.lineWidth=1;g.beginPath();
+ for(let x=Math.ceil(BOUNDS.x0/step)*step;x<=BOUNDS.x1;x+=step){const[s]=toS(x,0);g.moveTo(Math.round(s)+.5,b0);g.lineTo(Math.round(s)+.5,b1)}
+ for(let y=Math.ceil(BOUNDS.y0/step)*step;y<=BOUNDS.y1;y+=step){const[,t]=toS(0,y);g.moveTo(a0,Math.round(t)+.5);g.lineTo(a1,Math.round(t)+.5)}
+ g.stroke();g.strokeStyle="#2c4a37";g.lineWidth=2;g.strokeRect(a0,b0,a1-a0,b1-b0);
+ /* your buildings */
+ if(SAVE){const c=SAVE.cell,f=SAVE.footprint,sz=Math.max(1.5,c*V.s);g.fillStyle="rgba(242,194,58,.42)";
+  for(let i=0;i<f.length;i+=2){const[x,y]=toS(f[i]*c,f[i+1]*c);if(x>-sz&&y>-sz&&x<W+sz&&y<H+sz)g.fillRect(x-sz/2,y-sz/2,sz,sz)}
+  for(const p of SAVE.players){const[x,y]=toS(p[0],p[1]);g.fillStyle="#fff";g.beginPath();g.arc(x,y,4,0,7);g.fill();g.font="600 11px Archivo,sans-serif";g.fillText("you",x+6,y-6)}}
+ /* selected site: haul lines */
+ const site=SITES[SEL];
+ if(site){const[sx,sy]=toS(site.x,site.y);g.lineWidth=2;
+  for(const u of site.use){const[nx,ny]=toS(u.n.x,u.n.y);g.strokeStyle=COL[u.n.r];g.globalAlpha=.85;g.setLineDash([6,4]);g.beginPath();g.moveTo(sx,sy);g.lineTo(nx,ny);g.stroke()}
+  g.setLineDash([]);g.globalAlpha=1;g.strokeStyle="rgba(242,194,58,.35)";g.beginPath();g.arc(sx,sy,+$("reach").value*V.s,0,7);g.stroke()}
+ /* nodes */
+ const zf=Math.max(1,Math.min(2.2,V.s*1400)),hot=new Set(site?site.use.map(u=>u.n):[]);
+ for(const n of NODES){if(!visible(n))continue;const[x,y]=toS(n.x,n.y);if(x<-10||y<-10||x>W+10||y>H+10)continue;
+  const c=COL[n.r]||"#fff",dim=SEL>=0&&!hot.has(n);g.globalAlpha=dim?.3:1;
+  if(n.taken){g.strokeStyle="#777";g.lineWidth=2;g.beginPath();g.arc(x,y,4.5*zf,0,7);g.stroke();g.strokeStyle="#ff8a70";g.beginPath();const k=2.6*zf;g.moveTo(x-k,y-k);g.lineTo(x+k,y+k);g.moveTo(x+k,y-k);g.lineTo(x-k,y+k);g.stroke();continue}
+  g.fillStyle=c;g.strokeStyle=c;
+  if(n.t==="w"){const k=5*zf;g.beginPath();g.moveTo(x,y-k);g.lineTo(x+k,y);g.lineTo(x,y+k);g.lineTo(x-k,y);g.closePath();g.globalAlpha*=n.p===0?.6:1;g.fill();g.globalAlpha=dim?.3:1;continue}
+  if(n.t==="g"){const k=5.5*zf;g.beginPath();g.moveTo(x,y-k);g.lineTo(x+k,y+k*.8);g.lineTo(x-k,y+k*.8);g.closePath();g.fill();continue}
+  const r=[3,4.5,6][n.p]*zf;g.beginPath();g.arc(x,y,r,0,7);
+  if(n.p===0){g.lineWidth=1.6;g.stroke()}else{g.globalAlpha*=n.p===1?.55:1;g.fill();g.globalAlpha=dim?.3:1;g.lineWidth=n.p===2?2:1.4;g.strokeStyle=n.p===2?"#fff":c;g.stroke()}
+  if(hot.has(n)){g.strokeStyle="#f2c23a";g.lineWidth=2.5;g.beginPath();g.arc(x,y,r+4,0,7);g.stroke()}}
+ g.globalAlpha=1;
+ /* site markers */
+ SITES.forEach((s,i)=>{const[x,y]=toS(s.x,s.y);const on=i===SEL;g.fillStyle=on?"#d8321f":"#f2c23a";g.strokeStyle="#000";g.lineWidth=3;
+  g.beginPath();g.moveTo(x,y);g.lineTo(x-11,y-20);g.lineTo(x+11,y-20);g.closePath();g.fill();g.stroke();
+  g.beginPath();g.arc(x,y-24,13,0,7);g.fill();g.stroke();g.fillStyle=on?"#fff":"#1d140c";g.font='400 15px "Archivo Black",sans-serif';g.textAlign="center";g.fillText("ABC"[i],x,y-19);g.textAlign="left"});
+ $("hud").textContent=`grid ${m(step)} · ${NODES.filter(visible).length} shown`;
+}
+
+/* pointer: drag to pan, wheel / pinch to zoom, tap a node for details */
+const P=new Map();let moved=0,pinch=null,tipNode=null;
+function zoomAt(f,sx,sy){const[wx,wy]=toW(sx,sy);V.s*=f;clampView();const[nx,ny]=toW(sx,sy);V.x+=wx-nx;V.y+=wy-ny;clampView();draw()}
+cv.addEventListener("wheel",e=>{e.preventDefault();const r=cv.getBoundingClientRect();zoomAt(e.deltaY<0?1.25:.8,e.clientX-r.left,e.clientY-r.top)},{passive:false});
+cv.addEventListener("pointerdown",e=>{cv.setPointerCapture(e.pointerId);P.set(e.pointerId,{x:e.clientX,y:e.clientY});moved=0;cv.classList.add("grab");
+ if(P.size===2){const[a,b]=[...P.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y)}}});
+cv.addEventListener("pointermove",e=>{const r=cv.getBoundingClientRect();
+ if(!P.has(e.pointerId)){if(e.pointerType==="mouse")hover(e.clientX-r.left,e.clientY-r.top,false);return}
+ const prev=P.get(e.pointerId),dx=e.clientX-prev.x,dy=e.clientY-prev.y;P.set(e.pointerId,{x:e.clientX,y:e.clientY});moved+=Math.abs(dx)+Math.abs(dy);
+ if(P.size===2&&pinch){const[a,b]=[...P.values()],d=Math.hypot(a.x-b.x,a.y-b.y);zoomAt(d/pinch.d,(a.x+b.x)/2-r.left,(a.y+b.y)/2-r.top);pinch.d=d;return}
+ V.x-=dx/V.s;V.y-=dy/V.s;clampView();hideTip();draw()});
+const up=e=>{const r=cv.getBoundingClientRect();if(P.size===1&&moved<6)hover(e.clientX-r.left,e.clientY-r.top,true);P.delete(e.pointerId);if(P.size<2)pinch=null;if(!P.size)cv.classList.remove("grab")};
+cv.addEventListener("pointerup",up);cv.addEventListener("pointercancel",up);
+cv.addEventListener("pointerleave",e=>{if(e.pointerType==="mouse"&&!P.size&&!tipNode?.pinned)hideTip()});
+$("zin").onclick=()=>zoomAt(1.5,W/2,H/2);$("zout").onclick=()=>zoomAt(1/1.5,W/2,H/2);$("zfit").onclick=()=>{fitTo();draw()};
+function hideTip(){$("tip").style.display="none";tipNode=null}
+function rate(n){const clk=+$("clock").value;
+ if(n.t==="w")return Math.min(600,60*PMUL[n.p]*clk);
+ if(n.r==="LiquidOil")return Math.min(600,120*PMUL[n.p]*clk);
+ if(n.t!=="n")return 0;
+ return Math.min(+$("belt").value,60*Math.pow(2,+$("miner").value-1)*PMUL[n.p]*clk)}
+function hover(sx,sy,pinned){let best=null,bd=14*14;
+ for(const n of NODES){if(!visible(n))continue;const[x,y]=toS(n.x,n.y),d=(x-sx)**2+(y-sy)**2;if(d<bd){bd=d;best=n}}
+ if(!best){if(pinned||!tipNode?.pinned)hideTip();return}
+ const n=best,t=$("tip"),[x,y]=toS(n.x,n.y),liq=D.items[n.r]?.l,u=liq?"m³":"";
+ const how=n.t==="w"?"Well extractor":n.r==="LiquidOil"?"Oil extractor":`Miner Mk.${$("miner").value}`;
+ t.innerHTML=`<b>${esc(rname(n.r))}</b>${n.t==="g"?"":PUR[n.p]+" · "}${TYPE[n.t]}<br>
+  <span class="k">at</span> ${m(n.x)}, ${m(n.y)} <span class="k">· height</span> ${m(n.z)}<br>
+  ${n.taken?`<span class="taken">Tapped</span> by ${esc(n.taken.by.replace(/Mk(\d)/," Mk.$1"))}${n.taken.clock&&n.taken.clock!==1?` at ${Math.round(n.taken.clock*100)}%`:""}`:`<span class="free">${SAVE?"Free":"Not checked"}</span>`}
+  ${n.t!=="g"&&n.t!=="c"?`<br><span class="k">${how} @ ${Math.round($("clock").value*100)}%:</span> ${fmt(rate(n))} ${u}/min`:""}`;
+ t.style.display="block";const tw=t.offsetWidth,th=t.offsetHeight;
+ t.style.left=Math.min(W-tw-8,Math.max(8,x+12))+"px";t.style.top=Math.min(H-th-8,Math.max(8,y+12))+"px";tipNode={n,pinned}}
+
+/* ---------- base planner ---------- */
+function plans(){const list=Object.values(S.plans).sort((a,b)=>(a.name||"").localeCompare(b.name||""));
+ let draft=null;try{if(S.draft){draft=unpack(S.draft);draft.name=(draft.name||"Untitled factory")+" (open in planner)";if(S.draftId)draft.id=S.draftId}}catch(_){}
+ if(draft&&!S.plans[draft.id])list.unshift(draft);return list}
+let NEEDS=[];
+function planSelect(){const L=plans(),sel=$("plan");
+ sel.innerHTML=L.length?L.map(p=>`<option value="${esc(p.id)}">${esc(p.name||"Untitled factory")}</option>`).join(""):`<option value="">Make a plan in the Planner first</option>`;
+ if(pref.plan&&L.some(p=>p.id===pref.plan))sel.value=pref.plan;sel.disabled=!L.length;$("find").disabled=!L.length;needs()}
+function curPlan(){return plans().find(p=>p.id===$("plan").value)||null}
+function needs(){const p=curPlan();NEEDS=[];
+ if(!p){$("needs").innerHTML=`<li class="empty" style="display:block;border:0">Make a plan in the Planner tab, then come back here.</li>`;return}
+ const R=solve(p);NEEDS=Object.entries(R.inputs).filter(([i])=>RAW.has(i)).sort((a,b)=>b[1]-a[1]);
+ const other=Object.entries(R.inputs).filter(([i])=>!RAW.has(i));
+ $("needs").innerHTML=NEEDS.map(([i,q])=>`<li class="${pref.skip[i]?"off":""}"><i style="--c:${COL[i]||"#999"}"></i><span>${esc(rname(i))}</span><label style="margin:0;display:flex;align-items:center;gap:6px"><b>${fmt(q)}</b>/min <input type="checkbox" data-need="${i}" ${pref.skip[i]?"":"checked"} aria-label="Plan around ${esc(rname(i))}"></label></li>`).join("")+
+  (other.length?`<li class="empty" style="display:block;border:0">Brought in from elsewhere: ${other.map(([i,q])=>`${fmt(q)} ${esc(rname(i))}`).join(", ")}</li>`:"")+
+  `<li class="empty" style="display:block;border:0">Untick what you'll get another way. Water is off by default: water extractors go on any lake.</li>`}
+$("plan").onchange=()=>{pref.plan=$("plan").value;keep();needs();SITES=[];SEL=-1;renderSites();draw()};
+$("needs").addEventListener("change",e=>{const i=e.target.dataset.need;if(!i)return;if(e.target.checked)delete pref.skip[i];else pref.skip[i]=1;keep();needs()});
+for(const id of ["miner","clock","belt","reach"]){$(id).value=pref[id]||$(id).value;$(id).onchange=()=>{pref[id]=$(id).value;keep();if(SITES.length)find(true);draw()}}
+$("freeOnly").onchange=()=>{pref.freeOnly=$("freeOnly").checked;keep();if(SITES.length)find(true)};
+if(pref.freeOnly===false)$("freeOnly").checked=false;
+if(pref.hideTaken)$("showTaken").checked=false;
+
+/* score every node position as a possible base: for each resource, take the nearest nodes until the need is met.
+   cost = item-metres hauled per minute; anything not reachable within Max haul counts heavily against the spot. */
+function find(quiet){
+ const want=NEEDS.filter(([i])=>!pref.skip[i]&&RAW.has(i)),reach=+$("reach").value,freeOnly=$("freeOnly").checked;
+ if(!want.length){say($("findOut"),"Nothing to plan around: tick at least one resource.",0);SITES=[];renderSites();draw();return}
+ const pool={};for(const[i]of want)pool[i]=NODES.filter(n=>n.r===i&&(n.t==="n"||n.t==="w")&&!(freeOnly&&n.taken)&&rate(n)>0);
+ const cand=NODES.filter(n=>n.t==="n"||n.t==="w");const res=[];
+ for(const c of cand){let cost=0,short=0;const use=[],per=[];
+  for(const[i,q]of want){const near=pool[i].map(n=>({n,d:Math.hypot(n.x-c.x,n.y-c.y)})).filter(o=>o.d<=reach).sort((a,b)=>a.d-b.d);
+   let got=0;const mine=[];for(const o of near){if(got>=q-1e-6)break;const r=Math.min(rate(o.n),q-got);got+=r;cost+=o.d*r;mine.push({n:o.n,d:o.d,r,full:rate(o.n)});use.push({n:o.n,d:o.d})}
+   if(got<q-1e-6)short+=(q-got)/q;per.push({i,q,got,mine})}
+  res.push({x:c.x,y:c.y,cost:cost+short*1e9,short,use,per})}
+ res.sort((a,b)=>a.cost-b.cost);
+ /* keep three spots that are at least ~400 m apart */
+ SITES=[];for(const s of res){if(SITES.every(t=>Math.hypot(t.x-s.x,t.y-s.y)>40000))SITES.push(s);if(SITES.length===3)break}
+ SEL=SITES.length?0:-1;renderSites();
+ if(SITES[0]){const s=SITES[0];if(!quiet){const r=reach*1.3;fitTo({x0:s.x-r,x1:s.x+r,y0:s.y-r,y1:s.y+r})}
+  say($("findOut"),SITES[0].short?"No spot covers everything within your max haul. Best partial matches:":"Three spots, best first. Tap one to see its nodes.",!SITES[0].short)}
+ draw()}
+$("find").onclick=()=>find(false);
+function renderSites(){
+ $("sites").innerHTML=SITES.map((s,k)=>{const avg=s.per.reduce((a,p)=>a+p.mine.reduce((b,o)=>b+o.d*o.r,0),0)/Math.max(1,s.per.reduce((a,p)=>a+p.got,0));
+  const near=SAVE&&SAVE.footprint.length?nearestBase(s):null;
+  return `<li><button class="site" data-site="${k}" aria-pressed="${k===SEL}"><div class="hd"><b>Spot ${"ABC"[k]}</b><span>${m(s.x)}, ${m(s.y)}</span></div>
+  <div class="note" style="margin:2px 0 0">Average haul ${m(avg)}${near!=null?` · ${m(near)} from your nearest building`:""}</div>
+  <ul>${s.per.map(p=>{const byP=[0,0,0];p.mine.forEach(o=>byP[o.n.p]++);const parts=byP.map((c,i)=>c?`${c}× ${PUR[i].toLowerCase()}`:"").filter(Boolean).join(", ");
+   return p.got<p.q-1e-6?`<li class="short">${esc(rname(p.i))}: only ${fmt(p.got)} of ${fmt(p.q)}/min in reach${parts?` (${parts})`:""}</li>`:`<li><b>${esc(rname(p.i))}</b> ${fmt(p.q)}/min · ${parts} · ${(d=>d<2000?"right here":"furthest "+m(d))(Math.max(...p.mine.map(o=>o.d)))}</li>`}).join("")}</ul></button></li>`}).join("")}
+function nearestBase(s){const f=SAVE.footprint,c=SAVE.cell;let b=1e12;for(let i=0;i<f.length;i+=2){const d=(f[i]*c-s.x)**2+(f[i+1]*c-s.y)**2;if(d<b)b=d}return Math.sqrt(b)}
+$("sites").addEventListener("click",e=>{const b=e.target.closest("[data-site]");if(!b)return;const k=+b.dataset.site;SEL=SEL===k?-1:k;
+ if(SEL>=0){const s=SITES[SEL],r=+$("reach").value*1.3;fitTo({x0:s.x-r,x1:s.x+r,y0:s.y-r,y1:s.y+r});if(matchMedia("(max-width:999px)").matches)$("screen").scrollIntoView({behavior:"smooth",block:"start"})}
+ renderSites();draw()});
+
+/* ---------- boot ---------- */
+Promise.all([fetch("data.json").then(r=>r.json()),fetch("nodes.json").then(r=>r.json())]).then(([d,nd])=>{
+ loadData(d);
+ NODES=nd.nodes.map(([id,r,p,x,y,z,t])=>({id,r0:r,p0:p,r,p,x,y,z,t,taken:null}));
+ try{const s=JSON.parse(localStorage.getItem(MKEY+".save"));if(s&&s.used)SAVE=s}catch(_){}
+ applySave();saveCard();chips();planSelect();$("loading").remove();draw();
+}).catch(()=>{$("loading").textContent="OUT OF ORDER · refresh to try again"});
+addEventListener("storage",e=>{if(e.key===KEY){S=store.read();planSelect()}});
+}
+</script>
+</body>
+</html>
