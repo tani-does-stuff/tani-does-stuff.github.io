@@ -18,8 +18,8 @@ body{background:var(--bg) radial-gradient(ellipse at 50% -10%,rgba(242,194,58,.1
 a{color:inherit}
 button,input,select{font:inherit}
 .bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px max(3vw,16px)}
-.brand{font:400 clamp(16px,2vw,22px)/1 "Archivo Black",sans-serif;background:var(--mus);color:var(--ink);padding:8px 12px;transform:rotate(-1.5deg);text-decoration:none;white-space:nowrap}
-.back{font-weight:600;text-decoration:none;border:2px solid var(--txt);padding:8px 12px;min-height:40px;display:inline-flex;align-items:center}
+.brand{font:400 clamp(16px,2vw,22px)/1 "Archivo Black",sans-serif;background:var(--mus);color:var(--ink);padding:8px 12px;transform:rotate(-1.5deg);text-decoration:none;white-space:nowrap;flex-shrink:0}
+.back{white-space:nowrap;flex-shrink:0;font-weight:600;text-decoration:none;border:2px solid var(--txt);padding:8px 12px;min-height:40px;display:inline-flex;align-items:center}
 .back:hover,.back:focus-visible{border-color:var(--mus);outline:none}
 
 /* cabinet */
@@ -144,13 +144,14 @@ td select:focus{outline:3px solid var(--mus)}
 .flow .nd.sup rect{fill:#3a1f5c;stroke:#a07ad8}
 .pill.p{background:#5b3a8c}
 footer{font-size:13px;color:#cfc7ad;padding:0 max(3vw,16px) 24px;max-width:1240px;margin:0 auto}
-@media(max-width:520px){.screen{border-width:8px;border-radius:12px;padding:12px}.body{padding:8px}.row{grid-template-columns:minmax(0,1fr) 80px}.row .btn{grid-column:1/-1}}
+@media(max-width:520px){.screen{border-width:8px;border-radius:12px;padding:12px}.body{padding:8px}.row{grid-template-columns:minmax(0,1fr) 76px 44px;gap:6px}.back .long{display:none}.bar{padding-left:12px;padding-right:12px}}
+@media(max-width:360px){.brand{font-size:14px;padding:7px 9px}}
 </style>
 </head>
 <body>
 <header class="bar">
   <a class="brand" href="../../#about">TANI DOES STUFF</a>
-  <a class="back" href="../../#arcade">← Back to the arcade</a>
+  <a class="back" href="../../#arcade" aria-label="Back to the arcade">←<span class="long">&nbsp;Back to the</span>&nbsp;arcade</a>
 </header>
 
 <div class="cab">
