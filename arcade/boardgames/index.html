@@ -90,6 +90,38 @@ input[type=text]:focus{outline:3px solid var(--blu);outline-offset:1px}
 .swatches button:disabled{opacity:.3;cursor:not-allowed}
 .swatches button:focus-visible{outline:3px solid var(--blu);outline-offset:3px}
 
+/* anything marked hidden stays hidden, whatever its display style */
+[hidden]{display:none!important}
+/* Night Market */
+.nml{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.nmc{position:absolute;transform:translate(-50%,-50%);display:flex;align-items:center;gap:3px;background:rgba(15,12,18,.88);border:2px solid rgba(246,236,208,.55);padding:1px 4px;font:600 clamp(9px,1.25vw,13px)/1.2 Archivo,sans-serif;color:#f6ecd0;white-space:nowrap;pointer-events:none;cursor:default}
+.nmc.on{pointer-events:auto;cursor:pointer;border-color:var(--mus);box-shadow:0 0 0 2px var(--mus),0 0 12px var(--mus);animation:nmpulse 1s infinite alternate}
+.nmc:focus-visible{outline:3px solid var(--blu)}
+@keyframes nmpulse{to{box-shadow:0 0 0 2px var(--mus),0 0 3px var(--mus)}}
+@media(prefers-reduced-motion:reduce){.nmc.on{animation:none}}
+.nmc .su{display:inline-grid;place-items:center;width:1.4em;height:1.4em;border-radius:50%;color:#fff;font:400 .9em "Archivo Black",sans-serif}
+.nmc .w{display:inline-flex;align-items:center;gap:2px;font-style:normal}
+.nmc .w::before{content:"";width:.75em;height:.75em;background:var(--k);border:1px solid #000;border-radius:2px}
+.nmc .w.cat::before{border-radius:50%}
+.nmc .cb{font-style:normal;color:#e8c08a}.nmc .cb.real{color:#7aff9a}.nmc .cb.decoy{color:#ff9a8a}
+.nmc .lt{font-style:normal;color:#ffd27a}
+.nmscore{display:grid;gap:6px}
+.nms{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;border:3px solid #000;background:#fff6dc;padding:5px 10px;box-shadow:2px 2px 0 #000;font-size:14px}
+.nms.turn{background:var(--mus)}
+.nms .who{flex:1 1 220px}.nms .who small{color:#5b4a35}
+.nms .bar{flex:2 1 140px;height:12px;background:#d9cfb4;border:2px solid #000}.nms .bar i{display:block;height:100%}
+.nms .pt{font:400 15px "Archivo Black",sans-serif;white-space:nowrap}
+.nmc .su{width:auto!important;min-width:1.5em;padding:0 3px;border-radius:8px!important}
+.nmf{border:3px solid #000;background:#fff6dc;padding:8px 10px}
+.nmf h3{margin:0 0 4px;font:400 16px "Archivo Black",sans-serif}.nmf p{margin:4px 0}
+.nmf table{border-collapse:collapse;font-size:14px;width:100%}.nmf th,.nmf td{text-align:left;padding:2px 6px;border-bottom:1px dotted #c8b892}
+.nmhand{display:flex;flex-wrap:wrap;gap:8px}
+.nmcard{width:150px;border:3px solid #000;border-top:10px solid var(--s);background:#fff;box-shadow:2px 2px 0 #000;padding:6px;display:grid;gap:3px;font-size:13px;align-content:start}
+.nmcard b{font:400 14px/1.2 "Archivo Black",sans-serif}.nmcard small{color:#5b4a35}
+.nmcard .cst{display:flex;gap:3px}.nmcard .cst i{width:14px;height:14px;border:2px solid #000;border-radius:50%;display:inline-block}
+.nmhow p{margin:6px 0;font-size:14px}
+@media(max-width:520px){.nmcard{width:calc(50% - 4px)}}
+.bad{color:#a01e10}
 /* Hexfield */
 .hxl{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .hxl .tok{position:absolute;transform:translate(-50%,-50%);width:clamp(15px,3.1vw,34px);height:clamp(15px,3.1vw,34px);border-radius:50%;background:#f6ecd0;border:2px solid #1d140c;box-shadow:1px 2px 0 rgba(0,0,0,.6);display:grid;place-content:center;justify-items:center;font:400 clamp(8px,1.65vw,17px)/1 "Archivo Black",sans-serif;color:#1d140c;transition:transform .15s}
@@ -224,6 +256,11 @@ footer{max-width:1100px;margin:0 auto 30px;padding:0 max(2vw,12px);font-size:13p
           </div>
           <label class="chk"><input type="checkbox" id="hxFriendly"> Friendly gull: it can't target anyone with 2 glory or less</label>
         </div>
+        <div id="nmOpts" hidden>
+          <h2 style="margin-top:6px">Game options</h2>
+          <div><p class="note" style="margin:0 0 4px">You play</p><div class="seg" id="nmSide"><button data-v="0" aria-pressed="true">Lantern Guild</button><button data-v="1" aria-pressed="false">Alley Cats</button></div></div>
+          <p class="note">No second player yet? <button class="btn sm ghost" id="nmPractice" type="button">Practice: play both sides</button></p>
+        </div>
         <p class="note" id="startNote"></p>
         <div class="row"><button class="btn" id="startGo">▶ Start the game</button><button class="btn ghost" id="roomClose">Close the table</button></div>
         <p class="note">Keep this tab open while you host: your browser runs the table. Players you let in connect straight to you, so like any peer-to-peer game they can see your network address. Only share the code with people you know.</p>
@@ -267,6 +304,27 @@ footer{max-width:1100px;margin:0 auto 30px;padding:0 max(2vw,12px);font-size:13p
         <details class="glogd"><summary>Game log</summary><ol class="glog" id="gLog"></ol></details>
       </section>
 
+      <!-- Night Market -->
+      <section class="panel" id="pNM" hidden>
+        <p class="gstatus" id="nmStatus" role="status"></p>
+        <div class="nmscore" id="nmScore"></div>
+        <div class="grid2" style="margin-top:10px">
+          <div><div id="nmFac"></div></div>
+          <div><div class="row" id="nmActs" style="margin-top:0"></div><div id="nmPrompt"></div></div>
+        </div>
+        <h3 class="gh" style="margin-top:10px">Your hand</h3>
+        <div class="nmhand" id="nmHand"></div>
+        <details class="glogd"><summary>How to play</summary><div class="nmhow">
+          <p><b>Goal:</b> first to 30 points. Each side plays by different rules.</p>
+          <p><b>Rule a clearing</b> by having more pieces there (warriors plus buildings). You can only move where you rule the clearing you leave or the one you enter.</p>
+          <p><b>Battle:</b> two dice from 0 to 3. The attacker deals the higher roll, the defender the lower, each limited by their warriors there. A defender with no warriors takes one extra hit. Wrecking a building scores 1.</p>
+          <p><b>Lantern Guild:</b> 3 actions a turn (pay 2 coins for one more). Income is 1 coin plus one per market stall linked to the Hall through clearings you rule. Build in ruled, linked clearings; buildings score. Lantern posts light their clearing and its neighbours; you hire porters at posts and the Hall. Raid a lit clearing's crate: real ones score, decoys are traps.</p>
+          <p><b>Alley Cats:</b> 1 action plus one per hideout. Smuggling (free) pays a card of the clearing's suit to place a crate in a dark clearing next to your crates, hideouts or cats; real crates score. Open a hideout (free, two matching cards) on a real crate. Hideouts let you recruit and craft, and every hideout after the first earns 1 point each turn. Heists wreck a Guild building where you have cats and a crate, and steal coins.</p>
+          <p><b>Cards:</b> craft items for points, or lasting effects, using free workshops (Guild) or hideouts (Cats) of the right suits. Neon is any suit. Ambush cards deal 2 hits when you're attacked in a matching clearing.</p>
+        </div></details>
+        <details class="glogd"><summary>Game log</summary><ol class="glog" id="nmLog"></ol></details>
+      </section>
+
       <section class="panel" id="pMsg" hidden>
         <h2 id="msgH">Couldn't join</h2>
         <p id="msgP"></p>
@@ -296,6 +354,9 @@ footer{max-width:1100px;margin:0 auto 30px;padding:0 max(2vw,12px);font-size:13p
 <script src="hexfield/rules.js"></script>
 <script src="hexfield/board3d.js"></script>
 <script src="hexfield/game.js"></script>
+<script src="nightmarket/rules.js"></script>
+<script src="nightmarket/board3d.js"></script>
+<script src="nightmarket/game.js"></script>
 <script src="bg.js"></script>
 </body>
 </html>

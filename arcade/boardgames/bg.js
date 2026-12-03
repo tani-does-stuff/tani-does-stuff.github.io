@@ -19,21 +19,23 @@
       <rect x="0" y="0" width="150" height="34" fill="#c0392b"/><text x="75" y="24" font-family="Archivo Black,Arial Black,sans-serif" font-size="19" fill="#fff6dc" text-anchor="middle" letter-spacing="1">HEXFIELD</text>
       <text x="75" y="178" font-family="Archivo,Arial,sans-serif" font-weight="700" font-size="10" fill="#fff6dc" text-anchor="middle">trade · build · settle</text></svg>`;
   };
-  const frontCover = () => `<svg viewBox="0 0 150 190" aria-hidden="true"><rect width="150" height="190" fill="#3d4a2c"/>
-    <g fill="#7f8f55" stroke="#1d140c" stroke-width="1.5"><path d="M18 62 q12-14 30-8 q10 10 4 22 q-14 8-26 2 q-12-6-8-16z"/><path d="M62 52 q20-10 34 0 q6 14-6 20 q-16 6-26-4 q-6-8-2-16z"/>
-    <path d="M104 64 q18-6 28 8 q4 16-10 22 q-16 2-22-10 q-4-12 4-20z"/><path d="M34 104 q14-8 24 4 q4 16-8 26 q-14 4-18-10 q-4-12 2-20z"/><path d="M80 100 q22-6 34 10 q4 18-14 22 q-20 2-24-14 q-2-12 4-18z"/></g>
-    <g stroke="#d8321f" stroke-width="4" fill="none" stroke-linecap="round"><path d="M50 70 Q60 60 70 62"/><path d="M96 74 Q104 86 100 102"/></g>
-    <polygon points="75,138 79,149 91,149 81,156 85,168 75,160 65,168 69,156 59,149 71,149" fill="#f2c23a" stroke="#1d140c" stroke-width="1.5"/>
-    <rect x="0" y="0" width="150" height="34" fill="#1d140c"/><text x="75" y="24" font-family="Archivo Black,Arial Black,sans-serif" font-size="17" fill="#f2c23a" text-anchor="middle" letter-spacing="1">FRONTLINES</text>
-    <text x="75" y="184" font-family="Archivo,Arial,sans-serif" font-weight="700" font-size="10" fill="#f6ecd0" text-anchor="middle">conquer the map</text></svg>`;
+  const nmCover = () => `<svg viewBox="0 0 150 190" aria-hidden="true"><rect width="150" height="190" fill="#15121c"/>
+    <g fill="#2a2440"><rect x="0" y="60" width="38" height="90"/><rect x="40" y="44" width="30" height="106"/><rect x="74" y="70" width="34" height="80"/><rect x="112" y="52" width="38" height="98"/></g>
+    <path d="M0 64 Q38 78 75 66 T150 62" stroke="#3a3350" stroke-width="1.5" fill="none"/>
+    <g>${[8, 22, 36, 50, 64, 78, 92, 106, 120, 134].map((x, i) => `<rect x="${x}" y="${64 + Math.round(Math.sin(i) * 4)}" width="7" height="9" rx="2" fill="${["#d8452f", "#f2c23a", "#ff8a3a"][i % 3]}"/>`).join("")}</g>
+    <rect x="0" y="150" width="150" height="40" fill="#3b3a44"/>
+    <g transform="translate(22 128)"><rect x="0" y="10" width="22" height="12" fill="#2a8fd8"/><rect x="18" y="2" width="10" height="10" fill="#2a8fd8"/><path d="M19 2 l2 -5 l2 5 M25 2 l2 -5 l2 5" fill="#2a8fd8"/><rect x="24" y="5" width="3" height="2" fill="#c8ff6a"/><rect x="-6" y="4" width="4" height="12" fill="#2a8fd8" transform="rotate(-20)"/></g>
+    <g transform="translate(96 112)"><rect x="0" y="16" width="34" height="22" fill="#5a371c"/><path d="M-4 18 L17 2 L38 18Z" fill="#f2c23a"/><rect x="13" y="24" width="8" height="14" fill="#ffcf6a"/></g>
+    <rect x="0" y="0" width="150" height="34" fill="#f2c23a"/><text x="75" y="24" font-family="Archivo Black,Arial Black,sans-serif" font-size="17" fill="#1d140c" text-anchor="middle" letter-spacing="1">NIGHT MARKET</text>
+    <text x="75" y="182" font-family="Archivo,Arial,sans-serif" font-weight="700" font-size="10" fill="#f6ecd0" text-anchor="middle">lanterns vs alley cats</text></svg>`;
   const dustyCover = () => `<svg viewBox="0 0 150 190" aria-hidden="true"><rect width="150" height="190" fill="#5a5048"/><rect x="10" y="10" width="130" height="170" fill="none" stroke="#7d7064" stroke-width="3" stroke-dasharray="6 5"/>
     <text x="75" y="100" font-family="Archivo Black,Arial Black,sans-serif" font-size="44" fill="#7d7064" text-anchor="middle">?</text>
     <text x="75" y="140" font-family="Archivo,Arial,sans-serif" font-weight="700" font-size="11" fill="#a89878" text-anchor="middle">more games soon</text></svg>`;
   const GAMES = {
     hexfield: { title: "Hexfield", tag: "trade · build · settle", min: 3, max: 4, time: "60–90 min", cover: hexCover, spine: 0xc0392b, playable: true,
       blurb: "Sky Islands: settle islands drifting above the clouds. Gather cloudwood, stone, feathers, sky wheat and crystal, trade with the table, string rope bridges, and race to ten glory." },
-    frontlines: { title: "Frontlines", tag: "conquer the map", min: 2, max: 6, time: "60–120 min", cover: frontCover, spine: 0x1d140c,
-      blurb: "Command armies across a world map. Reinforce, attack with the dice, and hold whole regions for bonus troops. Last one standing wins." }
+    nightmarket: { title: "Night Market", tag: "lanterns vs alley cats", min: 2, max: 2, time: "45–75 min", cover: nmCover, spine: 0x2a2440, playable: true,
+      blurb: "Two sides, two rulebooks. The Lantern Guild builds stalls and lights up the streets; the Alley Cats smuggle crates through the dark, open hideouts and pull heists. Some crates are decoys." }
   };
   const COLORS = [["Red", "#d8321f"], ["Blue", "#2a8fd8"], ["Gold", "#f2c23a"], ["Green", "#2f9a5c"], ["Pink", "#b8206a"], ["White", "#f6ecd0"]];
 
@@ -67,8 +69,9 @@
     for (const p of panels) p.hidden = p.id !== id;
     /* the camera follows: the shelf while browsing, the table once you're sitting at one */
     const atTable = id === "pRoom" || id === "pTable" || (id === "pWait" && !$("gExtra").hidden);
-    BAR.view(id === "pGame" ? "board" : atTable ? "table" : "shelf");
+    BAR.view(id === "pGame" || id === "pNM" ? "board" : atTable ? "table" : "shelf");
     if (id !== "pGame") HexBoard.hide();
+    if (id !== "pNM") NMBoard.hide();
     $("hint3d").textContent = id === "pMain" ? "click a box on the shelf" : "";
   }
   document.addEventListener("click", e => { const g = e.target.closest("[data-go]"); if (g) { if (g.dataset.go === "pMain" && room) leave(); else if (g.dataset.go === "pMain") pick(null); else show(g.dataset.go) } });
@@ -122,6 +125,9 @@
         if (d.t === "col" && N.num(d.c, 0, COLORS.length - 1) && !taken(g).includes(d.c | 0)) { g.c = d.c | 0; renderRoom(); lobbyOut() }
         else if (d.t === "rdy" && typeof d.r === "boolean") { g.r = d.r; renderRoom(); lobbyOut() }
         /* a move in the game: the rules check everything */
+        else if (d.t === "nm" && room.nm && g.seat > 0 && d.a && typeof d.a === "object" && !Array.isArray(d.a)) {
+          const e = room.nm.apply(g.seat, d.a); if (e) room.H.send(g, { t: "nmerr", m: e });
+        }
         else if (d.t === "hx" && room.hx && g.seat > 0 && d.a && typeof d.a === "object" && !Array.isArray(d.a)) {
           const e = room.hx.apply(g.seat, d.a); if (e) room.H.send(g, { t: "hxerr", m: e });
         }
@@ -164,12 +170,18 @@
   $("hxTheme").onchange = e => { HX.theme = e.target.value; lobbyOut() };
   for (const [id, key, num] of [["hxBoard", "board", false], ["hxTarget", "target", true]]) $(id).onclick = e => { const b = e.target.closest("button"); if (!b) return; $(id).querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); HX[key] = num ? +b.dataset.v : b.dataset.v; lobbyOut() };
   $("hxFriendly").onchange = e => { HX.friendly = e.target.checked; lobbyOut() };
+  /* Night Market options (host): which side the host plays */
+  const NM = { side: 0 };
+  $("nmSide").onclick = e => { const b = e.target.closest("button"); if (!b) return; $("nmSide").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); NM.side = +b.dataset.v; lobbyOut() };
+  $("nmPractice").onclick = () => { if (!room || room.H.inside().length) return; room.playing = true; room.H.inGame = true; startNM([{ n: myName(), c: room.me.c, r: true, h: true }, { n: "Practice", c: room.me.c === 1 ? 0 : 1, r: true, h: false }], 0, NM, true, true) };
   const hxSummary = o => `${(HexThemes[o.theme] || HexThemes.sky).name} · ${o.board === "balanced" ? "balanced" : "random"} island · ${o.target} ${(HexThemes[o.theme] || HexThemes.sky).vp} to win${o.friendly ? " · friendly gull" : ""}`;
 
   function renderRoom() {
     if (!room || !room.H) return;
     const g = GAMES[room.game], ps = seated();
     $("hxOpts").hidden = room.game !== "hexfield";
+    $("nmOpts").hidden = room.game !== "nightmarket";
+    $("nmPractice").hidden = ps.length > 1;
     $("roomH").textContent = `Your ${g.title} table`;
     const who = $("who"); who.textContent = "";
     for (const p of ps) {
@@ -188,7 +200,7 @@
   function lobbyOut() {
     if (!room || !room.H) return;
     const ps = seated().map(p => ({ n: p.n, c: p.c, r: p.r, h: p.h }));
-    room.H.inside().forEach((g, i) => room.H.send(g, { t: "lobby", game: room.game, max: room.max, players: ps, you: i + 1, opts: room.game === "hexfield" ? HX : null }));
+    room.H.inside().forEach((g, i) => room.H.send(g, { t: "lobby", game: room.game, max: room.max, players: ps, you: i + 1, opts: room.game === "hexfield" ? HX : room.game === "nightmarket" ? NM : null }));
   }
   $("lock").onchange = e => { if (room) room.H.locked = e.target.checked };
   $("newCode").onclick = () => { if (!room) return; $("roomCode").textContent = "····-····"; room.H.rotate() };
@@ -199,10 +211,31 @@
     if (!room || $("startGo").disabled) return;
     room.playing = true; room.H.inGame = true;
     const ps = seated().map(p => ({ n: p.n, c: p.c, r: p.r, h: p.h }));
-    room.H.inside().forEach((g, i) => { g.seat = i + 1; room.H.send(g, { t: "go", game: room.game, players: ps, you: i + 1, opts: room.game === "hexfield" ? HX : null }) });
+    room.H.inside().forEach((g, i) => { g.seat = i + 1; room.H.send(g, { t: "go", game: room.game, players: ps, you: i + 1, opts: room.game === "hexfield" ? HX : room.game === "nightmarket" ? NM : null }) });
     if (room.game === "hexfield") startHex(ps, 0, HX, true);
+    else if (room.game === "nightmarket") startNM(ps, 0, NM, true, false);
     else playView(room.game, ps, 0, true);
   };
+  /* ---------- Night Market ---------- */
+  function startNM(ps, me, opts, host, practice) {
+    table3d(ps, ps.length, me, "nightmarket", true, true);
+    const guildSeat = opts && +opts.side === 1 ? 1 : 0;
+    room.ctrl = NMGame.Client({
+      seat: me, host, hotseat: !!practice,
+      send: host ? (a => { const e = room.nm.apply(practice ? room.nm.actor() : 0, a); if (e) room.ctrl.error(e) }) : (a => room.G.send({ t: "nm", a })),
+      onBack: backToLobby, onLeave: host ? closeRoom : leave
+    });
+    if (host) {
+      const players = ps.map(p => ({ name: p.n, color: COLORS[p.c][1] }));
+      room.nm = NMGame.Host(players, { guildSeat }, (seat, v, lines, actor) => {
+        if (practice) { if (seat === actor && room && room.ctrl) room.ctrl.receive(v, lines); return }   /* one screen: show whoever acts now */
+        if (seat === 0) { if (room && room.ctrl) room.ctrl.receive(v, lines); return }
+        const g = room.H.inside().find(x => x.seat === seat); if (g) room.H.send(g, { t: "nm", v, log: lines });
+      });
+      room.nm.publish();
+    }
+    show("pNM");
+  }
   /* ---------- Hexfield ---------- */
   function startHex(ps, me, opts, host) {
     const theme = HexThemes[opts && opts.theme] || HexThemes.sky;
@@ -222,7 +255,7 @@
     }
     show("pGame");
   }
-  function backToLobby() { if (!room) return; room.playing = false; room.H.inGame = false; room.hx = null; room.ctrl = null; for (const g of room.H.inside()) g.r = false; show("pRoom"); renderRoom(); lobbyOut() }
+  function backToLobby() { if (!room) return; room.playing = false; room.H.inGame = false; room.hx = null; room.nm = null; room.ctrl = null; for (const g of room.H.inside()) g.r = false; show("pRoom"); renderRoom(); lobbyOut() }
   function closeRoom() { if (room && room.H) room.H.close(); room = null; reqQ = []; if ($("req").open) closeReq(); pick(null) }
   $("roomClose").onclick = closeRoom;
   setInterval(() => { if (room && room.H) { room.H.ping(); if (!$("pRoom").hidden) renderRoom() } }, 1500);
@@ -264,11 +297,13 @@
     if (!room || !room.guest) return;
     if (d.t === "hx" && room.ctrl && d.v && typeof d.v === "object" && Array.isArray(d.v.players)) { room.ctrl.receive(d.v, Array.isArray(d.log) ? d.log : [], d.away); return }
     if (d.t === "hxerr" && room.ctrl) { room.ctrl.error(String(d.m || "").slice(0, 140)); return }
+    if (d.t === "nm" && room.ctrl && d.v && typeof d.v === "object" && Array.isArray(d.v.cl) && Array.isArray(d.v.hand)) { room.ctrl.receive(d.v, Array.isArray(d.log) ? d.log : []); return }
+    if (d.t === "nmerr" && room.ctrl) { room.ctrl.error(String(d.m || "").slice(0, 140)); return }
     if ((d.t === "lobby" || d.t === "go") && Array.isArray(d.players) && d.players.length <= 6) {
       const ps = d.players.slice(0, 6).map(p => ({ n: N.cleanName(p && p.n), c: N.num(p && p.c, 0, 5) ? p.c | 0 : 0, r: !!(p && p.r), h: !!(p && p.h) }));
       const you = N.num(d.you, 0, 5) ? d.you | 0 : -1, g = GAMES[d.game] || { title: "a game", min: 2 }, max = N.num(d.max, 2, 6) ? d.max | 0 : ps.length;
       room.seatedOnce = true;
-      if (d.t === "go") { if (d.game === "hexfield") startHex(ps, you, d.opts || {}, false); else playView(d.game, ps, you, false); return }
+      if (d.t === "go") { if (d.game === "hexfield") startHex(ps, you, d.opts || {}, false); else if (d.game === "nightmarket") startNM(ps, you, d.opts || {}, false, false); else playView(d.game, ps, you, false); return }
       room.ctrl = null;
       $("waitH").textContent = `You're at the ${g.title} table`;
       $("waitP").textContent = "Pick a colour and say when you're ready. The host starts the game." + (d.opts && d.game === "hexfield" ? ` (${hxSummary({ theme: String(d.opts.theme), board: d.opts.board === "balanced" ? "balanced" : "random", target: N.num(d.opts.target, 3, 20) ? d.opts.target | 0 : 10, friendly: !!d.opts.friendly })})` : "");
