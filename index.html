@@ -72,6 +72,14 @@ video.media{background:#000;aspect-ratio:auto;height:auto}
 .next{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:10px;padding-top:14px;border-top:3px solid var(--ink);font-weight:600}
 .next a{font:400 16px "Archivo Black",sans-serif;color:var(--red);text-decoration:none;min-height:44px;display:flex;align-items:center}
 .next a:hover{text-decoration:underline}
+.cabs{display:grid;gap:12px;margin-bottom:14px}
+.cabi{display:block;text-decoration:none;background:#2a1d12;border:3px solid var(--ink);box-shadow:4px 4px 0 #000;color:#fff6e0}
+.cabi .mq{display:block;background:var(--k);color:var(--ink);font:400 18px/1.1 "Archivo Black",sans-serif;padding:8px 12px}
+.cabi .sc{display:block;margin:10px;padding:10px 12px;background:#07110b;color:#cfe8c2;border:3px solid #000;border-radius:8px;font-size:14px;background-image:repeating-linear-gradient(0deg,rgba(0,0,0,.25) 0 1px,transparent 1px 3px)}
+.cabi .sc b{display:block;color:var(--k);font:600 12px Archivo,sans-serif;text-transform:uppercase;letter-spacing:.06em}
+.cabi .go{display:block;padding:0 12px 10px;font:400 14px "Archivo Black",sans-serif;color:var(--mus)}
+a.cabi:hover,a.cabi:focus-visible{outline:3px solid var(--mus);outline-offset:2px;transform:translate(-1px,-1px)}
+.cabi.soon{opacity:.62}.cabi.soon .go{color:#cfc7ad}
 label{display:block;font-weight:600;font-size:14px;margin-bottom:3px}
 input,textarea{width:100%;font:16px Archivo,sans-serif;background:#fffaf0;border:2px solid var(--ink);padding:10px;margin-bottom:12px;color:var(--ink)}
 textarea{resize:vertical}
@@ -152,12 +160,20 @@ const SKILLS=[
  {g:"Also used",items:["JavaScript","Node.js","AngularJS","Avalonia 11","Unity"]},
  {g:"Data & infra",items:["SQL Server","SQLite","Azure IoT Hub","Docker","CI/CD"]}
 ];
+/* arcade cabinets: each one is a small static web app under /arcade/<id>/ */
+const CABINETS=[
+ {id:"satisfactory",title:"Production Line",game:"Satisfactory",col:"#f2c23a",href:"arcade/satisfactory/",
+  desc:"Pick what you want per minute. Get every machine, the power draw and the raw resources, then save the plan or share it as a link."},
+ {id:"minecraft",title:"Block Order",game:"Minecraft",col:"#4caf50",soon:true,desc:"A layer-by-layer build planner with a block shopping list."},
+ {id:"league",title:"Lane Notes",game:"League of Legends",col:"#2a8fd8",soon:true,desc:"Matchup flashcards: cooldowns and power spikes for your lane."}
+];
 const STALLS=[
  {id:"about",tab:"About",sign:"TANI'S",sub:"open since 2023",col:"#d8321f"},
  {id:"work",tab:"Work",sign:"SHIFTS",sub:"work history",col:"#7a3aa8"},
  {id:"openpos",tab:"OpenPOS",sign:"OPENPOS",sub:"checkout · open late",col:"#1f7a4a"},
  {id:"qpid",tab:"Q-PID",sign:"Q-PID",sub:"live IoT · production",col:"#2a4fa8"},
  {id:"pyramid",tab:"pyramid",sign:"PYRAMID",sub:"home server panel",col:"#0f6e6a"},
+ {id:"arcade",tab:"Arcade",sign:"ARCADE",sub:"insert coin · tools",col:"#b8206a"},
  {id:"contact",tab:"Contact",sign:"ORDERS",sub:"leave a note",col:"#b06a12"}
 ];
 
@@ -183,6 +199,11 @@ const VIEWS={
   <p style="margin:0 0 4px;font-weight:600">Education</p>
   <ul class="menu"><li><b>01</b><span>HBO-ICT, Windesheim Zwolle, 2021 – now. Graduation internship done, 3 EC left, planned to finish in the first half of 2027.</span></li></ul>
   <p style="margin:0 0 4px;font-weight:600">Languages</p><p>Dutch (native), English (good)</p>${nextLink(i)}</div>`,
+ arcade:i=>`<header><h2>Arcade</h2><p>Small tools for the games I play. Insert coin.</p></header><div class="in">
+  <p>Every cabinet is a little web app that runs in your browser. No account and no tracking: your saves stay on your device.</p>
+  <div class="cabs">${CABINETS.map(c=>`<${c.soon?"div":"a"} class="cabi${c.soon?" soon":""}" ${c.soon?"":`href="${c.href}"`} style="--k:${c.col}">
+   <span class="mq">${c.title}</span><span class="sc"><b>${c.game}</b>${c.desc}</span><span class="go">${c.soon?"Out of order · coming soon":"Play ▶"}</span></${c.soon?"div":"a"}>`).join("")}</div>
+  ${nextLink(i)}</div>`,
  contact:i=>`<header><h2>Place an order</h2><p>Work, questions or just a hello.</p></header><div class="in"><form id="f" novalidate>
   <label for="n">Name</label><input id="n" name="name" autocomplete="name" required>
   <label for="e">Email</label><input id="e" type="email" name="email" autocomplete="email" required>
@@ -248,7 +269,23 @@ const floor=new T.Mesh(new T.PlaneGeometry(6,120,6,60),X.mat({map:tiles}));floor
 const top=new T.Mesh(new T.PlaneGeometry(6,120,4,40),X.mat({map:ceil}));top.rotation.x=Math.PI/2;top.position.set(0,3.6,-50);S.add(top);
 for(let z=4;z>-110;z-=3){const w=new T.Mesh(new T.PlaneGeometry(3,3.6),X.mat({map:shutter}));w.position.set(-3,1.8,z);w.rotation.y=Math.PI/2;S.add(w)}
 const flick=new T.PointLight(0xe8ffe6,1.2,9);flick.position.set(0,3.2,-14);S.add(flick);
+const screenTex=cb=>X.tex([32,32],(x,w,h)=>{x.fillStyle="#07110b";x.fillRect(0,0,w,h);x.fillStyle=cb.col;x.fillRect(0,0,w,6);
+ if(cb.soon){x.fillStyle="#3a463e";for(let k=0;k<40;k++)x.fillRect(R()*w|0,6+R()*(h-6)|0,2,1)}
+ else{x.fillStyle="#d9f5c9";for(let r=0;r<4;r++)x.fillRect(4,10+r*5,8+R()*16|0,2);x.fillStyle="#d8321f";x.fillRect(22,24,6,4)}});
+const cabinet=(cb,x0,z)=>{const k=new T.Color(cb.col);
+ const body=new T.Mesh(new T.BoxGeometry(1,2.3,1.1),X.mat({color:new T.Color(0x1d140c)}));body.position.set(x0,1.15,z);S.add(body);
+ const side=X.mat({color:k.clone().multiplyScalar(.75)});
+ [-1,1].forEach(sg=>{const p=new T.Mesh(new T.BoxGeometry(1.05,2.35,.06),side);p.position.set(x0,1.17,z+sg*.57);S.add(p)});
+ const mq=new T.Mesh(new T.PlaneGeometry(1,.34),X.basic({color:k}));mq.position.set(x0-.51,2.1,z);mq.rotation.y=-Math.PI/2;S.add(mq);
+ const scr=new T.Mesh(new T.PlaneGeometry(.8,.62),X.basic({map:screenTex(cb)}));scr.position.set(x0-.51,1.55,z);scr.rotation.y=-Math.PI/2;S.add(scr);
+ const deck=new T.Mesh(new T.BoxGeometry(.4,.12,1),X.mat({color:0x2a1d12}));deck.position.set(x0-.6,1.08,z);deck.rotation.z=.25;S.add(deck);
+ const btn=new T.Mesh(new T.CylinderGeometry(.06,.06,.06,8),X.basic({color:0xd8321f}));btn.position.set(x0-.66,1.16,z+.2);S.add(btn);
+};
 STALLS.forEach((s,i)=>{const z=-i*9-2,c=new T.Color(s.col);
+ if(s.id==="arcade"){CABINETS.forEach((cb,k)=>cabinet(cb,2.55,z+1.5-k*1.5));
+  const sm=X.basic({map:sign(s)}),dk=X.mat({color:0x222222});
+  const sg=new T.Mesh(new T.BoxGeometry(.3,1,5),[sm,sm,dk,dk,dk,dk]);sg.position.set(2.6,3.05,z);sg.rotation.y=Math.PI;S.add(sg);
+  const l=new T.PointLight(0xff5ab0,1.9,7);l.position.set(1.4,2.4,z);S.add(l);return}
  const counter=new T.Mesh(new T.BoxGeometry(1.4,1.1,5),X.mat({color:c.clone().multiplyScalar(.7)}));counter.position.set(2.5,.55,z);S.add(counter);
  const shelf=new T.Mesh(new T.BoxGeometry(.3,2,5),X.mat({color:0x3a2a1e}));shelf.position.set(2.95,2,z);S.add(shelf);
  for(let k=0;k<8;k++){const b=new T.Mesh(new T.BoxGeometry(.35,.45,.35),X.mat({color:new T.Color().setHSL(R(),.6,.55)}));b.position.set(2.6,1.32,z-2+k*.55);S.add(b)}

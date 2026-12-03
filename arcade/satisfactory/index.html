@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Production Line · tani-does-stuff arcade</title>
+<meta name="description" content="A Satisfactory production planner: pick what you want per minute and get the machines, power and raw resources.">
+<link rel="icon" type="image/png" href="../../assets/avatar.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600&family=VT323&display=swap" rel="stylesheet">
+<style>
+/* Same night-market palette as the main site; this page is one arcade cabinet:
+   marquee on top, a CRT screen with the results, a control deck with the inputs. */
+:root{--bg:#0b100d;--ink:#1d140c;--board:#f6ecd0;--red:#d8321f;--mus:#f2c23a;--grn:#1f5a3a;--cab:#2a4fa8;--scr:#07110b;--ph:#d9f5c9;--dim:#8fb29a;--txt:#efe9d8;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg) radial-gradient(ellipse at 50% -10%,rgba(242,194,58,.14),transparent 60%);color:var(--txt);font:16px/1.5 Archivo,system-ui,sans-serif;min-height:100svh}
+a{color:inherit}
+button,input,select{font:inherit}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px max(3vw,16px)}
+.brand{font:400 clamp(16px,2vw,22px)/1 "Archivo Black",sans-serif;background:var(--mus);color:var(--ink);padding:8px 12px;transform:rotate(-1.5deg);text-decoration:none;white-space:nowrap}
+.back{font-weight:600;text-decoration:none;border:2px solid var(--txt);padding:8px 12px;min-height:40px;display:inline-flex;align-items:center}
+.back:hover,.back:focus-visible{border-color:var(--mus);outline:none}
+
+/* cabinet */
+.cab{max-width:1240px;margin:8px auto 40px;padding:0 max(2vw,12px)}
+.marquee{position:relative;background:var(--ink);border:6px solid #000;border-bottom:0;padding:18px 22px 16px;overflow:hidden;
+ box-shadow:inset 0 0 0 3px var(--mus),0 0 50px rgba(242,194,58,.25)}
+.marquee::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(135deg,transparent 0 22px,rgba(216,50,31,.16) 22px 44px)}
+.marquee h1{position:relative;margin:0;font:400 clamp(30px,6vw,64px)/.95 "Archivo Black",sans-serif;color:var(--mus);letter-spacing:-.01em;text-shadow:3px 3px 0 var(--red),6px 6px 0 #000}
+.marquee p{position:relative;margin:8px 0 0;font-weight:600;color:var(--board)}
+.body{background:var(--cab);border:6px solid #000;padding:14px;display:grid;gap:14px;
+ background-image:linear-gradient(90deg,rgba(0,0,0,.25),transparent 12%,transparent 88%,rgba(0,0,0,.25))}
+@media(min-width:960px){.body{grid-template-columns:minmax(320px,400px) minmax(0,1fr);align-items:start}}
+
+/* control deck: cream board like the stalls */
+.deck{background:var(--board);color:var(--ink);border:4px solid var(--ink);box-shadow:6px 6px 0 #000}
+.deck h2,.screen h2{font:400 20px/1.1 "Archivo Black",sans-serif;margin:0}
+.deck section{padding:14px 16px;border-bottom:3px dashed #c7b58c}
+.deck section:last-child{border-bottom:0}
+.deck .hd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+label{display:block;font-weight:600;font-size:13px;margin-bottom:3px}
+input,select{width:100%;background:#fffaf0;border:2px solid var(--ink);padding:9px 10px;color:var(--ink);font-size:16px}
+input:focus,select:focus{outline:3px solid var(--mus)}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 96px auto;gap:8px;align-items:end}
+.tgt{list-style:none;margin:10px 0 0;padding:0}
+.tgt li{display:grid;grid-template-columns:minmax(0,1fr) 84px 40px;gap:8px;align-items:center;padding:6px 0;border-bottom:2px dotted #c7b58c}
+.tgt li span{font-weight:600}
+.tgt input{padding:6px 8px}
+.empty{color:#6d5a40;font-style:italic;margin:8px 0 0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 14px;background:var(--ink);color:var(--mus);font:400 14px "Archivo Black",sans-serif;text-decoration:none;border:0;cursor:pointer}
+.btn:hover,.btn:focus-visible{background:var(--red);color:#fff;outline:none}
+.btn.round{width:44px;padding:0;border-radius:50%;background:var(--red);color:#fff;box-shadow:inset 0 -4px 0 rgba(0,0,0,.35),2px 2px 0 #000;font-size:22px}
+.btn.round.y{background:var(--mus);color:var(--ink)}
+.btn.round:active{transform:translateY(2px);box-shadow:inset 0 -2px 0 rgba(0,0,0,.35)}
+.btn.sm{min-height:36px;padding:0 10px;font-size:13px}
+.x{width:40px;height:40px;border:2px solid var(--ink);background:none;color:var(--red);font:400 18px "Archivo Black",sans-serif;cursor:pointer}
+.x:hover,.x:focus-visible{background:var(--red);color:#fff;outline:none}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.saves{list-style:none;margin:10px 0 0;padding:0;max-height:220px;overflow:auto}
+.saves li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;align-items:center;padding:6px 0;border-bottom:2px dotted #c7b58c}
+.saves li.on b{color:var(--red)}
+.saves small{display:block;color:#6d5a40;font-size:12px}
+.note{font-size:13px;color:#5a4a36;margin:8px 0 0}
+.out{font-weight:600;font-size:14px;min-height:1.4em;margin:6px 0 0}
+.out.ok{color:var(--grn)}.out.err{color:var(--red)}
+
+/* screen: CRT */
+.screen{position:relative;background:var(--scr);color:var(--ph);border:14px solid #111;border-radius:18px;padding:18px;
+ box-shadow:inset 0 0 60px rgba(0,0,0,.9),inset 0 0 0 2px #1c2b22,6px 6px 0 #000;overflow:hidden}
+.screen::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.22) 0 1px,transparent 1px 3px);mix-blend-mode:multiply}
+.screen h2{color:var(--mus);margin:18px 0 8px}
+.screen h2:first-child{margin-top:0}
+.vt{font-family:VT323,ui-monospace,monospace}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:6px}
+.stat{border:2px solid #2c4a37;padding:8px 10px;background:rgba(217,245,201,.04)}
+.stat b{display:block;font:400 34px/1 VT323,monospace;color:#fff}
+.stat span{font-size:13px;color:var(--dim)}
+.tw{overflow-x:auto;border:2px solid #2c4a37}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{font:600 12px Archivo,sans-serif;text-transform:uppercase;letter-spacing:.04em;color:var(--dim);text-align:left;padding:8px 10px;border-bottom:2px solid #2c4a37;white-space:nowrap}
+td{padding:8px 10px;border-bottom:1px solid #1d3326;vertical-align:top}
+tr:last-child td{border-bottom:0}
+td.n{font:400 22px/1 VT323,monospace;color:#fff;white-space:nowrap;text-align:right}
+th.n{text-align:right}
+td .it{font-weight:600;color:#fff}
+td .io{display:block;font-size:12.5px;color:var(--dim);margin-top:2px}
+td select{background:#0f1f15;color:var(--ph);border:2px solid #2c4a37;padding:5px 6px;font-size:14px;max-width:260px}
+td select:focus{outline:3px solid var(--mus)}
+.alt{color:var(--mus)}
+.pill{display:inline-block;font-size:12px;font-weight:600;padding:1px 6px;background:var(--grn);color:#fff;margin-left:4px}
+.idle{text-align:center;padding:40px 10px}
+.idle b{display:block;font:400 clamp(34px,5vw,54px)/1 VT323,monospace;color:var(--mus);animation:blink 1.2s steps(2) infinite}
+@keyframes blink{50%{opacity:.25}}
+@media(prefers-reduced-motion:reduce){.idle b{animation:none}}
+.lnk{background:none;border:0;color:var(--mus);text-decoration:underline;cursor:pointer;padding:0;font-size:12.5px}
+@media(max-width:640px){
+ .bl thead{display:none}
+ .bl tr{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px 12px;padding:10px;border-bottom:1px solid #1d3326}
+ .bl td{border:0;padding:0}
+ .bl td:nth-child(2){grid-column:1/-1;order:4}
+ .bl td select{max-width:100%;width:100%}
+}
+footer{font-size:13px;color:#cfc7ad;padding:0 max(3vw,16px) 24px;max-width:1240px;margin:0 auto}
+@media(max-width:520px){.screen{border-width:8px;border-radius:12px;padding:12px}.body{padding:8px}.row{grid-template-columns:minmax(0,1fr) 80px}.row .btn{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<header class="bar">
+  <a class="brand" href="../../#about">TANI DOES STUFF</a>
+  <a class="back" href="../../#arcade">← Back to the arcade</a>
+</header>
+
+<div class="cab">
+  <div class="marquee"><h1>PRODUCTION LINE</h1><p>A Satisfactory planner · insert target, receive factory</p></div>
+  <div class="body">
+    <div class="deck">
+      <section>
+        <div class="hd"><h2>1 · What do you want?</h2></div>
+        <form id="add" class="row" autocomplete="off">
+          <div><label for="item">Item</label><input id="item" list="items" placeholder="e.g. Modular Frame" required></div>
+          <div><label for="rate">Per minute</label><input id="rate" type="number" min="0.01" step="any" value="10" required></div>
+          <button class="btn round" type="submit" aria-label="Add target">+</button>
+        </form>
+        <datalist id="items"></datalist>
+        <p class="out" id="addOut" role="status"></p>
+        <ul class="tgt" id="targets"></ul>
+      </section>
+      <section>
+        <div class="hd"><h2>2 · Save slots</h2></div>
+        <label for="pname">Plan name</label>
+        <input id="pname" maxlength="60" placeholder="Untitled factory">
+        <div class="btns" style="margin-top:10px">
+          <button class="btn sm" id="save">Save</button>
+          <button class="btn sm" id="new">New plan</button>
+          <button class="btn sm" id="share">Copy share link</button>
+          <button class="btn sm" id="exp">Export file</button>
+          <label class="btn sm" style="margin:0">Import file<input id="imp" type="file" accept="application/json,.json" hidden></label>
+        </div>
+        <p class="out" id="saveOut" role="status"></p>
+        <ul class="saves" id="saves"></ul>
+        <p class="note">Saved in this browser only (localStorage). Nothing is sent to a server and there are no cookies. To move a plan to another device, use a share link or a file.</p>
+      </section>
+    </div>
+
+    <div class="screen" id="screen" aria-live="polite"></div>
+  </div>
+</div>
+<footer>Recipe data for Satisfactory 1.0 from the open-source <a href="https://github.com/greeny/SatisfactoryTools">SatisfactoryTools</a> project (MIT). Satisfactory is a game by Coffee Stain Studios; this fan tool is not affiliated with them.</footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const KEY="tds.arcade.satisfactory.v1";
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt=n=>{const a=Math.abs(n),s=a>=100?n.toFixed(0):a>=10?n.toFixed(1):n.toFixed(2);return s.includes(".")?s.replace(/\.?0+$/,""):s};
+let D,BY={},RAW=new Set(),NAME2ID={};
+
+/* ---------- storage: localStorage only, every access guarded ---------- */
+const store={
+ read(){try{return JSON.parse(localStorage.getItem(KEY))||{plans:{},cur:null}}catch(_){return{plans:{},cur:null}}},
+ write(s){try{localStorage.setItem(KEY,JSON.stringify(s));return true}catch(_){return false}}
+};
+const blank=()=>({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:"",targets:[],choice:{}});
+let S=store.read(),plan=blank();
+
+/* share links: plan packed into the URL hash, so the link alone carries it */
+const b64e=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+const b64d=s=>JSON.parse(decodeURIComponent(escape(atob(s.replace(/-/g,"+").replace(/_/g,"/")))));
+const pack=p=>({v:1,n:p.name,t:p.targets,c:p.choice});
+function unpack(o){if(!o||!Array.isArray(o.t))throw 0;const p=blank();p.name=String(o.n||"").slice(0,60);
+ p.targets=o.t.filter(t=>Array.isArray(t)&&D.items[t[0]]&&+t[1]>0).map(t=>[t[0],+t[1]]);
+ for(const[k,v]of Object.entries(o.c||{}))if(D.items[k]&&(v==="import"||D.recipes.some(r=>r.id===v)))p.choice[k]=v;return p}
+
+/* ---------- solver ---------- */
+const perMin=(r,amt)=>amt*60/r.t;
+function defaultRecipe(item){
+ const c=BY[item]||[];
+ const ok=r=>!/^Unpackage/.test(r.n)&&!/^Packaged/.test(r.n);
+ return (c.find(r=>!r.a&&r.p[0][0]===item&&ok(r))||c.find(r=>!r.a&&ok(r))||c.find(r=>r.p[0][0]===item&&ok(r))||c[0]||null);
+}
+function recipeFor(item){
+ const ch=plan.choice[item];if(ch==="import")return null;
+ if(ch){const r=D.recipes.find(r=>r.id===ch);if(r)return r}
+ return RAW.has(item)?null:defaultRecipe(item);
+}
+function solve(){
+ const rows=new Map(),inputs={},surplus={};let loops=false;
+ function need(item,qty,depth){
+  const s=surplus[item]||0;if(s>0){const u=Math.min(s,qty);surplus[item]=s-u;qty-=u}
+  if(qty<=1e-9)return;
+  const r=recipeFor(item);
+  if(!r||depth>40){if(r)loops=true;inputs[item]=(inputs[item]||0)+qty;return}
+  const out=r.p.find(p=>p[0]===item),n=qty/perMin(r,out[1]);
+  const row=rows.get(r.id)||{r,item,n:0,depth};row.n+=n;row.depth=Math.min(row.depth,depth);rows.set(r.id,row);
+  for(const p of r.p)if(p[0]!==item)surplus[p[0]]=(surplus[p[0]]||0)+perMin(r,p[1])*n;
+  for(const[i,a]of r.i)need(i,perMin(r,a)*n,depth+1);
+ }
+ plan.targets.forEach(([it,q])=>need(it,q,0));
+ let power=0,mach=0;
+ for(const row of rows.values()){
+  const m=D.machines[row.r.m],base=row.r.pw??m.p,cnt=Math.ceil(row.n-1e-9),clk=cnt?row.n/cnt:0;
+  row.cnt=cnt;row.clk=clk;row.mw=cnt*base*Math.pow(clk,1.321929);power+=row.mw;mach+=cnt;
+ }
+ return{rows:[...rows.values()].sort((a,b)=>a.depth-b.depth),inputs,surplus,power,mach,loops};
+}
+
+/* ---------- render ---------- */
+function options(item){
+ const c=BY[item]||[],cur=recipeFor(item);
+ return `<select data-item="${item}" aria-label="Recipe for ${esc(D.items[item].n)}">`+
+  c.map(r=>`<option value="${r.id}"${cur&&cur.id===r.id?" selected":""}>${r.a?"★ ":""}${esc(r.n)}</option>`).join("")+
+  `<option value="import"${!cur?" selected":""}>Bring it in (mine or import)</option></select>`;
+}
+const io=(r,list,k)=>list.map(([i,a])=>`${fmt(perMin(r,a)*k)} ${esc(D.items[i].n)}`).join(", ");
+function render(){
+ const sc=$("screen");
+ $("targets").innerHTML=plan.targets.length?plan.targets.map(([it,q],k)=>`<li><span>${esc(D.items[it].n)}</span>
+  <input type="number" min="0.01" step="any" value="${q}" data-k="${k}" aria-label="${esc(D.items[it].n)} per minute">
+  <button class="x" data-del="${k}" aria-label="Remove ${esc(D.items[it].n)}">×</button></li>`).join(""):`<li class="empty" style="display:block;border:0">No targets yet. Add an item above.</li>`;
+ $("pname").value=plan.name;
+ const saves=Object.values(S.plans).sort((a,b)=>b.updated-a.updated);
+ $("saves").innerHTML=saves.length?saves.map(p=>`<li class="${p.id===plan.id?"on":""}"><span><b>${esc(p.name||"Untitled factory")}</b><small>${p.targets.length} target${p.targets.length===1?"":"s"} · ${new Date(p.updated).toLocaleString()}</small></span>
+  <button class="btn sm" data-load="${p.id}">Load</button><button class="x" data-rm="${p.id}" aria-label="Delete ${esc(p.name||"plan")}">×</button></li>`).join(""):`<li class="empty" style="display:block;border:0">No saved plans yet.</li>`;
+ if(!plan.targets.length){sc.innerHTML=`<div class="idle"><b>INSERT TARGET</b><p>Pick an item and a rate per minute. The screen shows every machine, the power draw and the raw resources you need.</p></div>`;return}
+ const R=solve(),ins=Object.entries(R.inputs).sort((a,b)=>b[1]-a[1]),sur=Object.entries(R.surplus).filter(([,v])=>v>1e-6);
+ sc.innerHTML=`<h2>Readout</h2><div class="stats">
+  <div class="stat"><b>${R.mach}</b><span>machines</span></div>
+  <div class="stat"><b>${fmt(R.power)}</b><span>MW power</span></div>
+  <div class="stat"><b>${R.rows.length}</b><span>production steps</span></div>
+  <div class="stat"><b>${ins.length}</b><span>inputs to bring in</span></div></div>
+  ${R.loops?`<p class="alt">These recipes loop into each other, so part of the line is shown as an input.</p>`:""}
+  <h2>Build list</h2><div class="tw"><table class="bl"><thead><tr><th>Makes</th><th>Recipe</th><th class="n">Machines</th><th class="n">MW</th></tr></thead><tbody>
+  ${R.rows.map(w=>{const m=D.machines[w.r.m];return `<tr><td><span class="it">${esc(D.items[w.item].n)}</span><span class="io">${io(w.r,w.r.p,w.n)} /min</span></td>
+   <td>${options(w.item)}<span class="io">${esc(m.n)} · in: ${io(w.r,w.r.i,w.n)}</span></td>
+   <td class="n">${w.cnt} ×<span class="io">${fmt(w.clk*100)}% clock</span></td><td class="n">${fmt(w.mw)}<span class="io">MW</span></td></tr>`}).join("")}
+  </tbody></table></div>
+  <h2>Inputs per minute</h2><div class="tw"><table><thead><tr><th>Item</th><th class="n">Per min</th><th></th></tr></thead><tbody>
+  ${ins.map(([i,q])=>`<tr><td><span class="it">${esc(D.items[i].n)}</span>${RAW.has(i)?`<span class="pill">raw</span>`:""}</td><td class="n">${fmt(q)}</td>
+   <td>${!RAW.has(i)&&BY[i]?`<button class="lnk" data-make="${i}">Make it here instead</button>`:""}</td></tr>`).join("")}
+  </tbody></table></div>
+  ${sur.length?`<h2>Leftovers per minute</h2><div class="tw"><table><tbody>${sur.map(([i,q])=>`<tr><td><span class="it">${esc(D.items[i].n)}</span><span class="io">byproduct: sink it, store it or feed it into another line</span></td><td class="n">${fmt(q)}</td></tr>`).join("")}</tbody></table></div>`:""}
+  <p class="io" style="margin-top:12px">Machine counts are rounded up; the clock shows how far to underclock them so the line runs evenly. Power assumes that underclock. ★ marks an alternate recipe.</p>`;
+}
+
+/* ---------- autosave the working plan; explicit Save puts it in a slot ---------- */
+function touch(){S.cur=plan.id;S.draft=pack(plan);S.draftId=plan.id;store.write(S);render()}
+const say=(el,t,ok)=>{el.className="out "+(ok?"ok":"err");el.textContent=t;clearTimeout(el._t);el._t=setTimeout(()=>{el.textContent=""},4000)};
+
+$("add").addEventListener("submit",e=>{e.preventDefault();
+ const id=NAME2ID[$("item").value.trim().toLowerCase()],q=+$("rate").value;
+ if(!id){say($("addOut"),"Pick an item from the list.",0);return}
+ if(!(q>0)){say($("addOut"),"Enter a rate above 0.",0);return}
+ const ex=plan.targets.find(t=>t[0]===id);ex?ex[1]+=q:plan.targets.push([id,q]);
+ $("item").value="";touch();$("item").focus()});
+$("targets").addEventListener("change",e=>{const k=e.target.dataset.k;if(k==null)return;const q=+e.target.value;if(q>0){plan.targets[k][1]=q;touch()}});
+$("targets").addEventListener("click",e=>{const k=e.target.dataset.del;if(k==null)return;plan.targets.splice(+k,1);touch()});
+$("screen").addEventListener("change",e=>{const it=e.target.dataset.item;if(!it)return;plan.choice[it]=e.target.value;touch()});
+$("screen").addEventListener("click",e=>{const it=e.target.dataset.make;if(!it)return;const r=defaultRecipe(it);if(r){plan.choice[it]=r.id;touch()}});
+$("pname").addEventListener("input",e=>{plan.name=e.target.value;S.draft=pack(plan);store.write(S)});
+
+$("save").onclick=()=>{
+ if(!plan.targets.length){say($("saveOut"),"Add a target before saving.",0);return}
+ S.plans[plan.id]={id:plan.id,name:plan.name,targets:plan.targets.map(t=>[...t]),choice:{...plan.choice},updated:Date.now()};
+ store.write(S)?say($("saveOut"),"Saved in this browser.",1):say($("saveOut"),"This browser blocks storage (private mode?). Use Export file instead.",0);render()};
+$("new").onclick=()=>{plan=blank();touch()};
+$("saves").addEventListener("click",e=>{
+ const l=e.target.dataset.load,rm=e.target.dataset.rm;
+ if(l){const p=S.plans[l];plan={id:p.id,name:p.name,targets:p.targets.map(t=>[...t]),choice:{...p.choice}};touch()}
+ if(rm&&confirm(`Delete "${S.plans[rm].name||"Untitled factory"}"?`)){delete S.plans[rm];if(plan.id===rm)plan.id=blank().id;touch()}});
+$("share").onclick=async()=>{
+ const url=location.href.split("#")[0]+"#p="+b64e(pack(plan));
+ try{await navigator.clipboard.writeText(url);say($("saveOut"),"Share link copied.",1)}catch(_){prompt("Copy this link:",url)}};
+$("exp").onclick=()=>{
+ const blob=new Blob([JSON.stringify({app:"tds-production-line",...pack(plan)},null,2)],{type:"application/json"});
+ const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=(plan.name||"factory").replace(/[^\w-]+/g,"-")+".json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+$("imp").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;
+ try{plan=unpack(JSON.parse(await f.text()));touch();say($("saveOut"),"Imported. Press Save to keep it.",1)}catch(_){say($("saveOut"),"That file is not a Production Line plan.",0)}};
+
+/* ---------- boot ---------- */
+fetch("data.json").then(r=>r.json()).then(d=>{
+ D=d;RAW=new Set(d.raw);
+ for(const r of d.recipes)for(const[p]of r.p)(BY[p]=BY[p]||[]).push(r);
+ const names=Object.keys(d.items).filter(i=>BY[i]).sort((a,b)=>d.items[a].n.localeCompare(d.items[b].n));
+ for(const i in d.items)NAME2ID[d.items[i].n.toLowerCase()]=i;
+ $("items").innerHTML=names.map(i=>`<option value="${esc(d.items[i].n)}">`).join("");
+ const h=location.hash.match(/^#p=([\w-]+)/);
+ if(h){try{plan=unpack(b64d(h[1]));history.replaceState(null,"",location.pathname);say($("saveOut"),"Opened a shared plan. Press Save to keep it.",1)}catch(_){say($("saveOut"),"That share link is broken.",0)}}
+ else if(S.draft){try{plan=unpack(S.draft);if(S.draftId)plan.id=S.draftId}catch(_){}}
+ touch();
+}).catch(()=>{$("screen").innerHTML=`<div class="idle"><b>OUT OF ORDER</b><p>The recipe data didn't load. Refresh to try again.</p></div>`});
+}
+</script>
+</body>
+</html>
