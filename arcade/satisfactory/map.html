@@ -58,10 +58,11 @@ input[type=checkbox]{width:auto;accent-color:var(--grn)}
 .prog i{display:block;height:100%;width:0;background:var(--grn)}
 .savecard{display:none;background:var(--ink);color:var(--board);padding:10px 12px;margin-top:10px}
 .savecard b{color:var(--mus)}
-.savecard .btns{margin-top:8px}
+.savecard .btns{margin-top:8px;display:flex;gap:8px;flex-wrap:wrap}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chip{display:inline-flex;align-items:center;gap:6px;font:600 13px Archivo,sans-serif;padding:5px 9px;border:2px solid var(--ink);background:#fffaf0;color:var(--ink);cursor:pointer;min-height:34px}
 .chip i{width:12px;height:12px;border-radius:50%;background:var(--c);box-shadow:0 0 0 1.5px var(--ink)}
+.chip i.sq{border-radius:2px}.chip i.ln{height:4px;border-radius:2px;width:16px}
 .chip small{font-weight:400;color:#6d5a40}
 .chip[aria-pressed=false]{opacity:.45;text-decoration:line-through}
 .chip:focus-visible{outline:3px solid var(--mus);outline-offset:1px}
@@ -96,6 +97,8 @@ input[type=checkbox]{width:auto;accent-color:var(--grn)}
 .legend{position:absolute;left:10px;bottom:10px;z-index:2;font-size:12px;color:var(--ph);background:rgba(7,17,11,.85);border:1px solid #2c4a37;padding:6px 8px;display:flex;flex-wrap:wrap;gap:4px 12px;max-width:calc(100% - 20px);pointer-events:none}
 .legend span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
 .legend svg{display:block}
+.keybtn{display:none;position:absolute;left:10px;bottom:10px;z-index:3;min-height:36px;padding:0 12px;background:#0f1f15;border:2px solid #3c6a4c;color:var(--ph);font:600 13px Archivo,sans-serif;cursor:pointer}
+@media(max-width:700px){.legend{display:none;bottom:54px}.legend.open{display:flex}.keybtn{display:block}}
 .tip{position:absolute;z-index:3;min-width:200px;max-width:260px;background:#0f1f15;border:2px solid var(--mus);color:var(--ph);padding:8px 10px;font-size:13px;pointer-events:none;display:none;box-shadow:4px 4px 0 #000}
 .tip b{display:block;color:#fff;font-size:15px}
 .tip .k{color:var(--dim)}
@@ -122,6 +125,7 @@ footer{font-size:13px;color:#cfc7ad;padding:0 max(3vw,16px) 24px;max-width:1400p
       <div class="hud" id="hud"></div>
       <div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zfit" aria-label="Show the whole map">⌂</button></div>
       <div class="legend" id="legend"></div>
+      <button class="keybtn" id="keybtn" type="button" aria-controls="legend" aria-expanded="false">Key</button>
       <div class="tip" id="tip" role="status"></div>
       <div class="loading" id="loading">LOADING…</div>
     </div>
@@ -135,12 +139,14 @@ footer{font-size:13px;color:#cfc7ad;padding:0 max(3vw,16px) 24px;max-width:1400p
         <div class="prog" id="prog"><i id="progBar"></i></div>
         <p class="out" id="saveOut" role="status"></p>
         <div class="savecard" id="savecard"></div>
-        <p class="note">Saves live in <b>%LOCALAPPDATA%\FactoryGame\Saved\SaveGames\</b> on Windows. The map shows which nodes you've already tapped and outlines everything you've built.</p>
+        <p class="note">Saves live in <b>%LOCALAPPDATA%\FactoryGame\Saved\SaveGames\</b> on Windows. The map shows which nodes you've already tapped and draws your factory: buildings at their real size, foundations, belts, pipes, hypertubes, rails and (if you switch them on) power lines.</p>
       </section>
       <section>
         <h2>2 · Show</h2>
         <div class="chips" id="resChips"></div>
         <div class="chips" id="purChips" style="margin-top:8px"></div>
+        <p class="note" style="margin:12px 0 6px">Map layers</p>
+        <div class="chips" id="layChips"></div>
         <label class="chk"><input type="checkbox" id="showTaken" checked> Show nodes you've already tapped</label>
         <label class="chk"><input type="checkbox" id="showLabels" checked> Show biome names</label>
       </section>
@@ -163,7 +169,7 @@ footer{font-size:13px;color:#cfc7ad;padding:0 max(3vw,16px) 24px;max-width:1400p
     </div>
   </div>
 </div>
-<footer>Node positions from the open-source <a href="https://github.com/rockfactory/satisfactory-logistics">satisfactory-logistics</a> dataset (MIT), save reading by <a href="https://github.com/etothepii4/satisfactory-file-parser">satisfactory-file-parser</a> (MIT). Biome names and grid from the <a href="https://satisfactory.wiki.gg/wiki/World">Satisfactory Wiki</a> (CC BY-NC-SA 3.0); the coastline is traced from node and pickup positions, so it's approximate. No game map art is used. Satisfactory is a game by Coffee Stain Studios; this fan tool is not affiliated with them.</footer>
+<footer>Node positions from the open-source <a href="https://github.com/rockfactory/satisfactory-logistics">satisfactory-logistics</a> dataset (MIT), save reading by <a href="https://github.com/etothepii4/satisfactory-file-parser">satisfactory-file-parser</a> (MIT). Biome names and grid from the <a href="https://satisfactory.wiki.gg/wiki/World">Satisfactory Wiki</a> (CC BY-NC-SA 3.0); the coastline is traced from node and pickup positions, and the relief is generated from node and pickup heights, so both are approximate. Building footprints come from the game's data file as shipped in satisfactory-logistics. No game map art is used. Satisfactory is a game by Coffee Stain Studios; this fan tool is not affiliated with them.</footer>
 
 <script src="core.js"></script>
 <script>
@@ -176,9 +182,16 @@ const NAMES={GeothermalEnergy:"Geyser"};
 const TYPE={n:"Resource node",w:"Resource well",c:"Well pressurizer spot",g:"Geyser"};
 const PUR=["Impure","Normal","Pure"],PMUL=[.5,1,2];
 const m=v=>Math.round(v/100).toLocaleString()+" m";
-let NODES=[],SAVE=null,SITES=[],SEL=-1,GEO={outline:[],areas:[]};
+let NODES=[],SAVE=null,SITES=[],SEL=-1,GEO={outline:[],areas:[]},BLD=null,GEOM=null;
+/* the relief: generated offline from node and pickup heights (approximate), drawn under everything */
+const TERR=new Image();TERR.onload=()=>draw();TERR.src="terrain.webp";
+/* map layers: power lines start off, everything else on */
+const LAYERS=[["terrain","Terrain","#4b6b4a","sq"],["found","Foundations","#9a9a8e","sq"],["bld","Buildings","#f0a040","sq"],["belt","Belts","#e8c56a","ln"],["pipe","Pipes","#4fa3ff","ln"],["hyper","Hypertubes","#e8e4d4","ln"],["rail","Rails","#b8b8b8","ln"],["power","Power lines","#ffd27a","ln"]];
+/* building colours by kind (index = category in buildings.json) */
+const CAT=[["Production","#f0a040"],["Extraction","#b48cff"],["Power","#f2c23a"],["Storage","#5b9be8"],["Logistics","#9fc9a8"],["Transport","#e8584a"],["Special","#ff6fb0"],["Structure","#a8a89c"],["Small parts","#8a8a8a"]];
 const pref=(()=>{try{return JSON.parse(localStorage.getItem(MKEY))||{}}catch(_){return{}}})();
 pref.res=pref.res||{};pref.pur=pref.pur||[1,1,1];pref.skip=pref.skip||{Water:1};
+pref.lay=Object.assign({terrain:1,found:1,bld:1,belt:1,pipe:1,hyper:1,rail:1,power:0},pref.lay||{});
 const keep=()=>{try{localStorage.setItem(MKEY,JSON.stringify(pref))}catch(_){}};
 const rname=r=>NAMES[r]||(D.items[r]?D.items[r].n:r);
 
@@ -189,13 +202,39 @@ function applySave(){
  for(const n of NODES){const o=SAVE.overrides[n.id];if(o){if(o[0])n.r=o[0];if(o[1]!=null)n.p=o[1]}
   const u=SAVE.used[n.id];if(u)n.taken=u}
 }
+/* the factory's geometry is too big for localStorage: it lives in IndexedDB on this device */
+const IDB={db:null,open(){return this.db||(this.db=new Promise((ok,no)=>{try{const r=indexedDB.open("prodline",1);r.onupgradeneeded=()=>r.result.createObjectStore("kv");r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}catch(e){no(e)}}))},
+ async op(mode,f){const db=await this.open();return new Promise((ok,no)=>{const t=db.transaction("kv",mode),q=f(t.objectStore("kv"));t.oncomplete=()=>ok(q&&q.result);t.onerror=()=>no(t.error)})},
+ get(k){return this.op("readonly",s=>s.get(k)).catch(()=>null)},set(k,v){return this.op("readwrite",s=>s.put(v,k)).catch(()=>{})},del(k){return this.op("readwrite",s=>s.delete(k)).catch(()=>{})}};
+const prettify=n=>n.replace(/^Build_|_C$/g,"").replace(/_/g," ").replace(/([a-z])([A-Z])/g,"$1 $2");
+/* turn the save's geometry into ready-to-draw shapes: rotated footprints, curve bounds, a grid for hovering */
+function prepGeom(g){
+ if(!g||!g.B||!BLD)return null;
+ const n=g.B.length/4,P=new Float32Array(n*8),C=new Uint8Array(n),A=new Float32Array(n*4),T=new Uint16Array(n),grid=new Map(),GC=5000;
+ const fp=g.types.map(t=>{const k=t.replace(/^Build_|_C$/g,""),b=BLD.b[k];return b?b:[-100,-100,100,100,8,prettify(t)]});
+ let water=[];
+ for(let i=0;i<n;i++){const ti=g.B[i*4],x=g.B[i*4+1],y=g.B[i*4+2],a=g.B[i*4+3],f=fp[ti]||[-100,-100,100,100,8,"?"],c=Math.cos(a),s=Math.sin(a);
+  T[i]=ti;C[i]=f[4];if(/WaterPump/.test(g.types[ti]))water.push(x,y);
+  let x0=1e12,x1=-1e12,y0=1e12,y1=-1e12;
+  [[f[0],f[1]],[f[2],f[1]],[f[2],f[3]],[f[0],f[3]]].forEach(([lx,ly],k)=>{const wx=x+lx*c-ly*s,wy=y+lx*s+ly*c;P[i*8+k*2]=wx;P[i*8+k*2+1]=wy;x0=Math.min(x0,wx);x1=Math.max(x1,wx);y0=Math.min(y0,wy);y1=Math.max(y1,wy)});
+  A[i*4]=x0;A[i*4+1]=y0;A[i*4+2]=x1;A[i*4+3]=y1;
+  if(C[i]!==7&&C[i]!==8)for(let gx=Math.floor(x0/GC);gx<=Math.floor(x1/GC);gx++)for(let gy=Math.floor(y0/GC);gy<=Math.floor(y1/GC);gy++){const k=gx+","+gy;let l=grid.get(k);if(!l)grid.set(k,l=[]);l.push(i)}}
+ const nl=g.LK.length,LA=new Float32Array(nl*4);
+ for(let k=0;k<nl;k++){let x0=1e12,x1=-1e12,y0=1e12,y1=-1e12;for(let j=g.LO[k];j<g.LO[k+1];j++){const x=g.L[j*2],y=g.L[j*2+1];if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}LA.set([x0,y0,x1,y1],k*4)}
+ return{n,P,C,A,T,fp,grid,GC,L:g.L,LO:g.LO,LK:g.LK,LA,W:g.W,water,counts:Array.from({length:CAT.length},(_,c)=>C.reduce((t,v)=>t+(v===c),0))}}
+/* the main base: the 400 m square with the most buildings in it */
+function baseBox(){if(!GEOM)return SAVE&&SAVE.footprint.length?footBox():null;
+ const G=GEOM,C=40000,cnt=new Map();let best=null,bn=0;
+ for(let i=0;i<G.n;i++){if(G.C[i]===8)continue;const k=Math.floor((G.A[i*4]+G.A[i*4+2])/2/C)+","+Math.floor((G.A[i*4+1]+G.A[i*4+3])/2/C);const v=(cnt.get(k)||0)+1;cnt.set(k,v);if(v>bn){bn=v;best=k}}
+ if(!best)return null;const[a,b]=best.split(",").map(Number);return{x0:(a-1)*C,x1:(a+2)*C,y0:(b-1)*C,y1:(b+2)*C}}
 function saveCard(){
  const c=$("savecard");if(!SAVE){c.style.display="none";return}
  const tapped=NODES.filter(n=>n.taken).length,h=Math.floor(SAVE.playtime/3600),rnd=NODES.filter(n=>n.r!==n.r0||n.p!==n.p0).length;
  c.style.display="block";
- c.innerHTML=`<b>${esc(SAVE.name||"Your save")}</b>${h?` · ${h} h played`:""}<br>${tapped} nodes tapped · ${SAVE.buildings.toLocaleString()} buildings outlined${rnd?`<br><b>Random nodes on:</b> ${rnd} nodes changed, the map shows your world's layout`:""}
-  <div class="btns"><button class="btn sm" id="forget" style="background:#000">Forget this save</button></div>`;
- $("forget").onclick=()=>{SAVE=null;try{localStorage.removeItem(MKEY+".save")}catch(_){};applySave();saveCard();chips();SITES=[];renderSites();draw();say($("saveOut"),"Save removed from this browser.",1)};
+ c.innerHTML=`<b>${esc(SAVE.name||"Your save")}</b>${h?` · ${h} h played`:""}<br>${tapped} nodes tapped · ${GEOM?`${(GEOM.n-GEOM.counts[7]).toLocaleString()} buildings and ${GEOM.counts[7].toLocaleString()} foundations and walls drawn`:`${SAVE.buildings.toLocaleString()} buildings outlined. <b>Load your save again</b> to draw them at their real size`}${rnd?`<br><b>Random nodes on:</b> ${rnd} nodes changed, the map shows your world's layout`:""}
+  <div class="btns">${GEOM?`<button class="btn sm" id="toBase">Show my main base</button>`:""}<button class="btn sm" id="forget" style="background:#000">Forget this save</button></div>`;
+ if($("toBase"))$("toBase").onclick=()=>{fitTo(baseBox());draw();if(matchMedia("(max-width:999px)").matches)$("screen").scrollIntoView({behavior:"smooth",block:"start"})};
+ $("forget").onclick=()=>{SAVE=null;GEOM=null;IDB.del("geo");try{localStorage.removeItem(MKEY+".save")}catch(_){};applySave();saveCard();chips();SITES=[];renderSites();draw();say($("saveOut"),"Save removed from this browser.",1)};
 }
 const say=(el,t,ok)=>{el.className="out "+(ok?"ok":"err");el.textContent=t};
 
@@ -212,8 +251,9 @@ function readSave(file){
   if(d.type==="error"){say($("saveOut"),"Couldn't read that save: "+d.message,0);return}
   SAVE={name:d.name,playtime:d.playtime,used:d.used,overrides:d.overrides,players:d.players,buildings:d.buildings,cell:d.cell,footprint:Array.from(d.footprint)};
   try{localStorage.setItem(MKEY+".save",JSON.stringify(SAVE))}catch(_){}
+  GEOM=prepGeom(d.geo);FL.v=null;if(d.geo)IDB.set("geo",d.geo);
   applySave();saveCard();chips();say($("saveOut"),"Save loaded. Kept in this browser until you remove it.",1);
-  fitTo(SAVE.footprint.length?footBox():null);SITES=[];renderSites();draw()};
+  fitTo(baseBox());SITES=[];renderSites();draw()};
  worker.onerror=()=>{$("prog").style.display="none";say($("saveOut"),"The save reader crashed. The file may be too big for this device.",0)};
  file.arrayBuffer().then(buf=>worker.postMessage({buffer:buf,name:file.name.replace(/\.sav$/i,"")},[buf]));
 }
@@ -231,8 +271,11 @@ function chips(){
  const order=Object.keys(COL).filter(r=>count[r]);
  $("resChips").innerHTML=order.map(r=>`<button class="chip" style="--c:${COL[r]}" data-r="${r}" aria-pressed="${pref.res[r]!==0}"><i></i>${esc(rname(r))} <small>${count[r]}</small></button>`).join("");
  $("purChips").innerHTML=PUR.map((p,i)=>`<button class="chip" data-p="${i}" aria-pressed="${!!pref.pur[i]}">${p}</button>`).join("");
- $("legend").innerHTML=`<span>${glyphSvg("n",0)} impure</span><span>${glyphSvg("n",1)} normal</span><span>${glyphSvg("n",2)} pure</span><span>${glyphSvg("w",1)} well</span><span>${glyphSvg("g",1)} geyser</span><span>${glyphSvg("x",1)} tapped</span><span><svg width="12" height="12"><rect width="12" height="12" fill="rgba(242,194,58,.5)"/></svg> your buildings</span><span><svg width="16" height="10"><path d="M1 5H15" stroke="#8fb29a" stroke-dasharray="4 3" stroke-width="1.5"/></svg> coastline (approx.)</span><span style="color:#f2c23a;font-weight:600">ABC</span><span style="margin-left:-8px">starting area</span>`;
+ $("legend").innerHTML=`<span>${glyphSvg("n",0)} impure</span><span>${glyphSvg("n",1)} normal</span><span>${glyphSvg("n",2)} pure</span><span>${glyphSvg("w",1)} well</span><span>${glyphSvg("g",1)} geyser</span><span>${glyphSvg("x",1)} tapped</span>${GEOM?CAT.slice(0,7).filter((_,c)=>GEOM.counts[c]).map(([t,c])=>`<span><svg width="12" height="12"><rect width="12" height="12" fill="${c}" fill-opacity=".7" stroke="${c}"/></svg> ${t.toLowerCase()}</span>`).join(""):SAVE?`<span><svg width="12" height="12"><rect width="12" height="12" fill="rgba(242,194,58,.5)"/></svg> your buildings</span>`:""}<span><svg width="16" height="10"><path d="M1 5H15" stroke="#8fb29a" stroke-dasharray="4 3" stroke-width="1.5"/></svg> ${pref.lay.terrain?"relief and coast (generated, approx.)":"coastline (approx.)"}</span><span style="color:#f2c23a;font-weight:600">ABC</span><span style="margin-left:-8px">starting area</span>`;
 }
+$("keybtn").onclick=()=>{const o=$("legend").classList.toggle("open");$("keybtn").setAttribute("aria-expanded",o);$("keybtn").textContent=o?"Hide key":"Key"};
+function layChips(){$("layChips").innerHTML=LAYERS.map(([k,t,c,sh])=>`<button class="chip" style="--c:${c}" data-lay="${k}" aria-pressed="${!!pref.lay[k]}"><i class="${sh}"></i>${t}</button>`).join("")}
+$("layChips").addEventListener("click",e=>{const b=e.target.closest("[data-lay]");if(!b)return;const k=b.dataset.lay;pref.lay[k]=pref.lay[k]?0:1;b.setAttribute("aria-pressed",!!pref.lay[k]);keep();chips();draw()});
 function glyphSvg(t,p){const c="#d9f5c9";
  if(t==="w")return`<svg width="14" height="14" viewBox="-7 -7 14 14"><path d="M0-6 6 0 0 6-6 0Z" fill="${c}"/></svg>`;
  if(t==="g")return`<svg width="14" height="14" viewBox="-7 -7 14 14"><path d="M0-6 6 5H-6Z" fill="${c}"/></svg>`;
@@ -259,23 +302,73 @@ function footBox(){const f=SAVE.footprint,c=SAVE.cell;let x0=1e9,x1=-1e9,y0=1e9,
 function resize(){const r=cv.getBoundingClientRect();DPR=Math.min(2,devicePixelRatio||1);const first=!W;W=r.width;H=r.height;cv.width=W*DPR;cv.height=H*DPR;if(first)fitTo();else clampView();draw()}
 new ResizeObserver(resize).observe(cv);
 
+/* The factory is drawn into an off-screen layer a bit bigger than the view. While you pan or zoom, that layer is
+   moved and scaled; once you stop, it's drawn again sharp. Big saves stay smooth this way. */
+const FL={cv:document.createElement("canvas"),v:null,key:"",t:0};
+function factoryLayer(g){
+ const key=JSON.stringify(pref.lay)+W+"x"+H+DPR,cur=FL.v,fresh=cur&&FL.key===key&&Math.abs(cur.s/V.s-1)<1e-6&&Math.abs((V.x-cur.x)*V.s)<W*.25&&Math.abs((V.y-cur.y)*V.s)<H*.25;
+ if(!fresh){
+  if(cur&&FL.key===key){/* show the old layer moved/scaled now, redraw sharp when the view settles */
+   blitLayer(g);clearTimeout(FL.t);FL.t=setTimeout(()=>{FL.v=null;draw()},140);return}
+  renderLayer();FL.key=key}
+ blitLayer(g)}
+function renderLayer(){
+ const M=1.5,c=FL.cv,w=Math.ceil(W*M),h=Math.ceil(H*M);c.width=w*DPR;c.height=h*DPR;
+ const x=c.getContext("2d");x.setTransform(DPR,0,0,DPR,0,0);x.clearRect(0,0,w,h);
+ const save={W,H};W=w;H=h;paintFactory(x);W=save.W;H=save.H;
+ FL.v={x:V.x,y:V.y,s:V.s,w,h}}
+function blitLayer(g){const v=FL.v;if(!v)return;const k=V.s/v.s,ox=(v.x-V.x)*V.s+W/2-v.w/2*k,oy=(v.y-V.y)*V.s+H/2-v.h/2*k;
+ g.imageSmoothingEnabled=true;g.drawImage(FL.cv,0,0,FL.cv.width,FL.cv.height,ox,oy,v.w*k,v.h*k)}
+/* draws only what's on screen; tiny shapes become single pixels when zoomed far out */
+function paintFactory(g){
+ const G=GEOM,[vx0,vy0]=toW(-20,-20),[vx1,vy1]=toW(W+20,H+20),s=V.s,tiny=s*500<1.2;
+ const inView=(A,i)=>A[i*4+2]>=vx0&&A[i*4]<=vx1&&A[i*4+3]>=vy0&&A[i*4+1]<=vy1;
+ /* water extractors sit on water: a soft pool under each one */
+ if(pref.lay.terrain&&G.water.length){g.fillStyle="rgba(63,147,240,.28)";for(let k=0;k<G.water.length;k+=2){const[x,y]=toS(G.water[k],G.water[k+1]),r=Math.max(3,3500*s);if(x<-r||y<-r||x>W+r||y>H+r)continue;g.beginPath();g.arc(x,y,r,0,7);g.fill()}}
+ const shapes=(want,fill,stroke,lw)=>{g.beginPath();let any=0;
+  for(let i=0;i<G.n;i++){if(!want(G.C[i])||!inView(G.A,i))continue;any=1;
+   if(tiny){const[x,y]=toS((G.A[i*4]+G.A[i*4+2])/2,(G.A[i*4+1]+G.A[i*4+3])/2);g.rect(x-.6,y-.6,1.2,1.2);continue}
+   const o=i*8;g.moveTo((G.P[o]-V.x)*s+W/2,(G.P[o+1]-V.y)*s+H/2);for(let k=1;k<4;k++)g.lineTo((G.P[o+k*2]-V.x)*s+W/2,(G.P[o+k*2+1]-V.y)*s+H/2);g.closePath()}
+  if(!any)return;g.fillStyle=fill;g.fill();if(stroke&&!tiny){g.strokeStyle=stroke;g.lineWidth=lw;g.stroke()}};
+ if(pref.lay.found)shapes(c=>c===7,"rgba(200,200,186,.22)","rgba(225,225,210,.34)",.8);
+ const lines=(kind,col,w,dash)=>{g.beginPath();let any=0;
+  for(let k=0;k<G.LK.length;k++){if(G.LK[k]!==kind||!inView(G.LA,k))continue;any=1;
+   for(let j=G.LO[k];j<G.LO[k+1];j++){const x=(G.L[j*2]-V.x)*s+W/2,y=(G.L[j*2+1]-V.y)*s+H/2;j===G.LO[k]?g.moveTo(x,y):g.lineTo(x,y)}}
+  if(!any)return;g.strokeStyle=col;g.lineWidth=w;g.lineCap="round";g.lineJoin="round";if(dash)g.setLineDash(dash);g.stroke();g.setLineDash([])};
+ if(pref.lay.rail){lines(3,"rgba(20,20,20,.7)",Math.max(2.5,420*s));lines(3,"#b8b8b8",Math.max(1.2,160*s))}
+ if(pref.lay.pipe)lines(1,"rgba(79,163,255,.9)",Math.max(1,110*s));
+ if(pref.lay.belt)lines(0,"rgba(232,197,106,.9)",Math.max(1,120*s));
+ if(pref.lay.hyper)lines(2,"rgba(232,228,212,.75)",Math.max(1,150*s));
+ if(pref.lay.bld){for(let c=0;c<7;c++)shapes(x=>x===c,CAT[c][1]+"b3",CAT[c][1],1);if(s>.004)shapes(c=>c===8,"rgba(138,138,138,.55)","",0)}
+ if(pref.lay.power&&G.W.length){g.beginPath();for(let k=0;k<G.W.length;k+=4){const[x1,y1]=toS(G.W[k],G.W[k+1]),[x2,y2]=toS(G.W[k+2],G.W[k+3]);if(Math.max(x1,x2)<0||Math.min(x1,x2)>W||Math.max(y1,y2)<0||Math.min(y1,y2)>H)continue;g.moveTo(x1,y1);g.lineTo(x2,y2)}g.strokeStyle="rgba(255,210,122,.55)";g.lineWidth=1;g.stroke()}
+}
+/* which building is under the pointer */
+function bldAt(sx,sy){if(!GEOM||!pref.lay.bld)return null;const[wx,wy]=toW(sx,sy),G=GEOM,l=G.grid.get(Math.floor(wx/G.GC)+","+Math.floor(wy/G.GC));if(!l)return null;
+ for(let k=l.length-1;k>=0;k--){const i=l[k],o=i*8;let inside=false;
+  for(let a=0,b=3;a<4;b=a++){const xa=G.P[o+a*2],ya=G.P[o+a*2+1],xb=G.P[o+b*2],yb=G.P[o+b*2+1];if((ya>wy)!==(yb>wy)&&wx<(xb-xa)*(wy-ya)/(yb-ya)+xa)inside=!inside}
+  if(inside)return i}return null}
+
 let raf=0;const draw=()=>{if(!raf)raf=requestAnimationFrame(paint)};
 function paint(){raf=0;if(!W||!D)return;const g=cx2;g.setTransform(DPR,0,0,DPR,0,0);
  g.fillStyle="#07110b";g.fillRect(0,0,W,H);
  /* world edge + 500 m grid */
  const[a0,b0]=toS(BOUNDS.x0,BOUNDS.y0),[a1,b1]=toS(BOUNDS.x1,BOUNDS.y1);
  g.fillStyle="#0b1a11";g.fillRect(a0,b0,a1-a0,b1-b0);
+ const terr=pref.lay.terrain&&TERR.complete&&TERR.naturalWidth;
+ if(terr){g.imageSmoothingEnabled=true;g.drawImage(TERR,a0,b0,a1-a0,b1-b0)}
  let step=50000;while(step*V.s<60)step*=2;while(step*V.s>240&&step>10000)step/=2;
- g.strokeStyle="#143022";g.lineWidth=1;g.beginPath();
+ g.strokeStyle=terr?"rgba(170,210,180,.07)":"#143022";g.lineWidth=1;g.beginPath();
  for(let x=Math.ceil(BOUNDS.x0/step)*step;x<=BOUNDS.x1;x+=step){const[s]=toS(x,0);g.moveTo(Math.round(s)+.5,b0);g.lineTo(Math.round(s)+.5,b1)}
  for(let y=Math.ceil(BOUNDS.y0/step)*step;y<=BOUNDS.y1;y+=step){const[,t]=toS(0,y);g.moveTo(a0,Math.round(t)+.5);g.lineTo(a1,Math.round(t)+.5)}
  g.stroke();g.strokeStyle="#2c4a37";g.lineWidth=2;g.strokeRect(a0,b0,a1-a0,b1-b0);
  /* approximate coastline */
- if(GEO.outline.length){g.beginPath();for(const r of GEO.outline){for(let k=0;k<r.length;k+=2){const[x,y]=toS(r[k],r[k+1]);k?g.lineTo(x,y):g.moveTo(x,y)}g.closePath()}
+ if(GEO.outline.length&&!terr){g.beginPath();for(const r of GEO.outline){for(let k=0;k<r.length;k+=2){const[x,y]=toS(r[k],r[k+1]);k?g.lineTo(x,y):g.moveTo(x,y)}g.closePath()}
   g.fillStyle="rgba(42,79,58,.42)";g.fill("evenodd");g.strokeStyle="rgba(143,178,154,.55)";g.lineWidth=1.5;g.setLineDash([5,4]);g.stroke();g.setLineDash([])}
- /* your buildings */
- if(SAVE){const c=SAVE.cell,f=SAVE.footprint,sz=Math.max(1.5,c*V.s);g.fillStyle="rgba(242,194,58,.42)";
-  for(let i=0;i<f.length;i+=2){const[x,y]=toS(f[i]*c,f[i+1]*c);if(x>-sz&&y>-sz&&x<W+sz&&y<H+sz)g.fillRect(x-sz/2,y-sz/2,sz,sz)}
+ /* your factory */
+ if(SAVE&&GEOM)factoryLayer(g);
+ else if(SAVE){const c=SAVE.cell,f=SAVE.footprint,sz=Math.max(1.5,c*V.s);g.fillStyle="rgba(242,194,58,.42)";
+  for(let i=0;i<f.length;i+=2){const[x,y]=toS(f[i]*c,f[i+1]*c);if(x>-sz&&y>-sz&&x<W+sz&&y<H+sz)g.fillRect(x-sz/2,y-sz/2,sz,sz)}}
+ if(SAVE){
   for(const p of SAVE.players){const[x,y]=toS(p[0],p[1]);g.fillStyle="#fff";g.beginPath();g.arc(x,y,4,0,7);g.fill();g.font="600 11px Archivo,sans-serif";g.fillText("you",x+6,y-6)}}
  /* selected site: haul lines */
  const site=SITES[SEL];
@@ -332,7 +425,11 @@ function rate(n){const clk=+$("clock").value;
  return Math.min(+$("belt").value,60*Math.pow(2,+$("miner").value-1)*PMUL[n.p]*clk)}
 function hover(sx,sy,pinned){let best=null,bd=14*14;
  for(const n of NODES){if(!visible(n))continue;const[x,y]=toS(n.x,n.y),d=(x-sx)**2+(y-sy)**2;if(d<bd){bd=d;best=n}}
- if(!best){if(pinned||!tipNode?.pinned)hideTip();return}
+ if(!best){const b=bldAt(sx,sy);
+  if(b!=null){const G=GEOM,f=G.fp[G.T[b]],t=$("tip"),cx=(G.A[b*4]+G.A[b*4+2])/2,cy=(G.A[b*4+1]+G.A[b*4+3])/2;
+   t.innerHTML=`<b>${esc(f[5])}</b><span class="k">${CAT[f[4]][0]}</span><br><span class="k">at</span> ${m(cx)}, ${m(cy)} <span class="k">· footprint</span> ${Math.round((f[2]-f[0])/100)} × ${Math.round((f[3]-f[1])/100)} m`;
+   t.style.display="block";const tw=t.offsetWidth,th=t.offsetHeight;t.style.left=Math.min(W-tw-8,Math.max(8,sx+12))+"px";t.style.top=Math.min(H-th-8,Math.max(8,sy+12))+"px";tipNode={b,pinned};return}
+  if(pinned||!tipNode?.pinned)hideTip();return}
  const n=best,t=$("tip"),[x,y]=toS(n.x,n.y),liq=D.items[n.r]?.l,u=liq?"m³":"";
  const how=n.t==="w"?"Well extractor":n.r==="LiquidOil"?"Oil extractor":`Miner Mk.${$("miner").value}`;
  t.innerHTML=`<b>${esc(rname(n.r))}</b>${n.t==="g"?"":PUR[n.p]+" · "}${TYPE[n.t]}<br>
@@ -400,11 +497,13 @@ $("sites").addEventListener("click",e=>{const b=e.target.closest("[data-site]");
 
 /* ---------- boot ---------- */
 fetch("geo.json").then(r=>r.json()).then(g=>{GEO=g;draw()}).catch(()=>{});
-Promise.all([fetch("data.json").then(r=>r.json()),fetch("nodes.json").then(r=>r.json())]).then(([d,nd])=>{
+Promise.all([fetch("data.json").then(r=>r.json()),fetch("nodes.json").then(r=>r.json()),fetch("buildings.json").then(r=>r.json()).catch(()=>null)]).then(async([d,nd,bl])=>{
+ BLD=bl;
  loadData(d);
  NODES=nd.nodes.map(([id,r,p,x,y,z,t])=>({id,r0:r,p0:p,r,p,x,y,z,t,taken:null}));
  try{const s=JSON.parse(localStorage.getItem(MKEY+".save"));if(s&&s.used)SAVE=s}catch(_){}
- applySave();saveCard();chips();planSelect();$("loading").remove();draw();
+ if(SAVE){const g=await IDB.get("geo");GEOM=prepGeom(g)}
+ applySave();saveCard();chips();layChips();planSelect();$("loading").remove();draw();
 }).catch(()=>{$("loading").textContent="OUT OF ORDER · refresh to try again"});
 addEventListener("storage",e=>{if(e.key===KEY){S=store.read();planSelect()}});
 }
