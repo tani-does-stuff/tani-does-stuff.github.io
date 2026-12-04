@@ -6,11 +6,22 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"
 const fmt=n=>{const a=Math.abs(n),s=a>=100?n.toFixed(0):a>=10?n.toFixed(1):n.toFixed(2);return s.includes(".")?s.replace(/\.?0+$/,""):s};
 let D,BY={},RAW=new Set(),NAME2ID={};
 
-/* ---------- storage: localStorage only, every access guarded ---------- */
+/* ---------- storage: localStorage only, every access guarded ----------
+   Several tabs can be open at once (two planners, the planner and the node map). Each keeps its own copy in
+   memory, so a write never just overwrites: it merges with what's stored now. For each plan the newest version
+   wins, and deleted plans are remembered (gone: id -> time) so a merge can't bring them back. */
 const store={
- read(){try{return JSON.parse(localStorage.getItem(KEY))||{plans:{},cur:null}}catch(_){return{plans:{},cur:null}}},
- write(s){try{localStorage.setItem(KEY,JSON.stringify(s));return true}catch(_){return false}}
+ read(){try{const s=JSON.parse(localStorage.getItem(KEY))||{};s.plans=s.plans||{};s.gone=s.gone||{};return s}catch(_){return{plans:{},gone:{},cur:null}}},
+ merge(s){const cur=this.read(),gone={...cur.gone,...(s.gone||{})},plans={};
+  for(const src of [cur.plans,s.plans||{}])for(const[id,p]of Object.entries(src)){const old=plans[id];if(!old||(p.updated||0)>=(old.updated||0))plans[id]=p}
+  for(const[id,t]of Object.entries(gone)){if(plans[id]&&(plans[id].updated||0)<=t)delete plans[id];else if(plans[id])delete gone[id]}
+  /* forget deletions after 60 days */
+  for(const[id,t]of Object.entries(gone))if(Date.now()-t>5184e6)delete gone[id];
+  s.plans=plans;s.gone=gone;return s},
+ write(s){try{this.merge(s);localStorage.setItem(KEY,JSON.stringify(s));return true}catch(_){return false}}
 };
+/* ask the browser to keep this site's storage even when space runs low (Chrome grants it to sites you use) */
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persisted().then(p=>p||navigator.storage.persist())}catch(_){}
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const blank=()=>({id:uid(),name:"",targets:[],choice:{},supplies:[],bundle:{},layout:{}});
 /* a supply: something this plan gets instead of building it.

@@ -486,7 +486,7 @@ $("saves").addEventListener("click",e=>{
  const l=e.target.dataset.load,rm=e.target.dataset.rm;
  if(l){const p=clone(S.plans[l]);delete p.updated;plan={...blank(),...p,supplies:p.supplies||[],bundle:{}};touch()}
  const users=rm?Object.values(S.plans).filter(p=>(p.supplies||[]).some(x=>x.src===rm)).map(p=>p.name||"Untitled factory"):[];
- if(rm&&confirm(`Delete "${S.plans[rm].name||"Untitled factory"}"?${users.length?`\n\n${users.join(", ")} use${users.length===1?"s":""} it as a supply and will lose that.`:""}`)){delete S.plans[rm];if(plan.id===rm)plan.id=blank().id;touch()}});
+ if(rm&&confirm(`Delete "${S.plans[rm].name||"Untitled factory"}"?${users.length?`\n\n${users.join(", ")} use${users.length===1?"s":""} it as a supply and will lose that.`:""}`)){delete S.plans[rm];S.gone=S.gone||{};S.gone[rm]=Date.now();if(plan.id===rm)plan.id=blank().id;touch()}});
 $("share").onclick=async()=>{
  const url=location.href.split("#")[0]+"#p="+b64e(pack(plan,true));
  try{await navigator.clipboard.writeText(url);say($("saveOut"),"Share link copied.",1)}catch(_){prompt("Copy this link:",url)}};
@@ -496,6 +496,8 @@ $("exp").onclick=()=>{
 $("imp").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;
  try{plan=unpack(JSON.parse(await f.text()));touch();say($("saveOut"),"Imported. Press Save to keep it.",1)}catch(_){say($("saveOut"),"That file is not a Production Line plan.",0)}};
 
+/* another tab saved or deleted a plan: take its list, keep the plan you're editing */
+addEventListener("storage",e=>{if(e.key!==KEY)return;const n=store.read();S.plans=n.plans;S.gone=n.gone;render()});
 /* ---------- boot ---------- */
 fetch("data.json").then(r=>r.json()).then(d=>{
  loadData(d);
