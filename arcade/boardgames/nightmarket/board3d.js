@@ -146,6 +146,7 @@
   for (let r = 0; r < 2; r++) for (let k = 0; k < 3; k++) SOLO.push({ x: -.3 + k * .3, z: .24 + r * .3 });
   for (let r = 0; r < 3; r++) for (let k = 0; k < 2; k++) DUO.push({ x: .17 + k * .28, z: .1 + r * .25 });
   function update(v, targets, me) {
+    lastV = v; hov = null; olClear();
     pieces.clear();
     const gc = FCOL.guild, cc = FCOL.cats;
     v.cl.forEach((c, i) => {
@@ -154,12 +155,12 @@
       if (v.lit[i]) { const pool = new T.Mesh(new T.CircleGeometry(1.05, 18), LITC); pool.rotation.x = -Math.PI / 2; pool.position.set(P.x, .115, P.z); pieces.add(pool) }
       /* buildings on the slots */
       const sp = slotPos(i);
-      c.b.forEach((b, k) => { const m = building(b.t, b.t === "hideout" ? cc : gc, b.t === "hideout" ? trim.cats : trim.guild); const p = sp[k] || sp[0]; m.position.set(p.x, .11, p.z); m.rotation.y = rnd() * .4 - .2; pieces.add(m); if (b.t === "post") m.userData.flicker = m.children[2] });
+      c.b.forEach((b, k) => { const m = building(b.t, b.t === "hideout" ? cc : gc, b.t === "hideout" ? trim.cats : trim.guild); m.userData.info = { k: b.t, c: i }; const p = sp[k] || sp[0]; m.position.set(p.x, .11, p.z); m.rotation.y = rnd() * .4 - .2; pieces.add(m); if (b.t === "post") m.userData.flicker = m.children[2] });
       /* warriors: one figure per piece (up to 6 each; the label has the exact count) */
       const both = c.g && c.c, L = both ? DUO : SOLO, ord = n => both ? [0, 1, 2, 3, 4, 5] : n === 1 ? [1] : n === 2 ? [0, 2] : n === 3 ? [0, 1, 2] : [0, 1, 2, 3, 4, 5];
-      ord(Math.min(6, c.g)).slice(0, Math.min(6, c.g)).forEach(k => { const p = L[k], w = porter(trim.guild); w.position.set(P.x + (both ? -p.x : p.x), .11, P.z + p.z); w.rotation.y = both ? -.25 : -Math.PI / 2 + .25; pieces.add(w) });
-      ord(Math.min(6, c.c)).slice(0, Math.min(6, c.c)).forEach(k => { const p = L[k], w = cat(trim.cats); w.position.set(P.x + p.x, .11, P.z + p.z); w.rotation.y = both ? Math.PI + .25 : -Math.PI / 2 - .25; pieces.add(w) });
-      if (c.cb) { const cr = crate(c.cb); cr.scale.setScalar(1.3); cr.position.set(P.x, .11, P.z - .04); cr.rotation.y = .3; pieces.add(cr) }
+      ord(Math.min(6, c.g)).slice(0, Math.min(6, c.g)).forEach(k => { const p = L[k], w = porter(trim.guild); w.userData.info = { k: "porter", c: i, n: c.g }; w.position.set(P.x + (both ? -p.x : p.x), .11, P.z + p.z); w.rotation.y = both ? -.25 : -Math.PI / 2 + .25; pieces.add(w) });
+      ord(Math.min(6, c.c)).slice(0, Math.min(6, c.c)).forEach(k => { const p = L[k], w = cat(trim.cats); w.userData.info = { k: "cat", c: i, n: c.c }; w.position.set(P.x + p.x, .11, P.z + p.z); w.rotation.y = both ? Math.PI + .25 : -Math.PI / 2 - .25; pieces.add(w) });
+      if (c.cb) { const cr = crate(c.cb); cr.userData.info = { k: "crate", c: i, real: c.cb.real }; cr.scale.setScalar(1.3); cr.position.set(P.x, .11, P.z - .04); cr.rotation.y = .3; pieces.add(cr) }
       /* the label */
       const ch = chips[i], tg = targets && targets.has(i);
       const crateTxt = c.cb ? (c.cb.real === true ? `<i class="cb real" title="Real contraband">▣ real</i>` : c.cb.real === false ? `<i class="cb decoy" title="Decoy">▣ decoy</i>` : `<i class="cb" title="Contraband (real or decoy?)">▣ ?</i>`) : "";
@@ -188,6 +189,65 @@
     });
   });
 
+  /* ---------- hover (or tap) a piece: it gets an outline and a short explanation ---------- */
+  let lastV = null, hov = null, ols = [], pinned = false;
+  const OLM = new T.MeshBasicMaterial({ color: 0xfff2b0, side: T.BackSide });
+  const tip = document.createElement("div"); tip.className = "nmtip"; tip.hidden = true; tip.setAttribute("role", "tooltip"); layer.append(tip);
+  function olClear() { for (const o of ols) o.parent && o.parent.remove(o); ols = [] }
+  function outline(g) {
+    olClear(); const ms = [];
+    g.traverse(o => { if (o.isMesh) ms.push(o) });
+    for (const m of ms) { const o = new T.Mesh(m.geometry, OLM); o.position.copy(m.position); o.rotation.copy(m.rotation); o.scale.copy(m.scale).multiplyScalar(1.22); o.userData.ol = 1; m.parent.add(o); ols.push(o) }
+  }
+  const FN = { guild: "Lantern Guild", cats: "Alley Cats" };
+  function infoHTML(d) {
+    const v = lastV, P = R.CL[d.c], where = `${SUIT[P.s].n} clearing ${d.c + 1}`, me = v && v.fac;
+    const T2 = {
+      porter: ["Lantern porter", "guild", `A Guild warrior (${d.n} here). Porters fight in battles and count toward ruling a clearing: whoever has more pieces (warriors + buildings) rules it. The Guild recruits more at the Hall and its lantern posts.`],
+      cat: ["Alley cat", "cats", `A Cats warrior (${d.n} here). Cats fight in battles and count toward ruling a clearing. The Cats recruit more at their hideouts.`],
+      hall: ["Guild Hall", "guild", "The Guild's home: it can't be destroyed. Market stalls linked to it through Guild-ruled clearings pay coins every turn. It lights its streets and recruits a porter."],
+      stall: ["Market stall", "guild", "Pays the Guild 1 coin every turn while it's linked to the Hall. Building one scores points. If it's destroyed, the attacker scores 1."],
+      workshop: ["Workshop", "guild", `Lets the Guild craft cards: it gives one ${SUIT[P.s].n} pip each turn. If it's destroyed, the attacker scores 1.`],
+      post: ["Lantern post", "guild", "Lights this clearing and the ones next to it. The Guild can only raid crates in lit clearings, and the Cats can't smuggle or hide there. Recruits a porter."],
+      hideout: ["Hideout", "cats", `Gives the Cats +1 action and an extra card each turn, and a ${SUIT[P.s].n} pip for crafting. Every hideout after the first scores 1 each turn. Recruit cats here. If it's destroyed, the Cats lose half their hand.`],
+      crate: ["Contraband crate", "cats", d.real === true ? "Real contraband: it scored when it was smuggled in, and a hideout can open on it. The Guild sees only a mystery crate." : d.real === false ? "A decoy: worth nothing, but if the Guild raids it, they lose up to 2 porters. The Guild can't tell it from a real crate." : "Real goods or a decoy? Raid it with porters in a lit clearing: a real crate gives you 1 point, a decoy costs you up to 2 porters."]
+    }[d.k];
+    if (!T2) return "";
+    const [n, f, txt] = T2, tag = me ? (f === me ? "yours" : "theirs") : FN[f];
+    return `<b>${n}</b> <small style="color:${FCSS[f]}">${FN[f]}${me ? ` · ${tag}` : ""}</small><small>${where}</small><span>${txt}</span>`;
+  }
+  function pickPiece(e) {
+    const r = canvas.getBoundingClientRect(), { ray, ndc } = BAR.ctx;
+    ndc.set((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(ndc, cam);
+    for (const h of ray.intersectObjects(pieces.children, true)) {
+      if (h.object.userData.ol) continue;
+      let o = h.object; while (o && o !== pieces && !o.userData.info) o = o.parent;
+      if (o && o.userData.info) return o;
+    }
+    return null;
+  }
+  function setHover(g, e) {
+    if (g !== hov) { hov = g; if (g) outline(g); else olClear() }
+    const dock = document.getElementById("nmInfo");
+    if (!g) { tip.hidden = true; if (dock) dock.hidden = true; return }
+    const h = infoHTML(g.userData.info);
+    /* small screens: the explanation goes in a box under the board instead of covering it */
+    if (dock && layer.clientWidth < 560) { if (dock._h !== h) { dock.innerHTML = h; dock._h = h } dock.hidden = false; tip.hidden = true; return }
+    if (dock) dock.hidden = true;
+    if (tip._h !== h) { tip.innerHTML = h; tip._h = h }
+    tip.hidden = false;
+    const r = layer.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, w = tip.offsetWidth, ht = tip.offsetHeight;
+    tip.style.left = Math.max(4, Math.min(r.width - w - 4, x + 14)) + "px";
+    tip.style.top = (y + 16 + ht > r.height ? Math.max(4, y - ht - 12) : y + 16) + "px";
+    canvas.style.cursor = "help";
+  }
+  const live = () => root.visible && BAR.ctx.view() === "board";
+  canvas.addEventListener("pointermove", e => { if (!live() || e.pointerType === "touch" || e.buttons) return; pinned = false; setHover(pickPiece(e), e) });
+  canvas.addEventListener("pointerleave", () => { if (!pinned) { setHover(null); canvas.style.cursor = "" } });
+  /* touch: tap a piece to explain it, tap elsewhere to close */
+  BAR.ctx.click(e => { if (!live()) return; const g = pickPiece(e); pinned = !!g; setHover(g, e) });
+
   /* in the lobby: a big porter and a big cat stand on the table in front of whoever plays them */
   const miniG = new T.Group(); miniG.visible = false; scene.add(miniG);
   let miniKey = "";
@@ -215,7 +275,7 @@
       BAR.ctx.boardCam({ dist: 2.55, min: 1.05, max: 3.7 });
       root.visible = true; tray.visible = true; layer.hidden = false; dice.forEach(d => { d.visible = true });
     },
-    hide() { if (root.visible) BAR.ctx.boardCam(null); root.visible = false; tray.visible = false; layer.hidden = true; dice.forEach(d => { d.visible = false }) },
+    hide() { setHover(null); if (root.visible) BAR.ctx.boardCam(null); root.visible = false; tray.visible = false; layer.hidden = true; dice.forEach(d => { d.visible = false }) },
     minis, FCSS,
     update, onPick(f) { onPick = f },
     roll(a, b) { rollV = [a, b]; rollT = matchMedia("(prefers-reduced-motion: reduce)").matches ? .01 : .7 }

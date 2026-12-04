@@ -94,6 +94,9 @@ input[type=text]:focus{outline:3px solid var(--blu);outline-offset:1px}
 [hidden]{display:none!important}
 /* Night Market */
 .nml{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.nmtip{position:absolute;z-index:3;max-width:min(300px,80%);display:grid;gap:2px;background:rgba(15,12,18,.94);border:2px solid #fff2b0;box-shadow:3px 3px 0 #000;padding:6px 9px;color:#f6ecd0;font:500 clamp(11px,1.3vw,13px)/1.35 Archivo,sans-serif;pointer-events:none}
+.nminfo{position:static;max-width:none;margin:0 0 8px;font-size:14px}
+.nmtip b{font:400 clamp(12px,1.5vw,15px) "Archivo Black",sans-serif;color:#fff2b0}.nmtip small{font-weight:700;font-size:.85em}.nmtip small+small{color:#c9bfa8;font-weight:500}
 .nmc{position:absolute;transform:translate(-50%,-50%);display:flex;align-items:center;gap:3px;background:rgba(15,12,18,.88);border:2px solid rgba(246,236,208,.55);padding:1px 4px;font:600 clamp(9px,1.25vw,13px)/1.2 Archivo,sans-serif;color:#f6ecd0;white-space:nowrap;pointer-events:none;cursor:default}
 .nmc.on{pointer-events:auto;cursor:pointer;border-color:var(--mus);box-shadow:0 0 0 2px var(--mus),0 0 12px var(--mus);animation:nmpulse 1s infinite alternate}
 .nmc:focus-visible{outline:3px solid var(--blu)}
@@ -320,6 +323,7 @@ footer{max-width:1100px;margin:0 auto 30px;padding:0 max(2vw,12px);font-size:13p
 
       <!-- Night Market -->
       <section class="panel" id="pNM" hidden>
+        <div class="nmtip nminfo" id="nmInfo" hidden></div>
         <p class="gstatus" id="nmStatus" role="status"></p>
         <div class="nmscore" id="nmScore"></div>
         <div class="grid2" style="margin-top:10px">
@@ -328,6 +332,7 @@ footer{max-width:1100px;margin:0 auto 30px;padding:0 max(2vw,12px);font-size:13p
         </div>
         <h3 class="gh" style="margin-top:10px">Your hand</h3>
         <div class="nmhand" id="nmHand"></div>
+        <p class="note" style="margin:6px 0 0">Tip: hover over any piece on the board (or tap it on a phone) to see what it does.</p>
         <details class="glogd"><summary>How to play</summary><div class="nmhow">
           <p><b>Goal:</b> first to 30 points. Each side plays by different rules.</p>
           <p><b>Rule a clearing</b> by having more pieces there (warriors plus buildings). You can only move where you rule the clearing you leave or the one you enter.</p>

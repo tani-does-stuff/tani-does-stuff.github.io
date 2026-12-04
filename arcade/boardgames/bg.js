@@ -73,6 +73,8 @@
     if (id !== "pGame") HexBoard.hide();
     if (id !== "pNM") NMBoard.hide();
     if (id !== "pRoom" && id !== "pWait") NMBoard.minis(false);
+    /* a game starts from a button low on the page: bring the board back into view */
+    if ((id === "pNM" || id === "pGame") && $("screen") && $("screen").getBoundingClientRect().top < 0) $("screen").scrollIntoView({ block: "start" });
     $("hint3d").textContent = id === "pMain" ? "click a box on the shelf" : "";
   }
   document.addEventListener("click", e => { const g = e.target.closest("[data-go]"); if (g) { if (g.dataset.go === "pMain" && room) leave(); else if (g.dataset.go === "pMain") pick(null); else show(g.dataset.go) } });
