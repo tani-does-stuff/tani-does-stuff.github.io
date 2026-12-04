@@ -88,7 +88,10 @@ a.cabi:hover,a.cabi:focus-visible{outline:3px solid var(--mus);outline-offset:2p
 .credits b{display:block;font:400 22px "Archivo Black",sans-serif;color:var(--mus);letter-spacing:.1em}
 .credits span{display:block;color:#8fb29a;font-size:15px;margin:2px 0 6px}
 .credits ul{list-style:none;margin:0;padding:0;letter-spacing:.2em;font-size:22px}
-@media(prefers-reduced-motion:no-preference){.credits:not([hidden]) li{animation:credit .6s steps(4) both}.credits li:nth-child(2){animation-delay:.25s}.credits li:nth-child(3){animation-delay:.5s}}
+@media(prefers-reduced-motion:no-preference){.credits:not([hidden]) li{animation:credit .6s steps(4) both}.credits li:nth-child(2){animation-delay:.25s}.credits li:nth-child(3){animation-delay:.5s}.credits li:nth-child(4){animation-delay:.75s}}
+.credits .rb{display:table;margin:0 auto;background:linear-gradient(90deg,#ff4d4d,#ffa94d,#ffe14d,#5dff7a,#4dd2ff,#8a7dff,#ff4d4d,#ffa94d,#ffe14d,#5dff7a,#4dd2ff,#8a7dff,#ff4d4d);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent}
+@media(prefers-reduced-motion:no-preference){.credits:not([hidden]) .rb{animation:credit .6s steps(4) both,rainbow 2.5s linear infinite}}
+@keyframes rainbow{to{background-position:200% 0}}
 @keyframes credit{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .cabi.soon{opacity:.62}.cabi.soon .sc.blank{display:grid;place-items:center;min-height:120px;color:#6f8a76;font:400 15px "Archivo Black",sans-serif;letter-spacing:.08em;text-transform:uppercase;text-align:center}
 label{display:block;font-weight:600;font-size:14px;margin-bottom:3px}
@@ -257,7 +260,7 @@ const VIEWS={
   <p>Every cabinet is a little web app that runs in your browser. No account and no tracking: your saves stay on your device.</p>
   <div class="cabs">${CABINETS.map(c=>`<${c.soon?"div":"a"} ${c.soon?'aria-label="Empty cabinet, more coming soon" ':""}class="cabi${c.soon?" soon":""}" ${c.soon?"":`href="${c.href}"`} style="--k:${c.col}">
    ${c.soon?`<span class="mq">&nbsp;</span><span class="sc blank">More coming soon</span>`:`<span class="mq">${c.title}</span><span class="sc"><b>${c.game}</b>${c.desc}</span><span class="go">Play ▶︎</span>`}</${c.soon?"div":"a"}>`).join("")}</div>
-  <div class="credits" id="credits" hidden><b>CREDITS</b><span>1 COIN INSERTED · THANK YOU FOR PLAYTESTING</span><ul><li>AIDOR</li><li>REVAGE</li><li>MORT</li></ul></div>
+  <div class="credits" id="credits" hidden><b>CREDITS</b><span>1 COIN INSERTED · THANK YOU FOR PLAYTESTING</span><ul><li class="rb">BUCKEROO</li><li>AIDOR</li><li>REVAGE</li><li>MORT</li></ul></div>
   ${nextLink(i)}</div>`,
  contact:i=>`<header><h2>Place an order</h2><p>Work, questions or just a hello.</p></header><div class="in"><form id="f" novalidate>
   <label for="n">Name</label><input id="n" name="name" autocomplete="name" required>
