@@ -7,6 +7,8 @@
 <meta name="description" content="The Back Room: a board game bar. Pick a box off the shelf and host a private online table for friends.">
 <link rel="icon" type="image/png" href="../../assets/avatar.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/fontawesome.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/solid.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600&family=VT323&display=swap" rel="stylesheet">
 <style>
 /* The site's night-market palette, warmed up for a bar: dark wood, brass, amber lamps, green felt. */
@@ -297,7 +299,7 @@ footer{max-width:1100px;margin:0 auto 30px;padding:0 max(2vw,12px);font-size:13p
           <p class="note">No second player yet? <button class="btn sm ghost" id="nmPractice" type="button">Practice: play both sides</button></p>
         </div>
         <p class="note" id="startNote"></p>
-        <div class="row"><button class="btn" id="startGo">▶ Start the game</button><button class="btn ghost" id="roomClose">Close the table</button></div>
+        <div class="row"><button class="btn" id="startGo"><i class="fa-solid fa-play" aria-hidden="true"></i> Start the game</button><button class="btn ghost" id="roomClose">Close the table</button></div>
         <p class="note">Keep this tab open while you host: your browser runs the table. Players you let in connect straight to you, so like any peer-to-peer game they can see your network address. Only share the code with people you know.</p>
       </section>
 
@@ -357,21 +359,21 @@ footer{max-width:1100px;margin:0 auto 30px;padding:0 max(2vw,12px);font-size:13p
               <li><i class="su" style="background:#d8452f">L3</i><span>Suit and number. <b style="color:#ff8a70">L</b>antern, <b style="color:#e8c05a">C</b>oin or <b style="color:#8ab0f0">M</b>oon: cards, crafting and smuggling use the suit.</span></li>
               <li><i class="w" style="--k:#e2a33a">2</i><span>Guild porters here.</span></li>
               <li><i class="w cat" style="--k:#9a7ce8">3</i><span>Alley cats here.</span></li>
-              <li><i class="cb">▣ ?</i><span>A contraband crate. The Cats see <i class="cb real">real</i> or <i class="cb decoy">decoy</i>.</span></li>
-              <li><i class="lt">☀</i><span>Lit by a lantern post or the Hall, here or next door. No sun means dark.</span></li>
-              <li><i class="ic" style="color:#f2c23a">◉</i><span>A pulsing label: you can pick it now.</span></li>
+              <li><i class="cb"><i class="fa-solid fa-box" aria-hidden="true"></i> ?</i><span>A contraband crate. The Cats see <i class="cb real">real</i> or <i class="cb decoy">decoy</i>.</span></li>
+              <li><i class="lt"><i class="fa-solid fa-sun" aria-hidden="true"></i></i><span>Lit by a lantern post or the Hall, here or next door. No sun means dark.</span></li>
+              <li><i class="ic" style="color:#f2c23a"><i class="fa-solid fa-circle-dot" aria-hidden="true"></i></i><span>A pulsing label: you can pick it now.</span></li>
             </ul></div>
             <div><h4 style="color:#e2a33a">Lantern Guild (gold)</h4><ul>
-              <li><i class="ic">♙</i><span><b>Porter</b>: warrior.</span></li>
-              <li><i class="ic">⌂</i><span><b>Guild Hall</b>: home, can't be destroyed, lights and recruits.</span></li>
-              <li><i class="ic">⛱</i><span><b>Market stall</b>: +1 coin a turn when linked to the Hall.</span></li>
-              <li><i class="ic">⚒</i><span><b>Workshop</b>: crafts cards of its suit.</span></li>
-              <li><i class="ic">🏮</i><span><b>Lantern post</b>: lights its clearing and neighbours, recruits.</span></li>
+              <li><i class="ic"><i class="fa-solid fa-person" aria-hidden="true"></i></i><span><b>Porter</b>: warrior.</span></li>
+              <li><i class="ic"><i class="fa-solid fa-landmark" aria-hidden="true"></i></i><span><b>Guild Hall</b>: home, can't be destroyed, lights and recruits.</span></li>
+              <li><i class="ic"><i class="fa-solid fa-store" aria-hidden="true"></i></i><span><b>Market stall</b>: +1 coin a turn when linked to the Hall.</span></li>
+              <li><i class="ic"><i class="fa-solid fa-hammer" aria-hidden="true"></i></i><span><b>Workshop</b>: crafts cards of its suit.</span></li>
+              <li><i class="ic" style="color:#ffd27a"><i class="fa-solid fa-lightbulb" aria-hidden="true"></i></i><span><b>Lantern post</b>: lights its clearing and neighbours, recruits.</span></li>
             </ul></div>
             <div><h4 style="color:#9a7ce8">Alley Cats (purple)</h4><ul>
-              <li><i class="ic">🐈</i><span><b>Cat</b>: warrior.</span></li>
-              <li><i class="ic" style="color:#9a7ce8">▲</i><span><b>Hideout</b>: +1 action, cards, crafting, recruiting; points every turn after the first.</span></li>
-              <li><i class="ic">▣</i><span><b>Crate</b>: real ones score; decoys trap Guild raiders.</span></li>
+              <li><i class="ic" style="color:#9a7ce8"><i class="fa-solid fa-cat" aria-hidden="true"></i></i><span><b>Cat</b>: warrior.</span></li>
+              <li><i class="ic" style="color:#9a7ce8"><i class="fa-solid fa-campground" aria-hidden="true"></i></i><span><b>Hideout</b>: +1 action, cards, crafting, recruiting; points every turn after the first.</span></li>
+              <li><i class="ic" style="color:#e8c08a"><i class="fa-solid fa-box" aria-hidden="true"></i></i><span><b>Crate</b>: real ones score; decoys trap Guild raiders.</span></li>
             </ul></div>
           </div>
           <p>Your seat colour shows as a sash, collar or flag. Hover over a piece (tap on a phone) to explain it, or click a clearing or its label for a full overview.</p>

@@ -168,8 +168,8 @@
       if (c.cb) { const cr = crate(c.cb); cr.userData.info = { k: "crate", c: i, real: c.cb.real }; cr.scale.setScalar(1.3); cr.position.set(P.x, .11, P.z - .04); cr.rotation.y = .3; pieces.add(cr) }
       /* the label */
       const ch = chips[i], tg = targets && targets.has(i);
-      const crateTxt = c.cb ? (c.cb.real === true ? `<i class="cb real" title="Real contraband">▣ real</i>` : c.cb.real === false ? `<i class="cb decoy" title="Decoy">▣ decoy</i>` : `<i class="cb" title="Contraband (real or decoy?)">▣ ?</i>`) : "";
-      const html = `<b class="su" style="background:${SUIT[P.s].css}" title="${SUIT[P.s].n}">${SUIT[P.s].n[0]}${i + 1}</b>${c.g ? `<i class="w" style="--k:${FCSS.guild}" title="Porters">${c.g}</i>` : ""}${c.c ? `<i class="w cat" style="--k:${FCSS.cats}" title="Cats">${c.c}</i>` : ""}${crateTxt}${v.lit[i] ? `<i class="lt" title="Lit">☀</i>` : ""}`;
+      const crateTxt = c.cb ? (c.cb.real === true ? `<i class="cb real" title="Real contraband"><i class="fa-solid fa-box" aria-hidden="true"></i> real</i>` : c.cb.real === false ? `<i class="cb decoy" title="Decoy"><i class="fa-solid fa-box" aria-hidden="true"></i> decoy</i>` : `<i class="cb" title="Contraband (real or decoy?)"><i class="fa-solid fa-box" aria-hidden="true"></i> ?</i>`) : "";
+      const html = `<b class="su" style="background:${SUIT[P.s].css}" title="${SUIT[P.s].n}">${SUIT[P.s].n[0]}${i + 1}</b>${c.g ? `<i class="w" style="--k:${FCSS.guild}" title="Porters">${c.g}</i>` : ""}${c.c ? `<i class="w cat" style="--k:${FCSS.cats}" title="Cats">${c.c}</i>` : ""}${crateTxt}${v.lit[i] ? `<i class="lt" title="Lit"><i class="fa-solid fa-sun" aria-hidden="true"></i></i>` : ""}`;
       if (ch._h !== html) { ch.innerHTML = html; ch._h = html }
       ch.classList.toggle("on", !!tg); ch.tabIndex = 0;
       ch.setAttribute("aria-label", `${SUIT[P.s].n} clearing ${i + 1}: ${c.g} porters, ${c.c} cats${c.cb ? ", contraband" : ""}${v.lit[i] ? ", lit" : ""}${tg ? ". Click to choose." : ". Click for an overview."}`);
@@ -247,14 +247,14 @@
     const rows = [
       [`<i class="w" style="--k:${FCSS.guild}">${c.g}</i>`, c.g ? `${plural(c.g, "Guild porter")}.` : "No Guild porters."],
       [`<i class="w cat" style="--k:${FCSS.cats}">${c.c}</i>`, c.c ? `${plural(c.c, "alley cat")}.` : "No alley cats."],
-      [`<i class="ic">⚑</i>`, v.rule[i] ? `Ruled by the <b style="color:${FCSS[v.rule[i]]}">${FN[v.rule[i]]}</b>${v.rule[i] === me ? " (you)" : ""}: ${Math.max(gp, cp)} pieces against ${Math.min(gp, cp)}. Warriors and buildings both count.` : gp || cp ? `Nobody rules it: a tie at ${gp} pieces each.` : "Nobody rules it: it's empty."],
-      v.lit[i] ? [`<i class="lt">☀</i>`, `Lit by ${lightBy.join(" and ")}. The Guild can raid crates here; the Cats can't smuggle or open a hideout here.`]
-        : [`<i class="ic dk">☾</i>`, "Dark. The Cats can smuggle crates and open hideouts here; the Guild can't raid here until a lantern post lights it."],
-      [`<i class="ic">⌂</i>`, `${c.b.length} of ${P.slots} building slot${P.slots > 1 ? "s" : ""} used${bl ? `: ${bl}` : ""}.`]
+      [`<i class="ic"><i class="fa-solid fa-flag" aria-hidden="true"></i></i>`, v.rule[i] ? `Ruled by the <b style="color:${FCSS[v.rule[i]]}">${FN[v.rule[i]]}</b>${v.rule[i] === me ? " (you)" : ""}: ${Math.max(gp, cp)} pieces against ${Math.min(gp, cp)}. Warriors and buildings both count.` : gp || cp ? `Nobody rules it: a tie at ${gp} pieces each.` : "Nobody rules it: it's empty."],
+      v.lit[i] ? [`<i class="lt"><i class="fa-solid fa-sun" aria-hidden="true"></i></i>`, `Lit by ${lightBy.join(" and ")}. The Guild can raid crates here; the Cats can't smuggle or open a hideout here.`]
+        : [`<i class="ic dk"><i class="fa-solid fa-moon" aria-hidden="true"></i></i>`, "Dark. The Cats can smuggle crates and open hideouts here; the Guild can't raid here until a lantern post lights it."],
+      [`<i class="ic"><i class="fa-solid fa-house" aria-hidden="true"></i></i>`, `${c.b.length} of ${P.slots} building slot${P.slots > 1 ? "s" : ""} used${bl ? `: ${bl}` : ""}.`]
     ];
-    if (c.cb) rows.push([`<i class="cb${c.cb.real === true ? " real" : c.cb.real === false ? " decoy" : ""}">▣</i>`, c.cb.real === true ? "A real contraband crate (only the Cats know)." : c.cb.real === false ? "A decoy crate (only the Cats know): a trap for raiders." : "A contraband crate: real goods or a decoy? Only the Cats know."]);
-    rows.push([`<i class="ic">⛓</i>`, v.linked.includes(i) ? "Linked to the Guild Hall: the Guild can build here if it rules it, and stalls here pay coins." : "Not linked to the Guild Hall: the Guild can't build here, and stalls here don't pay."]);
-    rows.push([`<i class="ic">↔</i>`, `Alleys lead to ${R.ADJ[i].map(sb).join(" ")}`]);
+    if (c.cb) rows.push([`<i class="cb${c.cb.real === true ? " real" : c.cb.real === false ? " decoy" : ""}"><i class="fa-solid fa-box" aria-hidden="true"></i></i>`, c.cb.real === true ? "A real contraband crate (only the Cats know)." : c.cb.real === false ? "A decoy crate (only the Cats know): a trap for raiders." : "A contraband crate: real goods or a decoy? Only the Cats know."]);
+    rows.push([`<i class="ic"><i class="fa-solid fa-link" aria-hidden="true"></i></i>`, v.linked.includes(i) ? "Linked to the Guild Hall: the Guild can build here if it rules it, and stalls here pay coins." : "Not linked to the Guild Hall: the Guild can't build here, and stalls here don't pay."]);
+    rows.push([`<i class="ic"><i class="fa-solid fa-route" aria-hidden="true"></i></i>`, `Alleys lead to ${R.ADJ[i].map(sb).join(" ")}`]);
     return `<button class="x" type="button" data-close aria-label="Close">×</button><b>${sb(i)} ${SUIT[P.s].n} clearing ${i + 1}</b><small>${SUIT[P.s].n} suit: cards, crafting and smuggling here use ${SUIT[P.s].n} (or Neon).</small><ul class="ov">${rows.map(([a, b]) => `<li>${a}<span>${b}</span></li>`).join("")}</ul>`;
   }
   const BN = { hall: "Guild Hall", stall: "market stall", workshop: "workshop", post: "lantern post", hideout: "hideout" };

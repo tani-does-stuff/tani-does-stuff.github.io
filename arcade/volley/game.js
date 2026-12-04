@@ -582,8 +582,8 @@
     $("overP").textContent = `${TEAM[0]} ${m.score[0]} – ${m.score[1]} ${TEAM[1]}`;
     const row = $("overRow"); row.textContent = "";
     const btn = (t, cls, f) => { const b = document.createElement("button"); b.className = "btn " + cls; b.textContent = t; b.onclick = f; row.append(b) };
-    if (sess.kind === "solo") { const seats = sess.seats, tg = m.target; btn("▶ Rematch", "", () => startLocal("solo", seats, tg, 0)); btn("Menu", "ghost", () => { stopSession(); startDemo(); show("pMenu") }) }
-    if (sess.kind === "host") { btn("▶ Rematch", "", startMatch); btn("Back to the room", "ghost", backToRoom); btn("Close room", "red", closeRoom) }
+    if (sess.kind === "solo") { const seats = sess.seats, tg = m.target; btn("▶︎ Rematch", "", () => startLocal("solo", seats, tg, 0)); btn("Menu", "ghost", () => { stopSession(); startDemo(); show("pMenu") }) }
+    if (sess.kind === "host") { btn("▶︎ Rematch", "", startMatch); btn("Back to the room", "ghost", backToRoom); btn("Close room", "red", closeRoom) }
     playing = false; show("pOver");
   }
 

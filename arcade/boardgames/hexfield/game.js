@@ -166,7 +166,7 @@
         A.push(`<button class="btn ghost" data-x="leave">${o.host ? "Close the table" : "Leave the table"}</button>`);
       } else {
         const rollOk = myTurn && v.phase === "roll", mainOk = myTurn && v.phase === "main";
-        A.push(`<button class="btn${rollOk ? "" : " ghost"}" data-x="roll" ${rollOk ? "" : "disabled"}>🎲 Roll</button>`);
+        A.push(`<button class="btn${rollOk ? "" : " ghost"}" data-x="roll" ${rollOk ? "" : "disabled"}><i class="fa-solid fa-dice" aria-hidden="true"></i> Roll</button>`);
         A.push(`<button class="btn sm ghost" data-x="trade" aria-pressed="${!!(pickRes && pickRes.kind === "trade")}" ${mainOk ? "" : "disabled"}>Trade</button>`);
         A.push(`<button class="btn sm red" data-x="end" ${mainOk ? "" : "disabled"}>End turn</button>`);
       }

@@ -156,13 +156,13 @@ footer{font-size:13px;color:#cfc7ad;padding:16px max(3vw,16px)}
 <div class="scene" id="scene"><canvas id="c" aria-hidden="true"></canvas><div class="dither" id="dith"></div>
   <div class="here" id="here"><b id="hereName"></b><span>swipe to walk</span></div>
 </div>
-<div class="walk"><button id="prev">◀ Back</button><button id="next">Next stall ▶</button></div>
+<div class="walk"><button id="prev">◀︎ Back</button><button id="next">Next stall ▶︎</button></div>
 <main class="board" id="board" aria-live="polite"></main>
 <footer>© Guus van der Snel · tani-does-stuff</footer>
 <nav class="dock" aria-label="Walk the market">
-  <button class="dk-step" id="dPrev" aria-label="Previous stall">◀</button>
+  <button class="dk-step" id="dPrev" aria-label="Previous stall">◀︎</button>
   <button class="dk-here" id="dMenu" aria-haspopup="dialog" aria-controls="dir"><i id="dDot"></i><span><b id="dName"></b><small id="dNum"></small></span><em aria-hidden="true">▴</em></button>
-  <button class="dk-step" id="dNext" aria-label="Next stall">▶</button>
+  <button class="dk-step" id="dNext" aria-label="Next stall">▶︎</button>
 </nav>
 <dialog class="dir" id="dir" aria-labelledby="dirT">
   <div class="dir-h"><h2 id="dirT">Market directory</h2><button id="dClose" aria-label="Close directory">×</button></div>
@@ -254,7 +254,7 @@ const VIEWS={
  arcade:i=>`<header><h2>Arcade</h2><p>Small tools for the games I play. Insert <button class="coin" type="button" aria-label="Insert coin (credits)">coin</button>.</p></header><div class="in">
   <p>Every cabinet is a little web app that runs in your browser. No account and no tracking: your saves stay on your device.</p>
   <div class="cabs">${CABINETS.map(c=>`<${c.soon?"div":"a"} ${c.soon?'aria-label="Empty cabinet, more coming soon" ':""}class="cabi${c.soon?" soon":""}" ${c.soon?"":`href="${c.href}"`} style="--k:${c.col}">
-   ${c.soon?`<span class="mq">&nbsp;</span><span class="sc blank">More coming soon</span>`:`<span class="mq">${c.title}</span><span class="sc"><b>${c.game}</b>${c.desc}</span><span class="go">Play ▶</span>`}</${c.soon?"div":"a"}>`).join("")}</div>
+   ${c.soon?`<span class="mq">&nbsp;</span><span class="sc blank">More coming soon</span>`:`<span class="mq">${c.title}</span><span class="sc"><b>${c.game}</b>${c.desc}</span><span class="go">Play ▶︎</span>`}</${c.soon?"div":"a"}>`).join("")}</div>
   <div class="credits" id="credits" hidden><b>CREDITS</b><span>1 COIN INSERTED · THANK YOU FOR PLAYTESTING</span><ul><li>AIDOR</li><li>REVAGE</li><li>MORT</li></ul></div>
   ${nextLink(i)}</div>`,
  contact:i=>`<header><h2>Place an order</h2><p>Work, questions or just a hello.</p></header><div class="in"><form id="f" novalidate>
