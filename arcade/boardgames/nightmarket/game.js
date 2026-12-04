@@ -136,17 +136,17 @@
       else st = turnF === f ? `Your turn (${FAC[f]})${o.hotseat ? "" : ""}: ${v.acts} action${v.acts === 1 ? "" : "s"} left${f === "guild" && v.guild.march ? " + 1 free move" : ""}` : `${pname(turnF)}'s turn (${FAC[turnF]})`;
       setHTML($("nmStatus"), `${st}${err ? `<small class="bad">${esc(err)}</small>` : ""}${o.hotseat && v.phase !== "over" ? `<small>Practice: you play both sides. Now playing the ${FAC[f]}.</small>` : ""}`);
       /* score */
-      setHTML($("nmScore"), ["guild", "cats"].map(x => `<div class="nms${turnF === x && v.phase !== "over" ? " turn" : ""}"><span class="who"><span class="dot" style="background:${cols[x]}"></span><b>${FAC[x]}</b> <small>${pname(x)} · ${v.handCount[x]} cards</small></span><span class="bar"><i style="width:${Math.min(100, v.score[x] / R.WIN * 100)}%;background:${cols[x]}"></i></span><b class="pt">${v.score[x]} / ${R.WIN}</b></div>`).join(""));
+      setHTML($("nmScore"), ["guild", "cats"].map(x => `<div class="nms${turnF === x && v.phase !== "over" ? " turn" : ""}"><span class="who"><span class="dot" style="background:${cols[x]}"></span><b>${FAC[x]}</b> <small>${pname(x)} · ${v.handCount[x]} cards</small></span><span class="bar"><i style="width:${Math.min(100, v.score[x] / R.WIN * 100)}%;background:${(NMBoard.FCSS || cols)[x]}"></i></span><b class="pt">${v.score[x]} / ${R.WIN}</b></div>`).join(""));
       /* faction board */
       let fb = "";
       if (f === "guild") {
         const g = v.guild;
-        fb = `<div class="nmf"><h3>Lantern Guild</h3><p><b>${g.coins}</b> coins · income ${v.income}/turn · ${g.supply} porters in reserve</p>
+        fb = `<div class="nmf" style="border-left:10px solid #e2a33a"><h3>Lantern Guild</h3><p><b>${g.coins}</b> coins · income ${v.income}/turn · ${g.supply} porters in reserve</p>
           <table><tr><th>Building</th><th>Built</th><th>Next costs</th><th>Scores</th></tr>${["stall", "workshop", "post"].map(t => { const n = g.built[t]; return `<tr><td>${BN[t]}</td><td>${n}/5</td><td>${n < 5 ? R.BCOST[n] + (R.BCOST[n] === 1 ? " coin" : " coins") : "–"}</td><td>${n < 5 ? "+" + R.BPTS[n] : "–"}</td></tr>` }).join("")}</table>
           <p class="note">Stalls earn coins (if linked to the Hall) · workshops craft cards · lantern posts light streets and hire porters.</p>${g.fx.length ? `<p>Lasting: ${g.fx.map(e => esc(R.EFFECTS[e].n)).join(", ")}</p>` : ""}</div>`;
       } else {
         const c = v.cats;
-        fb = `<div class="nmf"><h3>Alley Cats</h3><p>${c.supply} cats in reserve · hideouts ${c.hideouts}/3 · crates left: ${c.real != null ? `${c.real} real, ${c.decoy} decoy` : c.left}</p>
+        fb = `<div class="nmf" style="border-left:10px solid #7a5cc8"><h3>Alley Cats</h3><p>${c.supply} cats in reserve · hideouts ${c.hideouts}/3 · crates left: ${c.real != null ? `${c.real} real, ${c.decoy} decoy` : c.left}</p>
           <p>Next real crate scores <b>+${R.CPTS[c.placed] || 4}</b> · each hideout after the first fences +1 at the start of your turn</p>
           <p class="note">Smuggle crates into dark clearings · heists wreck Guild buildings · decoys trap Guild raids.</p>${c.fx.length ? `<p>Lasting: ${c.fx.map(e => esc(R.EFFECTS[e].n)).join(", ")}</p>` : ""}</div>`;
       }

@@ -4,10 +4,10 @@
 (function () {
   "use strict";
   const noop = () => {};
-  if (!window.BAR || !BAR.ctx) { window.NMBoard = { show: noop, hide: noop, update: noop, onPick: noop, roll: noop }; return }
+  if (!window.BAR || !BAR.ctx) { window.NMBoard = { show: noop, hide: noop, update: noop, onPick: noop, roll: noop, minis: noop }; return }
   const { scene, T, X, M, TB, canvas, cam } = BAR.ctx;
   const R = NMRules;
-  const S = .165;
+  const S = .27;   /* the long table has room for a big board */
   const root = new T.Group(); root.position.set(TB.x, TB.y + .08, TB.z); root.scale.setScalar(S); root.visible = false; scene.add(root);
   const statics = new T.Group(), pieces = new T.Group(); root.add(statics, pieces);
   const rnd = X.rng(31);
@@ -17,7 +17,10 @@
   const box = (w, h, d, m, x, y, z, p) => { const o = new T.Mesh(new T.BoxGeometry(w, h, d), m); o.position.set(x, y, z); (p || pieces).add(o); return o };
   /* set a mesh's position (and rotation) in one go */
   const place = (m, p, r) => { m.position.set(p[0], p[1], p[2]); if (r) m.rotation.set(r[0], r[1], r[2]); return m };
-  let onPick = noop, colors = { guild: 0xf2c23a, cats: 0x2a8fd8 };
+  let onPick = noop;
+  /* each faction has its own look; the player's seat colour is the trim (sash, collar, pennant) */
+  const FCOL = { guild: 0xe2a33a, cats: 0x7a5cc8 }, FCSS = { guild: "#e2a33a", cats: "#9a7ce8" };
+  let trim = { guild: 0xd8452f, cats: 0x2a8fd8 };
 
   /* ---------- the street (built once) ---------- */
   const cobble = X.tex([32, 32], (x, w, h) => { x.fillStyle = "#3b3a44"; x.fillRect(0, 0, w, h); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { x.fillStyle = `hsl(240,6%,${24 + ((i * 7 + j * 13) % 9)}%)`; x.fillRect(i * 8 + (j % 2) * 4, j * 8, 7, 7) } }, [3, 3]);
@@ -51,26 +54,35 @@
   }
 
   /* ---------- models ---------- */
-  function porter(col) {
-    const g = new T.Group(), m = own(col, .3);
-    const body = new T.Mesh(new T.CylinderGeometry(.07, .1, .22, 6), m); body.position.y = .13; g.add(body);
-    const head = new T.Mesh(new T.BoxGeometry(.1, .1, .1), M(0xe8b48c)); head.position.y = .29; g.add(head);
-    const hat = new T.Mesh(new T.ConeGeometry(.12, .07, 8), M(0xd9b46a)); hat.position.y = .37; g.add(hat);
-    const pole = new T.Mesh(new T.BoxGeometry(.015, .3, .015), M(0x5a371c)); pole.position.set(.09, .2, 0); g.add(pole);
-    const lamp = new T.Mesh(new T.BoxGeometry(.05, .06, .05), glow(0xffcf6a)); lamp.position.set(.09, .36, 0); g.add(lamp);
-    return g;
+  /* a lantern porter: gold coat, straw hat, a sash in the player's colour, a lit lantern on a pole */
+  function porter(tr) {
+    const g = new T.Group(), m = own(FCOL.guild, .3);
+    g.add(place(new T.Mesh(new T.CylinderGeometry(.075, .105, .24, 6), m), [0, .13, 0]));
+    g.add(place(new T.Mesh(new T.BoxGeometry(.2, .045, .2), own(tr, .35)), [0, .2, 0], [0, 0, .35]));
+    g.add(place(new T.Mesh(new T.BoxGeometry(.1, .1, .1), M(0xe8b48c)), [0, .3, 0]));
+    g.add(place(new T.Mesh(new T.BoxGeometry(.012, .02, .06), glow(0x1d140c)), [.051, .31, 0]));
+    g.add(place(new T.Mesh(new T.ConeGeometry(.095, .06, 8), M(0x6a4526)), [0, .38, 0]));
+    g.add(place(new T.Mesh(new T.BoxGeometry(.016, .34, .016), M(0x5a371c)), [.1, .22, .04]));
+    g.add(place(new T.Mesh(new T.BoxGeometry(.06, .07, .06), glow(0xffcf6a)), [.1, .4, .04]));
+    g.scale.setScalar(1.55); return g;
   }
-  function cat(col) {
-    const g = new T.Group(), m = own(col, .3);
-    const body = new T.Mesh(new T.BoxGeometry(.2, .1, .1), m); body.position.y = .08; g.add(body);
-    const head = new T.Mesh(new T.BoxGeometry(.09, .09, .09), m); head.position.set(.11, .17, 0); g.add(head);
-    for (const s of [-1, 1]) { const ear = new T.Mesh(new T.ConeGeometry(.025, .05, 4), m); ear.position.set(.11, .24, s * .03); g.add(ear) }
-    const eye = new T.Mesh(new T.BoxGeometry(.01, .015, .07), glow(0xc8ff6a)); eye.position.set(.156, .18, 0); g.add(eye);
-    const tail = new T.Mesh(new T.BoxGeometry(.025, .16, .025), m); tail.position.set(-.11, .16, 0); tail.rotation.z = .4; g.add(tail);
-    return g;
+  /* an alley cat: dusk-purple fur, glowing eyes, a collar in the player's colour, tail up */
+  function cat(tr) {
+    const g = new T.Group(), m = own(FCOL.cats, .35);
+    g.add(place(new T.Mesh(new T.BoxGeometry(.2, .1, .1), m), [0, .08, 0]));
+    for (const x of [-.07, .07]) for (const z of [-.035, .035]) g.add(place(new T.Mesh(new T.BoxGeometry(.03, .05, .03), m), [x, .025, z]));
+    g.add(place(new T.Mesh(new T.BoxGeometry(.1, .1, .1), m), [.12, .17, 0]));
+    g.add(place(new T.Mesh(new T.BoxGeometry(.035, .11, .11), own(tr, .35)), [.075, .13, 0]));
+    for (const z of [-1, 1]) g.add(place(new T.Mesh(new T.ConeGeometry(.028, .06, 4), m), [.12, .25, z * .033]));
+    for (const z of [-1, 1]) g.add(place(new T.Mesh(new T.BoxGeometry(.012, .022, .022), glow(0xc8ff6a)), [.172, .185, z * .025]));
+    g.add(place(new T.Mesh(new T.BoxGeometry(.028, .18, .028), m), [-.12, .17, 0], [0, 0, .35]));
+    g.scale.setScalar(1.6); return g;
   }
-  function building(t, col) {
+  function building(t, col, tr) {
     const g = new T.Group(), m = own(col, .3), wood = M(0x5a371c);
+    /* a little pennant in the player's colour on every building */
+    if (t !== "post") { g.add(place(new T.Mesh(new T.BoxGeometry(.015, .3, .015), M(0x2a180c)), [-.2, .3, -.12])); g.add(place(new T.Mesh(new T.BoxGeometry(.12, .07, .012), own(tr, .4)), [-.14, .41, -.12])) }
+    g.scale.setScalar(1.2);
     if (t === "hall") {
       g.add(place(new T.Mesh(new T.BoxGeometry(.5, .32, .44), m), [0, .16, 0]));
       g.add(place(new T.Mesh(new T.ConeGeometry(.42, .2, 4), M(0x7a1e1e)), [0, .42, 0], [0, Math.PI / 4, 0]));
@@ -129,24 +141,29 @@
 
   /* ---------- the pieces (rebuilt on every update) ---------- */
   const LITC = new T.MeshBasicMaterial({ color: 0xffc85a, transparent: true, opacity: .22, depthWrite: false });
+  /* warriors stand in tidy rows at the front of each plaza: Guild on the left, Cats on the right */
+  const SOLO = [], DUO = [];
+  for (let r = 0; r < 2; r++) for (let k = 0; k < 3; k++) SOLO.push({ x: -.3 + k * .3, z: .24 + r * .3 });
+  for (let r = 0; r < 3; r++) for (let k = 0; k < 2; k++) DUO.push({ x: .17 + k * .28, z: .1 + r * .25 });
   function update(v, targets, me) {
     pieces.clear();
-    const gc = colors.guild, cc = colors.cats;
+    const gc = FCOL.guild, cc = FCOL.cats;
     v.cl.forEach((c, i) => {
       const P = R.CL[i];
       /* light: a warm pool on lit plazas */
       if (v.lit[i]) { const pool = new T.Mesh(new T.CircleGeometry(1.05, 18), LITC); pool.rotation.x = -Math.PI / 2; pool.position.set(P.x, .115, P.z); pieces.add(pool) }
       /* buildings on the slots */
       const sp = slotPos(i);
-      c.b.forEach((b, k) => { const m = building(b.t, b.t === "hideout" ? cc : gc); const p = sp[k] || sp[0]; m.position.set(p.x, .11, p.z); m.rotation.y = rnd() * .4 - .2; pieces.add(m); if (b.t === "post") m.userData.flicker = m.children[2] });
-      /* warriors: up to 4 figures each, side by side */
-      for (let k = 0; k < Math.min(4, c.g); k++) { const w = porter(gc); w.position.set(P.x - .5 + k * .16, .11, P.z + .4); w.rotation.y = -.3; pieces.add(w) }
-      for (let k = 0; k < Math.min(4, c.c); k++) { const w = cat(cc); w.position.set(P.x + .12 + k * .15, .11, P.z + .42 - (k % 2) * .08); w.rotation.y = Math.PI * .85; pieces.add(w) }
-      if (c.cb) { const cr = crate(c.cb); cr.position.set(P.x - .05, .11, P.z - .05); cr.rotation.y = .3; pieces.add(cr) }
+      c.b.forEach((b, k) => { const m = building(b.t, b.t === "hideout" ? cc : gc, b.t === "hideout" ? trim.cats : trim.guild); const p = sp[k] || sp[0]; m.position.set(p.x, .11, p.z); m.rotation.y = rnd() * .4 - .2; pieces.add(m); if (b.t === "post") m.userData.flicker = m.children[2] });
+      /* warriors: one figure per piece (up to 6 each; the label has the exact count) */
+      const both = c.g && c.c, L = both ? DUO : SOLO, ord = n => both ? [0, 1, 2, 3, 4, 5] : n === 1 ? [1] : n === 2 ? [0, 2] : n === 3 ? [0, 1, 2] : [0, 1, 2, 3, 4, 5];
+      ord(Math.min(6, c.g)).slice(0, Math.min(6, c.g)).forEach(k => { const p = L[k], w = porter(trim.guild); w.position.set(P.x + (both ? -p.x : p.x), .11, P.z + p.z); w.rotation.y = both ? -.25 : -Math.PI / 2 + .25; pieces.add(w) });
+      ord(Math.min(6, c.c)).slice(0, Math.min(6, c.c)).forEach(k => { const p = L[k], w = cat(trim.cats); w.position.set(P.x + p.x, .11, P.z + p.z); w.rotation.y = both ? Math.PI + .25 : -Math.PI / 2 - .25; pieces.add(w) });
+      if (c.cb) { const cr = crate(c.cb); cr.scale.setScalar(1.3); cr.position.set(P.x, .11, P.z - .04); cr.rotation.y = .3; pieces.add(cr) }
       /* the label */
       const ch = chips[i], tg = targets && targets.has(i);
       const crateTxt = c.cb ? (c.cb.real === true ? `<i class="cb real" title="Real contraband">▣ real</i>` : c.cb.real === false ? `<i class="cb decoy" title="Decoy">▣ decoy</i>` : `<i class="cb" title="Contraband (real or decoy?)">▣ ?</i>`) : "";
-      const html = `<b class="su" style="background:${SUIT[P.s].css}" title="${SUIT[P.s].n}">${SUIT[P.s].n[0]}${i + 1}</b>${c.g ? `<i class="w" style="--k:${css(gc)}">${c.g}</i>` : ""}${c.c ? `<i class="w cat" style="--k:${css(cc)}">${c.c}</i>` : ""}${crateTxt}${v.lit[i] ? `<i class="lt" title="Lit">☀</i>` : ""}`;
+      const html = `<b class="su" style="background:${SUIT[P.s].css}" title="${SUIT[P.s].n}">${SUIT[P.s].n[0]}${i + 1}</b>${c.g ? `<i class="w" style="--k:${FCSS.guild}" title="Porters">${c.g}</i>` : ""}${c.c ? `<i class="w cat" style="--k:${FCSS.cats}" title="Cats">${c.c}</i>` : ""}${crateTxt}${v.lit[i] ? `<i class="lt" title="Lit">☀</i>` : ""}`;
       if (ch._h !== html) { ch.innerHTML = html; ch._h = html }
       ch.classList.toggle("on", !!tg); ch.tabIndex = tg ? 0 : -1;
       ch.setAttribute("aria-label", `${SUIT[P.s].n} clearing ${i + 1}: ${c.g} porters, ${c.c} cats${c.cb ? ", contraband" : ""}${v.lit[i] ? ", lit" : ""}${tg ? ". Click to choose." : ""}`);
@@ -156,12 +173,12 @@
   const css = h => "#" + new T.Color(h).getHexString();
 
   /* ---------- dice in a small tray ---------- */
-  const tray = new T.Group(); tray.position.set(TB.x - .82, TB.y + .01, TB.z + .12); tray.visible = false; scene.add(tray);
+  const tray = new T.Group(); tray.position.set(TB.x - 1.64, TB.y + .01, TB.z + .55); tray.visible = false; scene.add(tray);
   tray.add(new T.Mesh(new T.BoxGeometry(.2, .015, .26), M(0x3b2414)));
   for (const [w, d, x, z] of [[.2, .02, 0, -.13], [.2, .02, 0, .13], [.02, .26, -.1, 0], [.02, .26, .1, 0]]) { const e = new T.Mesh(new T.BoxGeometry(w, .04, d), M(0x5a371c)); e.position.set(x, .02, z); tray.add(e) }
   const faceTex = n => { const c = document.createElement("canvas"); c.width = c.height = 16; const x = c.getContext("2d"); x.fillStyle = "#f6ecd0"; x.fillRect(0, 0, 16, 16); x.fillStyle = "#1d140c"; x.font = "bold 12px Arial"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(n, 8, 9); const t = new T.CanvasTexture(c); t.magFilter = t.minFilter = T.NearestFilter; return t };
   /* four-sided battle dice: 0, 1, 2, 3 (shown on cubes with the value on top) */
-  const dice = [0, 1].map(i => { const d = new T.Mesh(new T.BoxGeometry(.05, .05, .05), [0, 1, 2, 3, 0, 1].map(n => X.mat({ map: faceTex(n) }))); d.position.set(TB.x - .82, TB.y + .05, TB.z + .07 + i * .1); d.visible = false; scene.add(d); return d });
+  const dice = [0, 1].map(i => { const d = new T.Mesh(new T.BoxGeometry(.05, .05, .05), [0, 1, 2, 3, 0, 1].map(n => X.mat({ map: faceTex(n) }))); d.position.set(TB.x - 1.64, TB.y + .05, TB.z + .5 + i * .1); d.visible = false; scene.add(d); return d });
   let rollT = 0, rollV = [0, 0];
   BAR.ctx.frame(dt => {
     if (rollT <= 0) return; rollT -= dt;
@@ -171,13 +188,35 @@
     });
   });
 
+  /* in the lobby: a big porter and a big cat stand on the table in front of whoever plays them */
+  const miniG = new T.Group(); miniG.visible = false; scene.add(miniG);
+  let miniKey = "";
+  function minis(on, guildSeat, tr) {
+    const key = on ? JSON.stringify([guildSeat, tr]) : "";
+    miniG.visible = !!on; if (!on || key === miniKey) return; miniKey = key;
+    miniG.clear();
+    const end = s => (s ? 1 : -1) * (TB.w / 2 - .42);
+    const make = (f, x) => {
+      const g = new T.Group(); g.position.set(TB.x + x, TB.y + .03, TB.z); miniG.add(g);
+      const base = new T.Mesh(new T.CylinderGeometry(.2, .22, .04, 12), M(0x2a180c)); base.position.y = .02; g.add(base);
+      const ring = new T.Mesh(new T.TorusGeometry(.21, .018, 4, 16), own(FCOL[f], .5)); ring.rotation.x = Math.PI / 2; ring.position.y = .04; g.add(ring);
+      const m = f === "guild" ? porter(tr[f]) : cat(tr[f]); m.scale.multiplyScalar(.6); m.position.y = .04; m.rotation.y = -Math.PI / 2 + (x < 0 ? .5 : -.5); g.add(m);
+      if (f === "guild") { const l = new T.PointLight(0xffc85a, .5, .9); l.position.set(0, .35, .1); g.add(l) }
+    };
+    make("guild", end(guildSeat)); make("cats", end(1 - guildSeat));
+  }
+  BAR.ctx.frame((dt, now) => { if (miniG.visible) miniG.children.forEach((g, i) => { g.children[2].position.y = .04 + Math.abs(Math.sin(now / 400 + i * 1.7)) * .02 }) });
+
   window.NMBoard = {
     show(v, cols) {
       if (!statics.children.length) buildStatic();
-      if (cols) colors = cols;
+      if (cols) trim = cols;
+      minis(false);
+      BAR.ctx.boardCam({ dist: 2.55, min: 1.05, max: 3.7 });
       root.visible = true; tray.visible = true; layer.hidden = false; dice.forEach(d => { d.visible = true });
     },
-    hide() { root.visible = false; tray.visible = false; layer.hidden = true; dice.forEach(d => { d.visible = false }) },
+    hide() { if (root.visible) BAR.ctx.boardCam(null); root.visible = false; tray.visible = false; layer.hidden = true; dice.forEach(d => { d.visible = false }) },
+    minis, FCSS,
     update, onPick(f) { onPick = f },
     roll(a, b) { rollV = [a, b]; rollT = matchMedia("(prefers-reduced-motion: reduce)").matches ? .01 : .7 }
   };

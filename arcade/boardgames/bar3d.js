@@ -111,15 +111,30 @@
   for (let i = 0; i < 3; i++) stool(2.75, -2.6 + i * 1, .75);
 
   /* ---------- the table ---------- */
-  const TB = { x: 0, z: .3, r: .95, y: .76 };
-  const top = new T.Mesh(new T.CylinderGeometry(TB.r + .08, TB.r + .08, .08, 18), wood); top.position.set(TB.x, TB.y - .02, TB.z); scene.add(top);
+  const TB = { x: 0, z: .3, r: .95, y: .76, w: 3.7, d: 2.3 };   /* r: the round table; w x d: the long table some games use */
   const feltM = M(0x1d5a3a);
-  const felt = new T.Mesh(new T.CylinderGeometry(TB.r, TB.r, .085, 18), feltM); felt.position.set(TB.x, TB.y - .015, TB.z); scene.add(felt);
-  const leg = new T.Mesh(new T.CylinderGeometry(.08, .12, TB.y - .05, 8), woodD); leg.position.set(TB.x, (TB.y - .05) / 2, TB.z); scene.add(leg);
-  const foot = new T.Mesh(new T.CylinderGeometry(.4, .45, .06, 10), woodD); foot.position.set(TB.x, .03, TB.z); scene.add(foot);
-  const shade = new T.Mesh(new T.ConeGeometry(.32, .22, 10, 1, true), M(0x1a110a, { side: T.DoubleSide })); shade.position.set(TB.x, 3.15, TB.z); scene.add(shade);
-  const bulb = new T.Mesh(new T.SphereGeometry(.07, 6, 4), X.basic({ color: 0xffe2a6 })); bulb.position.set(TB.x, 3.06, TB.z); scene.add(bulb);
-  box(.01, .5, .01, X.basic({ color: 0x111111 }), TB.x, 3.45, TB.z);
+  /* round table (Hexfield and the lobby default) */
+  const roundT = new T.Group(); scene.add(roundT);
+  const top = new T.Mesh(new T.CylinderGeometry(TB.r + .08, TB.r + .08, .08, 18), wood); top.position.set(TB.x, TB.y - .02, TB.z); roundT.add(top);
+  const felt = new T.Mesh(new T.CylinderGeometry(TB.r, TB.r, .085, 18), feltM); felt.position.set(TB.x, TB.y - .015, TB.z); roundT.add(felt);
+  const leg = new T.Mesh(new T.CylinderGeometry(.08, .12, TB.y - .05, 8), woodD); leg.position.set(TB.x, (TB.y - .05) / 2, TB.z); roundT.add(leg);
+  const foot = new T.Mesh(new T.CylinderGeometry(.4, .45, .06, 10), woodD); foot.position.set(TB.x, .03, TB.z); roundT.add(foot);
+  const shade = new T.Mesh(new T.ConeGeometry(.32, .22, 10, 1, true), M(0x1a110a, { side: T.DoubleSide })); shade.position.set(TB.x, 3.15, TB.z); roundT.add(shade);
+  const bulb = new T.Mesh(new T.SphereGeometry(.07, 6, 4), X.basic({ color: 0xffe2a6 })); bulb.position.set(TB.x, 3.06, TB.z); roundT.add(bulb);
+  roundT.add(box(.01, .5, .01, X.basic({ color: 0x111111 }), TB.x, 3.45, TB.z));
+  /* long table: a big wooden war-game table with a felt top, a raised rail and a billiard-style lamp */
+  const longT = new T.Group(); longT.visible = false; scene.add(longT);
+  { const W = TB.w, D = TB.d, add = (w, h, d, m, x, y, z) => longT.add(box(w, h, d, m, TB.x + x, y, TB.z + z));
+    add(W + .16, .08, D + .16, wood, 0, TB.y - .02, 0);
+    add(W - .1, .085, D - .1, feltM, 0, TB.y - .015, 0);
+    for (const [x, z, w, d] of [[0, -D / 2, W + .16, .08], [0, D / 2, W + .16, .08], [-W / 2, 0, .08, D + .16], [W / 2, 0, .08, D + .16]]) add(w, .05, d, woodD, x, TB.y + .03, z);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(.12, TB.y - .06, .12, woodD, sx * (W / 2 - .12), (TB.y - .06) / 2, sz * (D / 2 - .12));
+    for (const sz of [-1, 1]) add(W - .3, .06, .06, woodD, 0, .18, sz * (D / 2 - .12));
+    add(1.9, .1, .32, M(0x1f4a2a), 0, 2.95, 0);
+    for (const sx of [-.6, 0, .6]) { add(.16, .03, .16, X.basic({ color: 0xffe2a6 }), sx, 2.89, 0) }
+    for (const sx of [-.8, .8]) add(.01, .7, .01, X.basic({ color: 0x111111 }), sx, 3.35, 0);
+  }
+  let shape = "round";
   function stool(x, z, h) { const g = new T.Group(); g.position.set(x, 0, z); const s = new T.Mesh(new T.CylinderGeometry(.19, .19, .06, 10), M(0x7a2a1e)); s.position.y = h; g.add(s); const l = new T.Mesh(new T.CylinderGeometry(.04, .06, h, 6), woodD); l.position.y = h / 2; g.add(l); scene.add(g); return g }
   const SEATR = TB.r + .5, stools = [];
   for (let i = 0; i < 6; i++) stools.push(stool(0, 0, .5));
@@ -158,14 +173,26 @@
   }
   /* players: [{n, c (css colour), r ready, h host}], max seats, me (index) */
   let tableKey = "";
-  function table(players, max, me, game, open, noBox) {
-    const key = JSON.stringify([players, max, me, game, open, noBox]);
+  function seatPos(i, max) {
+    if (shape === "long") {
+      /* two players face each other across the ends; more sit along the long sides */
+      if (max <= 2) return { x: TB.x + (i ? 1 : -1) * (TB.w / 2 + .45), z: TB.z };
+      const side = i % 2, k = i >> 1, per = Math.ceil(max / 2);
+      return { x: TB.x + (k - (per - 1) / 2) * (TB.w / per), z: TB.z + (side ? 1 : -1) * (TB.d / 2 + .45) };
+    }
+    const a = -Math.PI / 2 + i * 2 * Math.PI / max;   // seat 1 on the far side, facing the camera
+    return { x: TB.x + SEATR * Math.cos(a), z: TB.z + SEATR * Math.sin(a) };
+  }
+  function table(players, max, me, game, open, noBox, shp) {
+    shp = shp === "long" ? "long" : "round";
+    const key = JSON.stringify([players, max, me, game, open, noBox, shp]);
     if (key === tableKey) return; tableKey = key;
+    shape = shp; roundT.visible = shp === "round"; longT.visible = shp === "long";
     for (const f of figs) scene.remove(f.g); figs = [];
     stools.forEach((s, i) => {
       s.visible = i < max;
-      const a = -Math.PI / 2 + i * 2 * Math.PI / max;   // seat 1 on the far side, facing the camera
-      s.position.set(TB.x + SEATR * Math.cos(a), 0, TB.z + SEATR * Math.sin(a));
+      const sp = seatPos(i, max);
+      s.position.set(sp.x, 0, sp.z);
       const p = players[i]; if (!p || i >= max) return;
       const f = figure(i, p.c, p.n + (p.h ? " ★" : "") + (p.r && !p.h ? " ✓" : ""), i === me);
       f.g.position.set(s.position.x, .5, s.position.z);
@@ -208,8 +235,11 @@
   canvas.addEventListener("pointermove", e => { if (view !== "shelf") { canvas.style.cursor = ""; hover = null; return } hover = hit(e); canvas.style.cursor = hover ? "pointer" : "" });
   const clickHooks = [];
   /* ---------- board camera: zoom and tilt, nothing else ---------- */
-  const BC0 = { pitch: Math.atan2(1.29, .82), dist: 1.53 }, BC = { ...BC0 };
+  const BCD = { pitch: Math.atan2(1.29, .82), dist: 1.53, min: .72, max: 2.2 };
+  let BC0 = { ...BCD }, BC = { pitch: BC0.pitch, dist: BC0.dist };
   const PITCH = [.62, 1.5], DIST = [.72, 2.2];
+  /* a game with a bigger board sets its own zoom range (null: the default) */
+  function boardCam(o) { const n = { ...BCD, ...(o || {}) }; if (JSON.stringify(n) === JSON.stringify(BC0)) return; BC0 = n; DIST[0] = n.min; DIST[1] = n.max; BC.pitch = n.pitch; BC.dist = n.dist }
   const clampBC = () => { BC.pitch = Math.min(PITCH[1], Math.max(PITCH[0], BC.pitch)); BC.dist = Math.min(DIST[1], Math.max(DIST[0], BC.dist)) };
   const ptrs = new Map(); let dragged = false, pinch0 = 0, start = null;
   canvas.addEventListener("pointerdown", e => { if (view !== "board") return; ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); start = { y: e.clientY, pitch: BC.pitch, moved: 0 }; dragged = false;
@@ -228,7 +258,7 @@
   if (camctl) camctl.addEventListener("click", e => {
     const b = e.target.closest("[data-cam]"); if (!b) return;
     const c = b.dataset.cam;
-    if (c === "in") BC.dist *= .85; else if (c === "out") BC.dist /= .85; else if (c === "up") BC.pitch += .12; else if (c === "down") BC.pitch -= .12; else Object.assign(BC, BC0);
+    if (c === "in") BC.dist *= .85; else if (c === "out") BC.dist /= .85; else if (c === "up") BC.pitch += .12; else if (c === "down") BC.pitch -= .12; else { BC.pitch = BC0.pitch; BC.dist = BC0.dist }
     clampBC();
   });
   canvas.addEventListener("click", e => {
@@ -276,6 +306,6 @@
     table,
     onPick(f) { onPick = f },
     /* for game boards built on top of the bar (hexfield/board3d.js) */
-    ctx: { scene, T, X, M, TB, cam, canvas, ray, ndc, reduce, frame: f => frameHooks.push(f), click: f => clickHooks.push(f), view: () => view }
+    ctx: { scene, T, X, M, TB, cam, boardCam, shape: () => shape, canvas, ray, ndc, reduce, frame: f => frameHooks.push(f), click: f => clickHooks.push(f), view: () => view }
   };
 })();
