@@ -169,9 +169,13 @@
   $("req").addEventListener("cancel", e => { e.preventDefault(); $("reqNo").click() });
 
   /* Hexfield options (host) */
-  const HX = { theme: "sky", board: "random", target: 10, friendly: false };
+  const HX = { theme: "sky", layout: "classic", board: "random", target: 10, friendly: false };
   $("hxTheme").innerHTML = Object.entries(HexThemes).map(([id, t]) => `<option value="${id}">${esc(t.name)}</option>`).join("") + `<option disabled>More themes soon</option>`;
   $("hxTheme").onchange = e => { HX.theme = e.target.value; lobbyOut() };
+  $("hxLayout").innerHTML = Object.entries(HexRules.LAYOUTS).map(([id, l]) => `<option value="${id}" title="${esc(l.d)}">${esc(l.n)}</option>`).join("") + `<option value="random">Random map</option>`;
+  $("hxLayout").onchange = e => { HX.layout = e.target.value; $("hxLayoutD").textContent = layoutNote(HX.layout); lobbyOut() };
+  const layoutNote = id => id === "random" ? "A different island shape every game." : (HexRules.LAYOUTS[id] || HexRules.LAYOUTS.classic).d + ` ${HexRules.geo(id).hexes.length} islands.`;
+  $("hxLayoutD").textContent = layoutNote(HX.layout);
   for (const [id, key, num] of [["hxBoard", "board", false], ["hxTarget", "target", true]]) $(id).onclick = e => { const b = e.target.closest("button"); if (!b) return; $(id).querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); HX[key] = num ? +b.dataset.v : b.dataset.v; lobbyOut() };
   $("hxFriendly").onchange = e => { HX.friendly = e.target.checked; lobbyOut() };
   /* Night Market draft: every player picks a faction card. The host's table checks a pick is free and allowed
@@ -234,7 +238,7 @@
   $("nmPracticeBtns").onclick = e => { const b = e.target.closest("[data-pn]"); if (b) practice(+b.dataset.pn) };
   /* guests pick on their own screen; the host checks it */
   $("nmWho").onclick = e => { const b = e.target.closest("button[data-f]"); if (!b || !room || !room.G) return; room.G.send({ t: "nmpick", f: b.classList.contains("mine") ? null : b.dataset.f }) };
-  const hxSummary = o => `${(HexThemes[o.theme] || HexThemes.sky).name} · ${o.board === "balanced" ? "balanced" : "random"} island · ${o.target} ${(HexThemes[o.theme] || HexThemes.sky).vp} to win${o.friendly ? " · friendly gull" : ""}`;
+  const hxSummary = o => `${(HexThemes[o.theme] || HexThemes.sky).name} · ${o.layout === "random" ? "random map" : (HexRules.LAYOUTS[o.layout] || HexRules.LAYOUTS.classic).n + " map"} · ${o.board === "balanced" ? "balanced" : "random"} tiles · ${o.target} ${(HexThemes[o.theme] || HexThemes.sky).vp} to win${o.friendly ? " · friendly gull" : ""}`;
 
   function renderRoom() {
     if (!room || !room.H) return;
@@ -308,7 +312,7 @@
     });
     if (host) {
       const players = ps.map(p => ({ name: p.n, color: COLORS[p.c][1] }));
-      room.hx = HexGame.Host(players, { board: opts.board, target: opts.target, friendly: opts.friendly }, (seat, v, lines, away) => {
+      room.hx = HexGame.Host(players, { board: opts.board, layout: opts.layout, target: opts.target, friendly: opts.friendly }, (seat, v, lines, away) => {
         if (seat === 0) { if (room && room.ctrl) room.ctrl.receive(v, lines, away); return }
         const g = room.H.inside().find(x => x.seat === seat); if (g) room.H.send(g, { t: "hx", v, log: lines, away });
       });
@@ -367,7 +371,7 @@
       if (d.t === "go") { if (d.game === "hexfield") startHex(ps, you, d.opts || {}, false); else if (d.game === "nightmarket") startNM(ps, you, d.opts || {}, false, false); else playView(d.game, ps, you, false); return }
       room.ctrl = null;
       $("waitH").textContent = `You're at the ${g.title} table`;
-      $("waitP").textContent = "Pick a colour and say when you're ready. The host starts the game." + (d.opts && d.game === "hexfield" ? ` (${hxSummary({ theme: String(d.opts.theme), board: d.opts.board === "balanced" ? "balanced" : "random", target: N.num(d.opts.target, 3, 20) ? d.opts.target | 0 : 10, friendly: !!d.opts.friendly })})` : "");
+      $("waitP").textContent = "Pick a colour and say when you're ready. The host starts the game." + (d.opts && d.game === "hexfield" ? ` (${hxSummary({ theme: String(d.opts.theme), layout: String(d.opts.layout), board: d.opts.board === "balanced" ? "balanced" : "random", target: N.num(d.opts.target, 3, 20) ? d.opts.target | 0 : 10, friendly: !!d.opts.friendly })})` : "");
       $("gExtra").hidden = false;
       table3d(ps, max, you, d.game, false);
       $("nmWhoG").hidden = d.game !== "nightmarket";

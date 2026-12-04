@@ -317,9 +317,11 @@ footer{max-width:1100px;margin:0 auto 30px;padding:0 max(2vw,12px);font-size:13p
           <h2 style="margin-top:6px">Game options</h2>
           <div class="row">
             <label class="f">Theme<select id="hxTheme" class="sel"></select></label>
-            <div><p class="note" style="margin:0 0 4px">Island</p><div class="seg" id="hxBoard"><button data-v="random" aria-pressed="true">Random</button><button data-v="balanced" aria-pressed="false">Balanced</button></div></div>
+            <label class="f">Map<select id="hxLayout" class="sel"></select></label>
+            <div><p class="note" style="margin:0 0 4px">Tiles</p><div class="seg" id="hxBoard"><button data-v="random" aria-pressed="true">Random</button><button data-v="balanced" aria-pressed="false">Balanced</button></div></div>
             <div><p class="note" style="margin:0 0 4px">Glory to win</p><div class="seg" id="hxTarget"><button data-v="8" aria-pressed="false">8</button><button data-v="10" aria-pressed="true">10</button><button data-v="12" aria-pressed="false">12</button></div></div>
           </div>
+          <p class="note" id="hxLayoutD" style="margin:4px 0 0"></p>
           <label class="chk"><input type="checkbox" id="hxFriendly"> Friendly gull: it can't target anyone with 2 glory or less</label>
         </div>
         <div id="nmOpts" hidden>

@@ -11,15 +11,44 @@
   const TRES = { wood: 0, brick: 1, wool: 2, grain: 3, ore: 4 };
   const NUMS = [2, 3, 3, 4, 4, 5, 5, 6, 6, 8, 8, 9, 9, 10, 10, 11, 11, 12];
 
-  /* ---------- geometry: 19 pointy-top hexes, their corners (vertices) and sides (edges) ---------- */
-  function geometry() {
-    const hexes = [];
-    for (let q = -2; q <= 2; q++) for (let r = -2; r <= 2; r++) { const s = -q - r; if (Math.abs(s) <= 2) hexes.push({ q, r }) }
+  /* ---------- layouts: which hexes (axial q, r; pointy-top) make up the island ---------- */
+  const DIRS = [[1, 0], [1, -1], [0, -1], [-1, 0], [-1, 1], [0, 1]];
+  const hdist = (a, b) => Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]), Math.abs(a[0] + a[1] - b[0] - b[1]));
+  const disc = (c, rad) => { const o = []; for (let q = -rad; q <= rad; q++) for (let r = -rad; r <= rad; r++) if (Math.abs(q + r) <= rad) o.push([c[0] + q, c[1] + r]); return o };
+  const uniq = a => [...new Map(a.map(h => [h + "", h])).values()];
+  /* rows of widths ws, each centred under the last (like the classic 3-4-5-4-3) */
+  const crow = ws => { const o = [], r0 = -(ws.length - 1) / 2; ws.forEach((w, i) => { const r = r0 + i, q0 = Math.round(-(w - 1) / 2 - r / 2); for (let k = 0; k < w; k++) o.push([q0 + k, r]) }); return o };
+  /* rows drawn as text, odd rows shifted half a hex right; x = island */
+  const rows = ls => { const o = []; ls.forEach((l, r) => [...l].forEach((ch, c) => { if (ch === "x") o.push([c - (r - (r & 1)) / 2, r]) })); return o };
+  const LAYOUTS = {
+    classic: { n: "Classic", d: "The round island.", h: disc([0, 0], 2) },
+    atoll: { n: "Atoll", d: "A ring around a calm lagoon. No centre to fight over.", h: disc([0, 0], 2).filter(h => hdist(h, [0, 0]) > 0) },
+    twins: { n: "Twin Isles", d: "Two round islands joined by a thin land bridge.", h: uniq([...disc([-3, 0], 1), ...disc([3, 0], 1), [-1, 0], [0, 0], [1, 0]]) },
+    trefoil: { n: "Trefoil", d: "Three round islands touching at their tips.", h: uniq([...disc([0, 0], 1), ...disc([3, 0], 1), ...disc([0, 3], 1)]) },
+    crescent: { n: "Crescent", d: "A moon of land around a wide bay.", h: disc([0, 0], 3).filter(h => hdist(h, [-2, 0]) > 2) },
+    starfall: { n: "Starfall", d: "A round core with six straight arms.", h: uniq([...disc([0, 0], 1), ...DIRS.flatMap(([q, r]) => [[2 * q, 2 * r], [3 * q, 3 * r]])]) },
+    diamond: { n: "Diamond", d: "A slanted four-by-five block.", h: (() => { const o = []; for (let q = 0; q < 5; q++) for (let r = 0; r < 4; r++) o.push([q - r, r]); return o })() },
+    delta: { n: "Delta", d: "A big triangle narrowing to a point.", h: (() => { const o = []; for (let q = 0; q < 6; q++) for (let r = 0; r < 6 - q; r++) o.push([q, r]); return o })() },
+    hourglass: { n: "Hourglass", d: "Two wide halves pinched in the middle.", h: crow([5, 4, 3, 4, 5]) },
+    serpent: { n: "Serpent", d: "A long winding island, two hexes wide.", h: rows(["xxxx....", "xxxxx...", "...xx...", "...xxx..", "....xxxx", "....xxxx"]) },
+    coast: { n: "Long Coast", d: "A wide strip of land, three rows deep.", h: rows(["xxxxxxx", "xxxxxx", "xxxxxxx"]) }
+  };
+
+  /* ---------- geometry: the hexes, their corners (vertices) and sides (edges) ---------- */
+  function geometry(axial) {
+    /* turn the island (in steps of 60 degrees) so its long side runs across the table */
+    const span = a => { const x = a.map(([q, r]) => Math.sqrt(3) * (q + r / 2)), z = a.map(([, r]) => 1.5 * r); return (Math.max(...z) - Math.min(...z)) - .5 * (Math.max(...x) - Math.min(...x)) };
+    let best = axial;
+    for (let k = 1, a = axial; k < 3; k++) { a = a.map(([q, r]) => [-r, q + r]); if (span(a) < span(best) - .01) best = a }
+    let hexes = best.map(([q, r]) => ({ q, r, x: Math.sqrt(3) * (q + r / 2), z: 1.5 * r }));
     hexes.sort((a, b) => a.r - b.r || a.q - b.q);
+    /* centre the island on its bounding box */
+    const xs = hexes.map(h => h.x), zs = hexes.map(h => h.z), cx = (Math.min(...xs) + Math.max(...xs)) / 2, cz = (Math.min(...zs) + Math.max(...zs)) / 2;
+    hexes.forEach(h => { h.x -= cx; h.z -= cz });
     const verts = [], vmap = new Map(), edges = [], emap = new Map();
     const vkey = (x, z) => Math.round(x * 1000) + "," + Math.round(z * 1000);
     hexes.forEach((h, hi) => {
-      h.x = Math.sqrt(3) * (h.q + h.r / 2); h.z = 1.5 * h.r; h.v = []; h.e = [];
+      h.v = []; h.e = [];
       for (let i = 0; i < 6; i++) {
         const a = Math.PI / 180 * (60 * i - 30), x = h.x + Math.cos(a), z = h.z + Math.sin(a), k = vkey(x, z);
         if (!vmap.has(k)) { vmap.set(k, verts.length); verts.push({ x, z, hexes: [], adj: [], edges: [] }) }
@@ -34,13 +63,21 @@
     /* hex neighbours (sharing an edge) */
     hexes.forEach(h => { h.n = [] });
     edges.forEach(e => { if (e.hexes.length === 2) { hexes[e.hexes[0]].n.push(e.hexes[1]); hexes[e.hexes[1]].n.push(e.hexes[0]) } });
-    /* coastal edges in order around the island, for the docks */
+    /* coastal edges: midpoint and the way out to sea (away from their one hex) */
+    edges.forEach(e => {
+      e.mx = (verts[e.a].x + verts[e.b].x) / 2; e.mz = (verts[e.a].z + verts[e.b].z) / 2;
+      if (e.hexes.length === 1) { const h = hexes[e.hexes[0]], dx = e.mx - h.x, dz = e.mz - h.z, l = Math.hypot(dx, dz); e.out = [dx / l, dz / l] }
+    });
+    /* coastal edges in order around the island (for the classic dock spacing) */
     const coast = edges.map((e, i) => ({ i, e })).filter(o => o.e.hexes.length === 1)
-      .map(o => ({ i: o.i, ang: Math.atan2((verts[o.e.a].z + verts[o.e.b].z) / 2, (verts[o.e.a].x + verts[o.e.b].x) / 2) }))
-      .sort((a, b) => a.ang - b.ang).map(o => o.i);
-    return { hexes, verts, edges, coast };
+      .map(o => ({ i: o.i, ang: Math.atan2(o.e.mz, o.e.mx) })).sort((a, b) => a.ang - b.ang).map(o => o.i);
+    const size = Math.max(...verts.map(v => Math.hypot(v.x, v.z))), w = Math.max(...verts.map(v => Math.abs(v.x))), d = Math.max(...verts.map(v => Math.abs(v.z)));
+    return { hexes, verts, edges, coast, size, w, d };
   }
-  const G = geometry();
+  const GEO = {};
+  const geoOf = id => GEO[id] || (GEO[id] = geometry((LAYOUTS[id] || LAYOUTS.classic).h));
+  const G = geoOf("classic");
+  const Gs = s => geoOf(s.layout || "classic");
 
   /* ---------- random ---------- */
   function rngFrom(seed) { let s = seed >>> 0 || 1; return () => { s = s + 0x6D2B79F5 >>> 0; let t = s; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296 } }
@@ -48,41 +85,78 @@
   function shuffle(a, rnd) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1));[a[i], a[j]] = [a[j], a[i]] } return a }
 
   /* ---------- the island ---------- */
-  function makeBoard(rnd) {
-    for (let tries = 0; tries < 2000; tries++) {
-      const tiles = shuffle(Object.entries(TERRAIN).flatMap(([t, n]) => Array(n).fill(t)), rnd);
-      const nums = shuffle(NUMS.slice(), rnd);
+  /* the tile mix and numbers scale with the size of the layout */
+  function tileMix(n) {
+    const des = n >= 22 ? 2 : 1, land = n - des, base = [["wood", 4], ["brick", 3], ["wool", 4], ["grain", 4], ["ore", 3]];
+    const cnt = base.map(([t, c]) => [t, Math.floor(c * land / 18)]);
+    let left = land - cnt.reduce((a, c) => a + c[1], 0);
+    /* hand out the rest, biggest remainders first */
+    const order = base.map(([t, c], i) => [i, c * land / 18 - cnt[i][1], c]).sort((a, b) => b[1] - a[1] || b[2] - a[2]);
+    for (let k = 0; left > 0; k++, left--) cnt[order[k % 5][0]][1]++;
+    const tiles = cnt.flatMap(([t, c]) => Array(c).fill(t)).concat(Array(des).fill("desert"));
+    let nums = NUMS.slice();
+    const drop = [12, 2, 11, 3, 10, 4], add = [5, 9, 4, 10, 6, 8, 3, 11, 2, 12];
+    for (let k = 0; nums.length > land; k++) nums.splice(nums.indexOf(drop[k]), 1);
+    for (let k = 0; nums.length < land; k++) nums.push(add[k % add.length]);
+    return { tiles, nums };
+  }
+  /* docks: spread along the coast, each as far from the others as it can be */
+  function placeDocks(g, rnd) {
+    const coast = g.coast, n = Math.max(7, Math.min(g.hexes.length >= 21 ? 10 : 9, Math.round(coast.length * 9 / 30)));
+    const types = shuffle([0, 1, 2, 3, 4].concat(Array(n - 5).fill(-1)), rnd);
+    if (g === G) { const off = Math.floor(rnd() * 3); return types.map((type, k) => ({ e: coast[(Math.round(k * coast.length / n) + off) % coast.length], type })) }
+    const E = g.edges, d2 = (a, b) => (E[a].mx - E[b].mx) ** 2 + (E[a].mz - E[b].mz) ** 2;
+    /* two docks never share a corner */
+    const touch = (a, b) => E[a].a === E[b].a || E[a].a === E[b].b || E[a].b === E[b].a || E[a].b === E[b].b;
+    const pick = [coast[Math.floor(rnd() * coast.length)]];
+    while (pick.length < n) {
+      let best = -1, bd = -1;
+      for (const c of coast) {
+        if (pick.includes(c) || pick.some(p => touch(p, c))) continue;
+        const d = Math.min(...pick.map(p => d2(p, c))) + rnd() * .5;
+        if (d > bd) { bd = d; best = c }
+      }
+      if (best < 0) break;
+      pick.push(best);
+    }
+    return pick.map((e, k) => ({ e, type: types[k] }));
+  }
+  function makeBoard(rnd, g) {
+    const mix = tileMix(g.hexes.length);
+    for (let tries = 0; tries < 4000; tries++) {
+      const tiles = shuffle(mix.tiles.slice(), rnd);
+      const nums = shuffle(mix.nums.slice(), rnd);
       const hexes = tiles.map(t => ({ t, num: t === "desert" ? 0 : nums.pop() }));
       /* the two strongest numbers (6 and 8) never sit next to each other */
       const hot = i => hexes[i].num === 6 || hexes[i].num === 8;
-      if (G.hexes.some((h, i) => hot(i) && h.n.some(hot))) continue;
-      /* nine docks spread around the coast: four 3:1, five 2:1 (one per resource) */
-      const types = shuffle([-1, -1, -1, -1, 0, 1, 2, 3, 4], rnd), off = Math.floor(rnd() * 3), n = G.coast.length;
-      const ports = types.map((type, k) => ({ e: G.coast[(Math.round(k * n / 9) + off) % n], type }));
-      return { hexes, ports };
+      if (g.hexes.some((h, i) => hot(i) && h.n.some(hot))) continue;
+      return { hexes, ports: placeDocks(g, rnd) };
     }
     throw new Error("no board");
   }
 
   /* ---------- a new game ---------- */
-  /* players: [{name, color}], opts: {board:'random'|'balanced', target, friendly} */
+  /* players: [{name, color}], opts: {board:'random'|'balanced', layout: id|'random', target, friendly} */
   function newGame(players, opts, rand) {
     rand = rand || cryptoRand;
-    opts = Object.assign({ board: "random", target: 10, friendly: false }, opts || {});
-    const board = makeBoard(opts.board === "balanced" ? rngFrom(20261203) : rand);
+    opts = Object.assign({ board: "random", layout: "classic", target: 10, friendly: false }, opts || {});
+    const ids = Object.keys(LAYOUTS);
+    const layout = LAYOUTS[opts.layout] ? opts.layout : ids[Math.floor(rand() * ids.length)];
+    const g = geoOf(layout);
+    const board = makeBoard(opts.board === "balanced" ? rngFrom(20261203 + ids.indexOf(layout)) : rand, g);
     const n = players.length;
     const s = {
-      v: 1, opts, n,
+      v: 1, opts, n, layout,
       players: players.map((p, i) => ({ seat: i, name: p.name, color: p.color, res: [0, 0, 0, 0, 0], dev: [], knights: 0, left: { road: SUPPLY.road, stall: SUPPLY.stall, city: SUPPLY.city } })),
       hexes: board.hexes, ports: board.ports,
       robber: board.hexes.findIndex(h => h.t === "desert"),
-      vert: G.verts.map(() => null),          /* {p, city} */
-      edge: G.edges.map(() => -1),            /* owner seat */
-      bank: [19, 19, 19, 19, 19],
+      vert: g.verts.map(() => null),          /* {p, city} */
+      edge: g.edges.map(() => -1),            /* owner seat */
+      bank: Array(5).fill(Math.max(19, Math.round(g.hexes.length))),
       deck: shuffle(Object.entries(DECK).flatMap(([k, c]) => Array(c).fill(k)), rand),
       phase: "setup", turn: 0, turnNo: 0, setup: { step: 0, order: [...Array(n).keys(), ...[...Array(n).keys()].reverse()], need: "stall", last: -1 },
       dice: null, discard: {}, steal: [], devPlayed: false, freeRoads: 0, afterRobber: "main",
-      longest: { p: -1, len: 0 }, army: { p: -1, n: 0 }, trade: null, tradeId: 0, winner: -1, log: []
+      longest: { p: -1, len: 0 }, army: { p: -1, n: 0 }, trade: null, tradeId: 0, winner: -1, log: [["map", layout]]
     };
     s.turn = s.setup.order[0];
     return s;
@@ -100,16 +174,16 @@
   };
   const vpTotal = (s, p) => vpPublic(s, p) + s.players[p].dev.filter(d => d.k === "vp").length;
   /* a corner is free for a building: empty, and no building on any neighbouring corner */
-  const vertFree = (s, v) => !s.vert[v] && G.verts[v].adj.every(a => !s.vert[a]);
-  const touchesOwnRoad = (s, p, v) => G.verts[v].edges.some(e => s.edge[e] === p);
+  const vertFree = (s, v) => !s.vert[v] && Gs(s).verts[v].adj.every(a => !s.vert[a]);
+  const touchesOwnRoad = (s, p, v) => Gs(s).verts[v].edges.some(e => s.edge[e] === p);
   function roadOk(s, p, e, setupFrom) {
     if (s.edge[e] !== -1) return false;
-    const ed = G.edges[e];
+    const ed = Gs(s).edges[e];
     if (setupFrom != null) return ed.a === setupFrom || ed.b === setupFrom;
     return [ed.a, ed.b].some(v => {
       const b = s.vert[v];
       if (b) return b.p === p;
-      return G.verts[v].edges.some(x => x !== e && s.edge[x] === p);   /* an opponent's building blocks the way through */
+      return Gs(s).verts[v].edges.some(x => x !== e && s.edge[x] === p);   /* an opponent's building blocks the way through */
     });
   }
   function stallOk(s, p, v) { return vertFree(s, v) && (s.phase === "setup" || touchesOwnRoad(s, p, v)) }
@@ -118,7 +192,7 @@
   function rates(s, p) {
     const r = [4, 4, 4, 4, 4];
     for (const pt of s.ports) {
-      const e = G.edges[pt.e];
+      const e = Gs(s).edges[pt.e];
       if ([e.a, e.b].some(v => s.vert[v] && s.vert[v].p === p)) { if (pt.type === -1) for (let i = 0; i < RES; i++) r[i] = Math.min(r[i], 3); else r[pt.type] = 2 }
     }
     return r;
@@ -126,13 +200,13 @@
   /* the longest continuous road for a player (opponent buildings break it) */
   function longestRoad(s, p) {
     let best = 0;
-    const mine = G.edges.map((e, i) => s.edge[i] === p);
+    const mine = Gs(s).edges.map((e, i) => s.edge[i] === p);
     const walk = (v, used, len) => {
       best = Math.max(best, len);
       if (len > 0 && s.vert[v] && s.vert[v].p !== p) return;
-      for (const e of G.verts[v].edges) if (mine[e] && !used.has(e)) { used.add(e); const ed = G.edges[e]; walk(ed.a === v ? ed.b : ed.a, used, len + 1); used.delete(e) }
+      for (const e of Gs(s).verts[v].edges) if (mine[e] && !used.has(e)) { used.add(e); const ed = Gs(s).edges[e]; walk(ed.a === v ? ed.b : ed.a, used, len + 1); used.delete(e) }
     };
-    G.edges.forEach((e, i) => { if (mine[i]) { walk(e.a, new Set(), 0); walk(e.b, new Set(), 0) } });
+    Gs(s).edges.forEach((e, i) => { if (mine[i]) { walk(e.a, new Set(), 0); walk(e.b, new Set(), 0) } });
     return best;
   }
   function updateLongest(s) {
@@ -158,7 +232,7 @@
     s.hexes.forEach((h, hi) => {
       if (h.num !== roll || hi === s.robber) return;
       const r = TRES[h.t];
-      for (const v of G.hexes[hi].v) { const b = s.vert[v]; if (b) want[b.p][r] += b.city ? 2 : 1 }
+      for (const v of Gs(s).hexes[hi].v) { const b = s.vert[v]; if (b) want[b.p][r] += b.city ? 2 : 1 }
     });
     for (let r = 0; r < RES; r++) {
       const takers = want.map((w, p) => w[r] ? p : -1).filter(p => p >= 0), need = takers.reduce((a, p) => a + want[p][r], 0);
@@ -174,14 +248,14 @@
   function robberTargets(s) {
     let opts = s.hexes.map((_, i) => i).filter(i => i !== s.robber);
     if (s.opts.friendly) {
-      const ok = opts.filter(i => !G.hexes[i].v.some(v => s.vert[v] && s.vert[v].p !== s.turn && vpPublic(s, s.vert[v].p) <= 2));
+      const ok = opts.filter(i => !Gs(s).hexes[i].v.some(v => s.vert[v] && s.vert[v].p !== s.turn && vpPublic(s, s.vert[v].p) <= 2));
       if (ok.length) opts = ok;
     }
     return opts;
   }
   function victims(s, h) {
     const set = new Set();
-    for (const v of G.hexes[h].v) { const b = s.vert[v]; if (b && b.p !== s.turn && total(s.players[b.p].res) > 0) set.add(b.p) }
+    for (const v of Gs(s).hexes[h].v) { const b = s.vert[v]; if (b && b.p !== s.turn && total(s.players[b.p].res) > 0) set.add(b.p) }
     if (s.opts.friendly) for (const p of [...set]) if (vpPublic(s, p) <= 2) set.delete(p);
     return [...set];
   }
@@ -223,11 +297,11 @@
     switch (a.k) {
       case "place": {                                     /* setup: a building then a road */
         if (s.phase !== "setup" || s.setup.need !== "stall") return "Not now.";
-        if (!Number.isInteger(a.v) || !G.verts[a.v] || !vertFree(s, a.v)) return "You can't build there.";
+        if (!Number.isInteger(a.v) || !Gs(s).verts[a.v] || !vertFree(s, a.v)) return "You can't build there.";
         s.vert[a.v] = { p, city: false }; me.left.stall--; s.setup.need = "road"; s.setup.last = a.v;
         s.log.push(["build", p, "stall", a.v]);
         if (s.setup.step >= s.n) {                         /* second building: collect from its tiles */
-          for (const h of G.verts[a.v].hexes) { const t = s.hexes[h].t; if (t !== "desert") { const r = TRES[t]; if (s.bank[r]) { s.bank[r]--; me.res[r]++ } } }
+          for (const h of Gs(s).verts[a.v].hexes) { const t = s.hexes[h].t; if (t !== "desert") { const r = TRES[t]; if (s.bank[r]) { s.bank[r]--; me.res[r]++ } } }
           s.log.push(["start", p]);
         }
         return "";
@@ -235,7 +309,7 @@
       case "road": {
         if (s.phase === "setup") {
           if (s.setup.need !== "road") return "Not now.";
-          if (!Number.isInteger(a.e) || !G.edges[a.e] || !roadOk(s, p, a.e, s.setup.last)) return "The bridge has to touch the building you just placed.";
+          if (!Number.isInteger(a.e) || !Gs(s).edges[a.e] || !roadOk(s, p, a.e, s.setup.last)) return "The bridge has to touch the building you just placed.";
           s.edge[a.e] = p; me.left.road--; s.log.push(["build", p, "road", a.e]);
           s.setup.step++; s.setup.need = "stall";
           if (s.setup.step >= s.setup.order.length) { s.phase = "roll"; s.turn = 0; s.turnNo = 1 }
@@ -246,10 +320,10 @@
         if (s.phase !== "main" && !free) return "Not now.";
         if (!me.left.road) return "You're out of bridges.";
         if (!free && !has(me.res, COST.road)) return "You need more resources.";
-        if (!Number.isInteger(a.e) || !G.edges[a.e] || !roadOk(s, p, a.e)) return "You can't build there.";
+        if (!Number.isInteger(a.e) || !Gs(s).edges[a.e] || !roadOk(s, p, a.e)) return "You can't build there.";
         if (!free) pay(s, p, COST.road);
         s.edge[a.e] = p; me.left.road--; s.log.push(["build", p, "road", a.e]);
-        if (free && (--s.freeRoads === 0 || !me.left.road || !G.edges.some((_, x) => roadOk(s, p, x)))) { s.freeRoads = 0; s.phase = "main" }
+        if (free && (--s.freeRoads === 0 || !me.left.road || !Gs(s).edges.some((_, x) => roadOk(s, p, x)))) { s.freeRoads = 0; s.phase = "main" }
         updateLongest(s); checkWin(s);
         return "";
       }
@@ -257,7 +331,7 @@
         if (s.phase !== "main") return "Not now.";
         if (!me.left.stall) return "You're out of buildings of that kind.";
         if (!has(me.res, COST.stall)) return "You need more resources.";
-        if (!Number.isInteger(a.v) || !G.verts[a.v] || !stallOk(s, p, a.v)) return "You can't build there.";
+        if (!Number.isInteger(a.v) || !Gs(s).verts[a.v] || !stallOk(s, p, a.v)) return "You can't build there.";
         pay(s, p, COST.stall); s.vert[a.v] = { p, city: false }; me.left.stall--;
         s.log.push(["build", p, "stall", a.v]); updateLongest(s); checkWin(s);
         return "";
@@ -266,7 +340,7 @@
         if (s.phase !== "main") return "Not now.";
         if (!me.left.city) return "You're out of those.";
         if (!has(me.res, COST.city)) return "You need more resources.";
-        if (!Number.isInteger(a.v) || !G.verts[a.v] || !cityOk(s, p, a.v)) return "Upgrade one of your own buildings.";
+        if (!Number.isInteger(a.v) || !Gs(s).verts[a.v] || !cityOk(s, p, a.v)) return "Upgrade one of your own buildings.";
         pay(s, p, COST.city); s.vert[a.v].city = true; me.left.city--; me.left.stall++;
         s.log.push(["build", p, "city", a.v]); checkWin(s);
         return "";
@@ -316,7 +390,7 @@
         if (a.card === "knight") { me.knights++; updateArmy(s, p); s.afterRobber = s.phase === "roll" ? "roll" : "main"; s.phase = "robber" }
         else if (a.card === "roads") {
           s.freeRoads = Math.min(2, me.left.road); s.phase = s.freeRoads ? "roads" : "main";
-          if (s.phase === "roads" && !G.edges.some((_, e) => roadOk(s, p, e))) { s.freeRoads = 0; s.phase = "main" }   /* nowhere to build */
+          if (s.phase === "roads" && !Gs(s).edges.some((_, e) => roadOk(s, p, e))) { s.freeRoads = 0; s.phase = "main" }   /* nowhere to build */
         }
         else if (a.card === "plenty") { for (const r of [a.r1, a.r2]) { s.bank[r]--; me.res[r]++ } }
         else if (a.card === "monopoly") { let got = 0; s.players.forEach(q => { if (q !== me) { got += q.res[a.r]; me.res[a.r] += q.res[a.r]; q.res[a.r] = 0 } }); s.log.push(["mono", p, a.r, got]) }
@@ -367,15 +441,15 @@
     if (s.phase === "over") return out;
     if (p !== s.turn) return out;
     if (s.phase === "setup") {
-      if (s.setup.need === "stall") out.stall = G.verts.map((_, v) => v).filter(v => vertFree(s, v));
-      else out.road = G.edges.map((_, e) => e).filter(e => roadOk(s, p, e, s.setup.last));
+      if (s.setup.need === "stall") out.stall = Gs(s).verts.map((_, v) => v).filter(v => vertFree(s, v));
+      else out.road = Gs(s).edges.map((_, e) => e).filter(e => roadOk(s, p, e, s.setup.last));
       return out;
     }
     if (s.phase === "robber") { out.robber = robberTargets(s); return out }
-    if (s.phase === "roads" || (s.phase === "main" && has(me.res, COST.road) && me.left.road)) out.road = G.edges.map((_, e) => e).filter(e => roadOk(s, p, e));
+    if (s.phase === "roads" || (s.phase === "main" && has(me.res, COST.road) && me.left.road)) out.road = Gs(s).edges.map((_, e) => e).filter(e => roadOk(s, p, e));
     if (s.phase === "main") {
-      if (has(me.res, COST.stall) && me.left.stall) out.stall = G.verts.map((_, v) => v).filter(v => stallOk(s, p, v));
-      if (has(me.res, COST.city) && me.left.city) out.city = G.verts.map((_, v) => v).filter(v => cityOk(s, p, v));
+      if (has(me.res, COST.stall) && me.left.stall) out.stall = Gs(s).verts.map((_, v) => v).filter(v => stallOk(s, p, v));
+      if (has(me.res, COST.city) && me.left.city) out.city = Gs(s).verts.map((_, v) => v).filter(v => cityOk(s, p, v));
     }
     return out;
   }
@@ -383,7 +457,7 @@
   /* ---------- what one player is allowed to see ---------- */
   function view(s, p) {
     return {
-      v: s.v, opts: s.opts, n: s.n, you: p,
+      v: s.v, opts: s.opts, n: s.n, you: p, layout: s.layout || "classic",
       players: s.players.map((q, i) => ({
         seat: i, name: q.name, color: q.color, knights: q.knights, left: q.left,
         cards: total(q.res), devs: q.dev.length, vp: i === p || s.phase === "over" ? vpTotal(s, i) : vpPublic(s, i),
@@ -403,5 +477,5 @@
     return line;
   }
 
-  root.HexRules = { G, RES, COST, SUPPLY, DECK, TRES, newGame, apply, view, viewLog, legal, vpTotal, vpPublic, longestRoad, rates };
+  root.HexRules = { G, LAYOUTS, geo: geoOf, RES, COST, SUPPLY, DECK, TRES, newGame, apply, view, viewLog, legal, vpTotal, vpPublic, longestRoad, rates };
 })(typeof window !== "undefined" ? window : globalThis);

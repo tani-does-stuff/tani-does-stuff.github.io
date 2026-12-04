@@ -110,6 +110,7 @@
         case "longest": return l[1] >= 0 ? `${P(l[1])} now has the ${th.longest}` : `Nobody holds the ${th.longest} now`;
         case "army": return `${P(l[1])} now leads the ${th.army}`;
         case "short": return `The bank ran short of ${RN(l[1])}: nobody gets it`;
+        case "map": return `The island this game: ${esc((R.LAYOUTS[l[1]] || R.LAYOUTS.classic).n)}`;
         case "win": return `${P(l[1])} wins with ${l[2]} ${th.vp}!`;
       }
       return "";

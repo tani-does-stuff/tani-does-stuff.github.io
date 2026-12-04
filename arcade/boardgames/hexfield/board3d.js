@@ -5,7 +5,7 @@
   const noop = () => {};
   if (!window.BAR || !BAR.ctx) { window.HexBoard = { show: noop, hide: noop, update: noop, onPick: noop, roll: noop }; return }
   const { scene, T, X, M, TB, cam, canvas, ray, ndc, reduce } = BAR.ctx;
-  const R = HexRules, G = R.G;
+  const R = HexRules; let G = R.G;
   const S = .135;                                   /* board units (hex radius 1) to metres */
   const root = new T.Group(); root.position.set(TB.x, TB.y + .25, TB.z);   /* floats above the felt */ root.scale.setScalar(S); root.visible = false; scene.add(root);
   const statics = new T.Group(), pieces = new T.Group(), marks = new T.Group(); root.add(statics, pieces, marks);
@@ -34,10 +34,10 @@
     const tile = theme.tile;
     /* clouds underneath */
     const cloudM = own(0xdfe6f2, .4), cloudD = own(0xa9b8d4, .35);
-    const sea = new T.Mesh(new T.CylinderGeometry(5.6, 5.2, .2, 24), own(0x5d7398, .35)); sea.position.y = -1.7; statics.add(sea);
-    for (let i = 0; i < 34; i++) {
-      const a = rnd() * Math.PI * 2, r = 1.5 + rnd() * 4.2, c = new T.Mesh(new T.IcosahedronGeometry(.6 + rnd() * .7, 0), rnd() < .5 ? cloudM : cloudD);
-      c.position.set(Math.cos(a) * r, -1.15 - rnd() * .4, Math.sin(a) * r); c.scale.set(1.4, .55, 1.1); statics.add(c);
+    const sw = G.w + 1.2, sd = G.d + 1.2, sea = new T.Mesh(new T.CylinderGeometry(sw, sw - .4, .2, 24), own(0x5d7398, .35)); sea.scale.z = sd / sw; sea.position.y = -1.7; statics.add(sea);
+    for (let i = 0, nc = Math.round(34 * sw * sd / 31); i < nc; i++) {
+      const a = rnd() * Math.PI * 2, r = .3 + rnd() * .75, c = new T.Mesh(new T.IcosahedronGeometry(.6 + rnd() * .7, 0), rnd() < .5 ? cloudM : cloudD);
+      c.position.set(Math.cos(a) * r * sw, -1.15 - rnd() * .4, Math.sin(a) * r * sd); c.scale.set(1.4, .55, 1.1); statics.add(c);
     }
     v.hexes.forEach((h, i) => {
       const g = G.hexes[i], isl = new T.Group(); isl.position.set(g.x, 0, g.z); statics.add(isl);
@@ -61,7 +61,7 @@
     });
     /* docks: a little pier and a balloon showing the trade */
     v.ports.forEach(p => {
-      const e = G.edges[p.e], a = G.verts[e.a], b = G.verts[e.b], mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2, len = Math.hypot(mx, mz), nx = mx / len, nz = mz / len;
+      const e = G.edges[p.e], mx = e.mx, mz = e.mz, nx = e.out[0], nz = e.out[1];
       const dock = new T.Group(); dock.position.set(mx + nx * .75, 0, mz + nz * .75); statics.add(dock);
       const plank = new T.Mesh(new T.BoxGeometry(.75, .05, .22), M(0x8a5a2b)); plank.position.set(-nx * .38, .05, -nz * .38); plank.rotation.y = -Math.atan2(nz, nx); dock.add(plank);
       const col = p.type < 0 ? 0xf6ecd0 : new T.Color(theme.res[p.type].c).getHex();
@@ -211,7 +211,7 @@
 
   window.HexBoard = {
     /* v: a HexRules view; th: a theme; hl: {verts, edges, hexes, color} to light up */
-    show(v, th) { theme = th; const key = JSON.stringify([v.hexes, v.ports]); if (key !== built) { buildStatic(v); built = key } root.visible = true; tray.visible = true; layer.hidden = false; dice.forEach(d => { d.visible = !!v.dice }) },
+    show(v, th) { theme = th; const key = JSON.stringify([v.layout, v.hexes, v.ports]); if (key !== built) { G = R.geo(v.layout || "classic"); root.scale.setScalar(S * Math.min(1, 5.8 / G.w, 4.4 / G.d)); buildStatic(v); built = key } root.visible = true; tray.visible = true; layer.hidden = false; dice.forEach(d => { d.visible = !!v.dice }) },
     hide() { root.visible = false; tray.visible = false; layer.hidden = true; dice.forEach(d => { d.visible = false }); picks = []; marks.clear() },
     update(v, hl) { buildPieces(v); buildMarks(hl); if (v.dice && !rollT) dice.forEach((d, i) => { const u = UP[v.dice[i]]; d.rotation.set(u[0], d.rotation.y, u[2]) }) },
     roll, onPick(f) { onPick = f }
