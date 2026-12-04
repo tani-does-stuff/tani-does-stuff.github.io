@@ -594,14 +594,17 @@
   /* characters: pick one on the menu (remembered); CPUs get different ones at random */
   let myCh = chOk(store.get("ch", "chrome"));
   function renderChars() {
-    const box = $("chPick"); box.textContent = "";
-    for (const [id, c] of Object.entries(CH)) {
-      const b = document.createElement("button"); b.type = "button"; b.className = "chb"; b.setAttribute("aria-pressed", id === myCh); b.dataset.c = id;
-      const h = document.createElement("b"); h.textContent = c.n; const p = document.createElement("small"); p.textContent = c.d; b.append(h, p); box.append(b);
+    /* the picker appears on the menu, the host and join screens and the waiting room */
+    for (const box of document.querySelectorAll(".chpick")) {
+      box.textContent = "";
+      for (const [id, c] of Object.entries(CH)) {
+        const b = document.createElement("button"); b.type = "button"; b.className = "chb"; b.setAttribute("aria-pressed", id === myCh); b.dataset.c = id;
+        const h = document.createElement("b"); h.textContent = c.n; const p = document.createElement("small"); p.textContent = c.d; b.append(h, p); box.append(b);
+      }
     }
   }
   renderChars();
-  $("chPick").onclick = e => { const b = e.target.closest("button[data-c]"); if (!b) return; myCh = chOk(b.dataset.c); store.set("ch", myCh); renderChars(); if (room && room.G) room.G.send({ t: "ch", c: myCh }); if (room && room.H) { renderRoom(); lobbyOut() } };
+  for (const box of document.querySelectorAll(".chpick")) box.onclick = e => { const b = e.target.closest("button[data-c]"); if (!b) return; myCh = chOk(b.dataset.c); store.set("ch", myCh); renderChars(); if (room && room.G) room.G.send({ t: "ch", c: myCh }); if (room && room.H) { renderRoom(); lobbyOut() } };
 
   $("soloGo").onclick = () => {
     const two = soloMode() === 2, seats = [{ team: 0, kind: "local", name: myName(), ch: myCh }], cs = cpuChars(3, myCh);
@@ -761,7 +764,7 @@
   function closeRoom() { if (room && room.H) room.H.close(); room = null; reqQ = []; if ($("req").open) closeReq(); stopSession(); startDemo(); show("pMenu") }
   $("roomClose").onclick = closeRoom;
   setInterval(() => { if (room && room.H && !room.H.inGame && !$("pRoom").hidden) { room.H.ping(); renderRoomPings() } }, 1000);
-  function renderRoomPings() { const lis = $("who").querySelectorAll("li small"); room.H.inside().forEach((g, i) => { if (lis[i + 1]) lis[i + 1].textContent = g.rtt ? `${Math.round(g.rtt)} ms` : "" }) }
+  function renderRoomPings() { const lis = $("who").querySelectorAll("li small"); room.H.inside().forEach((g, i) => { if (lis[i + 1]) lis[i + 1].textContent = `${CH[chOk(g.ch)].n}${g.rtt ? ` · ${Math.round(g.rtt)} ms` : ""}` }) }
 
   /* ---------- joining ---------- */
   $("joinCode").addEventListener("input", e => { const c = N.cleanCode(e.target.value); e.target.value = c.length > 4 ? N.fmtCode(c) : c });

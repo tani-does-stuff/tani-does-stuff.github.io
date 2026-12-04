@@ -215,6 +215,8 @@ footer{max-width:1680px;margin:0 auto 30px;padding:0 max(2vw,12px);font-size:13p
         </div>
         <label class="f" style="margin-top:12px;max-width:320px">Your name<input type="text" class="nameIn" maxlength="14" autocomplete="nickname" placeholder="Player"></label>
         <p class="note" style="margin-top:12px">You get a private room code. Only people you give it to can ask to join, and nobody gets in until you press <b>Allow</b>.</p>
+        <p class="note" style="margin:14px 0 6px">Your character</p>
+        <div class="chpick" role="group" aria-label="Your character"></div>
         <div class="row"><button class="btn red" id="hostGo">Open room</button><button class="btn ghost" data-go="pMenu">Back</button></div>
         <p class="msg" id="hostMsg" role="status"></p>
       </section>
@@ -244,12 +246,16 @@ footer{max-width:1680px;margin:0 auto 30px;padding:0 max(2vw,12px);font-size:13p
         </form>
         <p class="msg" id="joinMsg" role="status"></p>
         <p class="note">The host sees your name and decides whether to let you in.</p>
+        <p class="note" style="margin:14px 0 6px">Your character</p>
+        <div class="chpick" role="group" aria-label="Your character"></div>
       </section>
 
       <section class="panel" id="pWait" hidden>
         <h2 id="waitH">Waiting for the host…</h2>
         <p id="waitP">The host has to let you in.</p>
         <div class="teams" id="gSeats"></div>
+        <p class="note" style="margin:14px 0 6px">Your character (you can still change it)</p>
+        <div class="chpick" role="group" aria-label="Your character (you can still change it)"></div>
         <div class="row"><button class="btn ghost" id="leaveRoom">Leave</button></div>
       </section>
 

@@ -341,10 +341,12 @@
     const b = m.ball;
     if ((prevX < 0) === (b.x < 0) || m.blocked || m.lastKind === "serve" || m.lastKind === "super") return;   /* serves and supers can't be blocked */
     for (const p of m.players) {
+      /* hands have to be up at the net, close to the ball, and above it: a short jumper only stops low balls.
+         The Wall gets the wide window everyone used to have. */
       const W = st(p).block;
-      if (p.ground || Math.abs(p.x) > (W ? 1.8 : 1.4) || Math.abs(p.z - b.z) > (W ? 1.6 : 1.05)) continue;
+      if (p.ground || Math.abs(p.x) > (W ? 1.4 : .8) || Math.abs(p.z - b.z) > (W ? 1.05 : .5)) continue;
       if ((b.x < 0) !== (p.team === 0) || m.touchTeam === p.team) continue;
-      if (b.y < C.NETH - .05 || b.y > p.y + (W ? 3.6 : 3.25)) continue;
+      if (b.y < C.NETH - .05 || b.y > p.y + (W ? 3.25 : 2.45)) continue;
       const d = dirOf(p.team);
       b.x = -d * .25; b.vx = -d * (2 + Math.abs(b.vx) * (W ? .4 : .25)); b.vy = W ? -4 : -1.5; b.vz *= .4;
       m.blocked = true; m.touchTeam = p.team; m.touches = 0; m.lastToucher = p.seat; m.lastKind = "block"; m.touchSeq++;
