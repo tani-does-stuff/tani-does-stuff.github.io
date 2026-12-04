@@ -98,7 +98,8 @@ input[type=text]:focus{outline:3px solid var(--blu);outline-offset:1px}
 /* wide screens: the screen on the left, the menus in a column beside it */
 @media(min-width:1180px){
  .body{grid-template-columns:minmax(0,1fr) clamp(380px,30vw,540px);align-items:start}
- .body>.deck{position:sticky;top:12px;max-height:calc(100svh - 24px);overflow:auto;overscroll-behavior:contain}
+ /* the screen stays in view while the page scrolls past the menus (no scroll box inside the page) */
+ .body>.screen{position:sticky;top:12px}
 }
 /* full screen: board and panel side by side, filling the display */
 .body:fullscreen{max-width:none;width:100vw;height:100vh;overflow:hidden;grid-template-columns:minmax(0,1fr) clamp(340px,28vw,500px);align-items:stretch;padding:12px;gap:12px}
