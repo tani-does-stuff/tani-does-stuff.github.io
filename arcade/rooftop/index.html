@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rooftop Tag · tani-does-stuff arcade</title>
+<meta name="description" content="Rooftop Tag: tag across the night-market rooftops. One player has the flashlight, everyone else hides in the shadows. Play the CPU or with friends online.">
+<link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="../../assets/favicon-32.png">
+<link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600&family=VT323&display=swap" rel="stylesheet">
+<style>
+/* Same night-market palette as the main site, cooled to rooftop purple. One arcade cabinet: marquee, CRT screen, control deck. */
+:root{--bg:#0b100d;--ink:#1d140c;--board:#f6ecd0;--red:#d8321f;--mus:#f2c23a;--blu:#2a8fd8;--grn:#1f5a3a;--cab:#3b2466;--scr:#07110b;--ph:#d9f5c9;--dim:#8fb29a;--txt:#efe9d8;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg) radial-gradient(ellipse at 50% -10%,rgba(95,60,170,.2),transparent 60%);color:var(--txt);font:16px/1.5 Archivo,system-ui,sans-serif;min-height:100svh}
+a{color:inherit}
+button,input,select{font:inherit}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px max(3vw,16px)}
+.brand{font:400 clamp(16px,2vw,22px)/1 "Archivo Black",sans-serif;background:var(--mus);color:var(--ink);padding:8px 12px;transform:rotate(-1.5deg);text-decoration:none;white-space:nowrap;flex-shrink:0}
+.back{white-space:nowrap;flex-shrink:0;font-weight:600;text-decoration:none;border:2px solid var(--txt);padding:8px 12px;min-height:40px;display:inline-flex;align-items:center}
+.back:hover,.back:focus-visible{border-color:var(--mus);outline:none}
+@media(max-width:520px){.back .long{display:none}}
+
+.cab{max-width:1680px;margin:8px auto 40px;padding:0 max(2vw,12px)}
+.marquee{position:relative;background:var(--ink);border:6px solid #000;border-bottom:0;padding:16px 22px 14px;overflow:hidden;box-shadow:inset 0 0 0 3px var(--mus),0 0 50px rgba(95,60,170,.4)}
+.marquee::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(135deg,transparent 0 22px,rgba(95,227,255,.12) 22px 44px)}
+.marquee h1{position:relative;margin:0;font:400 clamp(30px,6vw,60px)/.95 "Archivo Black",sans-serif;color:var(--mus);letter-spacing:.03em;text-shadow:.05em .05em 0 var(--red),.1em .1em 0 #000}
+.marquee p{position:relative;margin:8px 0 0;font-weight:600;color:var(--board)}
+.body{background:var(--cab);border:6px solid #000;padding:14px;display:grid;gap:14px}
+@media(max-width:520px){.body{padding:8px;gap:8px}}
+
+/* screen */
+.screen{position:relative;width:100%;max-width:calc((100svh - 150px)*16/9);min-width:min(100%,320px);margin:0 auto;aspect-ratio:16/9;background:var(--scr);border:12px solid #111;border-radius:16px;overflow:hidden;box-shadow:inset 0 0 40px #000,6px 6px 0 #000}
+@media(max-width:520px){.screen{border-width:6px;border-radius:10px}}
+.screen canvas{position:absolute;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated}
+.dither{position:absolute;inset:0;pointer-events:none;background-size:8px 8px;image-rendering:pixelated;opacity:.5}
+.scan{position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0 1px,transparent 1px 3px)}
+.hud{position:absolute;inset:0;pointer-events:none;font:400 clamp(14px,2.6vw,24px)/1 VT323,monospace;color:var(--ph);text-shadow:2px 2px 0 #000}
+.sb{position:absolute;left:50%;top:4%;transform:translateX(-50%);display:flex;align-items:flex-start;gap:.7em;background:rgba(7,17,11,.78);border:2px solid #2c4a37;padding:.25em .6em}
+.sb .tm{display:grid;justify-items:center;gap:2px}
+.sb .n{font:400 clamp(20px,4vw,40px)/1 "Archivo Black",sans-serif}
+.sb .l .n{color:#ff6a50}.sb .r .n{color:#6cc0ff}
+.sb .dots{letter-spacing:.15em;font-size:.8em;color:var(--dim);min-height:1em}
+.sb .to{align-self:center;color:var(--dim);font-size:.8em}
+.banner{position:absolute;left:0;right:0;top:40%;text-align:center;font:400 clamp(18px,4.4vw,44px)/1.1 "Archivo Black",sans-serif;color:var(--mus);text-shadow:3px 3px 0 var(--red),5px 5px 0 #000;padding:0 4%}
+.banner small{display:block;font:400 clamp(14px,2.4vw,24px)/1.2 VT323,monospace;color:var(--ph);text-shadow:2px 2px 0 #000;margin-top:.3em}
+.corner{position:absolute;left:2%;bottom:3%;color:var(--dim);font-size:.85em}
+.corner.r{left:auto;right:2%}
+.offb{position:absolute;top:1%;width:0;height:0;border:.45em solid transparent;border-bottom:.7em solid var(--mus);transform:translateX(-50%);display:none}
+.grade{position:absolute;left:50%;top:24%;transform:translateX(-50%);font:400 clamp(16px,3vw,30px)/1 "Archivo Black",sans-serif;letter-spacing:.06em;text-shadow:2px 2px 0 #000;animation:pop .9s ease-out forwards}
+.grade.perfect{color:var(--mus)}.grade.good{color:var(--ph)}.grade.early,.grade.late{color:#ff8a70}
+@keyframes pop{0%{transform:translate(-50%,8px) scale(.8);opacity:0}15%{transform:translate(-50%,0) scale(1.1);opacity:1}70%{opacity:1}100%{transform:translate(-50%,-10px);opacity:0}}
+@media(prefers-reduced-motion:reduce){.grade{animation:none}}
+.toast{position:absolute;left:50%;bottom:12%;transform:translateX(-50%);background:var(--ink);border:2px solid var(--mus);color:var(--board);font:600 clamp(12px,1.8vw,15px) Archivo,sans-serif;padding:6px 12px;text-shadow:none;white-space:nowrap;max-width:94%;overflow:hidden;text-overflow:ellipsis}
+
+
+/* wide screens: the screen on the left, the menus in a column beside it */
+@media(min-width:1180px){
+ .body{grid-template-columns:minmax(0,1fr) clamp(380px,30vw,540px);align-items:start}
+ /* the screen stays in view while the page scrolls past the menus (no scroll box inside the page) */
+ .body>.screen{position:sticky;top:12px}
+}
+/* control deck */
+.deck{background:var(--board);color:var(--ink);border:4px solid #000;box-shadow:4px 4px 0 #000;padding:16px 18px}
+@media(max-width:520px){.deck{padding:12px}}
+.deck h2{margin:0 0 6px;font:400 20px/1.2 "Archivo Black",sans-serif}
+.deck p{margin:0 0 10px}
+.deck .note{font-size:14px;color:#5b4a35}
+.panel[hidden]{display:none!important}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0}
+.btn{appearance:none;border:3px solid #000;background:var(--mus);color:var(--ink);font:400 16px "Archivo Black",sans-serif;padding:10px 16px;min-height:46px;cursor:pointer;box-shadow:3px 3px 0 #000;text-decoration:none;display:inline-flex;align-items:center;gap:8px}
+.btn.red{background:var(--red);color:#fff}.btn.blu{background:var(--blu);color:#fff}.btn.ghost{background:#fff6dc}
+.btn:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 #000}
+.btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #000}
+.btn:focus-visible{outline:3px solid var(--blu);outline-offset:2px}
+.btn[disabled]{opacity:.45;cursor:not-allowed;transform:none;box-shadow:3px 3px 0 #000}
+.big{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.big .btn{justify-content:center;min-height:64px;font-size:18px}
+label.f{display:grid;gap:4px;font-weight:600;font-size:14px}
+input[type=text]{border:3px solid #000;background:#fff;color:var(--ink);padding:9px 10px;min-height:46px;width:100%}
+input[type=text]:focus{outline:3px solid var(--blu);outline-offset:1px}
+.seg{display:inline-flex;border:3px solid #000;box-shadow:3px 3px 0 #000}
+.seg button{border:0;background:#fff6dc;color:var(--ink);font:400 15px "Archivo Black",sans-serif;padding:9px 14px;min-height:44px;cursor:pointer}
+.seg button+button{border-left:3px solid #000}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--mus)}
+.seg button:focus-visible{outline:3px solid var(--blu);outline-offset:-3px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;align-items:start}
+.code{font:400 clamp(30px,7vw,48px)/1 VT323,monospace;letter-spacing:.12em;background:var(--scr);color:var(--ph);border:3px solid #000;padding:8px 14px;display:inline-block}
+.teams{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:560px){.teams{grid-template-columns:1fr}}
+.team{border:3px solid #000;background:#fff6dc;padding:10px}
+.team h3{margin:0 0 6px;font:400 15px "Archivo Black",sans-serif}
+.team.l h3{color:var(--red)}.team.r h3{color:#1c6fb4}
+.seat{display:flex;align-items:center;gap:8px;margin:6px 0}
+.seat select{flex:1;border:2px solid #000;background:#fff;min-height:42px;padding:0 8px;color:var(--ink)}
+.seat span{flex:1;font-weight:600;padding:8px;border:2px dashed #a89878;background:#fff}
+.who{list-style:none;padding:0;margin:8px 0 0}
+.who li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:2px dotted #c8b892}
+.who small{color:#5b4a35}
+.x{border:2px solid #000;background:#fff;color:var(--red);font:600 14px Archivo,sans-serif;min-height:36px;padding:0 10px;cursor:pointer}
+.chpick{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px}
+.chb{text-align:left;border:3px solid #000;box-shadow:3px 3px 0 #000;background:#fff6dc;color:var(--ink);padding:8px 10px;cursor:pointer;font:inherit;min-height:44px}
+.chb b{display:block;font:400 15px "Archivo Black",sans-serif}.chb small{display:block;font-size:12px;line-height:1.3;margin-top:3px;opacity:.85}
+.chb[aria-pressed=true]{background:var(--ink);color:var(--mus)}.chb[aria-pressed=true] small{color:#fff6dc}
+.chb:focus-visible{outline:3px solid var(--blu);outline-offset:2px}
+.grade.super{color:#ffe14d;font-size:clamp(26px,5vw,52px);text-shadow:3px 3px 0 #ff4d8a,6px 6px 0 #000}
+.chk{display:flex;gap:8px;align-items:center;font-weight:600;min-height:40px}
+.chk input{width:20px;height:20px;accent-color:var(--red)}
+.msg{font-weight:600;min-height:1.5em}.msg.err{color:#a01e10}.msg.ok{color:#1f5a3a}
+.keys{width:100%;border-collapse:collapse;font-size:15px}
+.keys th,.keys td{text-align:left;padding:7px 8px;border-bottom:2px dotted #c8b892;vertical-align:top}
+.keys th{font:400 13px "Archivo Black",sans-serif;text-transform:uppercase}
+kbd{display:inline-block;min-width:1.8em;text-align:center;border:2px solid #000;border-bottom-width:4px;background:#fff;padding:0 5px;font:600 13px/1.5 Archivo,sans-serif;margin:1px}
+.tips{margin:10px 0 0;padding-left:20px}.tips li{margin:4px 0}
+
+/* in-game deck: key hints on desktop, arcade buttons on touch screens */
+.pad{display:none;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;user-select:none;-webkit-user-select:none;touch-action:none}
+.stick{position:relative;width:130px;height:130px;border-radius:50%;background:#fff6dc;border:4px solid #000;box-shadow:0 5px 0 #000;touch-action:none}
+.knob{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:var(--ink);border:3px solid #000;pointer-events:none}
+.pad .ab{display:grid;grid-template-columns:auto auto;gap:8px 12px;align-items:center;justify-items:center}.pad .ab button{flex-shrink:0;padding:0}
+.pad button{-webkit-tap-highlight-color:transparent;touch-action:none;border:4px solid #000;box-shadow:0 5px 0 #000;font:400 16px "Archivo Black",sans-serif;color:var(--ink);cursor:pointer}
+.pad .dir{width:62px;height:62px;border-radius:12px;background:#fff6dc;font-size:22px}
+.pad .rnd{width:76px;height:76px;border-radius:50%}
+.pad .jump{background:var(--blu);color:#fff}.pad .hit{background:var(--red);color:#fff}.pad .set{background:var(--mus);width:54px;height:54px;font-size:12px}.pad .slide{background:#fff6dc;width:54px;height:54px;font-size:11px}
+.pad button.on{transform:translateY(4px);box-shadow:0 1px 0 #000}
+.hint{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;font-size:14px}
+@media(pointer:coarse){.pad{display:grid}.hint{display:none}}
+@media(max-width:400px){.stick{width:112px;height:112px}.pad .rnd{width:66px;height:66px;font-size:14px}.pad .set,.pad .slide{width:50px;height:50px;font-size:10px}}
+/* phones held sideways: the screen fills the view and the buttons float over it */
+@media(pointer:coarse) and (orientation:landscape) and (max-height:560px){
+ body.playing{overflow:hidden;height:100svh}
+ body.playing .bar,body.playing .marquee,body.playing footer{display:none}
+ body.playing .deck{background:none;border:0;box-shadow:none;padding:0;height:0}
+ body.playing .cab{margin:0;padding:0;max-width:none}
+ body.playing .body{border:0;padding:0;background:#000;min-height:100svh;display:block}
+ body.playing .screen{max-width:none;width:100%;height:100svh;aspect-ratio:auto;border:0;border-radius:0}
+ body.playing #pPlay{position:fixed;inset:auto 0 0 0;background:none;border:0;box-shadow:none;padding:0 max(14px,env(safe-area-inset-right)) 14px max(14px,env(safe-area-inset-left));pointer-events:none}
+ body.playing #pPlay .pad{pointer-events:auto;opacity:.68}
+ body.playing .stick{width:108px;height:108px}body.playing .knob{width:46px;height:46px;margin:-23px 0 0 -23px}
+ body.playing .pad .rnd{width:66px;height:66px;font-size:14px}body.playing .pad .set,body.playing .pad .slide{width:54px;height:54px;font-size:12px}
+ body.playing #pPlay .meta{position:fixed;top:8px;right:max(10px,env(safe-area-inset-right));pointer-events:auto}
+ body.playing #pPlay .meta .btn{min-height:38px;padding:6px 10px;font-size:13px}
+ body.playing #pPlay .hint,body.playing #pPlay .rot{display:none}
+}
+.rot{display:none;font-size:14px;margin:10px 0 0}
+@media(pointer:coarse) and (orientation:portrait){.rot{display:block}}
+
+dialog{border:4px solid #000;background:var(--board);color:var(--ink);box-shadow:6px 6px 0 #000;padding:18px;max-width:min(420px,92vw)}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+dialog h2{margin:0 0 8px;font:400 22px "Archivo Black",sans-serif}
+footer{max-width:1680px;margin:0 auto 30px;padding:0 max(2vw,12px);font-size:13px;color:var(--dim)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* Rooftop Tag HUD */
+[hidden]{display:none!important}
+.rhud{position:absolute;inset:0;pointer-events:none;font:400 clamp(14px,2.4vw,22px)/1 VT323,monospace;color:var(--ph);text-shadow:2px 2px 0 #000}
+.rtime{position:absolute;left:50%;top:3%;transform:translateX(-50%);display:grid;justify-items:center;background:rgba(7,10,20,.78);border:2px solid #3b3260;padding:.2em .7em}
+.rtime b{font:400 clamp(18px,3.4vw,34px)/1 "Archivo Black",sans-serif;color:#fff2b0}
+.rtime small{font-size:.8em;color:#b9b0d8}
+.role{position:absolute;left:2%;top:3%;font:400 clamp(13px,2.2vw,22px)/1 "Archivo Black",sans-serif;padding:.3em .6em;border:3px solid #000;box-shadow:3px 3px 0 #000}
+.role.it{background:var(--mus);color:var(--ink)}.role.run{background:#1a1430;color:#cfe3ff}
+.board{position:absolute;right:2%;top:3%;display:grid;gap:2px;background:rgba(7,10,20,.72);border:2px solid #3b3260;padding:.3em .5em;font-size:.85em;min-width:8em}
+.board div{display:flex;justify-content:space-between;gap:10px}.board i{font-style:normal}.board .it{color:var(--mus)}.board .me{text-decoration:underline}
+.bars{position:absolute;left:2%;bottom:4%;display:grid;gap:4px;width:clamp(110px,22%,220px)}
+.bars label{display:grid;grid-template-columns:4.2em 1fr;align-items:center;gap:6px;font-size:.8em}
+.bars span{display:block;height:.55em;background:#120e22;border:2px solid #000}.bars span i{display:block;height:100%;background:var(--c,#7aff9a)}
+.slot{position:absolute;right:2%;bottom:4%;display:grid;justify-items:center;gap:2px;background:rgba(7,10,20,.78);border:2px solid #3b3260;padding:.3em .6em;min-width:5.5em;text-align:center}
+.slot b{font:400 clamp(12px,1.8vw,18px)/1.1 "Archivo Black",sans-serif;color:#fff2b0}.slot small{font-size:.75em;color:#b9b0d8}
+.alert{position:absolute;left:50%;top:16%;transform:translateX(-50%);font:400 clamp(14px,2.6vw,26px)/1 "Archivo Black",sans-serif;padding:.25em .6em;border:3px solid #000;box-shadow:3px 3px 0 #000;white-space:nowrap}
+.alert.spot{background:#ff5fa2;color:#1d140c}.alert.hiss{background:#7aff9a;color:#1d140c;top:24%}
+.rbanner{position:absolute;left:0;right:0;top:38%;text-align:center;font:400 clamp(20px,4.6vw,48px)/1.1 "Archivo Black",sans-serif;color:var(--mus);text-shadow:3px 3px 0 #5f3cb0,5px 5px 0 #000;padding:0 4%}
+.rbanner small{display:block;font:400 clamp(14px,2.4vw,24px)/1.2 VT323,monospace;color:var(--ph);text-shadow:2px 2px 0 #000;margin-top:.3em}
+.blind{position:absolute;inset:0;background:#fff;opacity:0;transition:opacity .25s;pointer-events:none}
+.blind.on{opacity:.92}
+.rtoast{position:absolute;left:50%;bottom:16%;transform:translateX(-50%);background:var(--ink);border:2px solid var(--mus);color:var(--board);font:600 clamp(12px,1.8vw,15px) Archivo,sans-serif;padding:6px 12px;text-shadow:none;white-space:nowrap;max-width:94%;overflow:hidden;text-overflow:ellipsis}
+.plist{list-style:none;margin:8px 0 0;padding:0}
+.plist li{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:2px dotted #c8b892}
+.plist .dot{width:14px;height:14px;border-radius:50%;border:2px solid #000;flex-shrink:0}
+.plist small{color:#5b4a35}.plist span{flex:1}
+.scores{width:100%;border-collapse:collapse;margin:6px 0 10px}.scores td,.scores th{text-align:left;padding:5px 8px;border-bottom:2px dotted #c8b892}.scores th{font:400 13px "Archivo Black",sans-serif}
+@media(pointer:coarse){.board{top:auto;bottom:4%;right:auto;left:50%;transform:translateX(-50%);display:flex;gap:10px;font-size:.7em}.board div{gap:4px}.slot{right:auto;left:50%;transform:translateX(-50%);top:19%;bottom:auto;padding:.15em .5em}.bars{width:18%}.alert{top:31%}.alert.hiss{top:38%}}
+.pad .use{background:#7aff9a}.pad .abil{background:#ff5fa2;color:#fff;width:54px;height:54px;font-size:12px}.pad .light{background:var(--mus);width:54px;height:54px;font-size:11px}
+</style>
+</head>
+<body>
+<header class="bar">
+  <a class="brand" href="../../#about">TANI DOES STUFF</a>
+  <a class="back" href="../../#arcade" aria-label="Back to the arcade">←<span class="long">&nbsp;Back to the</span>&nbsp;arcade</a>
+</header>
+
+<div class="cab">
+  <div class="marquee"><h1>ROOFTOP TAG</h1><p>Tag across the night-market rooftops · one flashlight, lots of shadows · 2 to 6 players</p></div>
+  <div class="body">
+    <div class="screen" id="screen">
+      <canvas id="gl" aria-label="Game screen"></canvas>
+      <div class="dither" id="dith"></div><div class="scan"></div>
+      <div class="blind" id="blind"></div>
+      <div class="rhud" aria-hidden="true">
+        <div class="rtime" id="rtime"><b id="rClock">2:00</b><small id="rRound"></small></div>
+        <div class="role" id="role" hidden></div>
+        <div class="board" id="board"></div>
+        <div class="bars" id="bars" hidden>
+          <label>RUN<span><i id="bStam" style="--c:#7aff9a"></i></span></label>
+          <label id="lBatt">LIGHT<span><i id="bBatt" style="--c:#f2c23a"></i></span></label>
+          <label id="lMeter">SUPER<span><i id="bMeter" style="--c:#ff5fa2"></i></span></label>
+          <label id="lAb">Q<span><i id="bAb" style="--c:#5fe3ff"></i></span></label>
+        </div>
+        <div class="slot" id="slot" hidden><b id="slotN">empty</b><small id="slotK">E to use</small></div>
+        <div class="alert spot" id="aSpot" hidden>SPOTTED</div>
+        <div class="alert hiss" id="aHiss" hidden>HISS! IT'S CLOSE</div>
+        <div class="rbanner" id="rbanner"></div>
+        <div class="rtoast" id="toast" hidden></div>
+      </div>
+      <div class="sr" aria-live="polite" id="live"></div>
+    </div>
+
+    <div class="deck" id="deck">
+      <section class="panel" id="pMenu">
+        <h2>Insert coin</h2>
+        <p>One player is <b>IT</b> and carries a flashlight. Everyone else runs, jumps and hides across the rooftops. Every second you're not IT scores a point; whoever is IT when time runs out loses 10.</p>
+        <div class="big">
+          <button class="btn" data-go="pSolo">▶︎ Play the CPU</button>
+          <button class="btn red" data-go="pHost">Host online game</button>
+          <button class="btn blu" data-go="pJoin">Join with a code</button>
+          <button class="btn ghost" data-go="pControls">How to play</button>
+        </div>
+        <div class="row"><label class="f" style="flex:1;min-width:200px">Your name<input type="text" id="name" class="nameIn" maxlength="14" autocomplete="nickname" placeholder="Player"></label>
+          <label class="chk" style="align-self:end"><input type="checkbox" id="mute"> Sound off</label></div>
+        <p class="note" style="margin:14px 0 6px">Your character</p>
+        <div class="chpick" role="group" aria-label="Your character"></div>
+      </section>
+
+      <section class="panel" id="pSolo" hidden>
+        <h2>Play the CPU</h2>
+        <div class="grid2">
+          <div><p class="note">CPU players</p><div class="seg" id="soloCpu"><button data-v="1" aria-pressed="false">1</button><button data-v="2" aria-pressed="false">2</button><button data-v="3" aria-pressed="true">3</button><button data-v="4" aria-pressed="false">4</button><button data-v="5" aria-pressed="false">5</button></div></div>
+          <div><p class="note">Rounds</p><div class="seg" id="soloRounds"><button data-v="1" aria-pressed="false">1</button><button data-v="3" aria-pressed="true">3</button><button data-v="5" aria-pressed="false">5</button></div></div>
+        </div>
+        <p class="note" style="margin-top:12px">Map</p><div class="seg" id="soloMap"><button data-v="rotate" aria-pressed="true">All 3</button><button data-v="market" aria-pressed="false">Market</button><button data-v="laundry" aria-pressed="false">Laundry</button><button data-v="temple" aria-pressed="false">Temple</button></div>
+        <div class="row"><button class="btn" id="soloGo">▶︎ Start</button><button class="btn ghost" data-go="pMenu">Back</button></div>
+      </section>
+
+      <section class="panel" id="pHost" hidden>
+        <h2>Host an online game</h2>
+        <div class="grid2">
+          <div><p class="note">Rounds</p><div class="seg" id="hostRounds"><button data-v="1" aria-pressed="false">1</button><button data-v="3" aria-pressed="true">3</button><button data-v="5" aria-pressed="false">5</button></div></div>
+          <div><p class="note">Fill empty spots with CPUs up to</p><div class="seg" id="hostFill"><button data-v="0" aria-pressed="false">No CPUs</button><button data-v="4" aria-pressed="true">4</button><button data-v="6" aria-pressed="false">6</button></div></div>
+        </div>
+        <p class="note" style="margin-top:12px">Map</p><div class="seg" id="hostMap"><button data-v="rotate" aria-pressed="true">All 3</button><button data-v="market" aria-pressed="false">Market</button><button data-v="laundry" aria-pressed="false">Laundry</button><button data-v="temple" aria-pressed="false">Temple</button></div>
+        <label class="f" style="margin-top:12px;max-width:320px">Your name<input type="text" class="nameIn" maxlength="14" autocomplete="nickname" placeholder="Player"></label>
+        <p class="note" style="margin-top:12px">You get a private room code for up to 6 players. Only people you give it to can ask to join, and nobody gets in until you press <b>Allow</b>.</p>
+        <p class="note" style="margin:14px 0 6px">Your character</p>
+        <div class="chpick" role="group" aria-label="Your character"></div>
+        <div class="row"><button class="btn red" id="hostGo">Open room</button><button class="btn ghost" data-go="pMenu">Back</button></div>
+        <p class="msg" id="hostMsg" role="status"></p>
+      </section>
+
+      <section class="panel" id="pRoom" hidden>
+        <h2>Your room</h2><span class="code" id="roomCode">····-····</span>
+        <div class="row"><button class="btn ghost" id="copyLink">Copy invite link</button><button class="btn ghost" id="copyCode">Copy code</button><button class="btn ghost" id="newCode" title="Players already in the room stay">New code</button></div>
+        <p class="msg" id="roomMsg" role="status"></p>
+        <h2>Players</h2><ul class="plist" id="who"></ul>
+        <label class="chk"><input type="checkbox" id="lock"> Lock the room (no new requests)</label>
+        <p class="note" id="seatNote"></p>
+        <div class="row"><button class="btn" id="startGo">▶︎ Start game</button><button class="btn ghost" id="roomClose">Close room</button></div>
+        <p class="note">Keep this tab open and in front while you host: your browser runs the game. Players you let in connect straight to you, so like any peer-to-peer game they can see your network address. Only share the code with people you know.</p>
+      </section>
+
+      <section class="panel" id="pJoin" hidden>
+        <h2>Join a game</h2>
+        <form id="joinF" class="row" autocomplete="off">
+          <label class="f" style="flex:1;min-width:160px">Your name<input type="text" class="nameIn" maxlength="14" autocomplete="nickname" placeholder="Player"></label>
+          <label class="f" style="flex:1;min-width:160px">Room code<input type="text" id="joinCode" maxlength="9" placeholder="ABCD-EFGH" autocapitalize="characters" spellcheck="false" inputmode="text"></label>
+          <button class="btn blu" style="align-self:end">Ask to join</button>
+          <button type="button" class="btn ghost" style="align-self:end" data-go="pMenu">Back</button>
+        </form>
+        <p class="msg" id="joinMsg" role="status"></p>
+        <p class="note">The host sees your name and decides whether to let you in.</p>
+        <p class="note" style="margin:14px 0 6px">Your character</p>
+        <div class="chpick" role="group" aria-label="Your character"></div>
+      </section>
+
+      <section class="panel" id="pWait" hidden>
+        <h2 id="waitH">Waiting for the host…</h2>
+        <p id="waitP">The host has to let you in.</p>
+        <ul class="plist" id="gWho"></ul>
+        <p class="note" style="margin:14px 0 6px">Your character (you can still change it)</p>
+        <div class="chpick" role="group" aria-label="Your character"></div>
+        <div class="row"><button class="btn ghost" id="leaveRoom">Leave</button></div>
+      </section>
+
+      <section class="panel" id="pControls" hidden>
+        <h2>How to play</h2>
+        <table class="keys">
+          <thead><tr><th>Action</th><th>Keyboard</th><th>Gamepad</th><th>Touch</th></tr></thead>
+          <tbody>
+            <tr><td>Move</td><td><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows</td><td>Left stick or D-pad</td><td>Joystick</td></tr>
+            <tr><td>Sprint</td><td><kbd>Shift</kbd></td><td>RT / R2</td><td>Push the stick all the way</td></tr>
+            <tr><td>Jump (hold for further)</td><td><kbd>Space</kbd></td><td>A / Cross</td><td>JUMP</td></tr>
+            <tr><td>Slide</td><td><kbd>K</kbd> or <kbd>Ctrl</kbd></td><td>B / Circle</td><td>SLIDE</td></tr>
+            <tr><td>Use: pick-up or skylight</td><td><kbd>E</kbd></td><td>X / Square</td><td>USE</td></tr>
+            <tr><td>Character ability</td><td><kbd>Q</kbd></td><td>Y / Triangle</td><td>Q</td></tr>
+            <tr><td>Flashlight (IT)</td><td><kbd>F</kbd></td><td>LB / L1</td><td>LIGHT</td></tr>
+            <tr><td>Pause</td><td><kbd>Esc</kbd> or <kbd>P</kbd></td><td>Start</td><td>Pause button</td></tr>
+          </tbody>
+        </table>
+        <ul class="tips">
+          <li><b>Tag:</b> IT tags by touching a runner. The runner becomes IT, frozen for 2 seconds, so nobody gets tagged straight back.</li>
+          <li><b>Points:</b> every second you're not IT is a point, a tag is +5, and whoever is IT when the round ends loses 10.</li>
+          <li><b>Shadows:</b> in the dark, IT can't see you at all. Their game isn't even told where you are. You show up in a neon glow, in the flashlight beam (and for a moment after), on a zipline, or when IT is right next to you. <b>SPOTTED</b> on your screen means IT can see you now.</li>
+          <li><b>IT sees shapes:</b> to the hunter, everyone they can see is a dark silhouette. A paper lantern decoy looks exactly the same.</li>
+          <li><b>Flashlight:</b> the battery drains while it's on and refills while it's off. With the light off, IT runs 10% faster.</li>
+          <li><b>Jumping:</b> sprint and hold jump to clear an alley. Hit a higher roof's edge and you climb up. Fall into an alley and you climb back up after 3 seconds.</li>
+          <li><b>Planks, ziplines and skylights:</b> walk across planks; press jump at the start of a line to zip across; press E on a skylight to drop in and pop out of the other one.</li>
+          <li><b>Washing lines:</b> slide under them.</li>
+          <li><b>Crates:</b> runners find a firecracker (blinds IT for 3 seconds if they're near), a paper lantern decoy, or a cat that hisses when IT comes close. IT finds a spare battery.</li>
+          <li><b>Characters:</b> Chrome has extra stamina but his head shines in the beam; Silk barely jumps but never tires; Rookie fills a SUPER meter for a burst of speed; Hammer shoves; Bonzo double jumps and climbs anything; The Wall braces against tags.</li>
+        </ul>
+        <div class="row"><button class="btn ghost" id="ctlBack">Back</button></div>
+      </section>
+
+      <section class="panel" id="pPlay" hidden>
+        <div class="pad" id="pad">
+          <div class="stick" id="stick" aria-label="Move"><div class="knob" id="knob"></div></div>
+          <span></span>
+          <div class="ab"><button class="rnd slide" data-k="SLIDE">SLIDE</button><button class="rnd abil" data-k="ABIL">Q</button><button class="rnd light" data-k="LIGHT">LIGHT</button><button class="rnd use" data-k="USE">USE</button><button class="rnd jump" data-k="JUMP">JUMP</button></div>
+        </div>
+        <div class="row meta" style="justify-content:space-between;margin-bottom:0">
+          <div class="hint"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move</span><span><kbd>Shift</kbd> sprint</span><span><kbd>Space</kbd> jump</span><span><kbd>K</kbd> slide</span><span><kbd>E</kbd> use</span><span><kbd>Q</kbd> ability</span><span><kbd>F</kbd> flashlight</span><span><kbd>Esc</kbd> pause</span></div>
+          <button class="btn ghost" id="pauseBtn">❚❚ Pause</button>
+        </div>
+        <p class="rot note">Turn your phone sideways for a bigger screen.</p>
+      </section>
+
+      <section class="panel" id="pPause" hidden>
+        <h2>Paused</h2>
+        <p id="pauseP"></p>
+        <div class="row"><button class="btn" id="resume">▶︎ Resume</button><button class="btn ghost" data-go="pControls">How to play</button><button class="btn red" id="quit">Leave game</button></div>
+      </section>
+
+      <section class="panel" id="pOver" hidden>
+        <h2 id="overH">Game!</h2>
+        <table class="scores" id="overT"></table>
+        <div class="row" id="overRow"></div>
+      </section>
+
+      <section class="panel" id="pMsg" hidden>
+        <h2 id="msgH">Disconnected</h2>
+        <p id="msgP"></p>
+        <div class="row"><button class="btn" data-go="pMenu">Back to the menu</button></div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<dialog id="req" aria-labelledby="reqH">
+  <h2 id="reqH">Someone wants to join</h2>
+  <p><b id="reqName"></b> is asking to join your room.</p>
+  <p class="note">Only allow people you know. This request closes in <span id="reqT">60</span> s.</p>
+  <div class="row"><button class="btn" id="reqYes">Allow</button><button class="btn red" id="reqNo">Decline</button></div>
+</dialog>
+
+<footer>Rooftop Tag is an original game made for this site. Online play is peer to peer: <a href="https://peerjs.com/">PeerJS</a> (MIT) and its free server only introduce the players, then game data goes directly between them. Nothing is stored except your name, character and settings, in this browser.</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="../../psx.js"></script>
+<script src="sim.js"></script>
+<script src="../shared/net.js"></script>
+<script>NSNet.config({ prefix: "tds-rooftop-", proto: 1, held: RT.HELD, press: RT.PRESS })</script>
+<script src="game.js"></script>
+</body>
+</html>

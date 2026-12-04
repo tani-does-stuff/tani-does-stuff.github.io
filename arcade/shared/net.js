@@ -14,6 +14,8 @@
   const ALPHA = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
   let PREFIX = "tds-nightspike-";
   let PROTO = 5;
+  /* which input bits are held buttons (repeated while nothing new arrives) and which are one-off presses (never lost) */
+  let HELD = 2175, PRESS = 1920;
 
   function newCode() {
     const a = new Uint32Array(8); crypto.getRandomValues(a);
@@ -127,7 +129,7 @@
       if (d.t === "i" && num(d.q, 0, 1e9) && num(d.b, 0, 4095) && num(d.v, 0, 1e9)) {
         g.q.push({ q: d.q | 0, b: d.b | 0, v: d.v | 0 });
         /* keep latency low: if inputs pile up, drop the oldest but keep their button presses */
-        while (g.q.length > 6) { const x = g.q.shift(); g.q[0].b |= x.b & 1920 }
+        while (g.q.length > 6) { const x = g.q.shift(); g.q[0].b |= x.b & PRESS }
       } else if (d.t === "po" && num(d.ts, 0, 1e13)) g.rtt = g.rtt ? g.rtt * .7 + (now - d.ts) * .3 : now - d.ts;
       else if (o.onMsg) o.onMsg(g, d);   /* anything else: the cabinet checks it */
     }
@@ -144,7 +146,7 @@
     /* one input per tick, in order; when nothing new arrived, keep holding the same buttons */
     function nextInput(g) {
       const x = g.q.shift();
-      if (x) { g.ack = x.q; g.last = x.b & 2175; return { b: x.b, seen: x.v } }
+      if (x) { g.ack = x.q; g.last = x.b & HELD; return { b: x.b, seen: x.v } }
       return { b: g.last, seen: 0, stale: true };
     }
     H.open = open; H.rotate = rotate; H.allow = allow; H.decline = decline; H.kick = g => drop(g, "The host removed you from the room.");
@@ -194,6 +196,6 @@
     return guest ? "Connection failed." : "Couldn't open a room.";
   }
 
-  function config(c) { if (c.prefix) PREFIX = String(c.prefix); if (c.proto) PROTO = c.proto | 0 }
+  function config(c) { if (c.prefix) PREFIX = String(c.prefix); if (c.proto) PROTO = c.proto | 0; if (c.held != null) HELD = c.held | 0; if (c.press != null) PRESS = c.press | 0 }
   root.NSNet = { Host, Guest, config, newCode, cleanCode, fmtCode, cleanName, num, DEV };
 })(window);
