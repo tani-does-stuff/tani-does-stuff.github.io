@@ -39,7 +39,7 @@
     /* plazas: stone discs trimmed in their suit colour, with a suit banner */
     R.CL.forEach((c, i) => {
       const g = new T.Group(); g.position.set(c.x, 0, c.z); statics.add(g);
-      const d = new T.Mesh(new T.CylinderGeometry(.82, .86, .12, 18), X.mat({ map: plaza })); d.position.y = .04; g.add(d);
+      const d = new T.Mesh(new T.CylinderGeometry(.82, .86, .12, 18), X.mat({ map: plaza })); d.position.y = .04; g.add(d); g.userData.clr = i;
       const ring = new T.Mesh(new T.TorusGeometry(.84, .05, 4, 18), own(SUIT[c.s].c, .5)); ring.rotation.x = Math.PI / 2; ring.position.y = .1; g.add(ring);
       const pole = new T.Mesh(new T.BoxGeometry(.04, .7, .04), M(0x2a180c)); pole.position.set(-.62, .35, -.5); g.add(pole);
       const flag = new T.Mesh(new T.BoxGeometry(.02, .26, .22), own(SUIT[c.s].c, .45)); flag.position.set(-.62, .58, -.38); g.add(flag);
@@ -124,7 +124,11 @@
   const anchors = R.CL.map(c => { const o = new T.Object3D(); o.position.set(c.x, .1, c.z + .95); root.add(o); return o });
   const chips = R.CL.map((c, i) => {
     const b = document.createElement("button"); b.className = "nmc"; b.type = "button"; b.dataset.c = i; b.tabIndex = -1;
-    b.addEventListener("click", () => { if (b.classList.contains("on")) onPick(i) });
+    b.addEventListener("click", () => {
+      if (b.classList.contains("on")) { closeOverview(); onPick(i); return }
+      const r = layer.getBoundingClientRect(), br = b.getBoundingClientRect();
+      ovr === i ? closeOverview() : openOverview(i, { x: br.right - r.left - 10, y: br.top - r.top });
+    });
     layer.append(b); return b;
   });
   const v3 = new T.Vector3();
@@ -147,6 +151,7 @@
   for (let r = 0; r < 3; r++) for (let k = 0; k < 2; k++) DUO.push({ x: .17 + k * .28, z: .1 + r * .25 });
   function update(v, targets, me) {
     lastV = v; hov = null; olClear();
+    if (ovr != null) { const h = overviewHTML(ovr), dock = document.getElementById("nmInfo"); if (!tip.hidden && tip._h !== h) { tip.innerHTML = h; tip._h = h } if (dock && !dock.hidden && dock._h !== h) { dock.innerHTML = h; dock._h = h } }
     pieces.clear();
     const gc = FCOL.guild, cc = FCOL.cats;
     v.cl.forEach((c, i) => {
@@ -166,8 +171,8 @@
       const crateTxt = c.cb ? (c.cb.real === true ? `<i class="cb real" title="Real contraband">▣ real</i>` : c.cb.real === false ? `<i class="cb decoy" title="Decoy">▣ decoy</i>` : `<i class="cb" title="Contraband (real or decoy?)">▣ ?</i>`) : "";
       const html = `<b class="su" style="background:${SUIT[P.s].css}" title="${SUIT[P.s].n}">${SUIT[P.s].n[0]}${i + 1}</b>${c.g ? `<i class="w" style="--k:${FCSS.guild}" title="Porters">${c.g}</i>` : ""}${c.c ? `<i class="w cat" style="--k:${FCSS.cats}" title="Cats">${c.c}</i>` : ""}${crateTxt}${v.lit[i] ? `<i class="lt" title="Lit">☀</i>` : ""}`;
       if (ch._h !== html) { ch.innerHTML = html; ch._h = html }
-      ch.classList.toggle("on", !!tg); ch.tabIndex = tg ? 0 : -1;
-      ch.setAttribute("aria-label", `${SUIT[P.s].n} clearing ${i + 1}: ${c.g} porters, ${c.c} cats${c.cb ? ", contraband" : ""}${v.lit[i] ? ", lit" : ""}${tg ? ". Click to choose." : ""}`);
+      ch.classList.toggle("on", !!tg); ch.tabIndex = 0;
+      ch.setAttribute("aria-label", `${SUIT[P.s].n} clearing ${i + 1}: ${c.g} porters, ${c.c} cats${c.cb ? ", contraband" : ""}${v.lit[i] ? ", lit" : ""}${tg ? ". Click to choose." : ". Click for an overview."}`);
       ch.title = `${SUIT[P.s].n} clearing · ${P.slots} building slot${P.slots > 1 ? "s" : ""}${v.rule[i] ? ` · ruled by the ${v.rule[i] === "guild" ? "Guild" : "Cats"}` : ""}`;
     });
   }
@@ -192,7 +197,7 @@
   /* ---------- hover (or tap) a piece: it gets an outline and a short explanation ---------- */
   let lastV = null, hov = null, ols = [], pinned = false;
   const OLM = new T.MeshBasicMaterial({ color: 0xfff2b0, side: T.BackSide });
-  const tip = document.createElement("div"); tip.className = "nmtip"; tip.hidden = true; tip.setAttribute("role", "tooltip"); layer.append(tip);
+  const tip = document.createElement("div"); tip.className = "nmtip nmi"; tip.hidden = true; tip.setAttribute("role", "tooltip"); layer.append(tip);
   function olClear() { for (const o of ols) o.parent && o.parent.remove(o); ols = [] }
   function outline(g) {
     olClear(); const ms = [];
@@ -227,27 +232,73 @@
     }
     return null;
   }
-  function setHover(g, e) {
-    if (g !== hov) { hov = g; if (g) outline(g); else olClear() }
+  /* ---------- clearing overview: click a clearing (its ground or its label) ---------- */
+  let ovr = null;   /* the clearing whose overview is open */
+  const sb = i => `<i class="su" style="background:${SUIT[R.CL[i].s].css}">${SUIT[R.CL[i].s].n[0]}${i + 1}</i>`;
+  const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+  function overviewHTML(i) {
+    const v = lastV; if (!v) return "";
+    const P = R.CL[i], c = v.cl[i], me = v.fac;
+    const gp = c.g + c.b.filter(b => b.t !== "hideout").length, cp = c.c + c.b.filter(b => b.t === "hideout").length;
+    const lightBy = [i, ...R.ADJ[i]].filter(j => v.cl[j].b.some(b => b.t === "post" || b.t === "hall")).map(j => {
+      const what = v.cl[j].b.some(b => b.t === "hall") ? "the Guild Hall" : "a lantern post"; return j === i ? `${what} here` : `${what} in ${sb(j)}`;
+    });
+    const bl = c.b.map(b => BN[b.t]).join(", ");
+    const rows = [
+      [`<i class="w" style="--k:${FCSS.guild}">${c.g}</i>`, c.g ? `${plural(c.g, "Guild porter")}.` : "No Guild porters."],
+      [`<i class="w cat" style="--k:${FCSS.cats}">${c.c}</i>`, c.c ? `${plural(c.c, "alley cat")}.` : "No alley cats."],
+      [`<i class="ic">⚑</i>`, v.rule[i] ? `Ruled by the <b style="color:${FCSS[v.rule[i]]}">${FN[v.rule[i]]}</b>${v.rule[i] === me ? " (you)" : ""}: ${Math.max(gp, cp)} pieces against ${Math.min(gp, cp)}. Warriors and buildings both count.` : gp || cp ? `Nobody rules it: a tie at ${gp} pieces each.` : "Nobody rules it: it's empty."],
+      v.lit[i] ? [`<i class="lt">☀</i>`, `Lit by ${lightBy.join(" and ")}. The Guild can raid crates here; the Cats can't smuggle or open a hideout here.`]
+        : [`<i class="ic dk">☾</i>`, "Dark. The Cats can smuggle crates and open hideouts here; the Guild can't raid here until a lantern post lights it."],
+      [`<i class="ic">⌂</i>`, `${c.b.length} of ${P.slots} building slot${P.slots > 1 ? "s" : ""} used${bl ? `: ${bl}` : ""}.`]
+    ];
+    if (c.cb) rows.push([`<i class="cb${c.cb.real === true ? " real" : c.cb.real === false ? " decoy" : ""}">▣</i>`, c.cb.real === true ? "A real contraband crate (only the Cats know)." : c.cb.real === false ? "A decoy crate (only the Cats know): a trap for raiders." : "A contraband crate: real goods or a decoy? Only the Cats know."]);
+    rows.push([`<i class="ic">⛓</i>`, v.linked.includes(i) ? "Linked to the Guild Hall: the Guild can build here if it rules it, and stalls here pay coins." : "Not linked to the Guild Hall: the Guild can't build here, and stalls here don't pay."]);
+    rows.push([`<i class="ic">↔</i>`, `Alleys lead to ${R.ADJ[i].map(sb).join(" ")}`]);
+    return `<button class="x" type="button" data-close aria-label="Close">×</button><b>${sb(i)} ${SUIT[P.s].n} clearing ${i + 1}</b><small>${SUIT[P.s].n} suit: cards, crafting and smuggling here use ${SUIT[P.s].n} (or Neon).</small><ul class="ov">${rows.map(([a, b]) => `<li>${a}<span>${b}</span></li>`).join("")}</ul>`;
+  }
+  const BN = { hall: "Guild Hall", stall: "market stall", workshop: "workshop", post: "lantern post", hideout: "hideout" };
+
+  /* one card: a piece's explanation, or a clearing's overview. Phones put it in a box under the board. */
+  function card(h, at, sticky) {
     const dock = document.getElementById("nmInfo");
-    if (!g) { tip.hidden = true; if (dock) dock.hidden = true; return }
-    const h = infoHTML(g.userData.info);
-    /* small screens: the explanation goes in a box under the board instead of covering it */
+    tip.classList.toggle("pin", !!sticky);
+    if (!h) { tip.hidden = true; if (dock) dock.hidden = true; return }
     if (dock && layer.clientWidth < 560) { if (dock._h !== h) { dock.innerHTML = h; dock._h = h } dock.hidden = false; tip.hidden = true; return }
     if (dock) dock.hidden = true;
     if (tip._h !== h) { tip.innerHTML = h; tip._h = h }
     tip.hidden = false;
-    const r = layer.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, w = tip.offsetWidth, ht = tip.offsetHeight;
-    tip.style.left = Math.max(4, Math.min(r.width - w - 4, x + 14)) + "px";
-    tip.style.top = (y + 16 + ht > r.height ? Math.max(4, y - ht - 12) : y + 16) + "px";
-    canvas.style.cursor = "help";
+    const r = layer.getBoundingClientRect(), w = tip.offsetWidth, ht = tip.offsetHeight;
+    tip.style.left = Math.max(4, Math.min(r.width - w - 4, at.x + 14)) + "px";
+    tip.style.top = Math.max(4, at.y + 16 + ht > r.height ? at.y - ht - 12 : at.y + 16) + "px";
+  }
+  const atEvent = e => { const r = layer.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top } };
+  function setHover(g, e) {
+    if (g !== hov) { hov = g; if (g) outline(g); else olClear() }
+    if (ovr != null) return;   /* an open overview stays until it's closed */
+    card(g ? infoHTML(g.userData.info) : "", e && atEvent(e), pinned);
+    canvas.style.cursor = g ? "help" : "";
+  }
+  function openOverview(i, at) { ovr = i; hov = null; olClear(); pinned = true; card(overviewHTML(i), at, true) }
+  function closeOverview() { if (ovr == null) return; ovr = null; pinned = false; card("") }
+  document.addEventListener("click", e => { if (e.target.closest("[data-close]") && (tip.contains(e.target) || (document.getElementById("nmInfo") || tip).contains(e.target))) closeOverview() });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") closeOverview() });
+  function pickClearing(e) {
+    for (const h of BAR.ctx.ray.intersectObjects(statics.children, true)) { let o = h.object; while (o && o !== statics && o.userData.clr == null) o = o.parent; if (o && o.userData.clr != null) return o.userData.clr }
+    return null;
   }
   const live = () => root.visible && BAR.ctx.view() === "board";
-  canvas.addEventListener("pointermove", e => { if (!live() || e.pointerType === "touch" || e.buttons) return; pinned = false; setHover(pickPiece(e), e) });
-  canvas.addEventListener("pointerleave", () => { if (!pinned) { setHover(null); canvas.style.cursor = "" } });
-  /* touch: tap a piece to explain it, tap elsewhere to close */
-  BAR.ctx.click(e => { if (!live()) return; const g = pickPiece(e); pinned = !!g; setHover(g, e) });
-
+  canvas.addEventListener("pointermove", e => { if (!live() || e.pointerType === "touch" || e.buttons) return; if (ovr == null) pinned = false; setHover(pickPiece(e), e) });
+  canvas.addEventListener("pointerleave", () => { if (!pinned) setHover(null) });
+  /* click or tap: a piece explains itself; the ground of a clearing opens its overview; anywhere else closes */
+  BAR.ctx.click(e => {
+    if (!live()) return;
+    const g = pickPiece(e);
+    if (g) { closeOverview(); pinned = true; hov = null; setHover(g, e); return }
+    const i = pickClearing(e);
+    if (i != null) { openOverview(i, atEvent(e)); return }
+    closeOverview(); pinned = false; setHover(null);
+  });
   /* in the lobby: a big porter and a big cat stand on the table in front of whoever plays them */
   const miniG = new T.Group(); miniG.visible = false; scene.add(miniG);
   let miniKey = "";
@@ -275,7 +326,7 @@
       BAR.ctx.boardCam({ dist: 2.55, min: 1.05, max: 3.7 });
       root.visible = true; tray.visible = true; layer.hidden = false; dice.forEach(d => { d.visible = true });
     },
-    hide() { setHover(null); if (root.visible) BAR.ctx.boardCam(null); root.visible = false; tray.visible = false; layer.hidden = true; dice.forEach(d => { d.visible = false }) },
+    hide() { ovr = null; pinned = false; setHover(null); if (root.visible) BAR.ctx.boardCam(null); root.visible = false; tray.visible = false; layer.hidden = true; dice.forEach(d => { d.visible = false }) },
     minis, FCSS,
     update, onPick(f) { onPick = f },
     roll(a, b) { rollV = [a, b]; rollT = matchMedia("(prefers-reduced-motion: reduce)").matches ? .01 : .7 }

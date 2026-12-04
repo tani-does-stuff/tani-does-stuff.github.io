@@ -95,19 +95,38 @@ input[type=text]:focus{outline:3px solid var(--blu);outline-offset:1px}
 /* Night Market */
 .nml{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .nmtip{position:absolute;z-index:3;max-width:min(300px,80%);display:grid;gap:2px;background:rgba(15,12,18,.94);border:2px solid #fff2b0;box-shadow:3px 3px 0 #000;padding:6px 9px;color:#f6ecd0;font:500 clamp(11px,1.3vw,13px)/1.35 Archivo,sans-serif;pointer-events:none}
-.nminfo{position:static;max-width:none;margin:0 0 8px;font-size:14px}
+.nmtip.pin{pointer-events:auto}
+.nmtip .ov b{font:inherit;font-weight:700}
+.nmtip .x{position:absolute;right:4px;top:2px;border:0;background:none;color:#fff2b0;font:700 20px/1 Archivo,sans-serif;cursor:pointer;padding:2px 6px}
+.nmtip .ov{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:4px}
+.nmtip .ov li{display:grid;grid-template-columns:2.6em 1fr;gap:6px;align-items:start}
+.nmtip .ov li>i:first-child{justify-self:center;font-style:normal}
+.nmi .ic{font-style:normal;color:#f6ecd0}.nmi .ic.dk{color:#9aa6d8}
+.nmtip .su{color:#fff;font-style:normal}
+.nmtip b .su{font-size:.85em;margin-right:2px}
+.nmleg{border:3px solid #000;background:#1a1626;color:#f6ecd0;padding:8px 10px;margin-top:8px}
+.nmleg summary{cursor:pointer;font:400 15px "Archivo Black",sans-serif;color:#fff2b0}
+.nmleg .cols{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:8px}
+.nmleg h4{margin:0 0 4px;font:400 14px "Archivo Black",sans-serif}
+.nmleg ul{list-style:none;margin:0;padding:0;display:grid;gap:4px;font-size:13px}
+.nmleg li{display:grid;grid-template-columns:2.4em 1fr;gap:6px;align-items:start}
+.nmleg li>i:first-child{justify-self:center;font-style:normal}
+.nmleg .sw{display:inline-block;width:1em;height:1em;border:1px solid #000;border-radius:2px}
+.nmleg p{margin:8px 0 0;font-size:13px;color:#c9bfa8}
+@media(max-width:720px){.nmleg .cols{grid-template-columns:1fr}}
+.nminfo{position:relative;max-width:none;margin:0 0 8px;font-size:14px}
 .nmtip b{font:400 clamp(12px,1.5vw,15px) "Archivo Black",sans-serif;color:#fff2b0}.nmtip small{font-weight:700;font-size:.85em}.nmtip small+small{color:#c9bfa8;font-weight:500}
-.nmc{position:absolute;transform:translate(-50%,-50%);display:flex;align-items:center;gap:3px;background:rgba(15,12,18,.88);border:2px solid rgba(246,236,208,.55);padding:1px 4px;font:600 clamp(9px,1.25vw,13px)/1.2 Archivo,sans-serif;color:#f6ecd0;white-space:nowrap;pointer-events:none;cursor:default}
+.nmc{position:absolute;transform:translate(-50%,-50%);display:flex;align-items:center;gap:3px;background:rgba(15,12,18,.88);border:2px solid rgba(246,236,208,.55);padding:1px 4px;font:600 clamp(9px,1.25vw,13px)/1.2 Archivo,sans-serif;color:#f6ecd0;white-space:nowrap;pointer-events:auto;cursor:pointer}
 .nmc.on{pointer-events:auto;cursor:pointer;border-color:var(--mus);box-shadow:0 0 0 2px var(--mus),0 0 12px var(--mus);animation:nmpulse 1s infinite alternate}
 .nmc:focus-visible{outline:3px solid var(--blu)}
 @keyframes nmpulse{to{box-shadow:0 0 0 2px var(--mus),0 0 3px var(--mus)}}
 @media(prefers-reduced-motion:reduce){.nmc.on{animation:none}}
-.nmc .su{display:inline-grid;place-items:center;width:1.4em;height:1.4em;border-radius:50%;color:#fff;font:400 .9em "Archivo Black",sans-serif}
-.nmc .w{display:inline-flex;align-items:center;gap:2px;font-style:normal}
-.nmc .w::before{content:"";width:.75em;height:.75em;background:var(--k);border:1px solid #000;border-radius:2px}
-.nmc .w.cat::before{border-radius:50%}
-.nmc .cb{font-style:normal;color:#e8c08a}.nmc .cb.real{color:#7aff9a}.nmc .cb.decoy{color:#ff9a8a}
-.nmc .lt{font-style:normal;color:#ffd27a}
+:is(.nmc,.nmi) .su{display:inline-grid;place-items:center;width:1.4em;height:1.4em;border-radius:50%;color:#fff;font:400 .9em "Archivo Black",sans-serif}
+:is(.nmc,.nmi) .w{display:inline-flex;align-items:center;gap:2px;font-style:normal}
+:is(.nmc,.nmi) .w::before{content:"";width:.75em;height:.75em;background:var(--k);border:1px solid #000;border-radius:2px}
+:is(.nmc,.nmi) .w.cat::before{border-radius:50%}
+:is(.nmc,.nmi) .cb{font-style:normal;color:#e8c08a}:is(.nmc,.nmi) .cb.real{color:#7aff9a}:is(.nmc,.nmi) .cb.decoy{color:#ff9a8a}
+:is(.nmc,.nmi) .lt{font-style:normal;color:#ffd27a}
 .fpick{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .fcard{position:relative;display:grid;grid-template-columns:64px 1fr;gap:4px 10px;text-align:left;border:3px solid #000;border-top:10px solid var(--f);background:#fff6dc;color:var(--ink);padding:8px 10px 10px;box-shadow:3px 3px 0 #000;font:inherit;font-size:14px}
 button.fcard{cursor:pointer}button.fcard:hover{background:#fffbe9}
@@ -125,7 +144,7 @@ button.fcard{cursor:pointer}button.fcard:hover{background:#fffbe9}
 .nms .who{flex:1 1 220px}.nms .who small{color:#5b4a35}
 .nms .bar{flex:2 1 140px;height:12px;background:#d9cfb4;border:2px solid #000}.nms .bar i{display:block;height:100%}
 .nms .pt{font:400 15px "Archivo Black",sans-serif;white-space:nowrap}
-.nmc .su{width:auto!important;min-width:1.5em;padding:0 3px;border-radius:8px!important}
+:is(.nmc,.nmi) .su{width:auto!important;min-width:1.5em;padding:0 3px;border-radius:8px!important}
 .nmf{border:3px solid #000;background:#fff6dc;padding:8px 10px}
 .nmf h3{margin:0 0 4px;font:400 16px "Archivo Black",sans-serif}.nmf p{margin:4px 0}
 .nmf table{border-collapse:collapse;font-size:14px;width:100%}.nmf th,.nmf td{text-align:left;padding:2px 6px;border-bottom:1px dotted #c8b892}
@@ -323,7 +342,7 @@ footer{max-width:1100px;margin:0 auto 30px;padding:0 max(2vw,12px);font-size:13p
 
       <!-- Night Market -->
       <section class="panel" id="pNM" hidden>
-        <div class="nmtip nminfo" id="nmInfo" hidden></div>
+        <div class="nmtip nminfo nmi pin" id="nmInfo" hidden></div>
         <p class="gstatus" id="nmStatus" role="status"></p>
         <div class="nmscore" id="nmScore"></div>
         <div class="grid2" style="margin-top:10px">
@@ -332,7 +351,31 @@ footer{max-width:1100px;margin:0 auto 30px;padding:0 max(2vw,12px);font-size:13p
         </div>
         <h3 class="gh" style="margin-top:10px">Your hand</h3>
         <div class="nmhand" id="nmHand"></div>
-        <p class="note" style="margin:6px 0 0">Tip: hover over any piece on the board (or tap it on a phone) to see what it does.</p>
+        <details class="nmleg nmi" open><summary>Legend</summary>
+          <div class="cols">
+            <div><h4 style="color:#fff2b0">Clearing labels</h4><ul>
+              <li><i class="su" style="background:#d8452f">L3</i><span>Suit and number. <b style="color:#ff8a70">L</b>antern, <b style="color:#e8c05a">C</b>oin or <b style="color:#8ab0f0">M</b>oon: cards, crafting and smuggling use the suit.</span></li>
+              <li><i class="w" style="--k:#e2a33a">2</i><span>Guild porters here.</span></li>
+              <li><i class="w cat" style="--k:#9a7ce8">3</i><span>Alley cats here.</span></li>
+              <li><i class="cb">▣ ?</i><span>A contraband crate. The Cats see <i class="cb real">real</i> or <i class="cb decoy">decoy</i>.</span></li>
+              <li><i class="lt">☀</i><span>Lit by a lantern post or the Hall, here or next door. No sun means dark.</span></li>
+              <li><i class="ic" style="color:#f2c23a">◉</i><span>A pulsing label: you can pick it now.</span></li>
+            </ul></div>
+            <div><h4 style="color:#e2a33a">Lantern Guild (gold)</h4><ul>
+              <li><i class="ic">♙</i><span><b>Porter</b>: warrior.</span></li>
+              <li><i class="ic">⌂</i><span><b>Guild Hall</b>: home, can't be destroyed, lights and recruits.</span></li>
+              <li><i class="ic">⛱</i><span><b>Market stall</b>: +1 coin a turn when linked to the Hall.</span></li>
+              <li><i class="ic">⚒</i><span><b>Workshop</b>: crafts cards of its suit.</span></li>
+              <li><i class="ic">🏮</i><span><b>Lantern post</b>: lights its clearing and neighbours, recruits.</span></li>
+            </ul></div>
+            <div><h4 style="color:#9a7ce8">Alley Cats (purple)</h4><ul>
+              <li><i class="ic">🐈</i><span><b>Cat</b>: warrior.</span></li>
+              <li><i class="ic" style="color:#9a7ce8">▲</i><span><b>Hideout</b>: +1 action, cards, crafting, recruiting; points every turn after the first.</span></li>
+              <li><i class="ic">▣</i><span><b>Crate</b>: real ones score; decoys trap Guild raiders.</span></li>
+            </ul></div>
+          </div>
+          <p>Your seat colour shows as a sash, collar or flag. Hover over a piece (tap on a phone) to explain it, or click a clearing or its label for a full overview.</p>
+        </details>
         <details class="glogd"><summary>How to play</summary><div class="nmhow">
           <p><b>Goal:</b> first to 30 points. Each side plays by different rules.</p>
           <p><b>Rule a clearing</b> by having more pieces there (warriors plus buildings). You can only move where you rule the clearing you leave or the one you enter.</p>
