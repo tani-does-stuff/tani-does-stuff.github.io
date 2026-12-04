@@ -178,6 +178,7 @@
       /* two players face each other across the ends; more sit along the long sides */
       if (max <= 2) return { x: TB.x + (i ? 1 : -1) * (TB.w / 2 + .45), z: TB.z };
       if (max === 3) return i < 2 ? { x: TB.x + (i ? 1 : -1) * (TB.w / 2 + .45), z: TB.z } : { x: TB.x, z: TB.z - (TB.d / 2 + .75) };
+      if (max === 4) return i < 2 ? { x: TB.x + (i ? 1 : -1) * (TB.w / 2 + .45), z: TB.z } : { x: TB.x + (i === 2 ? -.9 : .9), z: TB.z - (TB.d / 2 + .75) };
       const side = i % 2, k = i >> 1, per = Math.ceil(max / 2);
       return { x: TB.x + (k - (per - 1) / 2) * (TB.w / per), z: TB.z + (side ? 1 : -1) * (TB.d / 2 + .45) };
     }

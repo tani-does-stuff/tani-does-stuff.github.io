@@ -132,7 +132,8 @@ input[type=text]:focus{outline:3px solid var(--blu);outline-offset:1px}
 :is(.nmc,.nmi) .cb{font-style:normal;color:#e8c08a}:is(.nmc,.nmi) .cb.real{color:#7aff9a}:is(.nmc,.nmi) .cb.decoy{color:#ff9a8a}
 :is(.nmc,.nmi) .lt{font-style:normal;color:#ffd27a}
 .fpick{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
-.fcard.off{opacity:.6;border-style:dashed}
+.fcard.off{opacity:.55;border-style:dashed}
+.fcard.taken{opacity:.75}
 .fcard{position:relative;display:grid;grid-template-columns:64px 1fr;gap:4px 10px;text-align:left;border:3px solid #000;border-top:10px solid var(--f);background:#fff6dc;color:var(--ink);padding:8px 10px 10px;box-shadow:3px 3px 0 #000;font:inherit;font-size:14px}
 button.fcard{cursor:pointer}button.fcard:hover{background:#fffbe9}
 .fcard[aria-checked="true"]{background:#fff;outline:3px solid var(--f);outline-offset:2px}
@@ -295,11 +296,12 @@ footer{max-width:1100px;margin:0 auto 30px;padding:0 max(2vw,12px);font-size:13p
           <label class="chk"><input type="checkbox" id="hxFriendly"> Friendly gull: it can't target anyone with 2 glory or less</label>
         </div>
         <div id="nmOpts" hidden>
-          <h2 style="margin-top:6px">Game options</h2>
-          <p class="note" style="margin:0 0 6px">Pick your side. Two players: Lantern Guild against Alley Cats. A third player brings the Mycelium.</p>
-          <div class="fpick" id="nmSide" role="radiogroup" aria-label="Your side"></div>
-          <div class="row" style="margin-top:8px"><button class="btn sm ghost" id="nmSwap" type="button">⇄ Swap sides</button></div>
-          <p class="note" id="nmPracticeP">No one else yet? <button class="btn sm ghost" id="nmPractice" type="button">Practice: 2 sides</button> <button class="btn sm ghost" id="nmPractice3" type="button">Practice: all 3 sides</button></p>
+          <h2 style="margin-top:6px">Pick your factions</h2>
+          <p class="note" style="margin:0 0 6px">Everyone picks a faction card, any line-up for 2 to 4 players. Click yours again to put it back.</p>
+          <div class="fpick" id="nmSide" role="radiogroup" aria-label="Your faction"></div>
+          <p class="note" id="nmDraftNote"></p>
+          <div class="row" style="margin-top:4px"><button class="btn sm ghost" id="nmShuffle" type="button">Shuffle everyone's factions</button></div>
+          <p class="note" id="nmPracticeP">No one else yet? <span id="nmPracticeBtns"></span></p>
         </div>
         <p class="note" id="startNote"></p>
         <div class="row"><button class="btn" id="startGo"><i class="fa-solid fa-play" aria-hidden="true"></i> Start the game</button><button class="btn ghost" id="roomClose">Close the table</button></div>
@@ -313,7 +315,7 @@ footer{max-width:1100px;margin:0 auto 30px;padding:0 max(2vw,12px);font-size:13p
         <div id="gExtra" hidden>
           <p class="note" style="margin:8px 0 4px">Your colour</p>
           <div class="swatches" id="guestSw"></div>
-          <div id="nmWhoG" hidden><p class="note" style="margin:8px 0 6px">Sides (the host picks):</p><div class="fpick" id="nmWho"></div></div>
+          <div id="nmWhoG" hidden><p class="note" style="margin:8px 0 6px">Pick your faction (click it again to put it back):</p><div class="fpick" id="nmWho"></div></div>
           <label class="chk" style="margin-top:8px"><input type="checkbox" id="ready"> I'm ready</label>
         </div>
         <div class="row"><button class="btn ghost" id="leaveRoom">Leave</button></div>
@@ -357,44 +359,16 @@ footer{max-width:1100px;margin:0 auto 30px;padding:0 max(2vw,12px);font-size:13p
         <h3 class="gh" style="margin-top:10px">Your hand</h3>
         <div class="nmhand" id="nmHand"></div>
         <details class="nmleg nmi" open><summary>Legend</summary>
-          <div class="cols">
-            <div><h4 style="color:#fff2b0">Clearing labels</h4><ul>
-              <li><i class="su" style="background:#d8452f">L3</i><span>Suit and number. <b style="color:#ff8a70">L</b>antern, <b style="color:#e8c05a">C</b>oin or <b style="color:#8ab0f0">M</b>oon: cards, crafting and smuggling use the suit.</span></li>
-              <li><i class="w" style="--k:#e2a33a">2</i><span>Guild porters here.</span></li>
-              <li><i class="w cat" style="--k:#9a7ce8">3</i><span>Alley cats here.</span></li>
-              <li><i class="cb"><i class="fa-solid fa-box" aria-hidden="true"></i> ?</i><span>A contraband crate. The Cats see <i class="cb real">real</i> or <i class="cb decoy">decoy</i>.</span></li>
-              <li><i class="lt"><i class="fa-solid fa-sun" aria-hidden="true"></i></i><span>Lit by a lantern post or the Hall, here or next door. No sun means dark.</span></li>
-              <li><i class="ic" style="color:#f2c23a"><i class="fa-solid fa-circle-dot" aria-hidden="true"></i></i><span>A pulsing label: you can pick it now.</span></li>
-            </ul></div>
-            <div><h4 style="color:#e2a33a">Lantern Guild (gold)</h4><ul>
-              <li><i class="ic"><i class="fa-solid fa-person" aria-hidden="true"></i></i><span><b>Porter</b>: warrior.</span></li>
-              <li><i class="ic"><i class="fa-solid fa-landmark" aria-hidden="true"></i></i><span><b>Guild Hall</b>: home, can't be destroyed, lights and recruits.</span></li>
-              <li><i class="ic"><i class="fa-solid fa-store" aria-hidden="true"></i></i><span><b>Market stall</b>: +1 coin a turn when linked to the Hall.</span></li>
-              <li><i class="ic"><i class="fa-solid fa-hammer" aria-hidden="true"></i></i><span><b>Workshop</b>: crafts cards of its suit.</span></li>
-              <li><i class="ic" style="color:#ffd27a"><i class="fa-solid fa-lightbulb" aria-hidden="true"></i></i><span><b>Lantern post</b>: lights its clearing and neighbours, recruits.</span></li>
-            </ul></div>
-            <div><h4 style="color:#9a7ce8">Alley Cats (purple)</h4><ul>
-              <li><i class="ic" style="color:#9a7ce8"><i class="fa-solid fa-cat" aria-hidden="true"></i></i><span><b>Cat</b>: warrior.</span></li>
-              <li><i class="ic" style="color:#9a7ce8"><i class="fa-solid fa-campground" aria-hidden="true"></i></i><span><b>Hideout</b>: +1 action, cards, crafting, recruiting; points every turn after the first.</span></li>
-              <li><i class="ic" style="color:#e8c08a"><i class="fa-solid fa-box" aria-hidden="true"></i></i><span><b>Crate</b>: real ones score; decoys trap Guild raiders.</span></li>
-            </ul></div>
-            <div id="nmLegMyco" hidden><h4 style="color:#4fe0b0">Mycelium (teal)</h4><ul>
-              <li><i class="w myc" style="--k:#4fe0b0">1</i><span><b>Thrall</b>: a taken-over warrior.</span></li>
-              <li><i class="ic" style="color:#4fe0b0"><i class="fa-solid fa-seedling" aria-hidden="true"></i></i><span><b>Mushroom</b>: blooms from 2 spores in the dark; growth, crafting, infecting.</span></li>
-              <li><i class="spo"><i class="fa-solid fa-virus" aria-hidden="true"></i>2</i><span><b>Spores</b>: don't fight or rule. Quiet clearings (spores, no enemy warriors, dark) score: 1 per 3.</span></li>
-              <li><i class="ic"><i class="fa-solid fa-shoe-prints" aria-hidden="true"></i></i><span><b>Stamp</b>: Guild and Cats trample spores where they have warriors.</span></li>
-            </ul></div>
-          </div>
+          <div class="cols" id="nmLegCols"></div>
           <p>Your seat colour shows as a sash, collar or flag. Hover over a piece (tap on a phone) to explain it, or click a clearing or its label for a full overview.</p>
         </details>
         <details class="glogd"><summary>How to play</summary><div class="nmhow">
-          <p><b>Goal:</b> first to 30 points. Each side plays by different rules.</p>
+          <p><b>Goal:</b> first to 30 points. Every faction plays by its own rules (below: the factions in this game). With three or more factions, attackers choose who to fight.</p>
           <p><b>Rule a clearing</b> by having more pieces there (warriors plus buildings). You can only move where you rule the clearing you leave or the one you enter.</p>
           <p><b>Battle:</b> two dice from 0 to 3. The attacker deals the higher roll, the defender the lower, each limited by their warriors there. A defender with no warriors takes one extra hit. Wrecking a building scores 1.</p>
-          <p><b>Lantern Guild:</b> 3 actions a turn (pay 2 coins for one more). Income is 1 coin plus one per market stall linked to the Hall through clearings you rule. Build in ruled, linked clearings; buildings score. Lantern posts light their clearing and its neighbours; you hire porters at posts and the Hall. Raid a lit clearing's crate: real ones score, decoys are traps.</p>
-          <p><b>Alley Cats:</b> 1 action plus one per hideout. Smuggling (free) pays a card of the clearing's suit to place a crate in a dark clearing next to your crates, hideouts or cats; real crates score. Open a hideout (free, two matching cards) on a real crate. Hideouts let you recruit and craft, and every hideout after the first earns 1 point each turn. Heists wreck a Guild building where you have cats and a crate, and steal coins.</p>
-          <p><b>Mycelium (3 players):</b> 2 actions a turn plus free growth: 1 spore, plus 1 per mushroom, placed next to your spores or mushrooms (a clearing holds 3). Drift a spore up to two alleys away by paying a card of that suit. Bloom: 2 spores in a dark clearing with a free slot become a mushroom (it scores). At a mushroom, infect one enemy warrior a turn into a thrall. At the end of your turn, every 3 quiet clearings (spores, no enemy warriors, not lit) score 1. The Guild and Cats can stamp out a spore where they have warriors, and wrecking a mushroom kills its spores. With three players you choose who to attack, and the Guild starts with 2 extra coins.</p>
-          <p><b>Cards:</b> craft items for points, or lasting effects, using free workshops (Guild) or hideouts (Cats) of the right suits. Neon is any suit. Ambush cards deal 2 hits when you're attacked in a matching clearing.</p>
+          <div id="nmHowF"></div>
+          <p><b>Pests and stamping:</b> some factions put pests on the board (the Mycelium's spores). Any other faction can stamp out one where it has warriors (all of them with Firecrackers).</p>
+          <p><b>Cards:</b> craft items for points, or lasting effects, using your free crafting buildings (each faction's own) of the right suits. Neon is any suit. Ambush cards deal 2 hits when you're attacked in a matching clearing.</p>
         </div></details>
         <details class="glogd"><summary>Game log</summary><ol class="glog" id="nmLog"></ol></details>
       </section>
@@ -428,7 +402,10 @@ footer{max-width:1100px;margin:0 auto 30px;padding:0 max(2vw,12px);font-size:13p
 <script src="hexfield/rules.js"></script>
 <script src="hexfield/board3d.js"></script>
 <script src="hexfield/game.js"></script>
-<script src="nightmarket/rules.js"></script>
+<script src="nightmarket/core.js"></script>
+<script src="nightmarket/factions/guild.js"></script>
+<script src="nightmarket/factions/cats.js"></script>
+<script src="nightmarket/factions/myco.js"></script>
 <script src="nightmarket/board3d.js"></script>
 <script src="nightmarket/game.js"></script>
 <script src="bg.js"></script>
