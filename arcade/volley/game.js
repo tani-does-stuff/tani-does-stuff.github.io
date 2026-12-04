@@ -403,7 +403,7 @@
     step(m, inputs);
     for (const e of m.events) { present(e, sess.me); if (sess.kind === "host") sess.sent.push([m.tick, ...e]) }
     if (sess.kind === "host" && m.tick % SNAP_EVERY === 0) sendSnap();
-    if (m.state === "over" && m.timer === 1) onOver();
+    if (m.state === "over" && m.timer === 1 && sess.kind !== "demo") onOver();
     if (sess.kind === "demo" && m.state === "over" && m.timer > 240) startDemo();
   }
 
