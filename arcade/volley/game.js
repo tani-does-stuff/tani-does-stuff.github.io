@@ -561,7 +561,9 @@
   const panels = [...document.querySelectorAll(".panel")];
   let ctlFrom = "pMenu";
   function show(id) {
+    const was = panels.find(p => !p.hidden);
     for (const p of panels) p.hidden = p.id !== id;
+    if (!was || was.id !== id) { const dk = document.querySelector(".body>.deck"); if (dk) dk.scrollTop = 0 }
     document.body.classList.toggle("playing", id === "pPlay");
     if (id === "pControls") $("ctlBack").textContent = ctlFrom === "pPause" ? "Back to pause" : "Back";
   }

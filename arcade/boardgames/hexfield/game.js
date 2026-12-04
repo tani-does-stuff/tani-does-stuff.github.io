@@ -111,17 +111,70 @@
         case "army": return `${P(l[1])} now leads the ${th.army}`;
         case "short": return `The bank ran short of ${RN(l[1])}: nobody gets it`;
         case "map": return `The island this game: ${esc((R.LAYOUTS[l[1]] || R.LAYOUTS.classic).n)}`;
+        case "undo": return `${P(l[1])} took back their last build`;
         case "win": return `${P(l[1])} wins with ${l[2]} ${th.vp}!`;
       }
       return "";
     }
 
+    /* ---------- the dice window (a close-up of the tray, like the Night Market's) ---------- */
+    let rollWin = null, rollT = 0, turnEl = null, turnT = 0, titleT = 0;
+    const FACE = ["rotateY(0deg)", "rotateY(90deg)", "rotateY(180deg)", "rotateY(-90deg)", "rotateX(90deg)", "rotateX(-90deg)"];
+    const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+    const pipFace = n => `<span class="pips">${[...Array(9)].map((_, i) => `<b${PIPS[n].includes(i) ? "" : ' class="no"'}></b>`).join("")}</span>`;
+    function die(n, k) {
+      const others = [1, 2, 3, 4, 5, 6].filter(x => x !== n), faces = [n, ...others];
+      return `<div class="dcube" style="--d:${.9 + k * .25}s"><div class="dspin">${faces.map((x, i) => `<i style="transform:${FACE[i]} translateZ(var(--h))">${pipFace(x)}</i>`).join("")}</div></div>`;
+    }
+    function hideRoll() { if (rollWin) rollWin.classList.remove("show"); clearTimeout(rollT) }
+    function showRoll(l, got) {
+      const scr = $("screen"); if (!scr) return;
+      if (!rollWin) {
+        rollWin = document.createElement("div"); rollWin.className = "nmroll hxroll"; rollWin.setAttribute("role", "dialog"); rollWin.setAttribute("aria-label", "Dice roll");
+        rollWin.addEventListener("click", hideRoll); scr.append(rollWin);
+        addEventListener("keydown", e => { if (e.key === "Escape") hideRoll() });
+      }
+      const [, p, a, b] = l, sum = a + b, pl = v.players[p], col = i => esc(v.players[i].color);
+      const per = new Map();
+      for (const x of got) if (x[0] === "prod") { const m = per.get(x[1]) || [0, 0, 0, 0, 0]; m[x[2]] += x[3]; per.set(x[1], m) }
+      const res = sum === 7
+        ? `<div style="--c:#c0392b"><b>7!</b> ${esc(th.robber)} strikes: anyone holding more than 7 cards drops half, then ${esc(pl.name)} moves it.</div>`
+        : (per.size ? [...per].map(([i, m]) => `<div style="--c:${col(i)}"><b>${esc(NAME(i))}</b> got ${esc(resList(m))}</div>`).join("") : `<div style="--c:#7a6a52">Nobody has anything on a ${sum}.</div>`)
+          + got.filter(x => x[0] === "short").map(x => `<div style="--c:#7a6a52">The bank ran out of ${esc(RN(x[1]))}: nobody gets it.</div>`).join("");
+      rollWin.innerHTML = `<div class="win"><div class="tb"><span>${esc(pl.name.toUpperCase())} ROLLS</span><button type="button" aria-label="Close">×</button></div>
+        <div class="tray"><div class="slot">${die(a, 0)}</div><div class="slot">${die(b, 1)}</div></div>
+        <p class="vs"><b class="sum">${a} + ${b} = ${sum}</b></p>
+        <div class="res">${res}</div><p class="hint">Click to close.</p></div>`;
+      rollWin.classList.remove("show"); void rollWin.offsetWidth; rollWin.classList.add("show");
+      clearTimeout(rollT); rollT = setTimeout(hideRoll, 3800);
+    }
+    function yourTurn() {
+      const scr = $("screen"); if (!scr) return;
+      if (!turnEl) { turnEl = document.createElement("div"); turnEl.className = "yturn"; turnEl.setAttribute("role", "status"); scr.append(turnEl) }
+      const c = v.players[o.seat].color;
+      turnEl.innerHTML = `<b>YOUR TURN</b><small>${v.phase === "setup" ? `Place a ${esc(th.piece.stall)}` : "Roll the dice"}</small>`;
+      turnEl.style.setProperty("--c", c);
+      turnEl.classList.remove("show"); void turnEl.offsetWidth; turnEl.classList.add("show");
+      clearTimeout(turnT); turnT = setTimeout(() => turnEl.classList.remove("show"), 2200);
+      [660, 880].forEach((f, i) => setTimeout(() => tone(f, .14, "triangle", .1), i * 120));
+      if (document.hidden) {
+        const t0 = document.title; let on = false; clearInterval(titleT);
+        titleT = setInterval(() => { on = !on; document.title = on ? "● Your turn · Hexfield" : t0 }, 900);
+        const stop = () => { if (!document.hidden) { clearInterval(titleT); document.title = t0; removeEventListener("visibilitychange", stop) } };
+        addEventListener("visibilitychange", stop);
+      }
+    }
+    addEventListener("keydown", e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z" && v && v.canUndo && !/INPUT|SELECT|TEXTAREA/.test((e.target.tagName || ""))) { e.preventDefault(); act({ k: "undo" }); mode = null } });
+
     function receive(view, lines, away) {
       /* what arrives from the host is shown as text only; colours must be plain #rrggbb */
       for (const p of view.players) { p.color = /^#[0-9a-f]{6}$/i.test(p.color) ? p.color : "#888888"; p.name = String(p.name).slice(0, 14) }
       v = view; awayList = Array.isArray(away) ? away.filter(Number.isInteger) : [];
+      const prevTurn = lastTurn; lastTurn = v.phase === "over" ? -1 : v.turn;
+      let rolled = null; const got = [];
       for (const l of lines || []) {
-        if (l[0] === "roll") { HexBoard.roll(l[2], l[3]); clatter() }
+        if (l[0] === "roll") { HexBoard.roll(l[2], l[3]); clatter(); rolled = l; got.length = 0 }
+        else if (rolled && (l[0] === "prod" || l[0] === "short")) got.push(l);
         else if (l[0] === "build") tone(l[2] === "road" ? 520 : 660, .12);
         else if (l[0] === "win") [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => tone(f, .2, "square", .07), i * 130));
         const w = words(l); if (w) log.push(w);
@@ -130,7 +183,11 @@
       if (v.phase !== "discard" || !v.discard[o.seat]) pickRes = pickRes && pickRes.kind === "discard" ? null : pickRes;
       if (v.turn !== o.seat || v.phase !== "main") mode = null;
       render();
+      if (rolled) showRoll(rolled, got);
+      /* your turn: a pop-up on the board, a chime, and the tab title if you're looking elsewhere */
+      if (v.turn === o.seat && prevTurn !== o.seat && v.phase !== "over") yourTurn();
     }
+    let lastTurn;
     function error(m) { err = m; render() }
 
     /* ---------- the panel ---------- */
@@ -170,6 +227,7 @@
         A.push(`<button class="btn${rollOk ? "" : " ghost"}" data-x="roll" ${rollOk ? "" : "disabled"}><i class="fa-solid fa-dice" aria-hidden="true"></i> Roll</button>`);
         A.push(`<button class="btn sm ghost" data-x="trade" aria-pressed="${!!(pickRes && pickRes.kind === "trade")}" ${mainOk ? "" : "disabled"}>Trade</button>`);
         A.push(`<button class="btn sm red" data-x="end" ${mainOk ? "" : "disabled"}>End turn</button>`);
+        if (myTurn && (v.phase === "main" || v.phase === "setup" || v.phase === "roads")) A.push(`<button class="btn sm ghost" data-x="undo" title="Take back your last build (Ctrl+Z)" ${v.canUndo ? "" : "disabled"}><i class="fa-solid fa-rotate-left" aria-hidden="true"></i> Undo build</button>`);
       }
       setHTML($("gActs"), A.join(""));
       /* the build menu is always open, so everyone can plan: costs, what you can afford, and pieces left */
@@ -247,6 +305,7 @@
       switch (d.x) {
         case "roll": act({ k: "roll" }); break;
         case "end": act({ k: "end" }); pickRes = null; break;
+        case "undo": act({ k: "undo" }); mode = null; break;
         case "buy": act({ k: "buy" }); break;
         case "trade": pickRes = pickRes && pickRes.kind === "trade" ? null : { kind: "trade", give: [0, 0, 0, 0, 0], want: [0, 0, 0, 0, 0] }; render(); break;
         case "offer": act({ k: "offer", give: pickRes.give, want: pickRes.want }); pickRes = null; break;

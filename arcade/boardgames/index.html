@@ -27,7 +27,7 @@ button,input,select{font:inherit}
 .back:hover,.back:focus-visible{border-color:var(--mus);outline:none}
 @media(max-width:520px){.back .long{display:none}}
 
-.cab{max-width:1100px;margin:8px auto 40px;padding:0 max(2vw,12px)}
+.cab{max-width:1680px;margin:8px auto 40px;padding:0 max(2vw,12px)}
 .marquee{position:relative;background:var(--ink);border:6px solid #000;border-bottom:0;padding:16px 22px 14px;overflow:hidden;box-shadow:inset 0 0 0 3px var(--brass),0 0 50px rgba(242,170,58,.25)}
 .marquee::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 46px,rgba(0,0,0,.25) 46px 48px)}
 .marquee h1{position:relative;margin:0;font:400 clamp(30px,6vw,60px)/.95 "Archivo Black",sans-serif;color:var(--mus);letter-spacing:.03em;text-shadow:.05em .05em 0 var(--red),.1em .1em 0 #000}
@@ -69,7 +69,7 @@ button,input,select{font:inherit}
 .btn:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 #000}
 .btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #000}
 .btn:focus-visible{outline:3px solid var(--blu);outline-offset:2px}
-.btn[disabled]{opacity:.45;cursor:not-allowed;transform:none;box-shadow:3px 3px 0 #000}
+.btn[disabled]{background:#d9cfb4;color:#7a6a52;border-color:#7a6a52;cursor:not-allowed;transform:none;box-shadow:none}
 label.f{display:grid;gap:4px;font-weight:600;font-size:14px}
 input[type=text]{border:3px solid #000;background:#fff;color:var(--ink);padding:9px 10px;min-height:46px;width:100%}
 input[type=text]:focus{outline:3px solid var(--blu);outline-offset:1px}
@@ -94,6 +94,17 @@ input[type=text]:focus{outline:3px solid var(--blu);outline-offset:1px}
 .swatches button:disabled{opacity:.3;cursor:not-allowed}
 .swatches button:focus-visible{outline:3px solid var(--blu);outline-offset:3px}
 
+
+/* wide screens: the screen on the left, the menus in a column beside it */
+@media(min-width:1180px){
+ .body{grid-template-columns:minmax(0,1fr) clamp(380px,30vw,540px);align-items:start}
+ .body>.deck{position:sticky;top:12px;max-height:calc(100svh - 24px);overflow:auto;overscroll-behavior:contain}
+}
+/* full screen: board and panel side by side, filling the display */
+.body:fullscreen{max-width:none;width:100vw;height:100vh;overflow:hidden;grid-template-columns:minmax(0,1fr) clamp(340px,28vw,500px);align-items:stretch;padding:12px;gap:12px}
+.body:fullscreen .screen{max-width:none;aspect-ratio:auto;height:calc(100vh - 24px)}
+.body:fullscreen>.deck{max-height:calc(100vh - 24px);overflow:auto;position:static}
+@media(max-width:800px){.body:fullscreen{grid-template-columns:1fr;overflow:auto}.body:fullscreen .screen{height:60vh}}
 /* anything marked hidden stays hidden, whatever its display style */
 [hidden]{display:none!important}
 /* Night Market */
@@ -182,6 +193,14 @@ button.fcard{cursor:pointer}button.fcard:hover{background:#fffbe9}
 @keyframes dres{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 .nmroll .hint{margin:4px 12px 10px;text-align:center;font-size:12px;color:#c9bfa8}
 @media(prefers-reduced-motion:reduce){.dcube,.dspin,.nmroll .res div{animation:none;opacity:1}}
+.hxroll .tray{margin-bottom:2px}.hxroll .sum{font:400 20px "Archivo Black",sans-serif;color:#ffe9a8}
+.pips{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);width:70%;height:70%;gap:2px}
+.pips b{display:block;width:9px;height:9px;border-radius:50%;background:#1d140c;place-self:center}.pips b.no{visibility:hidden}
+.yturn{position:absolute;left:50%;top:38%;z-index:5;transform:translate(-50%,-50%) scale(.7);display:grid;justify-items:center;gap:2px;background:#1d140c;border:4px solid #000;box-shadow:0 0 0 4px var(--c,#f2c23a),8px 8px 0 4px #000;padding:12px 26px;color:#fff6dc;opacity:0;pointer-events:none;transition:opacity .2s,transform .25s cubic-bezier(.2,1.6,.4,1)}
+.yturn b{font:400 clamp(24px,4.5vw,46px)/1 "Archivo Black",sans-serif;color:var(--mus);letter-spacing:.04em;text-shadow:3px 3px 0 #000}
+.yturn small{font:600 clamp(12px,1.6vw,16px) Archivo,sans-serif}
+.yturn.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+@media(prefers-reduced-motion:reduce){.yturn{transition:opacity .2s}}
 .howf{border-left:6px solid var(--f);padding:2px 0 2px 12px;margin:12px 0}
 .howf h4{margin:0 0 4px;font:400 16px "Archivo Black",sans-serif;color:var(--ink)}.howf h4 small{font:600 12px Archivo,sans-serif;color:#5b4a35}
 .howf .hh{margin:8px 0 2px;font:700 13px Archivo,sans-serif;text-transform:uppercase;letter-spacing:.04em;color:#5b4a35}
@@ -241,7 +260,7 @@ button.fcard{cursor:pointer}button.fcard:hover{background:#fffbe9}
 dialog{border:4px solid #000;background:var(--board);color:var(--ink);box-shadow:6px 6px 0 #000;padding:18px;max-width:min(420px,92vw)}
 dialog::backdrop{background:rgba(0,0,0,.6)}
 dialog h2{margin:0 0 8px;font:400 22px "Archivo Black",sans-serif}
-footer{max-width:1100px;margin:0 auto 30px;padding:0 max(2vw,12px);font-size:13px;color:var(--dim)}
+footer{max-width:1680px;margin:0 auto 30px;padding:0 max(2vw,12px);font-size:13px;color:var(--dim)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 </style>
 </head>
@@ -258,7 +277,7 @@ footer{max-width:1100px;margin:0 auto 30px;padding:0 max(2vw,12px);font-size:13p
       <canvas id="gl" aria-label="The bar: a bookcase with game boxes, a chalkboard and a table"></canvas>
       <div class="dither" id="dith"></div><div class="scan"></div>
       <div class="hint3d" id="hint3d" aria-hidden="true"></div>
-      <div class="camctl" id="camctl" hidden role="group" aria-label="Camera"><button data-cam="in" aria-label="Zoom in" title="Zoom in (or scroll / pinch)">+</button><button data-cam="out" aria-label="Zoom out" title="Zoom out">−</button><button data-cam="up" aria-label="Tilt to look down" title="Tilt (or drag up and down)">▲</button><button data-cam="down" aria-label="Tilt to look across" title="Tilt">▼</button><button data-cam="reset" aria-label="Reset the view" title="Reset the view">⟲</button></div>
+      <div class="camctl" id="camctl" hidden role="group" aria-label="Camera"><button data-cam="in" aria-label="Zoom in" title="Zoom in (or scroll / pinch)">+</button><button data-cam="out" aria-label="Zoom out" title="Zoom out">−</button><button data-cam="up" aria-label="Tilt to look down" title="Tilt (or drag up and down)">▲</button><button data-cam="down" aria-label="Tilt to look across" title="Tilt">▼</button><button data-cam="reset" aria-label="Reset the view" title="Reset the view">⟲</button><button data-cam="full" aria-label="Full screen" title="Full screen (F)"><i class="fa-solid fa-expand" aria-hidden="true"></i></button></div>
     </div>
 
     <div class="deck">

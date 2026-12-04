@@ -96,7 +96,7 @@
     let y = 8;
     lines.forEach((l, i) => {
       x.font = i === 0 ? "bold 16px Arial Black, Arial, sans-serif" : "11px monospace";
-      x.fillStyle = i === 0 ? "#ffffff" : l.c || "#dfe7df";
+      x.fillStyle = i === 0 ? "#ffffff" : l.c && l.c !== "#161616" ? l.c : "#dfe7df";
       for (const part of wrap(x, l.t || l, 146)) { x.fillText(part, 8, y); y += i === 0 ? 20 : 13 }
       if (i === 0) y += 2;
     });
@@ -256,10 +256,19 @@
   const up = e => { ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch0 = 0 };
   canvas.addEventListener("pointerup", up); canvas.addEventListener("pointercancel", up);
   canvas.addEventListener("wheel", e => { if (view !== "board") return; e.preventDefault(); BC.dist *= Math.exp(e.deltaY * .0012); clampBC() }, { passive: false });
+  /* full screen: the board and the game panel together (the panel moves beside the board) */
+  function toggleFull() {
+    const el = canvas.closest(".body") || canvas.parentElement;
+    if (document.fullscreenElement) document.exitFullscreen && document.exitFullscreen();
+    else if (el.requestFullscreen) el.requestFullscreen().catch(() => {});
+    else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+  }
+  addEventListener("keydown", e => { if (e.key.toLowerCase() === "f" && view === "board" && !e.ctrlKey && !e.metaKey && !e.altKey && !/INPUT|SELECT|TEXTAREA/.test(e.target.tagName || "")) toggleFull() });
   const camctl = document.getElementById("camctl");
   if (camctl) camctl.addEventListener("click", e => {
     const b = e.target.closest("[data-cam]"); if (!b) return;
     const c = b.dataset.cam;
+    if (c === "full") { toggleFull(); return }
     if (c === "in") BC.dist *= .85; else if (c === "out") BC.dist /= .85; else if (c === "up") BC.pitch += .12; else if (c === "down") BC.pitch -= .12; else { BC.pitch = BC0.pitch; BC.dist = BC0.dist }
     clampBC();
   });

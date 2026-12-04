@@ -8,14 +8,14 @@
       blurb: "Islands drifting above the clouds, tied together with rope bridges.",
       res: [
         { n: "Cloudwood", c: "#3f8f5f", d: "timber from the cloud forests" },
-        { n: "Stone", c: "#a3a8b0", d: "blocks cut from quarry islands" },
+        { n: "Stone", c: "#f0a060", d: "blocks cut from quarry islands" },
         { n: "Feathers", c: "#7cc4e8", d: "shed by the giant sky birds" },
         { n: "Sky wheat", c: "#e3c25b", d: "grown on the windy terraces" },
         { n: "Crystal", c: "#a9b4cc", d: "mined from the crystal peaks" }
       ],
       tile: {
-        wood: { n: "Cloudwood forest", c: 0x2f8a3a }, brick: { n: "Stone quarry", c: 0x6f7686 }, wool: { n: "Feather nests", c: 0x3d9ccc },
-        grain: { n: "Sky wheat fields", c: 0xd6a21e }, ore: { n: "Crystal peaks", c: 0x6f7c9c }, desert: { n: "Cloud bank", c: 0xf4f6fa }
+        wood: { n: "Cloudwood forest", c: 0x2f8a3a }, brick: { n: "Stone quarry", c: 0xf25a14 }, wool: { n: "Feather nests", c: 0x3d9ccc },
+        grain: { n: "Sky wheat fields", c: 0xd6a21e }, ore: { n: "Crystal peaks", c: 0x7d9be0 }, desert: { n: "Cloud bank", c: 0xf4f6fa }
       },
       piece: { road: "rope bridge", stall: "cottage", city: "airship dock" },
       pieces: { road: "rope bridges", stall: "cottages", city: "airship docks" },

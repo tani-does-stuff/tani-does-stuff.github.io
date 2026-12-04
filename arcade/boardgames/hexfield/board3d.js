@@ -87,7 +87,7 @@
       const [x, z] = at(k);
       let m;
       if (t === "wood") { m = new T.Mesh(new T.ConeGeometry(.16, .45, 5), M(0x2a6a42)); m.position.set(x, .35, z) }
-      else if (t === "brick") { m = new T.Mesh(new T.BoxGeometry(.22, .16, .18), M(0x7d7264)); m.position.set(x, .21, z); m.rotation.y = rnd() }
+      else if (t === "brick") { m = new T.Mesh(new T.BoxGeometry(.22, .16, .18), M(0xf2a46a)); m.position.set(x, .21, z); m.rotation.y = rnd() }
       else if (t === "wool") { m = new T.Mesh(new T.SphereGeometry(.12, 6, 4), M(0xf6f2e6)); m.position.set(x, .2, z); m.scale.set(1.3, .7, 1) }
       else if (t === "grain") { m = new T.Mesh(new T.CylinderGeometry(.05, .07, .32, 5), M(0xf2d27a)); m.position.set(x, .29, z) }
       else if (t === "ore") { m = new T.Mesh(new T.ConeGeometry(.12, .5, 4), own(0xd6e2ee, .25)); m.position.set(x, .38, z); m.rotation.z = (rnd() - .5) * .4 }
@@ -146,7 +146,7 @@
       const g = G.hexes[hi], m = new T.Mesh(new T.RingGeometry(.7, .86, 6), markM); m.rotation.x = -Math.PI / 2; m.rotation.z = Math.PI / 6; m.position.set(g.x, .16, g.z); m.renderOrder = 7; marks.add(m);
       const hit = new T.Mesh(new T.CylinderGeometry(.9, .9, .6, 6), hitM); hit.position.set(g.x, .1, g.z); hit.userData = { kind: "hex", i: hi }; marks.add(hit); picks.push(hit);
     }
-    if (col) markM.color.copy(col); else markM.color.set(0xf2c23a);
+    if (col && col.getHSL({}).l > .2) markM.color.copy(col); else markM.color.set(0xf2c23a);
   }
   BAR.ctx.click(e => {
     if (!root.visible || !picks.length || BAR.ctx.view() !== "board") return;

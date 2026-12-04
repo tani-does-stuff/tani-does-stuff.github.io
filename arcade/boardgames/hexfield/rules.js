@@ -270,7 +270,29 @@
 
   /* ---------- actions ---------- */
   /* apply(state, seat, action, rand) -> error string, or "" when done. Mutates state; new log lines are appended. */
+  /* undo: the last building you placed can be taken back, as long as nothing else has happened since
+     (no roll, trade, card, or the next player's turn) and it didn't win the game */
+  const UNDOABLE = { place: 1, road: 1, stall: 1, city: 1 };
   function apply(s, p, a, rand) {
+    if (a && a.k === "undo") {
+      const u = s.undo;
+      if (!u || u.p !== p || s.turn !== p || s.phase === "over") return "Nothing to undo.";
+      const log = s.log, stack = u.stack, back = JSON.parse(stack.pop());
+      for (const k of Object.keys(s)) delete s[k];
+      Object.assign(s, back, { log, undo: stack.length ? { p, stack } : null });
+      s.log.push(["undo", p]);
+      return "";
+    }
+    const turnNo = s.turnNo, setupRoad = s.phase === "setup" && a && a.k === "road";
+    const snap = a && UNDOABLE[a.k] && s.turn === p && !setupRoad ? JSON.stringify(Object.assign({}, s, { log: [], undo: null })) : null;
+    const err = apply0(s, p, a, rand);
+    if (!err) {
+      if (snap && s.phase !== "over" && s.turn === p && s.turnNo === turnNo) { const stack = s.undo && s.undo.p === p ? s.undo.stack : []; stack.push(snap); if (stack.length > 20) stack.shift(); s.undo = { p, stack } }
+      else if (!a || (a.k !== "accept" && a.k !== "decline" && a.k !== "discard")) s.undo = null;
+    }
+    return err;
+  }
+  function apply0(s, p, a, rand) {
     rand = rand || cryptoRand;
     if (!a || typeof a.k !== "string") return "Unknown action.";
     if (s.phase === "over") return "The game is over.";
@@ -467,7 +489,7 @@
       phase: s.phase, turn: s.turn, turnNo: s.turnNo, setup: s.phase === "setup" ? { need: s.setup.need, last: s.setup.last, round: s.setup.step < s.n ? 1 : 2 } : null,
       dice: s.dice, discard: s.discard, steal: s.steal, devPlayed: s.devPlayed, freeRoads: s.freeRoads,
       longest: s.longest, army: s.army, trade: s.trade, winner: s.winner,
-      rates: rates(s, p), legal: legal(s, p)
+      rates: rates(s, p), legal: legal(s, p), canUndo: !!(s.undo && s.undo.p === p && s.turn === p && s.phase !== "over")
     };
   }
   /* log lines one player may see (a steal shows the card only to the two people involved) */
