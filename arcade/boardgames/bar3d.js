@@ -177,6 +177,7 @@
     if (shape === "long") {
       /* two players face each other across the ends; more sit along the long sides */
       if (max <= 2) return { x: TB.x + (i ? 1 : -1) * (TB.w / 2 + .45), z: TB.z };
+      if (max === 3) return i < 2 ? { x: TB.x + (i ? 1 : -1) * (TB.w / 2 + .45), z: TB.z } : { x: TB.x, z: TB.z - (TB.d / 2 + .75) };
       const side = i % 2, k = i >> 1, per = Math.ceil(max / 2);
       return { x: TB.x + (k - (per - 1) / 2) * (TB.w / per), z: TB.z + (side ? 1 : -1) * (TB.d / 2 + .45) };
     }
@@ -306,6 +307,6 @@
     table,
     onPick(f) { onPick = f },
     /* for game boards built on top of the bar (hexfield/board3d.js) */
-    ctx: { scene, T, X, M, TB, cam, boardCam, shape: () => shape, canvas, ray, ndc, reduce, frame: f => frameHooks.push(f), click: f => clickHooks.push(f), view: () => view }
+    ctx: { scene, T, X, M, TB, cam, boardCam, seatPos: (i, max) => { const o = shape; shape = "long"; const p = seatPos(i, max); shape = o; return p }, shape: () => shape, canvas, ray, ndc, reduce, frame: f => frameHooks.push(f), click: f => clickHooks.push(f), view: () => view }
   };
 })();

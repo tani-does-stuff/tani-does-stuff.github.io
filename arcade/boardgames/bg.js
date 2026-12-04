@@ -34,7 +34,7 @@
   const GAMES = {
     hexfield: { title: "Hexfield", tag: "trade · build · settle", min: 3, max: 4, time: "60–90 min", cover: hexCover, spine: 0xc0392b, playable: true,
       blurb: "Sky Islands: settle islands drifting above the clouds. Gather cloudwood, stone, feathers, sky wheat and crystal, trade with the table, string rope bridges, and race to ten glory." },
-    nightmarket: { title: "Night Market", tag: "lanterns vs alley cats", min: 2, max: 2, time: "45–75 min", cover: nmCover, spine: 0x2a2440, playable: true, table: "long",
+    nightmarket: { title: "Night Market", tag: "lanterns vs alley cats vs mycelium", min: 2, max: 3, time: "45–75 min", cover: nmCover, spine: 0x2a2440, playable: true, table: "long",
       blurb: "Two sides, two rulebooks. The Lantern Guild builds stalls and lights up the streets; the Alley Cats smuggle crates through the dark, open hideouts and pull heists. Some crates are decoys." }
   };
   const COLORS = [["Red", "#d8321f"], ["Blue", "#2a8fd8"], ["Gold", "#f2c23a"], ["Green", "#2f9a5c"], ["Pink", "#b8206a"], ["White", "#f6ecd0"]];
@@ -173,40 +173,51 @@
   $("hxTheme").onchange = e => { HX.theme = e.target.value; lobbyOut() };
   for (const [id, key, num] of [["hxBoard", "board", false], ["hxTarget", "target", true]]) $(id).onclick = e => { const b = e.target.closest("button"); if (!b) return; $(id).querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); HX[key] = num ? +b.dataset.v : b.dataset.v; lobbyOut() };
   $("hxFriendly").onchange = e => { HX.friendly = e.target.checked; lobbyOut() };
-  /* Night Market options (host): which side the host plays */
-  const NM = { side: 0 };
-  /* the side picker: two faction cards, each saying who plays it */
+  /* Night Market options (host): which faction the host plays. Two players: Guild and Cats; a third brings the Mycelium */
+  const NM = { pick: "guild" };
+  const NMFACS = ["guild", "cats", "myco"];
+  function nmOrder(n) {
+    const facs = n >= 3 ? NMFACS : NMFACS.slice(0, 2), mine = facs.includes(NM.pick) ? NM.pick : facs[0];
+    return [mine, ...facs.filter(f => f !== mine)];
+  }
+  /* the side picker: a card per faction, each saying who plays it */
   const PIX = {
     guild: ["................", "......####......", ".....######.....", "...##########...", "......cccc....LL", "......c#cc....LL", "......cccc....|.", ".....gggggg...|.", "....gssggggg..|.", "....ggssgggg..|.", "....gggssggg..|.", "....gggggsgg..|.", ".....gggggg...|.", ".....gg..gg.....", ".....kk..kk.....", "................"],
-    cats: ["................", "..p...p.........", "..pp.pp.........", "..ppppp.........", "..pEpEp.......p.", "..ppppp.......p.", "...sss.......p..", "..ppppppppppp...", "..ppppppppppp...", "..ppppppppppp...", "..pp.pp..pp.pp..", "..pp.pp..pp.pp..", "................", "................", "................", "................"]
+    cats: ["................", "..p...p.........", "..pp.pp.........", "..ppppp.........", "..pEpEp.......p.", "..ppppp.......p.", "...sss.......p..", "..ppppppppppp...", "..ppppppppppp...", "..ppppppppppp...", "..pp.pp..pp.pp..", "..pp.pp..pp.pp..", "................", "................", "................", "................"],
+    myco: ["................", "....mmmmmmm.....", "..mmmwmmmwmmm...", ".mmmmmmmmmmmmm..", ".mmwmmmmmmwmmm..", "..ddddddddddd...", ".....SSSSS......", ".....SSSSS....w.", "......SSS....mmm", "......SSS....ddd", "......SsS.....S.", ".....SSSSS....S.", "....SSSSSSS...S.", "...vvvvvvvvvvvv.", "..v.v..v..v..v..", "................"]
   };
   function pixSVG(f, trim) {
-    const C = { "#": "#b08a4a", c: "#e8b48c", L: "#ffcf6a", "|": "#5a371c", g: "#e2a33a", s: trim, k: "#2a180c", p: "#7a5cc8", E: "#c8ff6a" };
+    const C = { "#": "#b08a4a", c: "#e8b48c", L: "#ffcf6a", "|": "#5a371c", g: "#e2a33a", s: trim, k: "#2a180c", p: "#7a5cc8", E: "#c8ff6a", m: "#3fd6a6", w: "#d8fff0", d: "#2a6a58", S: "#e8e0c8", v: "#4fe0b0" };
     let r = ""; PIX[f].forEach((row, y) => [...row].forEach((ch, x) => { if (C[ch]) r += `<rect x="${x}" y="${y}" width="1" height="1" fill="${C[ch]}"/>` }));
     return `<svg viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges">${r}</svg>`;
   }
   const FINFO = {
     guild: { n: "Lantern Guild", c: "#e2a33a", line: "Builds, earns coins, lights the streets.", tag: "Easier to learn", pts: ["3 actions a turn, and 2 coins buy one more", "Market stalls linked to the Guild Hall pay coins every turn", "Lantern posts light the streets so you can raid crates"] },
-    cats: { n: "Alley Cats", c: "#9a7ce8", line: "Hides, smuggles, steals.", tag: "Tricky · bluffing", pts: ["Smuggle crates into dark streets: some are decoys", "Hideouts give more actions and points every turn", "Heists wreck Guild buildings and steal coins"] }
+    cats: { n: "Alley Cats", c: "#9a7ce8", line: "Hides, smuggles, steals.", tag: "Tricky · bluffing", pts: ["Smuggle crates into dark streets: some are decoys", "Hideouts give more actions and points every turn", "Heists wreck Guild buildings and steal coins"] },
+    myco: { n: "Mycelium", c: "#4fe0b0", line: "Spreads, blooms, takes over.", tag: "Unusual · third player", pts: ["Grows free spores every turn: they don't fight, but they spread", "Blooms mushrooms in the dark and infects enemy warriors into thralls", "Scores for quiet clearings: spores, no enemies, no light"] }
   };
-  /* side: 0 = the host plays the Guild. names: [seat0, seat1]. cols: seat colours. me: my seat (or -1). pick: clickable */
-  function nmPicker(el, side, names, cols, me, pick) {
-    const guildSeat = side === 1 ? 1 : 0;
-    const html = ["guild", "cats"].map(f => {
-      const I = FINFO[f], seat = f === "guild" ? guildSeat : 1 - guildSeat, nm = names[seat], mine = seat === me, tag = pick ? "button" : "div";
-      return `<${tag} class="fcard" style="--f:${I.c}" data-f="${f}"${pick ? ` type="button" role="radio" aria-checked="${mine}"` : ""}>${mine ? `<span class="you">YOU</span>` : ""}${pixSVG(f, cols[seat] || "#888")}<h4>${I.n}</h4><span class="pl">${nm ? `Played by <b>${esc(nm)}</b>` : "Waiting for a player"}</span><span class="tag">${I.tag}</span><ul><li><b>${I.line}</b></li>${I.pts.map(p => `<li>${p}</li>`).join("")}</ul></${tag}>`;
+  /* order: the faction per seat. names, cols: per seat. me: my seat (or -1). pick: clickable (the host) */
+  function nmPicker(el, order, names, cols, me, pick) {
+    const html = NMFACS.map(f => {
+      const I = FINFO[f], seat = order.indexOf(f), nm = seat >= 0 ? names[seat] : null, mine = seat >= 0 && seat === me, off = seat < 0, tag = pick && !off ? "button" : "div";
+      return `<${tag} class="fcard${off ? " off" : ""}" style="--f:${I.c}" data-f="${f}"${tag === "button" ? ` type="button" role="radio" aria-checked="${mine}"` : ""}>${mine ? `<span class="you">YOU</span>` : ""}${pixSVG(f, (seat >= 0 && cols[seat]) || "#888")}<h4>${I.n}</h4><span class="pl">${off ? "Joins when a third player sits down" : nm ? `Played by <b>${esc(nm)}</b>` : "Waiting for a player"}</span><span class="tag">${I.tag}</span><ul><li><b>${I.line}</b></li>${I.pts.map(p => `<li>${p}</li>`).join("")}</ul></${tag}>`;
     }).join("");
     if (el._h !== html) { el.innerHTML = html; el._h = html }
   }
+  const hexOf = p => p ? parseInt(COLORS[p.c][1].slice(1), 16) : 0x888888;
+  const trimsOf = (ps, order) => Object.fromEntries(order.map((f, i) => [f, hexOf(ps[i])]));
   function nmSides() {
     if (!room || room.game !== "nightmarket") return;
-    const ps = seated(); nmPicker($("nmSide"), NM.side, [ps[0] && ps[0].n, ps[1] && ps[1].n], [ps[0] && COLORS[ps[0].c][1], ps[1] && COLORS[ps[1].c][1]], 0, true);
-    NMBoard.minis(true, NM.side === 1 ? 1 : 0, { guild: hexOf(ps[NM.side === 1 ? 1 : 0]), cats: hexOf(ps[NM.side === 1 ? 0 : 1]) });
+    const ps = seated(), order = nmOrder(Math.max(2, ps.length));
+    nmPicker($("nmSide"), order, ps.map(p => p.n), ps.map(p => COLORS[p.c][1]), 0, true);
+    NMBoard.minis(true, order, trimsOf(ps, order));
   }
-  const hexOf = p => p ? parseInt(COLORS[p.c][1].slice(1), 16) : 0x888888;
-  $("nmSide").onclick = e => { const b = e.target.closest("[data-f]"); if (!b) return; NM.side = b.dataset.f === "guild" ? 0 : 1; nmSides(); lobbyOut() };
-  $("nmSwap").onclick = () => { NM.side = NM.side ? 0 : 1; nmSides(); lobbyOut() };
-  $("nmPractice").onclick = () => { if (!room || room.H.inside().length) return; room.playing = true; room.H.inGame = true; startNM([{ n: myName(), c: room.me.c, r: true, h: true }, { n: "Practice", c: room.me.c === 1 ? 0 : 1, r: true, h: false }], 0, NM, true, true) };
+  const nmOpts = () => ({ pick: NM.pick, order: nmOrder(room ? seated().length : 2) });
+  $("nmSide").onclick = e => { const b = e.target.closest("button[data-f]"); if (!b) return; NM.pick = b.dataset.f; nmSides(); lobbyOut() };
+  $("nmSwap").onclick = () => { const o = nmOrder(room ? Math.max(2, seated().length) : 2); NM.pick = o[1]; nmSides(); lobbyOut() };
+  const practice = n => { if (!room || room.H.inside().length) return; room.playing = true; room.H.inGame = true; const ps = [{ n: myName(), c: room.me.c, r: true, h: true }]; for (let k = 1; k < n; k++) ps.push({ n: "Practice " + k, c: (room.me.c + k) % COLORS.length, r: true, h: false }); startNM(ps, 0, { order: nmOrder(n) }, true, true) };
+  $("nmPractice").onclick = () => practice(2);
+  $("nmPractice3").onclick = () => practice(3);
   const hxSummary = o => `${(HexThemes[o.theme] || HexThemes.sky).name} · ${o.board === "balanced" ? "balanced" : "random"} island · ${o.target} ${(HexThemes[o.theme] || HexThemes.sky).vp} to win${o.friendly ? " · friendly gull" : ""}`;
 
   function renderRoom() {
@@ -214,7 +225,7 @@
     const g = GAMES[room.game], ps = seated();
     $("hxOpts").hidden = room.game !== "hexfield";
     $("nmOpts").hidden = room.game !== "nightmarket";
-    $("nmPractice").hidden = ps.length > 1;
+    $("nmPractice").hidden = $("nmPractice3").hidden = ps.length > 1; $("nmPracticeP").hidden = ps.length > 1;
     if (room.game === "nightmarket") nmSides(); else NMBoard.minis(false);
     $("roomH").textContent = `Your ${g.title} table`;
     const who = $("who"); who.textContent = "";
@@ -234,7 +245,7 @@
   function lobbyOut() {
     if (!room || !room.H) return;
     const ps = seated().map(p => ({ n: p.n, c: p.c, r: p.r, h: p.h }));
-    room.H.inside().forEach((g, i) => room.H.send(g, { t: "lobby", game: room.game, max: room.max, players: ps, you: i + 1, opts: room.game === "hexfield" ? HX : room.game === "nightmarket" ? NM : null }));
+    room.H.inside().forEach((g, i) => room.H.send(g, { t: "lobby", game: room.game, max: room.max, players: ps, you: i + 1, opts: room.game === "hexfield" ? HX : room.game === "nightmarket" ? nmOpts() : null }));
   }
   $("lock").onchange = e => { if (room) room.H.locked = e.target.checked };
   $("newCode").onclick = () => { if (!room) return; $("roomCode").textContent = "····-····"; room.H.rotate() };
@@ -245,15 +256,14 @@
     if (!room || $("startGo").disabled) return;
     room.playing = true; room.H.inGame = true;
     const ps = seated().map(p => ({ n: p.n, c: p.c, r: p.r, h: p.h }));
-    room.H.inside().forEach((g, i) => { g.seat = i + 1; room.H.send(g, { t: "go", game: room.game, players: ps, you: i + 1, opts: room.game === "hexfield" ? HX : room.game === "nightmarket" ? NM : null }) });
+    room.H.inside().forEach((g, i) => { g.seat = i + 1; room.H.send(g, { t: "go", game: room.game, players: ps, you: i + 1, opts: room.game === "hexfield" ? HX : room.game === "nightmarket" ? nmOpts() : null }) });
     if (room.game === "hexfield") startHex(ps, 0, HX, true);
-    else if (room.game === "nightmarket") startNM(ps, 0, NM, true, false);
+    else if (room.game === "nightmarket") startNM(ps, 0, nmOpts(), true, false);
     else playView(room.game, ps, 0, true);
   };
   /* ---------- Night Market ---------- */
   function startNM(ps, me, opts, host, practice) {
     table3d(ps, ps.length, me, "nightmarket", true, true);
-    const guildSeat = opts && +opts.side === 1 ? 1 : 0;
     room.ctrl = NMGame.Client({
       seat: me, host, hotseat: !!practice,
       send: host ? (a => { const e = room.nm.apply(practice ? room.nm.actor() : 0, a); if (e) room.ctrl.error(e) }) : (a => room.G.send({ t: "nm", a })),
@@ -261,7 +271,7 @@
     });
     if (host) {
       const players = ps.map(p => ({ name: p.n, color: COLORS[p.c][1] }));
-      room.nm = NMGame.Host(players, { guildSeat }, (seat, v, lines, actor) => {
+      room.nm = NMGame.Host(players, { order: opts && opts.order }, (seat, v, lines, actor) => {
         if (practice) { if (seat === actor && room && room.ctrl) room.ctrl.receive(v, lines); return }   /* one screen: show whoever acts now */
         if (seat === 0) { if (room && room.ctrl) room.ctrl.receive(v, lines); return }
         const g = room.H.inside().find(x => x.seat === seat); if (g) room.H.send(g, { t: "nm", v, log: lines });
@@ -345,9 +355,11 @@
       table3d(ps, max, you, d.game, false);
       $("nmWhoG").hidden = d.game !== "nightmarket";
       if (d.game === "nightmarket") {
-        const side = d.opts && +d.opts.side === 1 ? 1 : 0, gs = side;
-        nmPicker($("nmWho"), side, [ps[0] && ps[0].n, ps[1] && ps[1].n], [ps[0] && COLORS[ps[0].c][1], ps[1] && COLORS[ps[1].c][1]], you, false);
-        NMBoard.minis(true, gs, { guild: hexOf(ps[gs]), cats: hexOf(ps[1 - gs]) });
+        /* the host sends the faction for each seat; check it before using it */
+        const want = ps.length >= 3 ? NMFACS : NMFACS.slice(0, 2), got = d.opts && Array.isArray(d.opts.order) ? d.opts.order.slice(0, ps.length) : [];
+        const order = got.length === want.length && want.every(f => got.includes(f)) ? got : want;
+        nmPicker($("nmWho"), order, ps.map(p => p.n), ps.map(p => COLORS[p.c][1]), you, false);
+        NMBoard.minis(true, order, trimsOf(ps, order));
       } else NMBoard.minis(false);
       const mine = ps[you] ? ps[you].c : 0;
       swatches($("guestSw"), mine, ps.map(p => p.c), c => room.G.send({ t: "col", c }));

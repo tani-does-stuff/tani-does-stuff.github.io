@@ -19,8 +19,8 @@
   const place = (m, p, r) => { m.position.set(p[0], p[1], p[2]); if (r) m.rotation.set(r[0], r[1], r[2]); return m };
   let onPick = noop;
   /* each faction has its own look; the player's seat colour is the trim (sash, collar, pennant) */
-  const FCOL = { guild: 0xe2a33a, cats: 0x7a5cc8 }, FCSS = { guild: "#e2a33a", cats: "#9a7ce8" };
-  let trim = { guild: 0xd8452f, cats: 0x2a8fd8 };
+  const FCOL = { guild: 0xe2a33a, cats: 0x7a5cc8, myco: 0x3fd6a6 }, FCSS = { guild: "#e2a33a", cats: "#9a7ce8", myco: "#4fe0b0" };
+  let trim = { guild: 0xd8452f, cats: 0x2a8fd8, myco: 0x2fa84f };
 
   /* ---------- the street (built once) ---------- */
   const cobble = X.tex([32, 32], (x, w, h) => { x.fillStyle = "#3b3a44"; x.fillRect(0, 0, w, h); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { x.fillStyle = `hsl(240,6%,${24 + ((i * 7 + j * 13) % 9)}%)`; x.fillRect(i * 8 + (j % 2) * 4, j * 8, 7, 7) } }, [3, 3]);
@@ -78,6 +78,20 @@
     g.add(place(new T.Mesh(new T.BoxGeometry(.028, .18, .028), m), [-.12, .17, 0], [0, 0, .35]));
     g.scale.setScalar(1.6); return g;
   }
+  /* a thrall: a taken-over warrior, pale and hunched, with a glowing mushroom growing from its head */
+  function thrall(tr) {
+    const g = new T.Group(), body = M(0x7d8f86), cap = own(FCOL.myco, .7);
+    g.add(place(new T.Mesh(new T.CylinderGeometry(.07, .1, .22, 6), body), [0, .12, 0], [0, 0, .12]));
+    g.add(place(new T.Mesh(new T.BoxGeometry(.19, .04, .19), own(tr, .35)), [0, .17, 0], [0, 0, -.3]));
+    g.add(place(new T.Mesh(new T.BoxGeometry(.1, .1, .1), M(0xa9b8a0)), [.03, .27, 0]));
+    for (const z of [-1, 1]) g.add(place(new T.Mesh(new T.BoxGeometry(.012, .02, .02), glow(0x9affd8)), [.082, .28, z * .025]));
+    g.add(place(new T.Mesh(new T.CylinderGeometry(.018, .025, .07, 5), M(0xe8e0c8)), [.02, .35, 0]));
+    g.add(place(new T.Mesh(new T.ConeGeometry(.09, .06, 7), cap), [.02, .41, 0]));
+    for (const s of [-1, 1]) g.add(place(new T.Mesh(new T.BoxGeometry(.035, .14, .035), body), [.05, .1, s * .08], [0, 0, .6]));
+    g.scale.setScalar(1.55); return g;
+  }
+  const SPOREM = new T.MeshBasicMaterial({ color: 0x8affd6 });
+  function spore() { const m = new T.Mesh(new T.OctahedronGeometry(.07, 0), SPOREM); m.userData.bob = Math.random() * 6; return m }
   function building(t, col, tr) {
     const g = new T.Group(), m = own(col, .3), wood = M(0x5a371c);
     /* a little pennant in the player's colour on every building */
@@ -103,6 +117,13 @@
       g.add(place(new T.Mesh(new T.BoxGeometry(.18, .03, .03), M(0x2a2630)), [.07, .58, 0]));
       g.add(place(new T.Mesh(new T.BoxGeometry(.1, .13, .1), glow(0xffd27a)), [.14, .5, 0]));
       g.add(place(new T.Mesh(new T.BoxGeometry(.13, .02, .13), m), [.14, .58, 0]));
+    } else if (t === "mushroom") {
+      /* a fruiting body: a pale stem, a glowing cap with spots, and two small ones beside it */
+      g.add(place(new T.Mesh(new T.CylinderGeometry(.06, .09, .3, 7), M(0xe8e0c8)), [0, .15, 0]));
+      g.add(place(new T.Mesh(new T.SphereGeometry(.22, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2), own(col, .65)), [0, .29, 0]));
+      g.add(place(new T.Mesh(new T.CylinderGeometry(.22, .2, .03, 8), M(0x2a6a58)), [0, .29, 0]));
+      for (const [x, z] of [[.1, .08], [-.08, .1], [.02, -.13], [-.12, -.05]]) g.add(place(new T.Mesh(new T.BoxGeometry(.04, .02, .04), glow(0xd8fff0)), [x, .4, z]));
+      for (const [x, z, k] of [[.18, .1, .5], [-.16, .12, .4]]) { g.add(place(new T.Mesh(new T.CylinderGeometry(.02, .03, .12 * k * 2, 5), M(0xe8e0c8)), [x, .06 * k * 2, z])); g.add(place(new T.Mesh(new T.ConeGeometry(.08 * k * 1.6, .06, 6), own(col, .6)), [x, .13 * k * 2 + .02, z])) }
     } else if (t === "hideout") {
       g.add(place(new T.Mesh(new T.ConeGeometry(.26, .32, 4), own(col, .3)), [0, .16, 0], [0, Math.PI / 4, 0]));
       g.add(place(new T.Mesh(new T.BoxGeometry(.14, .14, .14), M(0x7a5530)), [.2, .07, .1]));
@@ -140,6 +161,8 @@
       chips[i].style.display = off ? "none" : "";
       if (!off) { chips[i].style.left = ((v3.x + 1) * 50).toFixed(2) + "%"; chips[i].style.top = ((1 - v3.y) * 50).toFixed(2) + "%" }
     });
+    const t = performance.now() / 1000;
+    pieces.children.forEach(o => { if (o.userData.bob != null) { o.position.y = .36 + Math.sin(t * 1.8 + o.userData.bob) * .05; o.rotation.y = t + o.userData.bob } });
     pieces.children.forEach(o => { if (o.userData.flicker) o.userData.flicker.material.color.setHex(Math.random() < .03 ? 0xb88a3a : 0xffd27a) });
   });
 
@@ -149,31 +172,41 @@
   const SOLO = [], DUO = [];
   for (let r = 0; r < 2; r++) for (let k = 0; k < 3; k++) SOLO.push({ x: -.3 + k * .3, z: .24 + r * .3 });
   for (let r = 0; r < 3; r++) for (let k = 0; k < 2; k++) DUO.push({ x: .17 + k * .28, z: .1 + r * .25 });
+  const TRIO = []; for (let r = 0; r < 2; r++) for (let k = 0; k < 2; k++) TRIO.push({ x: -.11 + k * .22, z: .16 + r * .26 });
+  const war = (c, f) => f === "guild" ? c.g : f === "cats" ? c.c : (c.m || 0);
   function update(v, targets, me) {
     lastV = v; hov = null; olClear();
     if (ovr != null) { const h = overviewHTML(ovr), dock = document.getElementById("nmInfo"); if (!tip.hidden && tip._h !== h) { tip.innerHTML = h; tip._h = h } if (dock && !dock.hidden && dock._h !== h) { dock.innerHTML = h; dock._h = h } }
     pieces.clear();
-    const gc = FCOL.guild, cc = FCOL.cats;
+    const facs = v.facs || ["guild", "cats"];
     v.cl.forEach((c, i) => {
       const P = R.CL[i];
       /* light: a warm pool on lit plazas */
       if (v.lit[i]) { const pool = new T.Mesh(new T.CircleGeometry(1.05, 18), LITC); pool.rotation.x = -Math.PI / 2; pool.position.set(P.x, .115, P.z); pieces.add(pool) }
       /* buildings on the slots */
       const sp = slotPos(i);
-      c.b.forEach((b, k) => { const m = building(b.t, b.t === "hideout" ? cc : gc, b.t === "hideout" ? trim.cats : trim.guild); m.userData.info = { k: b.t, c: i }; const p = sp[k] || sp[0]; m.position.set(p.x, .11, p.z); m.rotation.y = rnd() * .4 - .2; pieces.add(m); if (b.t === "post") m.userData.flicker = m.children[2] });
-      /* warriors: one figure per piece (up to 6 each; the label has the exact count) */
-      const both = c.g && c.c, L = both ? DUO : SOLO, ord = n => both ? [0, 1, 2, 3, 4, 5] : n === 1 ? [1] : n === 2 ? [0, 2] : n === 3 ? [0, 1, 2] : [0, 1, 2, 3, 4, 5];
-      ord(Math.min(6, c.g)).slice(0, Math.min(6, c.g)).forEach(k => { const p = L[k], w = porter(trim.guild); w.userData.info = { k: "porter", c: i, n: c.g }; w.position.set(P.x + (both ? -p.x : p.x), .11, P.z + p.z); w.rotation.y = both ? -.25 : -Math.PI / 2 + .25; pieces.add(w) });
-      ord(Math.min(6, c.c)).slice(0, Math.min(6, c.c)).forEach(k => { const p = L[k], w = cat(trim.cats); w.userData.info = { k: "cat", c: i, n: c.c }; w.position.set(P.x + p.x, .11, P.z + p.z); w.rotation.y = both ? Math.PI + .25 : -Math.PI / 2 - .25; pieces.add(w) });
+      c.b.forEach((b, k) => { const o = R.OWN[b.t] || "guild", m = building(b.t, FCOL[o], trim[o]); m.userData.info = { k: b.t, c: i }; const p = sp[k] || sp[0]; m.position.set(p.x, .11, p.z); m.rotation.y = rnd() * .4 - .2; pieces.add(m); if (b.t === "post") m.userData.flicker = m.children[2] });
+      /* warriors: one figure per piece in tidy groups (the label has the exact count) */
+      const here = facs.filter(f => war(c, f) > 0), MAKE = { guild: porter, cats: cat, myco: thrall }, KIND = { guild: "porter", cats: "cat", myco: "thrall" };
+      here.forEach((f, gi) => {
+        const n = war(c, f);
+        let spots, rot;
+        if (here.length === 1) { const L = n === 1 ? [1] : n === 2 ? [0, 2] : n === 3 ? [0, 1, 2] : [0, 1, 2, 3, 4, 5]; spots = L.slice(0, Math.min(6, n)).map(k => SOLO[k]); rot = -Math.PI / 2 + (f === "cats" ? -.25 : .25) }
+        else if (here.length === 2) { const sd = gi ? 1 : -1; spots = DUO.slice(0, Math.min(6, n)).map(p => ({ x: sd * p.x, z: p.z })); rot = gi ? Math.PI + .25 : -.25 }
+        else { const cx = (gi - 1) * .5; spots = TRIO.slice(0, Math.min(4, n)).map(p => ({ x: cx + p.x, z: p.z })); rot = -Math.PI / 2 }
+        spots.forEach(p => { const w = MAKE[f](trim[f]); w.userData.info = { k: KIND[f], c: i, n }; w.position.set(P.x + p.x, .11, P.z + p.z); w.rotation.y = rot; pieces.add(w) });
+      });
+      /* spores: glowing specks hovering over the back of the plaza */
+      for (let k = 0; k < (c.sp || 0); k++) { const m = spore(), a = Math.PI * (1.15 + k * .35); m.position.set(P.x + Math.cos(a) * .62, .36, P.z + Math.sin(a) * .5); m.userData.info = { k: "spore", c: i, n: c.sp }; pieces.add(m) }
       if (c.cb) { const cr = crate(c.cb); cr.userData.info = { k: "crate", c: i, real: c.cb.real }; cr.scale.setScalar(1.3); cr.position.set(P.x, .11, P.z - .04); cr.rotation.y = .3; pieces.add(cr) }
       /* the label */
       const ch = chips[i], tg = targets && targets.has(i);
       const crateTxt = c.cb ? (c.cb.real === true ? `<i class="cb real" title="Real contraband"><i class="fa-solid fa-box" aria-hidden="true"></i> real</i>` : c.cb.real === false ? `<i class="cb decoy" title="Decoy"><i class="fa-solid fa-box" aria-hidden="true"></i> decoy</i>` : `<i class="cb" title="Contraband (real or decoy?)"><i class="fa-solid fa-box" aria-hidden="true"></i> ?</i>`) : "";
-      const html = `<b class="su" style="background:${SUIT[P.s].css}" title="${SUIT[P.s].n}">${SUIT[P.s].n[0]}${i + 1}</b>${c.g ? `<i class="w" style="--k:${FCSS.guild}" title="Porters">${c.g}</i>` : ""}${c.c ? `<i class="w cat" style="--k:${FCSS.cats}" title="Cats">${c.c}</i>` : ""}${crateTxt}${v.lit[i] ? `<i class="lt" title="Lit"><i class="fa-solid fa-sun" aria-hidden="true"></i></i>` : ""}`;
+      const html = `<b class="su" style="background:${SUIT[P.s].css}" title="${SUIT[P.s].n}">${SUIT[P.s].n[0]}${i + 1}</b>${c.g ? `<i class="w" style="--k:${FCSS.guild}" title="Porters">${c.g}</i>` : ""}${c.c ? `<i class="w cat" style="--k:${FCSS.cats}" title="Cats">${c.c}</i>` : ""}${c.m ? `<i class="w myc" style="--k:${FCSS.myco}" title="Thralls">${c.m}</i>` : ""}${c.sp ? `<i class="spo" title="Spores"><i class="fa-solid fa-virus" aria-hidden="true"></i>${c.sp}</i>` : ""}${crateTxt}${v.lit[i] ? `<i class="lt" title="Lit"><i class="fa-solid fa-sun" aria-hidden="true"></i></i>` : ""}`;
       if (ch._h !== html) { ch.innerHTML = html; ch._h = html }
       ch.classList.toggle("on", !!tg); ch.tabIndex = 0;
-      ch.setAttribute("aria-label", `${SUIT[P.s].n} clearing ${i + 1}: ${c.g} porters, ${c.c} cats${c.cb ? ", contraband" : ""}${v.lit[i] ? ", lit" : ""}${tg ? ". Click to choose." : ". Click for an overview."}`);
-      ch.title = `${SUIT[P.s].n} clearing · ${P.slots} building slot${P.slots > 1 ? "s" : ""}${v.rule[i] ? ` · ruled by the ${v.rule[i] === "guild" ? "Guild" : "Cats"}` : ""}`;
+      ch.setAttribute("aria-label", `${SUIT[P.s].n} clearing ${i + 1}: ${c.g} porters, ${c.c} cats${c.m ? `, ${c.m} thralls` : ""}${c.sp ? `, ${c.sp} spores` : ""}${c.cb ? ", contraband" : ""}${v.lit[i] ? ", lit" : ""}${tg ? ". Click to choose." : ". Click for an overview."}`);
+      ch.title = `${SUIT[P.s].n} clearing · ${P.slots} building slot${P.slots > 1 ? "s" : ""}${v.rule[i] ? ` · ruled by the ${FN[v.rule[i]]}` : ""}`;
     });
   }
   const css = h => "#" + new T.Color(h).getHexString();
@@ -204,7 +237,7 @@
     g.traverse(o => { if (o.isMesh) ms.push(o) });
     for (const m of ms) { const o = new T.Mesh(m.geometry, OLM); o.position.copy(m.position); o.rotation.copy(m.rotation); o.scale.copy(m.scale).multiplyScalar(1.22); o.userData.ol = 1; m.parent.add(o); ols.push(o) }
   }
-  const FN = { guild: "Lantern Guild", cats: "Alley Cats" };
+  const FN = { guild: "Lantern Guild", cats: "Alley Cats", myco: "Mycelium" };
   function infoHTML(d) {
     const v = lastV, P = R.CL[d.c], where = `${SUIT[P.s].n} clearing ${d.c + 1}`, me = v && v.fac;
     const T2 = {
@@ -215,6 +248,9 @@
       workshop: ["Workshop", "guild", `Lets the Guild craft cards: it gives one ${SUIT[P.s].n} pip each turn. If it's destroyed, the attacker scores 1.`],
       post: ["Lantern post", "guild", "Lights this clearing and the ones next to it. The Guild can only raid crates in lit clearings, and the Cats can't smuggle or hide there. Recruits a porter."],
       hideout: ["Hideout", "cats", `Gives the Cats +1 action and an extra card each turn, and a ${SUIT[P.s].n} pip for crafting. Every hideout after the first scores 1 each turn. Recruit cats here. If it's destroyed, the Cats lose half their hand.`],
+      thrall: ["Thrall", "myco", `A warrior the Mycelium took over (${d.n} here). Thralls fight and count toward ruling like any warrior. The Mycelium gets them by infecting enemy warriors at its mushrooms.`],
+      mushroom: ["Mushroom", "myco", `The Mycelium's only building. It blooms from ${R.BLOOM} spores in a dark clearing and scores. Each one gives 1 extra spore of growth a turn and a ${SUIT[P.s].n} pip for crafting, and it can infect one enemy warrior here each turn. Wreck it and its spores die too.`],
+      spore: ["Spores", "myco", `${d.n} of ${R.SPORECAP} here. Spores don't fight or count toward ruling. Dark clearings with spores and no enemy warriors are quiet: the Mycelium scores 1 for every ${R.QUIET} at the end of its turn. Guild and Cats can stamp spores out where they have warriors.`],
       crate: ["Contraband crate", "cats", d.real === true ? "Real contraband: it scored when it was smuggled in, and a hideout can open on it. The Guild sees only a mystery crate." : d.real === false ? "A decoy: worth nothing, but if the Guild raids it, they lose up to 2 porters. The Guild can't tell it from a real crate." : "Real goods or a decoy? Raid it with porters in a lit clearing: a real crate gives you 1 point, a decoy costs you up to 2 porters."]
     }[d.k];
     if (!T2) return "";
@@ -239,7 +275,7 @@
   function overviewHTML(i) {
     const v = lastV; if (!v) return "";
     const P = R.CL[i], c = v.cl[i], me = v.fac;
-    const gp = c.g + c.b.filter(b => b.t !== "hideout").length, cp = c.c + c.b.filter(b => b.t === "hideout").length;
+    const cnt = (v.facs || ["guild", "cats"]).map(f => [f, war(c, f) + c.b.filter(b => R.OWN[b.t] === f).length]).filter(x => x[1]).sort((a, b) => b[1] - a[1]), top = cnt.length ? cnt[0][1] : 0;
     const lightBy = [i, ...R.ADJ[i]].filter(j => v.cl[j].b.some(b => b.t === "post" || b.t === "hall")).map(j => {
       const what = v.cl[j].b.some(b => b.t === "hall") ? "the Guild Hall" : "a lantern post"; return j === i ? `${what} here` : `${what} in ${sb(j)}`;
     });
@@ -247,9 +283,13 @@
     const rows = [
       [`<i class="w" style="--k:${FCSS.guild}">${c.g}</i>`, c.g ? `${plural(c.g, "Guild porter")}.` : "No Guild porters."],
       [`<i class="w cat" style="--k:${FCSS.cats}">${c.c}</i>`, c.c ? `${plural(c.c, "alley cat")}.` : "No alley cats."],
-      [`<i class="ic"><i class="fa-solid fa-flag" aria-hidden="true"></i></i>`, v.rule[i] ? `Ruled by the <b style="color:${FCSS[v.rule[i]]}">${FN[v.rule[i]]}</b>${v.rule[i] === me ? " (you)" : ""}: ${Math.max(gp, cp)} pieces against ${Math.min(gp, cp)}. Warriors and buildings both count.` : gp || cp ? `Nobody rules it: a tie at ${gp} pieces each.` : "Nobody rules it: it's empty."],
-      v.lit[i] ? [`<i class="lt"><i class="fa-solid fa-sun" aria-hidden="true"></i></i>`, `Lit by ${lightBy.join(" and ")}. The Guild can raid crates here; the Cats can't smuggle or open a hideout here.`]
-        : [`<i class="ic dk"><i class="fa-solid fa-moon" aria-hidden="true"></i></i>`, "Dark. The Cats can smuggle crates and open hideouts here; the Guild can't raid here until a lantern post lights it."],
+      ...((v.facs || []).includes("myco") ? [
+        [`<i class="w myc" style="--k:${FCSS.myco}">${c.m}</i>`, c.m ? `${plural(c.m, "thrall")} of the Mycelium.` : "No thralls."],
+        [`<i class="spo"><i class="fa-solid fa-virus" aria-hidden="true"></i>${c.sp}</i>`, c.sp ? `${c.sp} of ${R.SPORECAP} spores${c.sp >= R.BLOOM && !v.lit[i] && c.b.length < P.slots ? ": enough to bloom a mushroom" : ""}.${c.sp && !c.g && !c.c && !v.lit[i] ? " A quiet clearing: it scores for the Mycelium." : c.sp ? " Not quiet: " + (v.lit[i] ? "it's lit." : "enemy warriors are here.") : ""}` : "No spores."]
+      ] : []),
+      [`<i class="ic"><i class="fa-solid fa-flag" aria-hidden="true"></i></i>`, v.rule[i] ? `Ruled by the <b style="color:${FCSS[v.rule[i]]}">${FN[v.rule[i]]}</b>${v.rule[i] === me ? " (you)" : ""}: ${cnt.map(([f, n]) => `${n} ${f === v.rule[i] ? "pieces" : "for the " + FN[f]}`).join(", ")}. Warriors and buildings count, spores don't.` : top ? `Nobody rules it: a tie at ${top} pieces.` : "Nobody rules it: no warriors or buildings."],
+      v.lit[i] ? [`<i class="lt"><i class="fa-solid fa-sun" aria-hidden="true"></i></i>`, `Lit by ${lightBy.join(" and ")}. The Guild can raid crates here; the Cats can't smuggle or open a hideout here${(v.facs || []).includes("myco") ? ", and no mushroom can bloom" : ""}.`]
+        : [`<i class="ic dk"><i class="fa-solid fa-moon" aria-hidden="true"></i></i>`, `Dark. The Cats can smuggle crates and open hideouts here${(v.facs || []).includes("myco") ? ", mushrooms can bloom" : ""}; the Guild can't raid here until a lantern post lights it.`],
       [`<i class="ic"><i class="fa-solid fa-house" aria-hidden="true"></i></i>`, `${c.b.length} of ${P.slots} building slot${P.slots > 1 ? "s" : ""} used${bl ? `: ${bl}` : ""}.`]
     ];
     if (c.cb) rows.push([`<i class="cb${c.cb.real === true ? " real" : c.cb.real === false ? " decoy" : ""}"><i class="fa-solid fa-box" aria-hidden="true"></i></i>`, c.cb.real === true ? "A real contraband crate (only the Cats know)." : c.cb.real === false ? "A decoy crate (only the Cats know): a trap for raiders." : "A contraband crate: real goods or a decoy? Only the Cats know."]);
@@ -257,7 +297,7 @@
     rows.push([`<i class="ic"><i class="fa-solid fa-route" aria-hidden="true"></i></i>`, `Alleys lead to ${R.ADJ[i].map(sb).join(" ")}`]);
     return `<button class="x" type="button" data-close aria-label="Close">×</button><b>${sb(i)} ${SUIT[P.s].n} clearing ${i + 1}</b><small>${SUIT[P.s].n} suit: cards, crafting and smuggling here use ${SUIT[P.s].n} (or Neon).</small><ul class="ov">${rows.map(([a, b]) => `<li>${a}<span>${b}</span></li>`).join("")}</ul>`;
   }
-  const BN = { hall: "Guild Hall", stall: "market stall", workshop: "workshop", post: "lantern post", hideout: "hideout" };
+  const BN = { hall: "Guild Hall", stall: "market stall", workshop: "workshop", post: "lantern post", hideout: "hideout", mushroom: "mushroom" };
 
   /* one card: a piece's explanation, or a clearing's overview. Phones put it in a box under the board. */
   function card(h, at, sticky) {
@@ -302,19 +342,23 @@
   /* in the lobby: a big porter and a big cat stand on the table in front of whoever plays them */
   const miniG = new T.Group(); miniG.visible = false; scene.add(miniG);
   let miniKey = "";
-  function minis(on, guildSeat, tr) {
-    const key = on ? JSON.stringify([guildSeat, tr]) : "";
+  /* order: the faction each seat plays; tr: trim colour per faction */
+  function minis(on, order, tr) {
+    const key = on ? JSON.stringify([order, tr]) : "";
     miniG.visible = !!on; if (!on || key === miniKey) return; miniKey = key;
     miniG.clear();
-    const end = s => (s ? 1 : -1) * (TB.w / 2 - .42);
-    const make = (f, x) => {
-      const g = new T.Group(); g.position.set(TB.x + x, TB.y + .03, TB.z); miniG.add(g);
+    const make = (f, seat) => {
+      const sp = BAR.ctx.seatPos(seat, order.length), dx = sp.x - TB.x, dz = sp.z - TB.z;
+      const end = Math.abs(dx) / (TB.w / 2) > Math.abs(dz) / (TB.d / 2);
+      const x = end ? Math.sign(dx) * (TB.w / 2 - .42) : dx, z = end ? 0 : Math.sign(dz) * (TB.d / 2 - .4);
+      const g = new T.Group(); g.position.set(TB.x + x, TB.y + .03, TB.z + z); miniG.add(g);
       const base = new T.Mesh(new T.CylinderGeometry(.2, .22, .04, 12), M(0x2a180c)); base.position.y = .02; g.add(base);
       const ring = new T.Mesh(new T.TorusGeometry(.21, .018, 4, 16), own(FCOL[f], .5)); ring.rotation.x = Math.PI / 2; ring.position.y = .04; g.add(ring);
-      const m = f === "guild" ? porter(tr[f]) : cat(tr[f]); m.scale.multiplyScalar(.6); m.position.y = .04; m.rotation.y = -Math.PI / 2 + (x < 0 ? .5 : -.5); g.add(m);
-      if (f === "guild") { const l = new T.PointLight(0xffc85a, .5, .9); l.position.set(0, .35, .1); g.add(l) }
+      const m = (f === "guild" ? porter : f === "cats" ? cat : thrall)(tr[f]); m.scale.multiplyScalar(.6); m.position.y = .04; m.rotation.y = -Math.PI / 2 + (x < 0 ? .5 : x > 0 ? -.5 : 0); g.add(m);
+      if (f === "myco") { const mu = building("mushroom", FCOL.myco, tr[f]); mu.scale.multiplyScalar(.35); mu.position.set(.12, .04, -.08); g.add(mu) }
+      if (f !== "cats") { const l = new T.PointLight(f === "guild" ? 0xffc85a : 0x6fffd0, .5, .9); l.position.set(0, .35, .1); g.add(l) }
     };
-    make("guild", end(guildSeat)); make("cats", end(1 - guildSeat));
+    order.forEach((f, seat) => make(f, seat));
   }
   BAR.ctx.frame((dt, now) => { if (miniG.visible) miniG.children.forEach((g, i) => { g.children[2].position.y = .04 + Math.abs(Math.sin(now / 400 + i * 1.7)) * .02 }) });
 

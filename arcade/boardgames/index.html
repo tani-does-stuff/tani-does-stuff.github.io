@@ -108,7 +108,7 @@ input[type=text]:focus{outline:3px solid var(--blu);outline-offset:1px}
 .nmtip b .su{font-size:.85em;margin-right:2px}
 .nmleg{border:3px solid #000;background:#1a1626;color:#f6ecd0;padding:8px 10px;margin-top:8px}
 .nmleg summary{cursor:pointer;font:400 15px "Archivo Black",sans-serif;color:#fff2b0}
-.nmleg .cols{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:8px}
+.nmleg .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:8px}
 .nmleg h4{margin:0 0 4px;font:400 14px "Archivo Black",sans-serif}
 .nmleg ul{list-style:none;margin:0;padding:0;display:grid;gap:4px;font-size:13px}
 .nmleg li{display:grid;grid-template-columns:2.4em 1fr;gap:6px;align-items:start}
@@ -127,9 +127,12 @@ input[type=text]:focus{outline:3px solid var(--blu);outline-offset:1px}
 :is(.nmc,.nmi) .w{display:inline-flex;align-items:center;gap:2px;font-style:normal}
 :is(.nmc,.nmi) .w::before{content:"";width:.75em;height:.75em;background:var(--k);border:1px solid #000;border-radius:2px}
 :is(.nmc,.nmi) .w.cat::before{border-radius:50%}
+:is(.nmc,.nmi) .w.myc::before{transform:rotate(45deg) scale(.85);border-radius:1px}
+:is(.nmc,.nmi) .spo{font-style:normal;color:#8affd6;display:inline-flex;align-items:center;gap:2px}
 :is(.nmc,.nmi) .cb{font-style:normal;color:#e8c08a}:is(.nmc,.nmi) .cb.real{color:#7aff9a}:is(.nmc,.nmi) .cb.decoy{color:#ff9a8a}
 :is(.nmc,.nmi) .lt{font-style:normal;color:#ffd27a}
-.fpick{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fpick{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
+.fcard.off{opacity:.6;border-style:dashed}
 .fcard{position:relative;display:grid;grid-template-columns:64px 1fr;gap:4px 10px;text-align:left;border:3px solid #000;border-top:10px solid var(--f);background:#fff6dc;color:var(--ink);padding:8px 10px 10px;box-shadow:3px 3px 0 #000;font:inherit;font-size:14px}
 button.fcard{cursor:pointer}button.fcard:hover{background:#fffbe9}
 .fcard[aria-checked="true"]{background:#fff;outline:3px solid var(--f);outline-offset:2px}
@@ -293,10 +296,10 @@ footer{max-width:1100px;margin:0 auto 30px;padding:0 max(2vw,12px);font-size:13p
         </div>
         <div id="nmOpts" hidden>
           <h2 style="margin-top:6px">Game options</h2>
-          <p class="note" style="margin:0 0 6px">Pick your side. Your friend gets the other one.</p>
+          <p class="note" style="margin:0 0 6px">Pick your side. Two players: Lantern Guild against Alley Cats. A third player brings the Mycelium.</p>
           <div class="fpick" id="nmSide" role="radiogroup" aria-label="Your side"></div>
           <div class="row" style="margin-top:8px"><button class="btn sm ghost" id="nmSwap" type="button">⇄ Swap sides</button></div>
-          <p class="note">No second player yet? <button class="btn sm ghost" id="nmPractice" type="button">Practice: play both sides</button></p>
+          <p class="note" id="nmPracticeP">No one else yet? <button class="btn sm ghost" id="nmPractice" type="button">Practice: 2 sides</button> <button class="btn sm ghost" id="nmPractice3" type="button">Practice: all 3 sides</button></p>
         </div>
         <p class="note" id="startNote"></p>
         <div class="row"><button class="btn" id="startGo"><i class="fa-solid fa-play" aria-hidden="true"></i> Start the game</button><button class="btn ghost" id="roomClose">Close the table</button></div>
@@ -375,6 +378,12 @@ footer{max-width:1100px;margin:0 auto 30px;padding:0 max(2vw,12px);font-size:13p
               <li><i class="ic" style="color:#9a7ce8"><i class="fa-solid fa-campground" aria-hidden="true"></i></i><span><b>Hideout</b>: +1 action, cards, crafting, recruiting; points every turn after the first.</span></li>
               <li><i class="ic" style="color:#e8c08a"><i class="fa-solid fa-box" aria-hidden="true"></i></i><span><b>Crate</b>: real ones score; decoys trap Guild raiders.</span></li>
             </ul></div>
+            <div id="nmLegMyco" hidden><h4 style="color:#4fe0b0">Mycelium (teal)</h4><ul>
+              <li><i class="w myc" style="--k:#4fe0b0">1</i><span><b>Thrall</b>: a taken-over warrior.</span></li>
+              <li><i class="ic" style="color:#4fe0b0"><i class="fa-solid fa-seedling" aria-hidden="true"></i></i><span><b>Mushroom</b>: blooms from 2 spores in the dark; growth, crafting, infecting.</span></li>
+              <li><i class="spo"><i class="fa-solid fa-virus" aria-hidden="true"></i>2</i><span><b>Spores</b>: don't fight or rule. Quiet clearings (spores, no enemy warriors, dark) score: 1 per 3.</span></li>
+              <li><i class="ic"><i class="fa-solid fa-shoe-prints" aria-hidden="true"></i></i><span><b>Stamp</b>: Guild and Cats trample spores where they have warriors.</span></li>
+            </ul></div>
           </div>
           <p>Your seat colour shows as a sash, collar or flag. Hover over a piece (tap on a phone) to explain it, or click a clearing or its label for a full overview.</p>
         </details>
@@ -384,6 +393,7 @@ footer{max-width:1100px;margin:0 auto 30px;padding:0 max(2vw,12px);font-size:13p
           <p><b>Battle:</b> two dice from 0 to 3. The attacker deals the higher roll, the defender the lower, each limited by their warriors there. A defender with no warriors takes one extra hit. Wrecking a building scores 1.</p>
           <p><b>Lantern Guild:</b> 3 actions a turn (pay 2 coins for one more). Income is 1 coin plus one per market stall linked to the Hall through clearings you rule. Build in ruled, linked clearings; buildings score. Lantern posts light their clearing and its neighbours; you hire porters at posts and the Hall. Raid a lit clearing's crate: real ones score, decoys are traps.</p>
           <p><b>Alley Cats:</b> 1 action plus one per hideout. Smuggling (free) pays a card of the clearing's suit to place a crate in a dark clearing next to your crates, hideouts or cats; real crates score. Open a hideout (free, two matching cards) on a real crate. Hideouts let you recruit and craft, and every hideout after the first earns 1 point each turn. Heists wreck a Guild building where you have cats and a crate, and steal coins.</p>
+          <p><b>Mycelium (3 players):</b> 2 actions a turn plus free growth: 1 spore, plus 1 per mushroom, placed next to your spores or mushrooms (a clearing holds 3). Drift a spore up to two alleys away by paying a card of that suit. Bloom: 2 spores in a dark clearing with a free slot become a mushroom (it scores). At a mushroom, infect one enemy warrior a turn into a thrall. At the end of your turn, every 3 quiet clearings (spores, no enemy warriors, not lit) score 1. The Guild and Cats can stamp out a spore where they have warriors, and wrecking a mushroom kills its spores. With three players you choose who to attack, and the Guild starts with 2 extra coins.</p>
           <p><b>Cards:</b> craft items for points, or lasting effects, using free workshops (Guild) or hideouts (Cats) of the right suits. Neon is any suit. Ambush cards deal 2 hits when you're attacked in a matching clearing.</p>
         </div></details>
         <details class="glogd"><summary>Game log</summary><ol class="glog" id="nmLog"></ol></details>

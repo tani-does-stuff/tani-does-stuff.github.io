@@ -1,22 +1,24 @@
 /* Night Market at the table: the host engine (runs the rules, sends each player only what they may see)
-   and the player screen. Practice mode: one person plays both sides on one screen. */
+   and the player screen. Practice mode: one person plays every side on one screen. */
 (function () {
   "use strict";
   const R = NMRules, $ = id => document.getElementById(id);
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const setHTML = (el, h) => { if (el._h !== h) { el.innerHTML = h; el._h = h } };
   const SUITN = { L: "Lantern", C: "Coin", M: "Moon", N: "Neon (any)" }, SUITC = { L: "#d8452f", C: "#d9a521", M: "#4f7fd0", N: "#b8206a" };
-  const FAC = { guild: "Lantern Guild", cats: "Alley Cats" };
-  const BN = { stall: "Market stall", workshop: "Workshop", post: "Lantern post", hall: "Guild Hall", hideout: "Hideout" };
+  const FAC = { guild: "Lantern Guild", cats: "Alley Cats", myco: "Mycelium" };
+  const BN = { stall: "Market stall", workshop: "Workshop", post: "Lantern post", hall: "Guild Hall", hideout: "Hideout", mushroom: "Mushroom" };
+  const WK = { guild: "g", cats: "c", myco: "m" };
+  const FA = n => `<i class="fa-solid fa-${n}" aria-hidden="true"></i>`;
 
   /* ---------- host ---------- */
   function Host(players, opts, deliver) {
     const s = R.newGame(players, opts);
     let sent = 0;
-    const actor = () => s.phase === "ambush" ? s.seatOf[s.battle.att === "guild" ? "cats" : "guild"] : s.seatOf[s.turn];
+    const actor = () => s.phase === "ambush" ? s.seatOf[s.battle.def] : s.seatOf[s.turn];
     function publish() {
       const fresh = s.log.slice(sent); sent = s.log.length;
-      for (let i = 0; i < 2; i++) deliver(i, R.view(s, i), fresh.map(l => R.viewLog(l, i, s)), actor());
+      for (let i = 0; i < s.players.length; i++) deliver(i, R.view(s, i), fresh.map(l => R.viewLog(l, i, s)), actor());
     }
     return { state: s, actor, apply(seat, a) { const e = R.apply(s, seat, a); if (!e) publish(); return e }, publish };
   }
@@ -35,14 +37,20 @@
     const act = a => { err = ""; mode = null; sel = {}; picks = []; o.send(a) };
     const pname = f => esc(v.players[v.seatOf[f]].name);
     const myTurn = () => v.turn === v.fac && v.phase === "main";
-    const has = (f, i) => f === "guild" ? v.cl[i].g : v.cl[i].c;
-    const enemyPieces = (f, i) => { const c = v.cl[i]; return f === "guild" ? c.c + c.b.filter(b => b.t === "hideout").length : c.g + c.b.filter(b => b.t !== "hideout").length };
+    const has = (f, i) => v.cl[i][WK[f]] || 0;
+    const facs = () => v.facs || ["guild", "cats"];
+    const piecesOf = (f, i) => has(f, i) + v.cl[i].b.filter(b => R.OWN[b.t] === f).length;
+    const foesAt = (f, i) => facs().filter(x => x !== f && piecesOf(x, i));
+    const warFoesAt = (f, i) => facs().filter(x => x !== f && has(x, i));
+    const enemyPieces = (f, i) => foesAt(f, i).length;
+    const roots = () => v.cl.map((c, i) => c.sp || c.b.some(b => b.t === "mushroom") ? i : -1).filter(i => i >= 0);
     const fx = e => mine().fx.includes(e);
     const canLeaveOrEnter = (a, b) => fx("ropes") || v.rule[a] === me() || v.rule[b] === me();
     const fits = (card, suit) => card.s === suit || card.s === "N";
     function myPips() {
       const out = [];
-      v.cl.forEach((c, i) => c.b.forEach((b, k) => { if ((me() === "guild" ? b.t === "workshop" : b.t === "hideout") && !v.used.includes(i + ":" + k)) out.push({ s: R.CL[i].s, key: i + ":" + k }) }));
+      const T = { guild: "workshop", cats: "hideout", myco: "mushroom" }[me()];
+      v.cl.forEach((c, i) => c.b.forEach((b, k) => { if (b.t === T && !v.used.includes(i + ":" + k)) out.push({ s: R.CL[i].s, key: i + ":" + k }) }));
       return out;
     }
     const canCraft = card => card.t !== "ambush" && !(card.t === "effect" && fx(card.e)) && !!R.assign(card.cost, myPips());
@@ -61,13 +69,22 @@
       else if (mode === "hideout") all.forEach(i => { const c = v.cl[i]; if (c.cb && c.cb.real && !v.lit[i] && c.b.length < R.CL[i].slots && v.hand.filter(x => fits(x, R.CL[i].s)).length >= 2 && !v.cl.some((x, j) => x.b.some(b => b.t === "hideout") && R.CL[j].s === R.CL[i].s)) T.add(i) });
       else if (mode === "heist") all.forEach(i => { const c = v.cl[i]; if (c.c && c.cb && c.b.some(b => ["stall", "workshop", "post"].includes(b.t))) T.add(i) });
       else if (mode === "crecruit") all.forEach(i => { if (v.cl[i].b.some(b => b.t === "hideout")) T.add(i) });
+      else if (mode === "stamp") all.forEach(i => { if (has(f, i) && v.cl[i].sp) T.add(i) });
+      else if (mode === "spore") { const r = roots(); all.forEach(i => { if (v.cl[i].sp < R.SPORECAP && (r.includes(i) || R.ADJ[i].some(j => r.includes(j)))) T.add(i) }) }
+      else if (mode === "jump") { const d = R.dist(roots()); all.forEach(i => { if (v.cl[i].sp < R.SPORECAP && d[i] <= 2 && v.hand.some(x => fits(x, R.CL[i].s))) T.add(i) }) }
+      else if (mode === "bloom") all.forEach(i => { if (v.cl[i].sp >= R.BLOOM && !v.lit[i] && v.cl[i].b.length < R.CL[i].slots) T.add(i) });
+      else if (mode === "infect") all.forEach(i => { if (v.cl[i].b.some(b => b.t === "mushroom") && warFoesAt(f, i).length && !v.used.includes("inf:" + i)) T.add(i) });
       return T;
     }
     NMBoard.onPick(i => {
       if (!v || !myTurn()) return;
       unlock();
       if (mode === "move") { if (sel.from == null) { sel.from = i; sel.n = has(me(), i) } else { sel.to = i } }
-      else if (mode === "battle") act({ k: "battle", c: i });
+      else if (mode === "battle") { const fo = foesAt(me(), i); if (fo.length > 1) sel.c = i; else act({ k: "battle", c: i, vs: fo[0] }) }
+      else if (mode === "infect") { const fo = warFoesAt(me(), i); if (fo.length > 1) sel.c = i; else act({ k: "infect", c: i, vs: fo[0] }) }
+      else if (mode === "spore") act({ k: "spore", c: i });
+      else if (mode === "bloom") act({ k: "bloom", c: i });
+      else if (mode === "stamp") act({ k: "stamp", c: i });
       else if (mode === "raid") act({ k: "raid", c: i });
       else if (mode === "crecruit") act({ k: "recruit", c: i });
       else if (mode === "build") act({ k: "build", c: i, t: sel.t });
@@ -80,7 +97,12 @@
       switch (l[0]) {
         case "income": return `The Guild collects ${l[1]} coin${l[1] === 1 ? "" : "s"}`;
         case "move": return `${FAC[l[1]]} moved ${l[2]} from ${C(l[3])} to ${C(l[4])}`;
-        case "battle": return `${FAC[l[1]]} attacked in ${C(l[2])}`;
+        case "battle": return `${FAC[l[1]]} attacked ${l[3] ? `the ${FAC[l[3]]} ` : ""}in ${C(l[2])}`;
+        case "spore": return `Spores grew in ${C(l[1])}`;
+        case "jump": return `Spores drifted into ${C(l[1])}`;
+        case "bloom": return `A mushroom bloomed in ${C(l[1])}`;
+        case "infect": return `The Mycelium took over a ${l[2] === "guild" ? "porter" : "cat"} in ${C(l[1])}`;
+        case "stamp": return `${FAC[l[1]]} stamped out ${l[3]} spore${l[3] === 1 ? "" : "s"} in ${C(l[2])}`;
         case "dice": return `Dice ${l[3]} and ${l[4]}: ${FAC[l[1]]} dealt ${l[5]} hit${l[5] === 1 ? "" : "s"}, took ${l[6]}`;
         case "ambush": return `${FAC[l[1]]} sprang an ambush in ${C(l[2])}!`;
         case "destroy": return `${FAC[l[1]]} destroyed a ${BN[l[2]].toLowerCase()} in ${C(l[3])}`;
@@ -106,7 +128,8 @@
       v = view;
       for (const l of lines || []) {
         if (l[0] === "dice") { NMBoard.roll(l[3], l[4]); for (let k = 0; k < 4; k++) setTimeout(() => tone(200 + Math.random() * 300, .05, "square", .04), k * 70) }
-        else if (l[0] === "build" || l[0] === "hideout") tone(660, .12);
+        else if (l[0] === "build" || l[0] === "hideout" || l[0] === "bloom") tone(660, .12);
+        else if (l[0] === "infect") tone(180, .25, "sawtooth", .05);
         else if (l[0] === "raid") tone(l[2] ? 880 : 140, .2, l[2] ? "triangle" : "square");
         else if (l[0] === "win") [523, 659, 784, 1046].forEach((f, k) => setTimeout(() => tone(f, .2, "square", .06), k * 130));
         const w = words(l); if (w) log.push(w);
@@ -125,18 +148,20 @@
     }
     function render() {
       if (!v) return;
-      const f = me(), F = mine(), turnF = v.turn, cols = { guild: v.players[v.seatOf.guild].color, cats: v.players[v.seatOf.cats].color };
-      NMBoard.show(v, { guild: parseInt(cols.guild.slice(1), 16), cats: parseInt(cols.cats.slice(1), 16) });
+      const f = me(), F = mine(), turnF = v.turn, cols = {};
+      for (const x of facs()) cols[x] = v.players[v.seatOf[x]].color;
+      NMBoard.show(v, Object.fromEntries(facs().map(x => [x, parseInt(cols[x].slice(1), 16)])));
+      const lm = $("nmLegMyco"); if (lm) lm.hidden = !facs().includes("myco");
       NMBoard.update(v, targets(), f);
       /* status */
       let st;
       if (v.phase === "over") st = `${FAC[v.winner]} win! ${v.winner === f ? "Well played." : ""}`;
-      else if (v.phase === "ambush") st = v.battle.att !== f ? `Ambush? ${FAC[v.battle.att]} attack you in ${SUITN[R.CL[v.battle.c].s]} clearing ${v.battle.c + 1}` : "Waiting: will they spring an ambush?";
+      else if (v.phase === "ambush") st = v.battle.def === f ? `Ambush? ${FAC[v.battle.att]} attack you in ${SUITN[R.CL[v.battle.c].s]} clearing ${v.battle.c + 1}` : "Waiting: will they spring an ambush?";
       else if (v.phase === "discard") st = turnF === f ? `Too many cards: keep ${R.HAND}` : `${pname(turnF)} is discarding…`;
       else st = turnF === f ? `Your turn (${FAC[f]})${o.hotseat ? "" : ""}: ${v.acts} action${v.acts === 1 ? "" : "s"} left${f === "guild" && v.guild.march ? " + 1 free move" : ""}` : `${pname(turnF)}'s turn (${FAC[turnF]})`;
-      setHTML($("nmStatus"), `${st}${err ? `<small class="bad">${esc(err)}</small>` : ""}${o.hotseat && v.phase !== "over" ? `<small>Practice: you play both sides. Now playing the ${FAC[f]}.</small>` : ""}`);
+      setHTML($("nmStatus"), `${st}${err ? `<small class="bad">${esc(err)}</small>` : ""}${o.hotseat && v.phase !== "over" ? `<small>Practice: you play ${facs().length === 2 ? "both" : "all three"} sides. Now playing the ${FAC[f]}.</small>` : ""}`);
       /* score */
-      setHTML($("nmScore"), ["guild", "cats"].map(x => `<div class="nms${turnF === x && v.phase !== "over" ? " turn" : ""}"><span class="who"><span class="dot" style="background:${cols[x]}"></span><b>${FAC[x]}</b> <small>${pname(x)} · ${v.handCount[x]} cards</small></span><span class="bar"><i style="width:${Math.min(100, v.score[x] / R.WIN * 100)}%;background:${(NMBoard.FCSS || cols)[x]}"></i></span><b class="pt">${v.score[x]} / ${R.WIN}</b></div>`).join(""));
+      setHTML($("nmScore"), facs().map(x => `<div class="nms${turnF === x && v.phase !== "over" ? " turn" : ""}"><span class="who"><span class="dot" style="background:${cols[x]}"></span><b>${FAC[x]}</b> <small>${pname(x)} · ${v.handCount[x]} cards</small></span><span class="bar"><i style="width:${Math.min(100, v.score[x] / R.WIN * 100)}%;background:${(NMBoard.FCSS || cols)[x]}"></i></span><b class="pt">${v.score[x]} / ${R.WIN}</b></div>`).join(""));
       /* faction board */
       let fb = "";
       if (f === "guild") {
@@ -144,6 +169,11 @@
         fb = `<div class="nmf" style="border-left:10px solid #e2a33a"><h3>Lantern Guild</h3><p><b>${g.coins}</b> coins · income ${v.income}/turn · ${g.supply} porters in reserve</p>
           <table><tr><th>Building</th><th>Built</th><th>Next costs</th><th>Scores</th></tr>${["stall", "workshop", "post"].map(t => { const n = g.built[t]; return `<tr><td>${BN[t]}</td><td>${n}/5</td><td>${n < 5 ? R.BCOST[n] + (R.BCOST[n] === 1 ? " coin" : " coins") : "–"}</td><td>${n < 5 ? "+" + R.BPTS[n] : "–"}</td></tr>` }).join("")}</table>
           <p class="note">Stalls earn coins (if linked to the Hall) · workshops craft cards · lantern posts light streets and hire porters.</p>${g.fx.length ? `<p>Lasting: ${g.fx.map(e => esc(R.EFFECTS[e].n)).join(", ")}</p>` : ""}</div>`;
+      } else if (f === "myco") {
+        const m = v.myco;
+        fb = `<div class="nmf" style="border-left:10px solid #3fd6a6"><h3>Mycelium</h3><p>Growth left: <b>${v.turn === "myco" ? m.grow : 1 + m.mushrooms}</b> spore${(v.turn === "myco" ? m.grow : 1 + m.mushrooms) === 1 ? "" : "s"} · mushrooms ${m.mushrooms}/${R.MPTS.length} · ${m.spores} spores and ${m.supply} thralls in reserve</p>
+          <p>Next mushroom scores <b>+${R.MPTS[Math.min(m.mushrooms, R.MPTS.length - 1)]}</b> · quiet clearings now: <b>${v.quiet}</b> (scores +${Math.floor(v.quiet / R.QUIET)} at the end of your turn)</p>
+          <p class="note">Growth places free spores next to your spores or mushrooms. ${R.BLOOM} spores in a dark clearing can bloom a mushroom. Mushrooms infect enemy warriors into thralls. A quiet clearing has spores, no enemy warriors and no light: every ${R.QUIET} of them score 1.</p>${m.fx.length ? `<p>Lasting: ${m.fx.map(e => esc(R.EFFECTS[e].n)).join(", ")}</p>` : ""}</div>`;
       } else {
         const c = v.cats;
         fb = `<div class="nmf" style="border-left:10px solid #7a5cc8"><h3>Alley Cats</h3><p>${c.supply} cats in reserve · hideouts ${c.hideouts}/3 · crates left: ${c.real != null ? `${c.real} real, ${c.decoy} decoy` : c.left}</p>
@@ -153,20 +183,26 @@
       setHTML($("nmFac"), fb);
       /* hand */
       const can = myTurn();
-      setHTML($("nmHand"), v.hand.length ? v.hand.map(c => cardHTML(c, can && c.t !== "ambush" ? `<button class="btn sm" data-craft="${c.id}" ${canCraft(c) ? "" : "disabled"} title="${f === "guild" ? "Uses free workshops of these suits" : "Uses free hideouts of these suits"}">Craft</button>` : "")).join("") : `<p class="note">No cards.</p>`);
+      setHTML($("nmHand"), v.hand.length ? v.hand.map(c => cardHTML(c, can && c.t !== "ambush" ? `<button class="btn sm" data-craft="${c.id}" ${canCraft(c) ? "" : "disabled"} title="Uses free ${{ guild: "workshops", cats: "hideouts", myco: "mushrooms" }[f]} of these suits">Craft</button>` : "")).join("") : `<p class="note">No cards.</p>`);
       /* actions */
       const A = [];
       if (v.phase === "over") { if (o.host) A.push(`<button class="btn" data-x="back">Back to the lobby</button>`); A.push(`<button class="btn ghost" data-x="leave">${o.host ? "Close the table" : "Leave the table"}</button>`) }
       else {
         const b = (m, label, ok, title) => A.push(`<button class="btn sm${mode === m ? "" : " ghost"}" data-mode="${m}" aria-pressed="${mode === m}" ${can && ok ? "" : "disabled"} title="${title || ""}">${label}</button>`);
         const acts = v.acts > 0 || (f === "guild" && v.guild.march > 0);
-        b("move", f === "guild" ? "March" : "Move", acts, f === "guild" ? "An action gives two moves" : "");
+        b("move", f === "guild" ? "March" : "Move", acts && (f !== "myco" || v.cl.some(c => c.m)), f === "guild" ? "An action gives two moves" : "");
         b("battle", "Battle", v.acts > 0);
+        if (f !== "myco" && facs().includes("myco")) b("stamp", `${FA("shoe-prints")} Stamp`, v.acts > 0, "Trample spores where you have warriors (1 spore; Firecrackers burn them all)");
         if (f === "guild") {
           b("build", "Build", v.acts > 0);
           A.push(`<button class="btn sm ghost" data-x="grecruit" ${can && v.acts > 0 && !v.guild.recruited ? "" : "disabled"} title="One porter at every lantern post and the Hall, once per turn">Hire porters</button>`);
           b("raid", "Raid", v.acts > 0, "Search a lit clearing's crate: real scores, a decoy springs a trap");
           A.push(`<button class="btn sm ghost" data-x="overtime" ${can && !v.guild.overtime && v.guild.coins >= 2 ? "" : "disabled"} title="Pay 2 coins for one more action, once per turn">Overtime (2 coins)</button>`);
+        } else if (f === "myco") {
+          b("spore", `${FA("virus")} Grow (${v.myco.grow})`, v.myco.grow > 0, "Free: a spore next to your spores or mushrooms");
+          b("jump", "Drift", true, "Free: pay a card of the clearing's suit to drift a spore up to two alleys away");
+          b("bloom", `${FA("seedling")} Bloom`, v.acts > 0, `Action: ${R.BLOOM} spores in a dark clearing become a mushroom`);
+          b("infect", `${FA("head-side-virus")} Infect`, v.acts > 0, "Action: at a mushroom, turn an enemy warrior into a thrall");
         } else {
           b("spread", "Smuggle", true, "Pay a card of the clearing's suit (free action)");
           b("hideout", "Hideout", true, "Two cards of the clearing's suit (free action)");
@@ -182,7 +218,7 @@
     }
     function prompt() {
       const f = me();
-      if (v.phase === "ambush" && v.battle.att !== f) {
+      if (v.phase === "ambush" && v.battle.def === f) {
         const amb = v.hand.filter(c => c.t === "ambush" && fits(c, R.CL[v.battle.c].s));
         return `<div class="pick"><h3>Spring an ambush? It deals 2 hits before the dice.</h3>${amb.map(c => `<button class="btn sm red" data-amb="${c.id}">Play ${SUITN[c.s]} ambush</button>`).join(" ")} <button class="btn sm ghost" data-x="noamb">Let it go</button></div>`;
       }
@@ -209,7 +245,15 @@
         const ts = [...new Set(v.cl[sel.c].b.map(b => b.t).filter(t => ["stall", "workshop", "post"].includes(t)))];
         return `<div class="pick"><h3>Heist in clearing ${sel.c + 1}: wreck what?</h3>${ts.map(t => `<button class="btn sm red" data-ht="${t}">${BN[t]}</button>`).join(" ")} <button class="btn sm ghost" data-x="cancel">Cancel</button></div>`;
       }
-      const tips = { move: "Pick a highlighted clearing to move from.", battle: "Pick a clearing to attack in.", build: "Pick a highlighted clearing (ruled by you, linked to the Hall).", raid: "Pick a lit clearing with a crate and your porters.", spread: "Pick a dark clearing next to your crates, hideouts or cats.", hideout: "Pick a dark clearing with a real crate.", heist: "Pick a clearing with your cats, a crate and a Guild building.", crecruit: "Pick one of your hideouts." };
+      if ((mode === "battle" || mode === "infect") && sel.c != null) {
+        const fo = mode === "battle" ? foesAt(f, sel.c) : warFoesAt(f, sel.c);
+        return `<div class="pick"><h3>${mode === "battle" ? "Attack" : "Infect"} who in clearing ${sel.c + 1}?</h3>${fo.map(x => `<button class="btn sm red" data-vs="${x}">${FAC[x]}</button>`).join(" ")} <button class="btn sm ghost" data-x="cancel">Cancel</button></div>`;
+      }
+      if (mode === "jump" && sel.c != null) {
+        const ok = v.hand.filter(c => fits(c, R.CL[sel.c].s));
+        return `<div class="pick"><h3>Drift a spore into clearing ${sel.c + 1}: pay with a ${SUITN[R.CL[sel.c].s]} card</h3><div class="row">${ok.map(c => `<button class="btn sm ghost" data-jc="${c.id}">${esc(c.n)}</button>`).join("")}</div><button class="btn sm ghost" data-x="cancel">Cancel</button></div>`;
+      }
+      const tips = { stamp: "Pick a clearing with spores and your warriors.", spore: "Pick a highlighted clearing next to your spores or mushrooms.", jump: "Pick a clearing up to two alleys from your spores.", bloom: `Pick a dark clearing with ${R.BLOOM}+ spores and a free slot.`, infect: "Pick a mushroom with enemy warriors.", move: "Pick a highlighted clearing to move from.", battle: "Pick a clearing to attack in.", build: "Pick a highlighted clearing (ruled by you, linked to the Hall).", raid: "Pick a lit clearing with a crate and your porters.", spread: "Pick a dark clearing next to your crates, hideouts or cats.", hideout: "Pick a dark clearing with a real crate.", heist: "Pick a clearing with your cats, a crate and a Guild building.", crecruit: "Pick one of your hideouts." };
       return `<p class="note">${tips[mode] || ""} <button class="btn sm ghost" data-x="cancel">Cancel</button></p>`;
     }
 
@@ -225,6 +269,8 @@
       if (d.sc) { sel.card = +d.sc; render(); return }
       if (d.real) { act({ k: "spread", c: sel.c, card: sel.card, real: d.real === "1" }); return }
       if (d.ht) { act({ k: "heist", c: sel.c, t: d.ht }); return }
+      if (d.vs) { act({ k: mode === "infect" ? "infect" : "battle", c: sel.c, vs: d.vs }); return }
+      if (d.jc) { act({ k: "jump", c: sel.c, card: +d.jc }); return }
       switch (d.x) {
         case "end": act({ k: "end" }); break;
         case "grecruit": act({ k: "recruit" }); break;
