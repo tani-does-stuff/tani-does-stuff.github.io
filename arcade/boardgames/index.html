@@ -218,6 +218,15 @@ button.fcard{cursor:pointer}button.fcard:hover{background:#fffbe9}
 .hxl .tok.gull{opacity:.55;background:#b8bcc4;text-decoration:line-through}
 .hxl .dkl{position:absolute;transform:translate(-50%,-50%);background:rgba(29,20,12,.88);color:#f6ecd0;border:2px solid #f6ecd0;font:600 clamp(9px,1.25vw,13px)/1.2 Archivo,sans-serif;padding:1px 6px;white-space:nowrap}
 @media(prefers-reduced-motion:reduce){.hxl .tok{transition:none}}
+.lpick{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px}
+.lpick button{display:grid;justify-items:center;gap:2px;border:3px solid #000;background:#fff6dc;color:var(--ink);padding:5px 4px 4px;cursor:pointer;font:600 12px/1.2 Archivo,sans-serif;box-shadow:2px 2px 0 #000}
+.lpick button:hover{background:#fffbe9}
+.lpick button[aria-checked=true]{background:var(--ink);color:var(--mus)}
+.lpick button:focus-visible{outline:3px solid var(--blu);outline-offset:2px}
+.lpick svg{width:100%;height:46px}
+.lpick polygon{fill:#3d8fb8;stroke:#1d140c;stroke-width:.12}
+.lpick button[aria-checked=true] polygon{fill:var(--mus);stroke:#000}
+.lpick .rnd{font:400 26px/46px "Archivo Black",sans-serif;height:46px}
 .sel{border:3px solid #000;background:#fff;min-height:46px;padding:0 10px;color:var(--ink);font:600 15px Archivo,sans-serif}
 .gstatus{margin:0 0 8px;font:400 18px/1.3 "Archivo Black",sans-serif}
 .gstatus small{display:block;font:600 14px Archivo,sans-serif;color:#5b4a35}
@@ -337,11 +346,12 @@ footer{max-width:1680px;margin:0 auto 30px;padding:0 max(2vw,12px);font-size:13p
           <h2 style="margin-top:6px">Game options</h2>
           <div class="row">
             <label class="f">Theme<select id="hxTheme" class="sel"></select></label>
-            <label class="f">Map<select id="hxLayout" class="sel"></select></label>
             <div><p class="note" style="margin:0 0 4px">Tiles</p><div class="seg" id="hxBoard"><button data-v="random" aria-pressed="true">Random</button><button data-v="balanced" aria-pressed="false">Balanced</button></div></div>
             <div><p class="note" style="margin:0 0 4px">Glory to win</p><div class="seg" id="hxTarget"><button data-v="8" aria-pressed="false">8</button><button data-v="10" aria-pressed="true">10</button><button data-v="12" aria-pressed="false">12</button></div></div>
           </div>
-          <p class="note" id="hxLayoutD" style="margin:4px 0 0"></p>
+          <p class="note" style="margin:6px 0 4px">Map</p>
+          <div class="lpick" id="hxLayout" role="radiogroup" aria-label="Map"></div>
+          <p class="note" id="hxLayoutD" style="margin:6px 0 0"></p>
           <label class="chk"><input type="checkbox" id="hxFriendly"> Friendly gull: it can't target anyone with 2 glory or less</label>
         </div>
         <div id="nmOpts" hidden>

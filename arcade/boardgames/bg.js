@@ -175,8 +175,15 @@
   const HX = { theme: "sky", layout: "classic", board: "random", target: 10, friendly: false };
   $("hxTheme").innerHTML = Object.entries(HexThemes).map(([id, t]) => `<option value="${id}">${esc(t.name)}</option>`).join("") + `<option disabled>More themes soon</option>`;
   $("hxTheme").onchange = e => { HX.theme = e.target.value; lobbyOut() };
-  $("hxLayout").innerHTML = Object.entries(HexRules.LAYOUTS).map(([id, l]) => `<option value="${id}" title="${esc(l.d)}">${esc(l.n)}</option>`).join("") + `<option value="random">Random map</option>`;
-  $("hxLayout").onchange = e => { HX.layout = e.target.value; $("hxLayoutD").textContent = layoutNote(HX.layout); lobbyOut() };
+  /* map picker: a small silhouette of every island */
+  const mapSvg = id => {
+    const G = HexRules.geo(id), w = G.w + .3, d = G.d + .3, r = .97;
+    const poly = h => [...Array(6)].map((_, i) => { const a = Math.PI / 180 * (60 * i - 30); return (h.x + r * Math.cos(a)).toFixed(2) + "," + (h.z + r * Math.sin(a)).toFixed(2) }).join(" ");
+    return `<svg viewBox="${-w} ${-d} ${2 * w} ${2 * d}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${G.hexes.map(h => `<polygon points="${poly(h)}"/>`).join("")}</svg>`;
+  };
+  $("hxLayout").innerHTML = Object.entries(HexRules.LAYOUTS).map(([id, l]) => `<button type="button" role="radio" data-v="${id}" title="${esc(l.d)}" aria-checked="${id === HX.layout}">${mapSvg(id)}${esc(l.n)}</button>`).join("")
+    + `<button type="button" role="radio" data-v="random" title="A different island every game" aria-checked="${HX.layout === "random"}"><span class="rnd" aria-hidden="true">?</span>Random</button>`;
+  $("hxLayout").onclick = e => { const b = e.target.closest("button[data-v]"); if (!b) return; HX.layout = b.dataset.v; $("hxLayout").querySelectorAll("button").forEach(x => x.setAttribute("aria-checked", x === b)); $("hxLayoutD").textContent = layoutNote(HX.layout); lobbyOut() };
   const layoutNote = id => id === "random" ? "A different island shape every game." : (HexRules.LAYOUTS[id] || HexRules.LAYOUTS.classic).d + ` ${HexRules.geo(id).hexes.length} islands.`;
   $("hxLayoutD").textContent = layoutNote(HX.layout);
   for (const [id, key, num] of [["hxBoard", "board", false], ["hxTarget", "target", true]]) $(id).onclick = e => { const b = e.target.closest("button"); if (!b) return; $(id).querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); HX[key] = num ? +b.dataset.v : b.dataset.v; lobbyOut() };
