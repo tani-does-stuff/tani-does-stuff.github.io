@@ -1,9 +1,9 @@
-/* The Alley Cats: a smuggling gang. Crates (real or decoy) in dark clearings, hideouts, heists.
+/* The Alley Cats: a smuggling gang. Crates (real or decoy), hideouts, heists.
    Other players never see whether a crate is real. */
 (function (root) {
   "use strict";
   const NM = root.NM;
-  const CPTS = [1, 1, 2, 2, 3, 3, 4, 4];                       /* the nth real crate smuggled in */
+  const CPTS = [1, 1, 1, 2, 2, 2, 3, 3];                       /* the nth real crate smuggled in */
   const def = {
     id: "cats", name: "Alley Cats", short: "Cats", min: 2, order: 2,
     rules: {
@@ -18,8 +18,8 @@
       },
       startTurn(s, K) {
         const c = s.fs.cats; s.acts = 1 + c.hideouts;
-        /* fencing: each hideout after the first turns stolen goods into renown */
-        if (c.hideouts > 1) K.gain(s, "cats", c.hideouts - 1, "fenced goods");
+        /* fencing: each hideout after the first turns stolen goods into renown (at most 1 a turn with three or more factions) */
+        if (c.hideouts > 1) K.gain(s, "cats", s.facs.length >= 3 ? 1 : c.hideouts - 1, "fenced goods");
       },
       draws: s => 1 + Math.min(2, s.fs.cats.hideouts),
       onLost(s, i, b, by, K) {
@@ -27,11 +27,11 @@
         s.fs.cats.hideouts--;
         const n = K.discardRandom(s, "cats", Math.floor(s.hands.cats.length / 2)); if (n) s.log.push(["scatter", n]);
       },
-      /* crates: other factions can raid them */
+      /* crates: other factions can attack them in battle, even when no cats guard them */
       raidable: (s, i) => !!s.cl[i].tk.cats,
       onRaid(s, i, by, K) {
         const real = s.cl[i].tk.cats.real; delete s.cl[i].tk.cats;
-        if (real) { s.log.push(["raid", i, true, 0, by]); K.gain(s, by, 1, "raided contraband") }
+        if (real) { s.log.push(["raid", i, true, 0, by]); K.gain(s, by, 1, "seized contraband") }
         else { const lost = Math.min(2, K.war(s.cl[i], by)); K.addWar(s, i, by, -lost); s.log.push(["raid", i, false, lost, by]) }
       },
       viewToken: (t, mine) => mine ? { real: t.real } : {},
@@ -41,21 +41,19 @@
           if (!K.inRange(a.c) || typeof a.real !== "boolean") return "Pick a clearing.";
           const c = s.cl[a.c], st = s.fs.cats;
           if (c.tk.cats) return "There's already contraband there.";
-          if (K.lit(s, a.c)) return "Too bright: you can't smuggle into a lit clearing.";
           const near = j => s.cl[j].tk.cats || s.cl[j].b.some(b => b.f === "cats");
           if (!(K.war(c, "cats") || near(a.c) || K.ADJ[a.c].some(near))) return "Spread next to your contraband or hideouts, or where your cats are.";
           if (a.real ? !st.real : !st.decoy) return "None of those left.";
           if (!K.payCard(s, "cats", a.card, K.CL[a.c].s)) return "Pay with a card of that clearing's suit.";
           c.tk.cats = { real: a.real };
           s.log.push(["spread", a.c]);
-          if (a.real) { st.real--; K.gain(s, "cats", CPTS[st.placed++] || 4, "smuggled contraband") } else st.decoy--;
+          if (a.real) { st.real--; K.gain(s, "cats", CPTS[st.placed++] || 3, "smuggled contraband") } else st.decoy--;
           return "";
         },
         hideout(s, a, ctx, K) {
           if (!K.inRange(a.c) || !Array.isArray(a.cards) || a.cards.length !== 2 || a.cards[0] === a.cards[1]) return "Pick a clearing and two cards.";
           const c = s.cl[a.c], suit = K.CL[a.c].s, st = s.fs.cats;
           if (!c.tk.cats || !c.tk.cats.real) return "A hideout needs real contraband there.";
-          if (K.lit(s, a.c)) return "Too bright for a hideout.";
           if (K.freeSlots(s, a.c) < 1) return "No room left there.";
           if (st.hideouts >= 3) return "You have all three hideouts.";
           if (s.cl.some((x, i) => x.b.some(b => b.f === "cats") && K.CL[i].s === suit)) return "You already have a hideout of that suit.";
@@ -67,7 +65,7 @@
           s.log.push(["hideout", a.c]); K.gain(s, "cats", 1, "opened a hideout"); return "";
         },
         heist(s, a, ctx, K) {
-          /* wreck another faction's building that holds goods (marked loot) where you have cats and a crate, and steal coins if they have any */
+          /* wreck another faction's building that holds goods (marked loot) where you have cats and a crate, and steal a random card from that faction */
           if (!K.inRange(a.c) || typeof a.t !== "string") return "Pick a clearing and a building.";
           const c = s.cl[a.c];
           if (!K.war(c, "cats")) return "You need cats there.";
@@ -77,9 +75,9 @@
           if (!ctx.needAct()) return "No actions left.";
           ctx.spend();
           const b = c.b.splice(k, 1)[0]; delete c.tk.cats;
-          const v = s.fs[b.f], stolen = typeof v.coins === "number" ? Math.min(2, v.coins) : 0; if (stolen) v.coins -= stolen;
+          const stolen = K.stealCard(s, b.f, "cats") ? 1 : 0;
           if (K.F[b.f].rules.onLost) K.F[b.f].rules.onLost(s, a.c, b, "cats", K);
-          s.log.push(["heist", a.c, b.t, stolen, b.f]); K.gain(s, "cats", 1 + (stolen ? 1 : 0), "pulled a heist"); return "";
+          s.log.push(["heist", a.c, b.t, stolen, b.f]); K.gain(s, "cats", 1 + (stolen && s.facs.length < 3 ? 1 : 0), "pulled a heist"); return "";
         },
         recruit(s, a, ctx, K) {
           if (!K.inRange(a.c) || !s.cl[a.c].b.some(b => b.f === "cats")) return "Recruit at one of your hideouts.";
@@ -112,8 +110,8 @@
     targets(mode, x, T) {
       const v = x.v, suitOk = i => v.hand.some(c => x.fits(c, NM.CL[i].s));
       v.cl.forEach((c, i) => {
-        if (mode === "spread" && !c.tk.cats && !v.lit[i] && (x.has("cats", i) || near(v, i) || NM.ADJ[i].some(j => near(v, j))) && suitOk(i)) T.add(i);
-        else if (mode === "hideout" && c.tk.cats && c.tk.cats.real && !v.lit[i] && c.b.length < NM.CL[i].slots && v.hand.filter(k => x.fits(k, NM.CL[i].s)).length >= 2 && !v.cl.some((y, j) => y.b.some(b => b.f === "cats") && NM.CL[j].s === NM.CL[i].s)) T.add(i);
+        if (mode === "spread" && !c.tk.cats && (x.has("cats", i) || near(v, i) || NM.ADJ[i].some(j => near(v, j))) && suitOk(i)) T.add(i);
+        else if (mode === "hideout" && c.tk.cats && c.tk.cats.real && c.b.length < NM.CL[i].slots && v.hand.filter(k => x.fits(k, NM.CL[i].s)).length >= 2 && !v.cl.some((y, j) => y.b.some(b => b.f === "cats") && NM.CL[j].s === NM.CL[i].s)) T.add(i);
         else if (mode === "heist" && x.has("cats", i) && c.tk.cats && c.b.some(b => b.f !== "cats" && NM.K.bdef(b).loot)) T.add(i);
         else if (mode === "crecruit" && c.b.some(b => b.f === "cats")) T.add(i);
       });
@@ -124,7 +122,7 @@
       if (c == null) return;
       const suit = NM.CL[c].s, ok = v.hand.filter(k => x.fits(k, suit));
       if (mode === "spread") return `<div class="pick"><h3>Smuggle into clearing ${c + 1}: pay with a ${x.SUITN[suit]} card</h3><div class="row">${ok.map(k => `<button class="btn sm${x.sel.card === k.id ? "" : " ghost"}" data-sc="${k.id}">${x.esc(k.n)}</button>`).join("")}</div>
-          <div class="row"><button class="btn sm" data-real="1" ${x.sel.card != null && x.F.real ? "" : "disabled"}>Real crate (+${CPTS[x.F.placed] || 4})</button><button class="btn sm ghost" data-real="0" ${x.sel.card != null && x.F.decoy ? "" : "disabled"}>Decoy (a trap for raids)</button> <button class="btn sm ghost" data-x="cancel">Cancel</button></div></div>`;
+          <div class="row"><button class="btn sm" data-real="1" ${x.sel.card != null && x.F.real ? "" : "disabled"}>Real crate (+${CPTS[x.F.placed] || 3})</button><button class="btn sm ghost" data-real="0" ${x.sel.card != null && x.F.decoy ? "" : "disabled"}>Decoy (a trap for raids)</button> <button class="btn sm ghost" data-x="cancel">Cancel</button></div></div>`;
       if (mode === "hideout") return `<div class="pick"><h3>Hideout in clearing ${c + 1}: pick two ${x.SUITN[suit]} cards (${x.picks.length}/2)</h3><div class="row">${ok.map(k => `<button class="btn sm${x.picks.includes(k.id) ? "" : " ghost"}" data-pk="${k.id}">${x.esc(k.n)}</button>`).join("")}</div><button class="btn sm" data-x="dohide" ${x.picks.length === 2 ? "" : "disabled"}>Open the hideout</button> <button class="btn sm ghost" data-x="cancel">Cancel</button></div>`;
       if (mode === "heist") {
         const ts = v.cl[c].b.filter(b => b.f !== "cats" && NM.K.bdef(b).loot).map(b => b.f + ":" + b.t).filter((t, k, a) => a.indexOf(t) === k);
@@ -138,21 +136,21 @@
       if (d.ht) { const [f, t] = d.ht.split(":"); x.act({ k: "heist", c: x.sel.c, t, vs: f }); return true }
       if (d.x === "dohide") { x.act({ k: "hideout", c: x.sel.c, cards: x.picks }); return true }
     },
-    tips: { spread: "Pick a dark clearing next to your crates, hideouts or cats.", hideout: "Pick a dark clearing with a real crate.", heist: "Pick a clearing with your cats, a crate and another faction's building.", crecruit: "Pick one of your hideouts." },
+    tips: { spread: "Pick a clearing next to your crates, hideouts or cats.", hideout: "Pick a clearing with a real crate.", heist: "Pick a clearing with your cats, a crate and another faction's building.", crecruit: "Pick one of your hideouts." },
     panel(x) {
       const c = x.F;
       return `<p>${c.supply} cats in reserve · hideouts ${c.hideouts}/3 · crates left: ${c.real != null ? `${c.real} real, ${c.decoy} decoy` : c.left}</p>
-        <p>Next real crate scores <b>+${CPTS[c.placed] || 4}</b> · each hideout after the first fences +1 at the start of your turn</p>
-        <p class="note">Smuggle crates into dark clearings · heists wreck other factions' buildings · decoys trap raids.</p>`;
+        <p>Next real crate scores <b>+${CPTS[c.placed] || 3}</b> · each hideout after the first fences +1 at the start of your turn</p>
+        <p class="note">Smuggle crates next to your cats and hideouts · heists wreck other factions' buildings and steal a card · decoys trap attackers.</p>`;
     },
     words(l, x) {
       switch (l[0]) {
         case "spread": return `The Cats smuggled a crate into ${x.C(l[1])}`;
         case "hideout": return `The Cats opened a hideout in ${x.C(l[1])}`;
-        case "heist": return `Heist! The Cats wrecked a ${x.bname(l[4], l[2]).toLowerCase()} in ${x.C(l[1])}${l[3] ? ` and stole ${l[3]} coin${l[3] === 1 ? "" : "s"}` : ""}`;
+        case "heist": return `Heist! The Cats wrecked a ${x.bname(l[4], l[2]).toLowerCase()} in ${x.C(l[1])}${l[3] ? ` and stole a card from the ${x.FN(l[4])}` : ""}`;
         case "recruit": if (l[1] === "cats") return `A cat joined at ${x.C(l[3])}`; break;
         case "scatter": return `The hideout fell: the Cats lost ${l[1]} card${l[1] === 1 ? "" : "s"}`;
-        case "raid": return l[2] ? `The ${x.FN(l[4])} raided ${x.C(l[1])} and seized real contraband` : `The ${x.FN(l[4])} raided ${x.C(l[1])}: it was a decoy! A trap took ${l[3]} warrior${l[3] === 1 ? "" : "s"}`;
+        case "raid": return l[2] ? `The ${x.FN(l[4])} broke open a crate in ${x.C(l[1])}: real contraband!` : `The ${x.FN(l[4])} broke open a crate in ${x.C(l[1])}: a decoy! The trap took ${l[3]} warrior${l[3] === 1 ? "" : "s"}`;
       }
     },
     sound(l, tone) { if (l[0] === "hideout") tone(660, .12); else if (l[0] === "raid") tone(l[2] ? 880 : 140, .2, l[2] ? "triangle" : "square") }
@@ -201,24 +199,23 @@
     info: {
       cat: d => `A Cats warrior (${d.n} here). Cats fight in battles and count toward ruling a clearing. The Cats recruit more at their hideouts.`,
       hideout: d => `Gives the Cats +1 action and an extra card each turn, and a ${d.suit} pip for crafting. Every hideout after the first scores 1 each turn. Recruit cats here. If it's wrecked, the Cats lose half their hand.`,
-      crate: d => d.real === true ? "Real contraband: it scored when it was smuggled in, and a hideout can open on it. Nobody else can tell it from a decoy." : d.real === false ? "A decoy: worth nothing, but whoever raids it loses up to 2 warriors. Nobody else can tell it from a real crate." : "Real goods or a decoy? Raid it with warriors in a lit clearing: a real crate gives you 1 point, a decoy costs you up to 2 warriors."
+      crate: d => d.real === true ? "Real contraband: it scored when it was smuggled in, and a hideout can open on it. Nobody else can tell it from a decoy." : d.real === false ? "A decoy: worth nothing, but whoever breaks it open in battle loses up to 2 warriors. Nobody else can tell it from a real crate." : "Real goods or a decoy? Battle here to break it open, even with no cats guarding it (hits take cats and hideouts first): a real crate gives you 1 point, a decoy costs you up to 2 warriors."
     },
     tokenNames: { crate: "Contraband crate" },
-    litNote: { lit: "the Cats can't smuggle or open a hideout here", dark: "the Cats can smuggle crates and open hideouts here" },
     overview(i, c) {
       const t = c.tk.cats; if (!t) return [];
-      return [[`<i class="cb${t.real === true ? " real" : t.real === false ? " decoy" : ""}">${BOX}</i>`, t.real === true ? "A real contraband crate (only the Cats know)." : t.real === false ? "A decoy crate (only the Cats know): a trap for raiders." : "A contraband crate: real goods or a decoy? Only the Cats know."]];
+      return [[`<i class="cb${t.real === true ? " real" : t.real === false ? " decoy" : ""}">${BOX}</i>`, t.real === true ? "A real contraband crate (only the Cats know)." : t.real === false ? "A decoy crate (only the Cats know): a trap for whoever breaks it open." : "A contraband crate: real goods or a decoy? Only the Cats know. Battle here to break it open."]];
     },
     legend: [
       [`<i class="ic" style="color:#9a7ce8"><i class="fa-solid fa-cat" aria-hidden="true"></i></i>`, "<b>Cat</b>: warrior."],
       [`<i class="ic" style="color:#9a7ce8"><i class="fa-solid fa-campground" aria-hidden="true"></i></i>`, "<b>Hideout</b>: +1 action, cards, crafting, recruiting; points every turn after the first."],
-      [`<i class="cb">${BOX} ?</i>`, "<b>Crate</b>: real ones score; decoys trap raiders. Only the Cats see <i class=\"cb real\">real</i> or <i class=\"cb decoy\">decoy</i>."]
+      [`<i class="cb">${BOX} ?</i>`, "<b>Crate</b>: real ones score; attack one in battle to break it open, but decoys trap attackers. Only the Cats see <i class=\"cb real\">real</i> or <i class=\"cb decoy\">decoy</i>."]
     ]
   };
   def.card = {
-    howto: "1 action plus one per hideout. Smuggling (free) pays a card of the clearing's suit to place a crate in a dark clearing next to your crates, hideouts or cats; real crates score, decoys trap raiders. Open a hideout (free, two matching cards) on a real crate. Hideouts let you recruit and craft, and every hideout after the first earns 1 point each turn. Heists wreck another faction's building that holds goods where you have cats and a crate, and steal coins.",
+    howto: "1 action plus one per hideout. Smuggling (free) pays a card of the clearing's suit to place a crate in a clearing next to your crates, hideouts or cats; real crates score, decoys trap raiders. Open a hideout (free, two matching cards) on a real crate. Hideouts let you recruit and craft, and every hideout after the first earns 1 point each turn (at most 1 a turn with three or more factions). Heists wreck another faction's building that holds goods where you have cats and a crate, and steal a random card from that faction (2 points against one rival, 1 with more). Anyone can attack a crate in battle, even with no cats there: real ones give the attacker 1 point, decoys cost the attacker up to 2 warriors.",
     tag: "Tricky · bluffing", line: "Hides, smuggles, steals.",
-    pts: ["Smuggle crates into dark streets: some are decoys", "Hideouts give more actions and points every turn", "Heists wreck other factions' buildings and steal coins"],
+    pts: ["Smuggle crates through the streets: some are decoys", "Hideouts give more actions and points every turn", "Heists wreck other factions' buildings and steal a card"],
     pix: ["................", "..p...p.........", "..pp.pp.........", "..ppppp.........", "..pEpEp.......p.", "..ppppp.......p.", "...sss.......p..", "..ppppppppppp...", "..ppppppppppp...", "..ppppppppppp...", "..pp.pp..pp.pp..", "..pp.pp..pp.pp..", "................", "................", "................", "................"],
     pal: { p: "#7a5cc8", E: "#c8ff6a" }
   };

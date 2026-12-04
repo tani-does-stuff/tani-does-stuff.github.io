@@ -34,7 +34,7 @@
   /* ---------- the legend: shared label icons plus every faction in this game ---------- */
   const LEG0 = [
     [`<i class="su" style="background:#d8452f">L3</i>`, `Suit and number. <b style="color:#ff8a70">L</b>antern, <b style="color:#e8c05a">C</b>oin or <b style="color:#8ab0f0">M</b>oon: cards and crafting use the suit.`],
-    [`<i class="lt">${FA("sun")}</i>`, "Lit by a light building (like a lantern post), here or next door. No sun means dark."],
+    [`<i class="lt">${FA("sun")}</i>`, "Lit by the Lantern Guild's Hall or a lantern post, here or next door. Only the Guild cares: its porters deal +1 hit in battles there."],
     [`<i class="ic" style="color:#f2c23a">${FA("circle-dot")}</i>`, "A pulsing label: you can pick it now."]
   ];
   const CHIP = { sq: "", dot: " cat", dia: " myc" };
@@ -54,7 +54,8 @@
     const myTurn = () => v.turn === v.fac && v.phase === "main";
     const has = (f, i) => v.cl[i].w[f] || 0;
     const piecesOf = (f, i) => has(f, i) + v.cl[i].b.filter(b => b.f === f).length;
-    const foesAt = (f, i) => v.facs.filter(x => x !== f && piecesOf(x, i));
+    /* who you can attack here: anyone with pieces, or a token that can be attacked (a crate) */
+    const foesAt = (f, i) => v.facs.filter(x => x !== f && (piecesOf(x, i) || (v.cl[i].tk[x] && R.F[x].rules.onRaid)));
     const fx = e => v.fs[me()].fx.includes(e);
     const canLeaveOrEnter = (a, b) => fx("ropes") || v.rule[a] === me() || v.rule[b] === me();
     const fits = (card, suit) => card.s === suit || card.s === "N";

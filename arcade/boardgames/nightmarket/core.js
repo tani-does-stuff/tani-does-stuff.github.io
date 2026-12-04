@@ -158,7 +158,7 @@
   /* pay a card from a hand (by id) that fits a suit; returns false if it can't */
   function payCard(s, f, id, suit) { const h = s.hands[f], k = h.findIndex(x => x.id === id); if (k < 0 || (suit && !cardFits(h[k], suit))) return false; s.discard.push(h.splice(k, 1)[0]); return true }
   function discardRandom(s, f, n) { const h = s.hands[f]; let k = 0; for (; k < n && h.length; k++) s.discard.push(h.splice(Math.floor(cryptoRand() * h.length), 1)[0]); return k }
-  /* tokens another faction may raid or trample here (crates, spores...): [faction, ...] */
+  /* tokens another faction can attack (crates) or trample (spores) here: [faction, ...] */
   const raidable = (s, i, by) => s.facs.filter(x => x !== by && R(x).onRaid && R(x).raidable && R(x).raidable(s, i));
   const tramplable = (s, i, by) => s.facs.filter(x => x !== by && R(x).trample && R(x).pests && R(x).pests(s, i) > 0);
 
@@ -180,8 +180,9 @@
   function passTurn(s) { const k = s.facs.indexOf(s.turn); s.turn = s.facs[(k + 1) % s.facs.length]; if (s.turn === s.facs[0]) s.turnNo++; startTurn(s) }
 
   /* ---------- battle ---------- */
-  /* hits take warriors first, then buildings in the faction's own order; each building wrecked scores 1 for the attacker */
-  function removeHits(s, i, f, hits, by) {
+  /* hits take warriors first, then buildings in the faction's own order (each wrecked building scores 1 for the
+     attacker), then a token that can be attacked, like a crate: the defender's faction decides what that does */
+  function removeHits(s, i, f, hits, by, defending) {
     const c = s.cl[i];
     let lost = 0;
     while (hits > 0) {
@@ -189,7 +190,10 @@
       else {
         const order = R(f).hitOrder || [];
         const k = order.map(t => c.b.findIndex(b => b.f === f && b.t === t)).find(k => k >= 0);
-        if (k == null || k < 0) break;
+        if (k == null || k < 0) {
+          if (defending && R(f).onRaid && R(f).raidable && R(f).raidable(s, i)) R(f).onRaid(s, i, by, K);
+          break;
+        }
         const b = c.b.splice(k, 1)[0];
         s.log.push(["destroy", by, b.t, i, f]); gain(s, by, 1, "wrecked a " + ((F[f].rules.buildings[b.t] || {}).n || b.t).toLowerCase());
         if (R(f).onLost) R(f).onLost(s, i, b, by, K);
@@ -205,9 +209,12 @@
       let ah = Math.min(Math.max(...d), war(c, att)), dh = Math.min(Math.min(...d), war(c, def));
       if (!war(c, def)) ah += 1;                                   /* nobody there to fight back */
       if (hasFx(s, att, "fire")) ah += 1;
+      /* a faction's own fighting bonus (the Guild in its own light) */
+      if (R(att).hitBonus) ah += R(att).hitBonus(s, i, true, K);
+      if (R(def).hitBonus && war(c, def)) dh += R(def).hitBonus(s, i, false, K);
       s.log.push(["dice", att, i, d[0], d[1], ah, dh]);
-      removeHits(s, i, def, ah, att);
-      removeHits(s, i, att, dh, def);
+      removeHits(s, i, def, ah, att, true);
+      removeHits(s, i, att, dh, def, false);
     }
     s.battle = null; s.phase = "main";
   }
@@ -258,7 +265,8 @@
         if (!inRange(a.c)) return "Pick a clearing.";
         const c = s.cl[a.c];
         if (!war(c, f)) return "You need warriors there.";
-        const foes = enemies(s, f).filter(x => pieces(s, a.c, x));
+        /* anyone with pieces here, or a token that can be attacked (a crate, even with nobody guarding it) */
+        const foes = enemies(s, f).filter(x => pieces(s, a.c, x) || raidable(s, a.c, f).includes(x));
         if (!foes.length) return "There's nobody to fight there.";
         const def = foes.includes(a.vs) ? a.vs : foes.length === 1 ? foes[0] : null;
         if (!def) return "Pick who to attack.";
@@ -326,7 +334,9 @@
   }
 
   /* everything a faction file may use */
-  const K = { CL, ADJ, PATHS, CORNERS, SUITS, EFFECTS, WIN, HAND, F, war, addWar, owned, pieces, ruler, enemies, enemyWarriors, freeSlots, lit, dist, reserved, gain, build, pips, assign, hasFx, cardFits, isInt, inRange, payCard, discardRandom, draw, removeHits, raidable, tramplable, bdef };
+  /* move a random card from one hand to another; returns whether there was one */
+  function stealCard(s, from, to) { const h = s.hands[from]; if (!h.length) return false; s.hands[to].push(h.splice(Math.floor(cryptoRand() * h.length), 1)[0]); return true }
+  const K = { stealCard, CL, ADJ, PATHS, CORNERS, SUITS, EFFECTS, WIN, HAND, F, war, addWar, owned, pieces, ruler, enemies, enemyWarriors, freeSlots, lit, dist, reserved, gain, build, pips, assign, hasFx, cardFits, isInt, inRange, payCard, discardRandom, draw, removeHits, raidable, tramplable, bdef };
 
   Object.assign(NM, { WIN, HAND, SUITS, CL, PATHS, ADJ, CORNERS, EFFECTS, DECK, F, ROSTER, K, register, checkLineup, defaultLineup, newGame, apply, view, viewLog, ruler, lit, pips, assign, cardFits, dist });
 })(typeof window !== "undefined" ? window : globalThis);

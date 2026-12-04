@@ -1,7 +1,9 @@
 # Adding a faction to Night Market
 
 Every faction is one file in `factions/`. The shared core (`core.js`) never mentions a faction by name: it only
-calls the hooks below. Adding a faction means writing one file, adding a `<script>` line for it in
+calls the hooks below. **Design rule:** factions never depend on each other's mechanics. A faction's rules may only use the shared core
+(warriors, buildings, ruling, battles, cards, and the generic hooks below) and its own pieces. Light, for example, is the
+Lantern Guild's own: other factions ignore it. Adding a faction means writing one file, adding a `<script>` line for it in
 `../index.html` (after `core.js`, before `board3d.js`), and running the bot simulation.
 
 ```js
@@ -21,7 +23,7 @@ NM.register({
 |---|---|
 | `home` | favourite home corner (0, 3, 8 or 11); the core spreads homes out |
 | `warriors` | how many warriors the faction owns (its supply) |
-| `buildings` | `{ type: { n: name, light, pip, tough, loot } }`: light lights the clearing and neighbours, pip is a crafting pip, tough can't be wrecked, loot can be heisted |
+| `buildings` | `{ type: { n: name, light, pip, tough, loot } }`: light lights the clearing and neighbours (only its own faction should use light, so factions don't depend on each other), pip is a crafting pip, tough can't be wrecked, loot can be heisted |
 | `hitOrder` | which of its buildings take hits, in order, after its warriors |
 | `state(s)` | its private state (coins, counters...); can depend on the line-up (`s.facs`) |
 | `setup(s, home, K)` | place starting pieces. `K.reserved(s, id)` = other homes and their neighbours |
@@ -34,7 +36,7 @@ NM.register({
 | tokens on `s.cl[i].tk[id]` | anything that isn't a warrior or a building (crates, spores, omens) |
 | `viewToken(t, mine)` | what other players may see of a token (hide secrets) |
 | `view(s, priv, mine, K)` | what other players may see of its private state |
-| `raidable` / `onRaid` | its tokens can be raided by factions that raid |
+| `raidable` / `onRaid` | its tokens can be attacked in battle, even when nothing guards them (the Cats' crates) |
 | `pests` / `trample` | its tokens can be stamped out by other factions |
 | `bot(s, K, rnd)` | a list of actions worth trying, for the simulation |
 

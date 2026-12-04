@@ -1,5 +1,5 @@
 /* The Lantern Guild: wealthy stall-builders. Income from stalls linked to the Hall, three actions a turn,
-   lantern posts that light the streets. Light is what lets the Guild raid other factions' tokens. */
+   lantern posts that light the streets: porters fight better in their own light. Light only matters to the Guild. */
 (function (root) {
   "use strict";
   const NM = root.NM;
@@ -13,7 +13,8 @@
     while (q.length) { const i = q.shift(); for (const j of K.ADJ[i]) if (!seen.has(j) && K.ruler(s, j) === "guild") { seen.add(j); q.push(j) } }
     return seen;
   }
-  function income(s, K) { const con = connected(s, K); let n = 1; s.cl.forEach((c, i) => { if (con.has(i)) n += c.b.filter(b => b.f === "guild" && b.t === "stall").length }); return n }
+  /* income: 1 coin (2 with three or more factions, when the Guild is squeezed), plus 1 per stall linked to the Hall */
+  function income(s, K) { const con = connected(s, K); let n = s.facs.length >= 3 ? 2 : 1; s.cl.forEach((c, i) => { if (con.has(i)) n += c.b.filter(b => b.f === "guild" && b.t === "stall").length }); return n }
 
   const def = {
     id: "guild", name: "Lantern Guild", short: "Guild", min: 2, order: 1,
@@ -22,13 +23,15 @@
       buildings: { hall: { n: "Guild Hall", light: true, tough: true }, stall: { n: "Market stall", loot: true }, workshop: { n: "Workshop", pip: true, loot: true }, post: { n: "Lantern post", light: true, loot: true } },
       hitOrder: ["stall", "workshop", "post"],
       /* with three or more factions the Guild starts squeezed: a little more money to build with */
-      state: s => ({ coins: s.facs.length >= 3 ? 4 : 2, built: { stall: 0, workshop: 0, post: 0 }, recruited: false, overtime: false, march: 0 }),
+      state: s => ({ coins: s.facs.length >= 3 ? 6 : 2, built: { stall: 0, workshop: 0, post: 0 }, recruited: false, overtime: false, march: 0 }),
       setup(s, home, K) {
         K.build(s, home, "guild", "hall");
         const r = K.reserved(s, "guild");
         s.cl.forEach((c, i) => { if (!r.has(i)) K.addWar(s, i, "guild", i === home ? 2 : 1) });
       },
       startTurn(s, K) { const g = s.fs.guild, inc = income(s, K); g.coins += inc; s.log.push(["income", inc]); g.recruited = false; g.overtime = false; g.march = 0; s.acts = 3 },
+      /* porters fight better in their own light */
+      hitBonus: (s, i, attacking, K) => K.lit(s, i) ? 1 : 0,
       onSpend(s, k) { if (k !== "move") s.fs.guild.march = 0 },
       /* marching: one action buys two moves */
       payMove(s) { const g = s.fs.guild; if (g.march > 0) { g.march--; return "" } if (s.acts < 1) return "No actions left."; s.acts--; g.march = 1; return "" },
@@ -54,16 +57,6 @@
           let n = 0; for (const i of at) if (g.supply) { K.addWar(s, i, "guild", 1); n++ }
           s.log.push(["recruit", "guild", n]); return "";
         },
-        raid(s, a, ctx, K) {
-          /* search another faction's token (a crate...) in a lit clearing where you have porters */
-          if (!K.inRange(a.c)) return "Pick a clearing.";
-          const who = K.raidable(s, a.c, "guild");
-          if (!who.length) return "There's nothing to raid there.";
-          if (!K.war(s.cl[a.c], "guild")) return "You need porters there.";
-          if (!K.lit(s, a.c)) return "You can only raid lit clearings.";
-          if (!ctx.needAct()) return "No actions left.";
-          ctx.spend(); K.F[who[0]].rules.onRaid(s, a.c, "guild", K); return "";
-        },
         overtime(s, a, ctx) {
           const g = s.fs.guild;
           if (g.overtime) return "Only once per turn.";
@@ -75,7 +68,7 @@
       /* for bots: a list of actions worth trying */
       bot(s, K, rnd) {
         const A = [{ k: "recruit", w: 2 }, { k: "overtime", w: 1 }];
-        for (let i = 0; i < 12; i++) { for (const t of TYPES) A.push({ k: "build", c: i, t, w: 4 }); A.push({ k: "raid", c: i, w: 3 }) }
+        for (let i = 0; i < 12; i++) { for (const t of TYPES) A.push({ k: "build", c: i, t, w: 4 }) }
         return A;
       }
     }
@@ -91,16 +84,13 @@
     buttons(x) {
       x.btn("build", "Build", x.v.acts > 0);
       x.xbtn("grecruit", "Hire porters", x.v.acts > 0 && !x.F.recruited, "One porter at every lantern post and the Hall, once per turn");
-      if (x.v.facs.some(f => f !== "guild" && NM.F[f].rules.onRaid)) x.btn("raid", "Raid", x.v.acts > 0, "Search a token in a lit clearing where you have porters (a crate: real scores, a decoy springs a trap)");
       x.xbtn("overtime", "Overtime (2 coins)", !x.F.overtime && x.F.coins >= 2, "Pay 2 coins for one more action, once per turn");
     },
     targets(mode, x, T) {
       const v = x.v;
       if (mode === "build") v.cl.forEach((c, i) => { if (v.rule[i] === "guild" && x.F.linked.includes(i) && c.b.length < NM.CL[i].slots) T.add(i) });
-      else if (mode === "raid") v.cl.forEach((c, i) => { if (Object.keys(c.tk).some(f => f !== "guild" && NM.F[f].rules.onRaid) && x.has("guild", i) && v.lit[i]) T.add(i) });
     },
     pick(mode, i, x) {
-      if (mode === "raid") { x.act({ k: "raid", c: i }); return true }
       if (mode === "build") { x.act({ k: "build", c: i, t: x.sel.t }); return true }
     },
     prompt(mode, x) {
@@ -111,12 +101,13 @@
       if (d.x === "grecruit") { x.act({ k: "recruit" }); return true }
       if (d.x === "overtime") { x.act({ k: "overtime" }); return true }
     },
-    tips: { build: "Pick a highlighted clearing (ruled by you, linked to the Hall).", raid: "Pick a lit clearing with a token and your porters." },
+    tips: { build: "Pick a highlighted clearing (ruled by you, linked to the Hall)." },
+    litNote: { lit: "Guild porters deal +1 hit in battles here", dark: "the Guild gets no light bonus here" },
     panel(x) {
       const g = x.F;
       return `<p><b>${g.coins}</b> coins · income ${g.income}/turn · ${g.supply} porters in reserve</p>
         <table><tr><th>Building</th><th>Built</th><th>Next costs</th><th>Scores</th></tr>${TYPES.map(t => { const n = g.built[t]; return `<tr><td>${BN[t]}</td><td>${n}/5</td><td>${n < 5 ? BCOST[n] + (BCOST[n] === 1 ? " coin" : " coins") : "–"}</td><td>${n < 5 ? "+" + BPTS[n] : "–"}</td></tr>` }).join("")}</table>
-        <p class="note">Stalls earn coins (if linked to the Hall) · workshops craft cards · lantern posts light streets and hire porters.</p>`;
+        <p class="note">Stalls earn coins (if linked to the Hall) · workshops craft cards · lantern posts light streets (+1 hit for porters in battles there) and hire porters.</p>`;
     },
     words(l, x) {
       switch (l[0]) {
@@ -187,9 +178,8 @@
       hall: () => "The Guild's home: it can't be destroyed. Market stalls linked to it through Guild-ruled clearings pay coins every turn. It lights its streets and hires a porter.",
       stall: () => "Pays the Guild 1 coin every turn while it's linked to the Hall. Building one scores points. If it's wrecked, the attacker scores 1.",
       workshop: d => `Lets the Guild craft cards: it gives one ${d.suit} pip each turn. If it's wrecked, the attacker scores 1.`,
-      post: () => "Lights this clearing and the ones next to it. Light lets the Guild raid tokens and keeps out factions that work in the dark. Hires a porter."
+      post: () => "Lights this clearing and the ones next to it: Guild porters deal +1 hit in battles in lit clearings, attacking or defending. Hires a porter."
     },
-    litNote: { lit: "the Guild can raid here", dark: "the Guild can't raid here until a lantern post lights it" },
     overview(i, c, v) {
       const F = v.fs.guild;
       return [[`<i class="ic"><i class="fa-solid fa-link" aria-hidden="true"></i></i>`, F.linked.includes(i) ? "Linked to the Guild Hall: the Guild can build here if it rules it, and stalls here pay coins." : "Not linked to the Guild Hall: the Guild can't build here, and stalls here don't pay."]];
@@ -204,9 +194,9 @@
     miniLight: 0xffc85a
   };
   def.card = {
-    howto: "3 actions a turn (pay 2 coins for one more); a move action gives two moves. Income is 1 coin plus one per market stall linked to the Hall through clearings you rule. Build in ruled, linked clearings; buildings score. Lantern posts light their clearing and its neighbours; you hire porters at posts and the Hall. Raid tokens (like crates) in lit clearings where you have porters. With 3 or more factions you start with 2 extra coins.",
+    howto: "3 actions a turn (pay 2 coins for one more); a move action gives two moves. Income is 1 coin (2 with three or more factions) plus one per market stall linked to the Hall through clearings you rule. Build in clearings you rule that are linked to the Hall; buildings score. The Hall and lantern posts light their clearing and its neighbours: your porters deal +1 hit in battles in lit clearings, attacking or defending. You hire porters at posts and the Hall. With 3 or more factions you start with 4 extra coins and your base income is 2.",
     tag: "Easier to learn", line: "Builds, earns coins, lights the streets.",
-    pts: ["3 actions a turn, and 2 coins buy one more", "Market stalls linked to the Guild Hall pay coins every turn", "Lantern posts light the streets so you can raid"],
+    pts: ["3 actions a turn, and 2 coins buy one more", "Market stalls linked to the Guild Hall pay coins every turn", "Lantern posts light the streets: porters fight better in the light"],
     pix: ["................", "......####......", ".....######.....", "...##########...", "......cccc....LL", "......c#cc....LL", "......cccc....|.", ".....gggggg...|.", "....gssggggg..|.", "....ggssgggg..|.", "....gggssggg..|.", "....gggggsgg..|.", ".....gggggg...|.", ".....gg..gg.....", ".....kk..kk.....", "................"],
     pal: { "#": "#b08a4a", c: "#e8b48c", L: "#ffcf6a", "|": "#5a371c", g: "#e2a33a", k: "#2a180c" }
   };

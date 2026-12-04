@@ -2,6 +2,9 @@
 
 Night Market has three factions so far: the Lantern Guild, the Alley Cats and the Mycelium. Any line-up of 2 to 4 works.
 How to add a faction: see `FACTIONS.md`.
+
+**Design rule:** factions never depend on each other's mechanics. A faction's rules only use the shared core (warriors,
+buildings, ruling, battles, cards) and its own pieces; light, for example, only matters to the Lantern Guild.
 This file keeps the ideas for later. None of them are built yet.
 
 ## Draft: the Fortune Tellers (moth seers)
@@ -20,10 +23,9 @@ caused by the Tellers' only rival.
 
 ### Pieces
 - **Seers** (warriors, 8): move and fight like any warrior, and count toward ruling.
-- **Fortune tents** (buildings, up to 3): any clearing with a free slot. Moths are drawn to light, so a tent in a **lit**
-  clearing gives one extra omen (whoever's light it is). Each tent gives a crafting pip of its suit. Wrecking a tent scores
-  1, like any building.
-- **Omen tokens** (one per tent, plus the lit bonus): placed face down on clearings. Everyone sees *where* an omen is,
+- **Fortune tents** (buildings, up to 3): any clearing with a free slot. Each tent gives a crafting pip of its suit.
+  Wrecking a tent scores 1, like any building. (No bonus from the Guild's light: factions don't depend on each other.)
+- **Omen tokens** (one per tent): placed face down on clearings. Everyone sees *where* an omen is,
   but not *what it predicts*.
 
 ### A turn
@@ -69,7 +71,7 @@ Wrong omens cost nothing, but that omen was wasted.
 
 ### Balance knobs to test
 - Points per omen (the table above is a first guess); Stillness is the one most likely to be too easy.
-- Omens per tent, and the lit bonus.
+- Omens per tent.
 - Whether read palms should cost an action or be free once per turn.
 
 ### The look
