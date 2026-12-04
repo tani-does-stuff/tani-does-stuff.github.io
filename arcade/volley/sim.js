@@ -19,6 +19,21 @@
   const B = { L: 1, R: 2, U: 4, D: 8, JUMP: 16, HIT: 32, SET: 64, PJUMP: 128, PHIT: 256, PSET: 512, PSLIDE: 1024, ASSIST: 2048, SOFT: 4096 };   // SOFT: the direction bits come from assist (never sent over the network)
   const HELD = 127 | 2048, PRESS = 1920, DIRS = 15;
 
+  /* characters: multipliers on the base player (1 = normal). set: +1 great setter, negative = poor; block: wide high blocks;
+     serve: serve quality; meter: builds a super meter; dbl: a second jump in mid-air. */
+  const CH = {
+    chrome: { n: "Chrome", d: "A solid all-rounder with a head that catches the floodlights. Nothing fancy, nothing missing." },
+    silk: { n: "Silk", d: "Sets like silk: every set lands perfectly, even off a hard ball. Can barely get off the ground.", jump: .62, set: 1 },
+    rookie: { n: "Rookie", d: "A little weaker at everything, but every touch fills a super meter. When it's full, the next smash or jump serve is an unblockable SUPER.", spd: .94, jump: .93, power: .88, reach: .94, meter: 1 },
+    hammer: { n: "Hammer", d: "The hardest smashes on the beach. Heavy on his feet, and his aim is twitchy.", power: 1.22, acc: .8, aimv: 1.35 },
+    bonzo: { n: "Bonzo", d: "Monkey. Long arms, springy legs and a second jump in mid-air (press jump again). Monkey hands make his sets a bit wild.", jump: 1.08, reach: 1.18, dbl: 1, set: -.3, spd: 1.03 },
+    wall: { n: "The Wall", d: "Blocks are wider, higher and slam the ball straight down. Sets and serves like a fridge.", block: 1, set: -.85, serve: .55 }
+  };
+  const ST0 = { spd: 1, jump: 1, power: 1, reach: 1, acc: 1, aimv: 1, set: 0, serve: 1, block: 0, meter: 0, dbl: 0 };
+  for (const k in CH) CH[k] = Object.assign({}, ST0, CH[k]);
+  const st = p => CH[p.ch] || CH.chrome;
+  const jv = p => C.JUMP * st(p).jump;
+
   const dirOf = team => team ? -1 : 1;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -37,7 +52,7 @@
       serveTeam: 0, serveIdx: [0, 0], server: 0, winner: -1, lastPoint: -1, why: "", grace: null,
       ball: { x: -9, y: 1, z: 0, vx: 0, vy: 0, vz: 0, held: true },
       players: seats.map((s, i) => ({
-        seat: i, team: s.team, kind: s.kind, name: s.name,
+        seat: i, team: s.team, kind: s.kind, name: s.name, ch: CH[s.ch] ? s.ch : "chrome", meter: 0, dj: 0,
         x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, ground: true, face: 0,
         swing: 0, swingK: "hit", swingSeen: 0, swingLen: C.SWING, cool: 0, jbuf: 0, lastB: 0,
         slide: 0, down: 0, sdx: 1, sdz: 0, sv0: 0, slideSeen: 0, digSeq: -1, ix: 0, iz: 0, runT: 0,
@@ -73,6 +88,7 @@
   function movePlayer(p, b, serving) {
     let mx = (b & B.R ? 1 : 0) - (b & B.L ? 1 : 0), mz = (b & B.D ? 1 : 0) - (b & B.U ? 1 : 0);
     const n = Math.hypot(mx, mz); if (n) { mx /= n; mz /= n }
+    const S = st(p);
     if (b & B.SOFT) { mx *= .45; mz *= .45 }   /* assist only nudges you along, at under half speed */
     const spd = Math.hypot(p.vx, p.vz);
     /* slide: launched from your running speed, steerable a little, easing out */
@@ -103,14 +119,14 @@
     if (!p.slide && !(p.down && p.down >= C.GETUP)) {
       const il = Math.hypot(p.ix, p.iz), moving = il > .2;
       p.runT = moving ? Math.min(40, p.runT + 1) : Math.max(0, p.runT - 4);
-      let top = C.RUN + (C.SPRINT - C.RUN) * clamp((p.runT - 14) / 26, 0, 1);
+      let top = (C.RUN + (C.SPRINT - C.RUN) * clamp((p.runT - 14) / 26, 0, 1)) * S.spd;
       if (p.swing > 0 && p.ground) top *= .6;
       if (p.down) top *= .45;
       const tx = il > 1 ? p.ix / il * top : p.ix * top, tz = il > 1 ? p.iz / il * top : p.iz * top;
       let dvx = tx - p.vx, dvz = tz - p.vz;
       /* which kind of change: speeding up, braking, or turning against the current run */
       const dot = p.vx * tx + p.vz * tz;
-      let acc = !moving ? C.DEC : dot < 0 ? C.TURN : C.ACC;
+      let acc = (!moving ? C.DEC : dot < 0 ? C.TURN : C.ACC) * S.acc;
       if (moving && dot < 0) p.runT = Math.min(p.runT, 8);
       if (!p.ground) acc *= p.aim.on ? .06 : .22;
       const dl = Math.hypot(dvx, dvz), lim = acc * C.DT;
@@ -120,10 +136,13 @@
     /* face where you're going, turning smoothly */
     const sp2 = Math.hypot(p.vx, p.vz);
     if (!p.slide && sp2 > .6) p.face += clamp(angTo(p.face, Math.atan2(p.vz, p.vx)), -C.FACE * C.DT, C.FACE * C.DT);
-    if (b & B.PJUMP) p.jbuf = 7;               // a jump pressed just before landing still counts
-    if (p.jbuf > 0) { p.jbuf--; if (p.ground) { p.vy = C.JUMP; p.ground = false; p.jbuf = 0 } }
+    if (b & B.PJUMP) {
+      if (S.dbl && !p.ground && !p.dj) { p.vy = Math.max(p.vy, jv(p) * .8); p.dj = 1 }   // a second jump in mid-air
+      else p.jbuf = 7;                          // a jump pressed just before landing still counts
+    }
+    if (p.jbuf > 0) { p.jbuf--; if (p.ground) { p.vy = jv(p); p.ground = false; p.jbuf = 0 } }
     p.x += p.vx * C.DT; p.z += p.vz * C.DT;
-    if (!p.ground) { p.vy -= C.GP * C.DT; p.y += p.vy * C.DT; if (p.y <= 0) { p.y = 0; p.vy = 0; p.ground = true } }
+    if (!p.ground) { p.vy -= C.GP * C.DT; p.y += p.vy * C.DT; if (p.y <= 0) { p.y = 0; p.vy = 0; p.ground = true; p.dj = 0 } }
     const d = dirOf(p.team), ox = p.x;
     if (serving) p.x = d > 0 ? clamp(p.x, -C.HL - 3, -C.HL - .2) : clamp(p.x, C.HL + .2, C.HL + 3);
     else p.x = d > 0 ? clamp(p.x, -C.HL - 3, -.35) : clamp(p.x, .35, C.HL + 3);
@@ -139,7 +158,8 @@
     if (!active) { p.aim.on = false; return }
     if (!p.aim.on) { p.aim.on = true; p.aim.x = d * 4.6; p.aim.z = clamp(-p.z * .4, -2.5, 2.5) }
     const mx = (b & B.R ? 1 : 0) - (b & B.L ? 1 : 0), mz = (b & B.D ? 1 : 0) - (b & B.U ? 1 : 0), n = Math.hypot(mx, mz) || 1;
-    p.aim.x += mx / n * C.AIMV * C.DT; p.aim.z += mz / n * C.AIMV * C.DT;
+    const av = C.AIMV * st(p).aimv;
+    p.aim.x += mx / n * av * C.DT; p.aim.z += mz / n * av * C.DT;
     p.aim.x = d > 0 ? clamp(p.aim.x, 1.2, C.HL + .6) : clamp(p.aim.x, -C.HL - .6, -1.2);
     p.aim.z = clamp(p.aim.z, -C.HW - .6, C.HW + .6);
   }
@@ -147,7 +167,7 @@
   /* can a player reach the ball, and how cleanly (q 0..1, -1 = out of reach). Fast balls are easier to get a hand to. */
   function reach(p, kind, bx, by, bz, fast) {
     if (kind === "dig") {
-      const dh = Math.hypot(bx - (p.x + p.sdx * .6), bz - (p.z + p.sdz * .6)), rel = by - p.y, max = fast ? 1.6 : 1.3;
+      const dh = Math.hypot(bx - (p.x + p.sdx * .6), bz - (p.z + p.sdz * .6)), rel = by - p.y, max = (fast ? 1.6 : 1.3) * st(p).reach;
       if (dh > max || rel < 0 || rel > 1.15) return -1;
       return clamp(.6 - .35 * dh / max, 0, .6);
     }
@@ -156,11 +176,12 @@
     if (!p.ground) { max = 1.15; lo = 1.2; hi = 3.15; mid = 2.4 }
     else if (kind === "set") { max = 1.05; lo = .8; hi = 2.9; mid = 1.9 }
     else { max = fast ? 1.6 : 1.2; lo = fast ? .05 : .15; hi = 2.0; mid = .85 }
+    max *= st(p).reach;
     if (dh > max || rel < lo || rel > hi) return -1;
     return clamp(1 - .55 * dh / max - .45 * Math.abs(rel - mid) / ((hi - lo) / 2), 0, 1);
   }
   /* jump timing: anything within about 1.2 m/s of the top of the jump counts as perfect */
-  const jumpTiming = p => 1 - clamp((Math.abs(p.vy) - 1.2) / (C.JUMP - 1.2), 0, 1);
+  const jumpTiming = p => 1 - clamp((Math.abs(p.vy) - 1.2) / (Math.max(2, jv(p)) - 1.2), 0, 1);
   /* early or late, for the feedback popup */
   function grade(p, kind, by, q, tq) {
     const g = tq == null ? q : .5 * q + .5 * tq;
@@ -197,20 +218,27 @@
 
   /* what a contact does. ctx = {touchTeam, touches, touchSeq, lastKind, players}. No randomness, so a guest predicts it exactly. */
   function computeHit(ctx, p, bits, ball, q, kind) {
-    const d = dirOf(p.team), myT = ctx.touchTeam === p.team ? ctx.touches : 0;
+    const d = dirOf(p.team), myT = ctx.touchTeam === p.team ? ctx.touches : 0, S = st(p);
     const b = { x: ball.x, y: ball.y, z: ball.z };
-    const tgt = p.aim && p.aim.on ? p.aim : { x: d * 4.6, z: clamp(-p.z * .4, -2.5, 2.5) };
+    let tgt = p.aim && p.aim.on ? p.aim : { x: d * 4.6, z: clamp(-p.z * .4, -2.5, 2.5) };
+    const sup = S.meter && p.meter >= 100 && !p.ground && (kind === "serve" || kind === "hit");
     let out, gr;
-    if (kind === "serve") {
+    if (sup) {
+      /* SUPER: a full-power smash straight at the crosshair, whatever the timing */
+      clearNet(b, tgt.x, 0, tgt.z, kind === "serve" ? .78 : .5 + Math.max(0, Math.abs(ball.x) - 3) * .05);
+      out = "super"; gr = "SUPER";
+    } else if (kind === "serve") {
       const jump = !p.ground, tq = jump ? jumpTiming(p) : null;
-      clearNet(b, tgt.x, 0, tgt.z, (jump ? 1.08 : 1.4) + (1 - q) * .3 + (jump ? (1 - tq) * .25 : 0));
-      out = jump ? "spike" : "serve"; gr = grade(p, "hit", ball.y, q, tq);
+      /* a poor server floats it toward the middle */
+      if (S.serve < 1) { q *= S.serve; tgt = { x: d * 4.6 + (tgt.x - d * 4.6) * S.serve, z: tgt.z * S.serve } }
+      clearNet(b, tgt.x, 0, tgt.z, (jump ? 1.08 : 1.4) + (1 - q) * .3 + (jump ? (1 - tq) * .25 : 0) + (1 - S.serve) * .5);
+      out = jump && S.serve >= 1 ? "spike" : "serve"; gr = grade(p, "hit", ball.y, q, tq);
     } else if (!p.ground && kind === "hit") {
       /* attack: power from timing at the top of the jump, from a real set, and from being close to the net */
       const tq = jumpTiming(p), fromSet = ctx.touchTeam === p.team && ctx.lastKind === "set";
       const high = ball.y > C.NETH + .1;
-      let power = (.48 + .3 * q + .22 * tq) * (fromSet ? 1 : .6) * (high ? 1 : .55);
-      const T = .66 + (1 - power) * .6 + Math.max(0, Math.abs(ball.x) - 3) * .07;
+      let power = (.48 + .3 * q + .22 * tq) * (fromSet ? 1 : .6) * (high ? 1 : .55) * S.power;
+      const T = Math.max(.5, .66 + (1 - power) * .6 + Math.max(0, Math.abs(ball.x) - 3) * .07);
       clearNet(b, tgt.x, 0, tgt.z, T);
       out = power > .68 ? "spike" : "attack"; gr = grade(p, "hit", ball.y, q, tq);
     } else if (!p.ground) {
@@ -226,8 +254,17 @@
       if (myT === 0) {
         const vin = Math.hypot(ball.vx || 0, ball.vy || 0, ball.vz || 0), hard = clamp((vin - 6) / 9, 0, 1), setting = kind === "set";
         qq = clamp(q * (1 - hard * (setting ? .8 : .4)) - (setting ? .12 : 0), 0, 1);
-        const hv = Math.hypot(ball.vx || 0, ball.vz || 0) || 1, push = hard * (setting ? 2.2 : 1.1);
+        const hv = Math.hypot(ball.vx || 0, ball.vz || 0) || 1;
+        let push = hard * (setting ? 2.2 : 1.1);
+        if (setting && S.set > 0) push *= .2; else if (setting && S.set < 0) push *= 1 - S.set * .6;
         ox = (ball.vx || 0) / hv * push; oz = (ball.vz || 0) / hv * push;
+      }
+      /* the character's hands */
+      if (kind === "set" && S.set > 0) qq = Math.max(qq, .95);
+      else if (kind === "set" && S.set < 0) {
+        qq *= 1 + S.set * .55;
+        /* a bad set drifts off sideways too (no dice: the same touch always goes the same way) */
+        oz += (p.z > 0 ? -1 : 1) * -S.set * 1.1 * (1 - qq); ox += d * -S.set * .8 * (1 - qq);
       }
       const t = passTarget(ctx, p, kind === "set" ? "set" : "pass", qq);
       launch(b, t.x + ox, t.y, clamp(t.z + oz, -C.HW - 1, C.HW + 1), kind === "dig" ? t.T + .15 : t.T);
@@ -268,6 +305,7 @@
     } else { m.touchTeam = team; m.touches = 1 }
     m.blocked = false; m.grace = null;
     m.lastToucher = p.seat; m.lastKind = kind; m.touchSeq++;
+    if (st(p).meter) p.meter = kind === "super" ? 0 : Math.min(100, p.meter + (gr === "PERFECT" ? 6 : 3));
     m.events.push(["hit", p.seat, kind, gr || ""]);
     if (m.touches > 3) { fault(m, team, "Four touches"); return false }
     return true;
@@ -301,13 +339,14 @@
   /* blocks: a player in the air at the net stops a ball crossing in front of them */
   function tryBlock(m, prevX) {
     const b = m.ball;
-    if ((prevX < 0) === (b.x < 0) || m.blocked || m.lastKind === "serve") return;   /* a serve can't be blocked */
+    if ((prevX < 0) === (b.x < 0) || m.blocked || m.lastKind === "serve" || m.lastKind === "super") return;   /* serves and supers can't be blocked */
     for (const p of m.players) {
-      if (p.ground || Math.abs(p.x) > 1.4 || Math.abs(p.z - b.z) > 1.05) continue;
+      const W = st(p).block;
+      if (p.ground || Math.abs(p.x) > (W ? 1.8 : 1.4) || Math.abs(p.z - b.z) > (W ? 1.6 : 1.05)) continue;
       if ((b.x < 0) !== (p.team === 0) || m.touchTeam === p.team) continue;
-      if (b.y < C.NETH - .05 || b.y > p.y + 3.25) continue;
+      if (b.y < C.NETH - .05 || b.y > p.y + (W ? 3.6 : 3.25)) continue;
       const d = dirOf(p.team);
-      b.x = -d * .25; b.vx = -d * (2 + Math.abs(b.vx) * .25); b.vy = -1.5; b.vz *= .4;
+      b.x = -d * .25; b.vx = -d * (2 + Math.abs(b.vx) * (W ? .4 : .25)); b.vy = W ? -4 : -1.5; b.vz *= .4;
       m.blocked = true; m.touchTeam = p.team; m.touches = 0; m.lastToucher = p.seat; m.lastKind = "block"; m.touchSeq++;
       m.events.push(["hit", p.seat, "block", ""]);
       return;
@@ -324,7 +363,8 @@
     const v = computeHit(m, p, bits, m.ball, q, "serve");
     m.ball.vx = v.vx; m.ball.vy = v.vy; m.ball.vz = v.vz; m.ball.held = false;
     m.state = "play"; m.timer = 0; p.swing = 0; p.cool = C.AFTER; p.aim.on = false;
-    m.touchTeam = p.team; m.touches = 3; m.lastToucher = p.seat; m.lastKind = "serve"; m.touchSeq++;
+    m.touchTeam = p.team; m.touches = 3; m.lastToucher = p.seat; m.lastKind = v.kind === "super" ? "super" : "serve"; m.touchSeq++;
+    if (st(p).meter) p.meter = v.kind === "super" ? 0 : Math.min(100, p.meter + 2);
     m.events.push(["hit", p.seat, v.kind, v.grade]);
   }
 
@@ -470,7 +510,7 @@
     }
     if (m.touchTeam === p.team && myT === 2) {
       const att = mates.length > 1 ? mates.find(o => o.seat !== m.lastToucher) : p;
-      const hit = predict(m, 2.75), apexT = C.JUMP / C.GP * 60;
+      const hit = predict(m, Math.min(2.75, 1.95 + jv(p) * jv(p) / (2 * C.GP) + .3)), apexT = jv(p) / C.GP * 60;
       if (att === p && hit) {
         go(hit.x - d * .45, hit.z, .1);
         if (p.ground && hit.t <= apexT + 3 && Math.hypot(hit.x - d * .45 - p.x, hit.z - p.z) < .9) b |= B.PJUMP | B.JUMP;
@@ -488,5 +528,5 @@
     return b;
   }
 
-  root.NS = { C, B, HELD, PRESS, DIRS, newMatch, step, movePlayer, steerAim, reach, computeHit, passTarget, assistBits, ballStep, isIn, dirOf, home, predict };
+  root.NS = { C, B, CH, HELD, PRESS, DIRS, newMatch, step, movePlayer, steerAim, reach, computeHit, passTarget, assistBits, ballStep, isIn, dirOf, home, predict };
 })(typeof window !== "undefined" ? window : globalThis);

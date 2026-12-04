@@ -1,10 +1,12 @@
 /* Night Spike: input, the PSX scene, game sessions (demo, solo, host, guest) and the menus. */
 (function () {
   "use strict";
-  const { C, B, DIRS, newMatch, step, movePlayer, steerAim, reach, computeHit, passTarget, assistBits, ballStep } = NS;
+  const { C, B, CH, DIRS, newMatch, step, movePlayer, steerAim, reach, computeHit, passTarget, assistBits, ballStep } = NS;
   const N = NSNet, X = window.PSX, T = X.T;
   const $ = id => document.getElementById(id);
   const LS = "tds.arcade.volley.";
+  const chOk = c => Object.prototype.hasOwnProperty.call(NS.CH, c) ? c : "chrome";
+  function cpuChars(n, not) { const ids = Object.keys(NS.CH).filter(c => c !== not), o = []; while (o.length < n) { const pool = ids.filter(c => !o.includes(c)); o.push((pool.length ? pool : ids)[Math.floor(Math.random() * (pool.length ? pool : ids).length)]) } return o }
   const store = { get(k, d) { try { const v = localStorage.getItem(LS + k); return v == null ? d : v } catch (_) { return d } }, set(k, v) { try { localStorage.setItem(LS + k, v) } catch (_) {} } };
   const STATES = ["serve", "play", "point", "over"];
   const TEAM = ["Lanterns", "Tide"];
@@ -106,6 +108,7 @@
     else if (k === "pass" || k === "free" || k === "roll") tone(260, .09, "square", .1, 180);
     else if (k === "set" || k === "tip") tone(520, .12, "triangle", .14, 700);
     else if (k === "spike") { noise(.12, .2); tone(140, .15, "square", .12, 60) }
+    else if (k === "super") { noise(.2, .25); tone(110, .3, "square", .14, 40); [880, 1175, 1568].forEach((f, i) => setTimeout(() => tone(f, .1, "square", .08), 60 + i * 60)) }
     else if (k === "block") { noise(.08, .18); tone(220, .12, "square", .12, 110) }
     else if (k === "serve") tone(330, .1, "square", .1, 440);
     else if (k === "toss") tone(600, .06, "triangle", .08, 800);
@@ -209,25 +212,54 @@
     const t = new T.CanvasTexture(c); t.magFilter = t.minFilter = T.NearestFilter;
     const s = new T.Sprite(new T.SpriteMaterial({ map: t, depthTest: false, transparent: true })); s.scale.set(1.9, .38, 1); s.renderOrder = 5; return s;
   }
-  function makeFig(seat, team, name, you) {
-    const g = new T.Group(), body = new T.Group(), sh = SHIRT[team], m = c => X.mat({ color: c }), skin = SKIN[(seat * 3 + 1) % SKIN.length];
-    const legs = [-1, 1].map(s => { const p = new T.Group(); p.position.set(0, .3, s * .06); const l = new T.Mesh(new T.BoxGeometry(.09, .3, .09), m(SKIN[seat % SKIN.length])); l.position.y = -.15; p.add(l); body.add(p); return p });
-    const shorts = new T.Mesh(new T.BoxGeometry(.24, .13, .2), m(sh[1])); shorts.position.y = .34; body.add(shorts);
-    const torso = new T.Mesh(new T.BoxGeometry(.26, .27, .2), m(sh[0])); torso.position.y = .53; body.add(torso);
-    const head = new T.Mesh(new T.BoxGeometry(.2, .2, .2), m(skin)); head.position.y = .77; body.add(head);
-    const hair = new T.Mesh(new T.BoxGeometry(.22, .07, .22), m(HAIR[seat % HAIR.length])); hair.position.set(-.01, .88, 0); body.add(hair);
-    const eye = new T.Mesh(new T.BoxGeometry(.02, .04, .1), X.basic({ color: 0x1d140c })); eye.position.set(.1, .79, 0); body.add(eye);
-    const arms = [-1, 1].map(s => { const p = new T.Group(); p.position.set(0, .64, s * .14); const a = new T.Mesh(new T.BoxGeometry(.07, .27, .07), m(skin)); a.position.y = -.13; p.add(a); body.add(p); return p });
-    body.scale.setScalar(2.05); g.add(body);
+  /* each character has its own build: c = character id */
+  function makeFig(seat, team, name, you, c) {
+    const g = new T.Group(), body = new T.Group(), sh = SHIRT[team], m = c => X.mat({ color: c });
+    const monkey = c === "bonzo", fur = 0x6b4220;
+    let skin = monkey ? fur : SKIN[(seat * 3 + 1) % SKIN.length];
+    const W = c === "hammer" ? 1.22 : c === "wall" ? 1.12 : 1, armL = monkey ? .36 : .27;
+    const legs = [-1, 1].map(s => { const p = new T.Group(); p.position.set(0, .3, s * .06); const l = new T.Mesh(new T.BoxGeometry(.09, .3, .09), m(monkey ? fur : SKIN[seat % SKIN.length])); l.position.y = -.15; p.add(l); body.add(p); return p });
+    const shorts = new T.Mesh(new T.BoxGeometry(.24, .13, .2 * W), m(sh[1])); shorts.position.y = .34; body.add(shorts);
+    const torso = new T.Mesh(new T.BoxGeometry(.26, .27, .2 * W), m(monkey ? fur : sh[0])); torso.position.y = .53; body.add(torso);
+    if (monkey) { const vest = new T.Mesh(new T.BoxGeometry(.27, .14, .21), m(sh[0])); vest.position.y = .58; body.add(vest) }
+    const head = new T.Mesh(new T.BoxGeometry(.2, .2, .2), c === "chrome" ? X.mat({ color: 0xf6d3b0, emissive: new T.Color(0x5a3a22) }) : m(skin)); head.position.y = .77; body.add(head);
+    if (c === "chrome") { const glint = new T.Mesh(new T.BoxGeometry(.08, .012, .08), X.basic({ color: 0xffffff })); glint.position.set(.02, .876, -.03); body.add(glint) }
+    else if (monkey) {
+      const face = new T.Mesh(new T.BoxGeometry(.03, .13, .14), m(0xd9a273)); face.position.set(.1, .75, 0); body.add(face);
+      for (const s of [-1, 1]) { const ear = new T.Mesh(new T.BoxGeometry(.05, .08, .05), m(0xd9a273)); ear.position.set(0, .8, s * .13); body.add(ear) }
+      const tail = new T.Group(); tail.position.set(-.11, .36, 0); body.add(tail);
+      const t1 = new T.Mesh(new T.BoxGeometry(.04, .04, .24), m(fur)); t1.rotation.y = Math.PI / 2; t1.position.x = -.1; t1.rotation.z = .5; tail.add(t1);
+      const t2 = new T.Mesh(new T.BoxGeometry(.04, .16, .04), m(fur)); t2.position.set(-.21, .08, 0); tail.add(t2);
+    } else if (c === "silk") {
+      const hair = new T.Mesh(new T.BoxGeometry(.22, .07, .22), m(HAIR[seat % HAIR.length])); hair.position.set(-.01, .88, 0); body.add(hair);
+      const band = new T.Mesh(new T.BoxGeometry(.215, .03, .215), m(0xf6ecd0)); band.position.y = .84; body.add(band);
+    } else if (c === "rookie") {
+      const cap = new T.Mesh(new T.BoxGeometry(.22, .06, .22), m(sh[0])); cap.position.y = .89; body.add(cap);
+      const peak = new T.Mesh(new T.BoxGeometry(.1, .02, .16), m(sh[0])); peak.position.set(.14, .87, 0); body.add(peak);
+    } else if (c === "wall") {
+      const hair = new T.Mesh(new T.BoxGeometry(.21, .1, .21), m(HAIR[seat % HAIR.length])); hair.position.set(0, .9, 0); body.add(hair);
+    } else {
+      const hair = new T.Mesh(new T.BoxGeometry(.22, .07, .22), m(HAIR[seat % HAIR.length])); hair.position.set(-.01, .88, 0); body.add(hair);
+    }
+    const eye = new T.Mesh(new T.BoxGeometry(.02, .04, .1), X.basic({ color: 0x1d140c })); eye.position.set(monkey ? .117 : .1, .79, 0); body.add(eye);
+    const arms = [-1, 1].map(s => { const p = new T.Group(); p.position.set(0, .64, s * .14 * W); const a = new T.Mesh(new T.BoxGeometry(.07 * W, armL, .07 * W), m(skin)); a.position.y = -armL / 2; p.add(a); body.add(p); return p });
+    body.scale.setScalar(c === "wall" ? 2.2 : c === "rookie" ? 1.95 : 2.05); g.add(body);
     const tag = nameTag(name, you, team); tag.position.y = 2.45; g.add(tag);
+    /* the Rookie's super meter, over his head */
+    let meter = null;
+    if (c === "rookie") {
+      const bg = new T.Sprite(new T.SpriteMaterial({ color: 0x000000, depthTest: false })); bg.scale.set(1.24, .16, 1); bg.position.y = 2.18; bg.renderOrder = 5; g.add(bg);
+      const fill = new T.Sprite(new T.SpriteMaterial({ color: 0x5bd1ff, depthTest: false })); fill.center.set(0, .5); fill.scale.set(.01, .1, 1); fill.position.set(-.59, 2.18, 0); fill.renderOrder = 6; g.add(fill);
+      meter = fill;
+    }
     const shadow = mkShadow(.38);
     scene.add(g);
-    return { g, body, legs, arms, shadow, phase: rnd() * 6 };
+    return { g, body, legs, arms, shadow, meter, phase: rnd() * 6 };
   }
   function setFigs(players, me) {
     for (const f of figs) { scene.remove(f.g); scene.remove(f.shadow) }
     figs.length = 0;
-    players.forEach((p, i) => figs.push(makeFig(i, p.team, p.name, i === me)));
+    players.forEach((p, i) => figs.push(makeFig(i, p.team, p.name, i === me, p.ch)));
   }
   let shake = 0, camX = 0;
   const v3 = new T.Vector3();
@@ -258,6 +290,11 @@
       f.body.rotation.z += (-lie - f.body.rotation.z) * .35;
       f.body.position.y += ((p.slide ? .22 : 0) - f.body.position.y) * .35;
       if (p.slide) { f.arms.forEach(a => { a.rotation.z = 2.9 }); f.legs.forEach(l => { l.rotation.z = 0 }) }
+      if (f.meter) {
+        const k = Math.max(0, Math.min(100, p.meter || 0)) / 100;
+        f.meter.scale.x = Math.max(.01, 1.18 * k);
+        f.meter.material.color.setHex(k >= 1 ? (Math.floor(performance.now() / 120) % 2 ? 0xffe14d : 0xff4d8a) : 0x5bd1ff);
+      }
       f.shadow.position.set(p.x, .015, p.z); f.shadow.scale.setScalar(Math.max(.4, 1 - p.y / 3));
     });
     ball.position.set(V.ball.x, V.ball.y, V.ball.z);
@@ -330,7 +367,7 @@
     const el = $("grade"); el.textContent = g; el.className = "grade " + g.toLowerCase(); el.hidden = false; gradeT = performance.now() + 900;
   }
   function present(ev, me) {
-    if (ev[0] === "hit") { sfx(ev[2]); if (ev[2] === "spike" || ev[2] === "block") shake = .18; if (ev[1] === me && ev[3]) showGrade(ev[3]) }
+    if (ev[0] === "hit") { sfx(ev[2]); if (ev[2] === "spike" || ev[2] === "block") shake = .18; if (ev[2] === "super") { shake = .45; showGrade("SUPER") } else if (ev[1] === me && ev[3]) showGrade(ev[3]) }
     else if (ev[0] === "toss") sfx("toss");
     else if (ev[0] === "net") sfx("net");
     else if (ev[0] === "pt") sfx("point");
@@ -352,7 +389,7 @@
     prevHeld = 0; keys.clear();
     if (kind !== "demo") { playing = true; show("pPlay") }
   }
-  function startDemo() { startLocal("demo", [0, 0, 1, 1].map((t, i) => ({ team: t, kind: "cpu", name: ["Mo", "Ash", "Rin", "Juno"][i] })), 7, -1) }
+  function startDemo() { const cs = cpuChars(4); startLocal("demo", [0, 0, 1, 1].map((t, i) => ({ team: t, kind: "cpu", name: CH[cs[i]].n, ch: cs[i] })), 7, -1) }
   function stopSession() { if (sess && sess.pingI) clearInterval(sess.pingI); sess = null; playing = false; keys.clear(); touchK.clear(); stickBits = 0 }
   function localTick() {
     const m = sess.m, inputs = {};
@@ -380,7 +417,7 @@
     const b = m.ball;
     const base = {
       t: "s", k: m.tick, st: STATES.indexOf(m.state), tm: m.timer, b: [r2(b.x), r2(b.y), r2(b.z), r2(b.vx), r2(b.vy), r2(b.vz), b.held ? 1 : 0],
-      p: m.players.map(p => [r2(p.x), r2(p.y), r2(p.z), r2(p.vx), r2(p.vy), r2(p.vz), (p.ground ? 1 : 0) | (p.swing > 0 ? 2 : 0) | (p.slide || p.down ? 4 : 0) | (p.aim.on ? 8 : 0), r2(p.face), r2(p.aim.x), r2(p.aim.z), r2(p.ix), r2(p.iz), p.runT]),
+      p: m.players.map(p => [r2(p.x), r2(p.y), r2(p.z), r2(p.vx), r2(p.vy), r2(p.vz), (p.ground ? 1 : 0) | (p.swing > 0 ? 2 : 0) | (p.slide || p.down ? 4 : 0) | (p.aim.on ? 8 : 0) | (p.dj ? 16 : 0), r2(p.face), r2(p.aim.x), r2(p.aim.z), r2(p.ix), r2(p.iz), p.runT, p.meter | 0]),
       sc: m.score, tt: m.touchTeam, tc: m.touches, ts: m.touchSeq, lt: m.lastToucher, lk: m.lastKind, sv: m.server, w: m.winner, lp: m.lastPoint, wy: m.why,
       pa: m.paused ? 1 : 0, ev, pg: m.players.map(p => p.kind === "net" ? Math.round((seatGuest(p.seat) || {}).rtt || 0) : -1)
     };
@@ -391,7 +428,7 @@
   /* ---------- guest side ---------- */
   function startGuest(d) {
     stopSession();
-    const seats = d.seats.map((s, i) => ({ seat: i, team: s.team ? 1 : 0, kind: s.kind === "cpu" ? "cpu" : "net", name: N.cleanName(s.name) }));
+    const seats = d.seats.map((s, i) => ({ seat: i, team: s.team ? 1 : 0, kind: s.kind === "cpu" ? "cpu" : "net", name: N.cleanName(s.name), ch: chOk(s.ch) }));
     sess = { kind: "guest", me: d.you | 0, seats, target: d.target | 0, snaps: [], off: null, own: null, hist: [], seq: 0, pred: null, err: { x: 0, z: 0 }, lastEvK: 0, cur: null, viewBall: null, predHit: 0 };
     setFigs(seats, sess.me);
     prevHeld = 0; playing = true; show("pPlay");
@@ -408,9 +445,9 @@
     const sp = d.p[sess.me];
     if (sp && typeof d.a === "number") {
       const was = sess.own && { x: sess.own.x, z: sess.own.z };
-      if (!sess.own) sess.own = { seat: sess.me, team: sess.seats[sess.me].team, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, ground: true, face: 0, jbuf: 0, cool: 0, swing: 0, swingK: "hit", swingLen: C.SWING, slide: 0, down: 0, sdx: 1, sdz: 0, digSeq: -1, sv0: 0, ix: 0, iz: 0, runT: 0, aim: { on: false, x: 0, z: 0 } };
+      if (!sess.own) sess.own = { seat: sess.me, team: sess.seats[sess.me].team, ch: sess.seats[sess.me].ch, meter: 0, dj: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, ground: true, face: 0, jbuf: 0, cool: 0, swing: 0, swingK: "hit", swingLen: C.SWING, slide: 0, down: 0, sdx: 1, sdz: 0, digSeq: -1, sv0: 0, ix: 0, iz: 0, runT: 0, aim: { on: false, x: 0, z: 0 } };
       const o2 = sess.own, serving = STATES[d.st] === "serve" && d.sv === sess.me;
-      o2.x = +sp[0] || 0; o2.y = +sp[1] || 0; o2.z = +sp[2] || 0; o2.vx = +sp[3] || 0; o2.vy = +sp[4] || 0; o2.vz = +sp[5] || 0; o2.ground = !!(sp[6] & 1);
+      o2.x = +sp[0] || 0; o2.y = +sp[1] || 0; o2.z = +sp[2] || 0; o2.vx = +sp[3] || 0; o2.vy = +sp[4] || 0; o2.vz = +sp[5] || 0; o2.ground = !!(sp[6] & 1); o2.dj = sp[6] & 16 ? 1 : 0; o2.meter = Math.max(0, Math.min(100, +sp[13] || 0));
       o2.ix = +sp[10] || 0; o2.iz = +sp[11] || 0; o2.runT = +sp[12] || 0;
       sess.hist = sess.hist.filter(h => h.q > d.a);
       /* the host's slide timers aren't sent; replaying from them would restart a slide, so keep ours */
@@ -484,9 +521,9 @@
     }
     const dec = Math.pow(.0005, dt); sess.err.x *= dec; sess.err.z *= dec;
     const players = sess.seats.map((s, i) => {
-      if (i === sess.me) { const o = sess.own; return { x: o.x + sess.err.x, y: o.y, z: o.z + sess.err.z, vx: o.vx, vz: o.vz, ground: o.ground, swing: o.swing > 0, slide: !!(o.slide || o.down), face: o.face, team: s.team, aim: o.aim } }
+      if (i === sess.me) { const o = sess.own; return { x: o.x + sess.err.x, y: o.y, z: o.z + sess.err.z, vx: o.vx, vz: o.vz, ground: o.ground, swing: o.swing > 0, slide: !!(o.slide || o.down), face: o.face, team: s.team, meter: o.meter, aim: o.aim } }
       const pa = a.p[i], pb = b.p[i], pc = cur.p[i];
-      return { x: Lp(pa[0], pb[0]) + pa[3] * ext, y: Lp(pa[1], pb[1]), z: Lp(pa[2], pb[2]) + pa[5] * ext, vx: pa[3], vz: pa[5], ground: !!(pc[6] & 1), swing: !!(pc[6] & 2), slide: !!(pc[6] & 4), face: +pc[7] || 0, team: s.team, aim: { on: !!(pc[6] & 8), x: +pc[8] || 0, z: +pc[9] || 0 } };
+      return { x: Lp(pa[0], pb[0]) + pa[3] * ext, y: Lp(pa[1], pb[1]), z: Lp(pa[2], pb[2]) + pa[5] * ext, vx: pa[3], vz: pa[5], ground: !!(pc[6] & 1), swing: !!(pc[6] & 2), slide: !!(pc[6] & 4), face: +pc[7] || 0, team: s.team, meter: +pc[13] || 0, aim: { on: !!(pc[6] & 8), x: +pc[8] || 0, z: +pc[9] || 0 } };
     });
     const pg = Array.isArray(cur.pg) ? cur.pg : [];
     return {
@@ -511,7 +548,7 @@
     if (sess && sess.kind === "guest") V = guestView(dt);
     else if (sess) {
       V = viewOf(sess.m, { me: sess.me, demo: sess.kind === "demo" });
-      V.players = sess.m.players.map(p => ({ x: p.x, y: p.y, z: p.z, vx: p.vx, vz: p.vz, ground: p.ground, swing: p.swing > 0, slide: !!(p.slide || p.down), face: p.face, team: p.team, aim: { on: p.aim.on, x: p.aim.x, z: p.aim.z } }));
+      V.players = sess.m.players.map(p => ({ x: p.x, y: p.y, z: p.z, vx: p.vx, vz: p.vz, ground: p.ground, swing: p.swing > 0, slide: !!(p.slide || p.down), face: p.face, team: p.team, meter: p.meter, aim: { on: p.aim.on, x: p.aim.x, z: p.aim.z } }));
       if (sess.kind === "demo") V.cornerL = "DEMO";
       if (sess.kind === "host") V.cornerL = "hosting · " + room.H.inside().filter(g => g.seat >= 0).map(g => `${g.name} ${Math.round(g.rtt)} ms`).join(" · ");
     }
@@ -552,11 +589,23 @@
     el.addEventListener("change", () => { const v = el.value.trim() ? N.cleanName(el.value) : ""; for (const o of nameIns) o.value = v; store.set("name", v) });
   });
   const myName = () => N.cleanName(nameIns[0].value);
+  /* characters: pick one on the menu (remembered); CPUs get different ones at random */
+  let myCh = chOk(store.get("ch", "chrome"));
+  function renderChars() {
+    const box = $("chPick"); box.textContent = "";
+    for (const [id, c] of Object.entries(CH)) {
+      const b = document.createElement("button"); b.type = "button"; b.className = "chb"; b.setAttribute("aria-pressed", id === myCh); b.dataset.c = id;
+      const h = document.createElement("b"); h.textContent = c.n; const p = document.createElement("small"); p.textContent = c.d; b.append(h, p); box.append(b);
+    }
+  }
+  renderChars();
+  $("chPick").onclick = e => { const b = e.target.closest("button[data-c]"); if (!b) return; myCh = chOk(b.dataset.c); store.set("ch", myCh); renderChars(); if (room && room.G) room.G.send({ t: "ch", c: myCh }); if (room && room.H) { renderRoom(); lobbyOut() } };
 
   $("soloGo").onclick = () => {
-    const two = soloMode() === 2, seats = [{ team: 0, kind: "local", name: myName() }];
-    if (two) seats.push({ team: 0, kind: "cpu", name: "CPU Ash" });
-    seats.push({ team: 1, kind: "cpu", name: "CPU Rin" }); if (two) seats.push({ team: 1, kind: "cpu", name: "CPU Juno" });
+    const two = soloMode() === 2, seats = [{ team: 0, kind: "local", name: myName(), ch: myCh }], cs = cpuChars(3, myCh);
+    const cpu = (team, c) => seats.push({ team, kind: "cpu", name: "CPU " + CH[c].n, ch: c });
+    if (two) cpu(0, cs[0]);
+    cpu(1, cs[1]); if (two) cpu(1, cs[2]);
     startLocal("solo", seats, soloPts(), 0);
   };
 
@@ -602,6 +651,7 @@
       onRequest(g) { reqQ.push(g); sfx("join"); nextReq() },
       onAutoLock() { $("lock").checked = true; say($("roomMsg"), "Room locked after several declined requests. Unlock it, or make a new code, if you're expecting someone.", 0) },
       onChange() { renderRoom(); lobbyOut() },
+      onMsg(g, d) { if (d.t === "ch" && typeof d.c === "string" && Object.prototype.hasOwnProperty.call(CH, d.c)) { g.ch = d.c; renderRoom(); lobbyOut() } },
       onGone(g) {
         reqQ = reqQ.filter(x => x !== g); if (curReq === g) closeReq();
         const s = room && room.seats.find(x => x.gid === g.id);
@@ -648,8 +698,8 @@
     const who = $("who"); who.textContent = "";
     const li = (name, sub, g) => { const l = document.createElement("li"), s = document.createElement("span"); s.textContent = name + " "; const sm = document.createElement("small"); sm.textContent = sub; s.append(sm); l.append(s);
       if (g) { const k = document.createElement("button"); k.className = "x"; k.textContent = "Kick"; k.onclick = () => { room.H.kick(g); room.H.blocked.add(g.conn.peer) }; l.append(k) } who.append(l) };
-    li(myName(), "(you, host)");
-    for (const g of gs) li(g.name, g.rtt ? `${Math.round(g.rtt)} ms` : "", g);
+    li(myName(), `(you, host) · ${CH[myCh].n}`);
+    for (const g of gs) li(g.name, `${CH[chOk(g.ch)].n}${g.rtt ? ` · ${Math.round(g.rtt)} ms` : ""}`, g);
     const box = $("seats"); box.textContent = "";
     const n = room.seats.length / 2;
     for (let t = 0; t < 2; t++) {
@@ -678,7 +728,7 @@
   }
   function lobbyOut() {
     if (!room || !room.H) return;
-    const seats = room.seats.map(s => ({ kind: s.kind, name: s.kind === "host" ? myName() : s.kind === "guest" ? ((room.H.guests.get(s.gid) || {}).name || "?") : "" }));
+    const seats = room.seats.map(s => ({ kind: s.kind, name: s.kind === "host" ? myName() : s.kind === "guest" ? ((room.H.guests.get(s.gid) || {}).name || "?") : "", ch: s.kind === "host" ? myCh : s.kind === "guest" ? chOk((room.H.guests.get(s.gid) || {}).ch) : "" }));
     for (const g of room.H.inside()) room.H.send(g, { t: "lobby", mode: room.mode, target: room.target, seats, you: room.seats.findIndex(s => s.gid === g.id) });
   }
   $("lock").onchange = e => { if (room) room.H.locked = e.target.checked };
@@ -690,17 +740,17 @@
   function startMatch() {
     if (!room) return;
     /* left team first, then right; empty seats become CPU players */
-    const n = room.seats.length / 2, seats = [], gseat = new Map();
+    const n = room.seats.length / 2, seats = [], gseat = new Map(), taken = room.seats.map(s => s.kind === "host" ? myCh : s.kind === "guest" ? chOk((room.H.guests.get(s.gid) || {}).ch) : null).filter(Boolean);
     room.seats.forEach((s, i) => {
       const team = i < n ? 0 : 1;
-      if (s.kind === "host") seats.push({ team, kind: "local", name: myName() });
-      else if (s.kind === "guest" && room.H.guests.get(s.gid)) { gseat.set(s.gid, seats.length); seats.push({ team, kind: "net", name: room.H.guests.get(s.gid).name }) }
-      else seats.push({ team, kind: "cpu", name: "CPU " + ["Ash", "Rin", "Juno", "Mo"][i] });
+      if (s.kind === "host") seats.push({ team, kind: "local", name: myName(), ch: myCh });
+      else if (s.kind === "guest" && room.H.guests.get(s.gid)) { const gg = room.H.guests.get(s.gid); gseat.set(s.gid, seats.length); seats.push({ team, kind: "net", name: gg.name, ch: chOk(gg.ch) }) }
+      else { const free = Object.keys(CH).filter(c => !taken.includes(c)), c = free.length ? free[Math.floor(Math.random() * free.length)] : cpuChars(1)[0]; taken.push(c); seats.push({ team, kind: "cpu", name: "CPU " + CH[c].n, ch: c }) }
     });
     const me = seats.findIndex(s => s.kind === "local");
     for (const g of room.H.inside()) { g.seat = gseat.has(g.id) ? gseat.get(g.id) : -1; g.q = []; g.last = 0; g.ack = 0 }
     room.H.inGame = true;
-    const pub = seats.map(s => ({ team: s.team, name: s.name, kind: s.kind === "cpu" ? "cpu" : "p" }));
+    const pub = seats.map(s => ({ team: s.team, name: s.name, kind: s.kind === "cpu" ? "cpu" : "p", ch: s.ch }));
     for (const g of room.H.inside()) room.H.send(g, { t: "go", you: g.seat, target: room.target, seats: pub });
     startLocal("host", seats, room.target, me);
     sess.pingI = setInterval(() => room && room.H.ping(), 1000);
@@ -734,6 +784,7 @@
     if (d.t === "s") return onSnap(d);
     if (d.t === "lobby" && Array.isArray(d.seats)) {
       if (sess && sess.kind === "guest") { stopSession(); startDemo() }
+      if (!room.sentCh) { room.sentCh = 1; room.G.send({ t: "ch", c: myCh }) }
       $("waitH").textContent = "You're in!"; $("waitP").textContent = `${d.mode === 2 ? "2 v 2" : "1 v 1"} to ${d.target | 0}. Waiting for the host to start.`;
       const box = $("gSeats"); box.textContent = "";
       const n = d.seats.length / 2;
@@ -741,7 +792,7 @@
         const dv = document.createElement("div"); dv.className = "team " + (t ? "r" : "l");
         const h = document.createElement("h3"); h.textContent = TEAM[t]; dv.append(h);
         d.seats.slice(t * n, t * n + n).forEach((s, k) => { const r = document.createElement("div"); r.className = "seat"; const sp = document.createElement("span");
-          sp.textContent = (s.kind === "cpu" || s.kind === "empty") ? "CPU" : N.cleanName(s.name) + (t * n + k === d.you ? " (you)" : ""); r.append(sp); dv.append(r) });
+          sp.textContent = (s.kind === "cpu" || s.kind === "empty") ? "CPU" : N.cleanName(s.name) + (t * n + k === d.you ? " (you)" : "") + (s.ch ? " · " + CH[chOk(s.ch)].n : ""); r.append(sp); dv.append(r) });
         box.append(dv);
       }
       show("pWait"); return;
