@@ -5,6 +5,7 @@
    The file never leaves the device. */
 import { Parser } from '@etothepii/satisfactory-file-parser/build/parser/parser.js';
 import { ByteReader } from '@etothepii/satisfactory-file-parser/build/parser/byte/byte-reader.class.js';
+import { addMarkers } from './markers.js';
 
 /* readBytes copies byte by byte through JS arrays in this version; copy the slice directly so big saves fit in memory */
 ByteReader.prototype.readBytes = function (count) {
@@ -30,7 +31,25 @@ function toWorld(q, t, v) {
 /* line kinds: 0 belt, 1 pipe, 2 hypertube, 3 rail */
 const lineKind = n => /Conveyor/.test(n) ? 0 : /Pipeline|Pipe_/.test(n) && !/Hyper/.test(n) ? 1 : /Hyper/.test(n) ? 2 : /Railroad/.test(n) ? 3 : 0;
 
+/* waypoints: read the save again, add map markers, and send back a new file (the original is never changed) */
+function withMarkers({ buffer, name, markers }) {
+  try {
+    const save = Parser.ParseSave(name || 'save', buffer, { onProgressCallback: p => self.postMessage({ type: 'progress', p: p * .7 }) });
+    const added = addMarkers(save, markers);
+    let head = null; const parts = [];
+    Parser.WriteSave(save, h => { head = h }, c => parts.push(c));
+    const all = [head, ...parts], out = new Uint8Array(all.reduce((t, a) => t + a.byteLength, 0));
+    let o = 0; for (const a of all) { out.set(new Uint8Array(a.buffer || a, a.byteOffset || 0, a.byteLength), o); o += a.byteLength }
+    /* read the new file back once, so a broken file is never handed out */
+    Parser.ParseSave('check', out.buffer.slice(0));
+    self.postMessage({ type: 'markers', added, file: out.buffer }, [out.buffer]);
+  } catch (err) {
+    self.postMessage({ type: 'error', message: String(err && err.message || err) });
+  }
+}
+
 self.onmessage = e => {
+  if (e.data.type === 'markers') return withMarkers(e.data);
   const { buffer, name } = e.data;
   try {
     let last = 0;
