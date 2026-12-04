@@ -212,7 +212,7 @@ const CABINETS=[
  {id:"volley",title:"Night Spike",game:"Original game · 1v1 & 2v2 online",col:"#b8206a",href:"arcade/volley/",
   desc:"Arcade beach volleyball under the market lanterns. Play the CPU, or host a private room for friends: you approve everyone who joins."},
  {id:"backroom",title:"The Back Room",game:"Board games · online tables",col:"#c9a24a",href:"arcade/boardgames/",
-  desc:"A board game bar. Take a box off the shelf and host a private table for your friends. Games are being set up now."}
+  desc:"A board game bar in PSX 3D. Take a box off the shelf and host a private table: Hexfield (trade and build on sky islands) and Night Market (lanterns against alley cats) are ready to play."}
 ];
 const STALLS=[
  {id:"about",tab:"About",sign:"TANI'S",sub:"open since 2023",col:"#d8321f"},
@@ -251,7 +251,7 @@ const VIEWS={
   <p style="margin:0 0 4px;font-weight:600">Education</p>
   <ul class="menu"><li><b>01</b><span>HBO-ICT, Windesheim Zwolle, 2021 – now. Graduation internship done, 3 EC left, planned to finish in the first half of 2027.</span></li></ul>
   <p style="margin:0 0 4px;font-weight:600">Languages</p><p>Dutch (native), English (good)</p>${nextLink(i)}</div>`,
- arcade:i=>`<header><h2>Arcade</h2><p>Small tools for the games I play. Insert <button class="coin" type="button" aria-label="Insert coin (credits)">coin</button>.</p></header><div class="in">
+ arcade:i=>`<header><h2>Arcade</h2><p>Games I make, and tools for the games I play. Online tables for you and your friends. Insert <button class="coin" type="button" aria-label="Insert coin (credits)">coin</button>.</p></header><div class="in">
   <p>Every cabinet is a little web app that runs in your browser. No account and no tracking: your saves stay on your device.</p>
   <div class="cabs">${CABINETS.map(c=>`<${c.soon?"div":"a"} ${c.soon?'aria-label="Empty cabinet, more coming soon" ':""}class="cabi${c.soon?" soon":""}" ${c.soon?"":`href="${c.href}"`} style="--k:${c.col}">
    ${c.soon?`<span class="mq">&nbsp;</span><span class="sc blank">More coming soon</span>`:`<span class="mq">${c.title}</span><span class="sc"><b>${c.game}</b>${c.desc}</span><span class="go">Play ▶︎</span>`}</${c.soon?"div":"a"}>`).join("")}</div>
