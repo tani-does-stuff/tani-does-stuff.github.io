@@ -73,7 +73,7 @@
     }
     const t = m.players.filter(p => p.team === m.serveTeam), s = t[m.serveIdx[m.serveTeam] % t.length];
     m.server = s.seat; s.x = -dirOf(s.team) * (C.HL + 1); s.z = 1.2;
-    m.state = "serve"; m.timer = 0; m.touches = 0; m.touchTeam = -1; m.lastToucher = -1; m.lastKind = ""; m.blocked = false; m.grace = null;
+    m.state = "serve"; m.timer = 0; m.served = false; m.touches = 0; m.touchTeam = -1; m.lastToucher = -1; m.lastKind = ""; m.blocked = false; m.grace = null;
     m.ball.held = true; holdBall(m);
   }
   function holdBall(m) {
@@ -299,6 +299,7 @@
 
   function touch(m, p, kind, gr) {
     const team = p.team;
+    m.served = false;
     if (m.touchTeam === team) {
       if (m.teamSize[team] > 1 && m.lastToucher === p.seat && m.lastKind !== "block") { fault(m, team, "Double touch"); return false }
       m.touches++;
@@ -327,6 +328,7 @@
     if (h) { q = reach(p, kind, h.x, h.y, h.z, p.kind !== "cpu" && speed(h) > 11); if (q >= 0) src = h }
     if (!src && !m.grace) { q = reach(p, kind, m.ball.x, m.ball.y, m.ball.z, p.kind !== "cpu" && speed(m.ball) > 11); if (q >= 0) { src = m.ball; k = m.tick } }
     if (!src) return;
+    if (m.served && m.touchTeam === p.team) return;   /* nobody on the serving side may touch their own serve */
     if (kind === "dig" && p.digSeq === m.touchSeq) return;
     const v = computeHit(m, p, bits, src, q, kind);
     p.swing = 0; p.cool = C.AFTER; if (kind === "dig") p.digSeq = m.touchSeq + 1;
@@ -339,7 +341,7 @@
   /* blocks: a player in the air at the net stops a ball crossing in front of them */
   function tryBlock(m, prevX) {
     const b = m.ball;
-    if ((prevX < 0) === (b.x < 0) || m.blocked || m.lastKind === "serve" || m.lastKind === "super") return;   /* serves and supers can't be blocked */
+    if ((prevX < 0) === (b.x < 0) || m.blocked || m.served || m.lastKind === "serve" || m.lastKind === "super") return;   /* serves and supers can't be blocked */
     for (const p of m.players) {
       /* hands have to be up at the net, close to the ball, and above it: a short jumper only stops low balls.
          The Wall gets the wide window everyone used to have. */
@@ -365,7 +367,7 @@
     const v = computeHit(m, p, bits, m.ball, q, "serve");
     m.ball.vx = v.vx; m.ball.vy = v.vy; m.ball.vz = v.vz; m.ball.held = false;
     m.state = "play"; m.timer = 0; p.swing = 0; p.cool = C.AFTER; p.aim.on = false;
-    m.touchTeam = p.team; m.touches = 3; m.lastToucher = p.seat; m.lastKind = v.kind === "super" ? "super" : "serve"; m.touchSeq++;
+    m.touchTeam = p.team; m.touches = 3; m.lastToucher = p.seat; m.lastKind = v.kind === "super" ? "super" : "serve"; m.touchSeq++; m.served = true;
     if (st(p).meter) p.meter = v.kind === "super" ? 0 : Math.min(100, p.meter + 2);
     m.events.push(["hit", p.seat, v.kind, v.grade]);
   }

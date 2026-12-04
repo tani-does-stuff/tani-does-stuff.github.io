@@ -479,7 +479,7 @@
     /* same swing rules as the host: one swing at a time, then a recovery */
     if ((bits & (B.PHIT | B.PSET)) && o.swing === 0 && o.cool === 0 && !o.slide && !o.down) { o.swingLen = bits & B.ASSIST ? C.SWING_ASSIST : C.SWING; o.swing = o.swingLen; o.swingK = bits & B.PHIT ? "hit" : "set" }
     const kind = o.slide > 0 ? "dig" : o.swingK;
-    if ((o.swing > 0 || o.slide > 0) && !sess.pred && vb && cur && STATES[cur.st] === "play" && !(kind === "dig" && cur.lt === sess.me && cur.tt === o.team)) {
+    if ((o.swing > 0 || o.slide > 0) && !sess.pred && vb && cur && STATES[cur.st] === "play" && !(kind === "dig" && cur.lt === sess.me && cur.tt === o.team) && !((cur.lk === "serve" || cur.lk === "super") && cur.tt === o.team)) {
       const q = reach(o, kind, vb.x, vb.y, vb.z, Math.hypot(vb.vx, vb.vy, vb.vz) > 11);
       if (q >= 0) {
         /* show my own hit straight away; the host confirms it a moment later */
