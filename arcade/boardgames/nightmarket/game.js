@@ -44,6 +44,33 @@
       + v.facs.map(f => col(esc(FN(f)), ART(f).css, ART(f).legend || [])).join("");
   }
 
+  /* ---------- the dice window: a close-up of the dice tray, in front of the board ---------- */
+  let rollWin = null, rollT = 0;
+  const FACE = ["rotateY(0deg)", "rotateY(90deg)", "rotateY(180deg)", "rotateY(-90deg)", "rotateX(90deg)", "rotateX(-90deg)"];
+  function die(v, k) {
+    /* a cube with the rolled value on the front; the other faces show the rest of 0 to 3 */
+    const others = [0, 1, 2, 3].filter(n => n !== v), faces = [v, ...others, others[0], others[1]];
+    return `<div class="dcube" style="--d:${.9 + k * .25}s"><div class="dspin">${faces.map((n, i) => `<i style="transform:${FACE[i]} translateZ(var(--h))">${n}</i>`).join("")}</div></div>`;
+  }
+  function showRoll(b, l) {
+    const scr = $("screen"); if (!scr) return;
+    if (!rollWin) {
+      rollWin = document.createElement("div"); rollWin.className = "nmroll"; rollWin.setAttribute("role", "dialog"); rollWin.setAttribute("aria-label", "Battle dice");
+      rollWin.addEventListener("click", () => hideRoll()); scr.append(rollWin);
+      addEventListener("keydown", e => { if (e.key === "Escape") hideRoll() });
+    }
+    const [, att, c, d0, d1, ah, dh] = l, hi = Math.max(d0, d1), lo = Math.min(d0, d1), def = b && b.def;
+    const col = f => ART(f).css || "#fff";
+    rollWin.innerHTML = `<div class="win"><div class="tb"><span>BATTLE · ${esc(`${SUITN[R.CL[c].s]} clearing ${c + 1}`.toUpperCase())}</span><button type="button" aria-label="Close">×</button></div>
+      <p class="vs"><b style="color:${col(att)}">${esc(FN(att))}</b> attack${def ? ` the <b style="color:${col(def)}">${esc(FN(def))}</b>` : ""}${b && b.amb ? ` <span class="amb">after an ambush!</span>` : ""}</p>
+      <div class="tray"><div class="slot">${die(d0, 0)}</div><div class="slot">${die(d1, 1)}</div></div>
+      <div class="res"><div style="--c:${col(att)}"><b>${hi}</b> high die → <b>${esc(FN(att))}</b> deal <b>${ah}</b> hit${ah === 1 ? "" : "s"}</div>${def ? `<div style="--c:${col(def)}"><b>${lo}</b> low die → <b>${esc(FN(def))}</b> deal <b>${dh}</b> hit${dh === 1 ? "" : "s"}</div>` : ""}</div>
+      <p class="hint">Hits are capped by warriors there, plus any bonuses. Click to close.</p></div>`;
+    rollWin.classList.remove("show"); void rollWin.offsetWidth; rollWin.classList.add("show");
+    clearTimeout(rollT); rollT = setTimeout(hideRoll, 4200);
+  }
+  function hideRoll() { if (rollWin) rollWin.classList.remove("show"); clearTimeout(rollT) }
+
   /* ---------- player screen ---------- */
   /* o: {seat, host, hotseat, send(action), onLeave(), onBack()} */
   function Client(o) {
@@ -131,7 +158,11 @@
       for (const p of view.players) { p.color = /^#[0-9a-f]{6}$/i.test(p.color) ? p.color : "#888888"; p.name = String(p.name).slice(0, 14) }
       if (v && (v.fac !== view.fac)) { mode = null; sel = {}; picks = [] }   /* practice mode switched sides */
       v = view;
+      let lastB = null;
       for (const l of lines || []) {
+        if (l[0] === "battle") lastB = { att: l[1], c: l[2], def: l[3] };
+        else if (l[0] === "ambush" && lastB) lastB.amb = true;
+        if (l[0] === "dice") showRoll(lastB, l);
         if (l[0] === "dice") { NMBoard.roll(l[3], l[4]); for (let k = 0; k < 4; k++) setTimeout(() => tone(200 + Math.random() * 300, .05, "square", .04), k * 70) }
         else if (l[0] === "win") [523, 659, 784, 1046].forEach((f, k) => setTimeout(() => tone(f, .2, "square", .06), k * 130));
         else for (const f of v.facs) if (UI(f).sound) UI(f).sound(l, tone);
@@ -156,7 +187,9 @@
       NMBoard.show(v, Object.fromEntries(v.facs.map(x => [x, parseInt(cols[x].slice(1), 16)])));
       NMBoard.update(v, targets(), f);
       setHTML($("nmLegCols"), legend(v));
-      setHTML($("nmHowF"), v.facs.map(x => `<p><b style="color:${ART(x).css}">${esc(FN(x))}:</b> ${esc((R.F[x].card || {}).howto || "")}</p>`).join(""));
+      /* each faction's rules, in bullet points (allowed tags only: <b>) */
+      const safe = t => esc(t).replace(/&lt;(\/?)b&gt;/g, "<$1b>");
+      setHTML($("nmHowF"), v.facs.map(x => { const h = (R.F[x].card || {}).howto || []; return `<div class="howf" style="--f:${ART(x).css}"><h4>${esc(FN(x))}${x === f ? " <small>(you)</small>" : ""}</h4>${(Array.isArray(h) ? h : [["", [h]]]).map(([t, list]) => `${t ? `<p class="hh${/3 or more/.test(t) ? " multi" : ""}">${esc(t)}${/3 or more/.test(t) && v.facs.length >= 3 ? " <small>· this game</small>" : ""}</p>` : ""}<ul>${list.map(li => `<li>${safe(li)}</li>`).join("")}</ul>`).join("")}</div>` }).join(""));
       /* status */
       let st;
       if (v.phase === "over") st = `${FN(v.winner)} win! ${v.winner === f ? "Well played." : ""}`;

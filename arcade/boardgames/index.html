@@ -161,6 +161,31 @@ button.fcard{cursor:pointer}button.fcard:hover{background:#fffbe9}
 .nmcard b{font:400 14px/1.2 "Archivo Black",sans-serif}.nmcard small{color:#5b4a35}
 .nmcard .cst{display:flex;gap:3px}.nmcard .cst i{width:14px;height:14px;border:2px solid #000;border-radius:50%;display:inline-block}
 .nmhow p{margin:6px 0;font-size:14px}
+.nmhow ul{margin:2px 0 8px;padding-left:20px;font-size:14px}.nmhow li{margin:3px 0}
+/* the dice window */
+.nmroll{position:absolute;inset:0;z-index:6;display:grid;place-items:center;background:rgba(5,4,8,.55);opacity:0;pointer-events:none;transition:opacity .2s}
+.nmroll.show{opacity:1;pointer-events:auto}
+.nmroll .win{width:min(420px,88%);background:#1d140c;border:3px solid #000;box-shadow:0 0 0 3px #c9a24a,6px 6px 0 3px #000;color:#f6ecd0;font:500 14px/1.35 Archivo,sans-serif;transform:scale(.9);transition:transform .2s}
+.nmroll.show .win{transform:scale(1)}
+.nmroll .tb{display:flex;justify-content:space-between;align-items:center;background:#c9a24a;color:#1d140c;padding:4px 6px 4px 10px;font:400 13px "Archivo Black",sans-serif;letter-spacing:.05em}
+.nmroll .tb button{border:2px solid #1d140c;background:#f6ecd0;color:#1d140c;font:700 16px/1 Archivo,sans-serif;width:26px;height:26px;cursor:pointer}
+.nmroll .vs{margin:10px 12px 4px;text-align:center}.nmroll .amb{color:#ff9a8a;font-weight:700}
+.nmroll .tray{margin:8px 14px;height:130px;display:flex;justify-content:center;align-items:center;gap:44px;background:radial-gradient(ellipse at 50% 40%,#2c6a46,#123a24);border:6px solid #5a371c;box-shadow:inset 0 0 0 3px #3b2414,inset 0 10px 24px rgba(0,0,0,.6);perspective:500px}
+.dcube{--h:30px;width:60px;height:60px;animation:dthrow var(--d) cubic-bezier(.2,.7,.3,1) both}
+.dspin{position:relative;width:100%;height:100%;transform-style:preserve-3d;animation:dspin var(--d) cubic-bezier(.15,.65,.25,1) both}
+.dspin i{position:absolute;inset:0;display:grid;place-items:center;background:#f6ecd0;border:3px solid #1d140c;border-radius:8px;color:#1d140c;font:400 34px "Archivo Black",sans-serif;font-style:normal;backface-visibility:hidden;box-shadow:inset 0 -6px 0 rgba(0,0,0,.12)}
+@keyframes dspin{from{transform:rotateX(900deg) rotateY(720deg) rotateZ(180deg)}to{transform:none}}
+@keyframes dthrow{0%{transform:translate(-140px,-60px) scale(.7)}55%{transform:translate(0,0) scale(1)}70%{transform:translateY(-14px)}85%{transform:translateY(0)}92%{transform:translateY(-4px)}100%{transform:none}}
+.nmroll .res{margin:6px 14px 4px;display:grid;gap:4px}
+.nmroll .res div{border-left:5px solid var(--c);background:rgba(246,236,208,.08);padding:4px 8px;opacity:0;animation:dres .3s 1.2s both}
+.nmroll .res div+div{animation-delay:1.4s}
+@keyframes dres{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.nmroll .hint{margin:4px 12px 10px;text-align:center;font-size:12px;color:#c9bfa8}
+@media(prefers-reduced-motion:reduce){.dcube,.dspin,.nmroll .res div{animation:none;opacity:1}}
+.howf{border-left:6px solid var(--f);padding:2px 0 2px 12px;margin:12px 0}
+.howf h4{margin:0 0 4px;font:400 16px "Archivo Black",sans-serif;color:var(--ink)}.howf h4 small{font:600 12px Archivo,sans-serif;color:#5b4a35}
+.howf .hh{margin:8px 0 2px;font:700 13px Archivo,sans-serif;text-transform:uppercase;letter-spacing:.04em;color:#5b4a35}
+.howf .hh.multi{color:#8a2a1a}
 @media(max-width:520px){.nmcard{width:calc(50% - 4px)}}
 .bad{color:#a01e10}
 /* Hexfield */
@@ -365,12 +390,14 @@ footer{max-width:1100px;margin:0 auto 30px;padding:0 max(2vw,12px);font-size:13p
           <p>Your seat colour shows as a sash, collar or flag. Hover over a piece (tap on a phone) to explain it, or click a clearing or its label for a full overview.</p>
         </details>
         <details class="glogd"><summary>How to play</summary><div class="nmhow">
-          <p><b>Goal:</b> first to 30 points. Every faction plays by its own rules (below: the factions in this game). With three or more factions, attackers choose who to fight.</p>
-          <p><b>Rule a clearing</b> by having more pieces there (warriors plus buildings). You can only move where you rule the clearing you leave or the one you enter.</p>
-          <p><b>Battle:</b> two dice from 0 to 3. The attacker deals the higher roll, the defender the lower, each limited by their warriors there. A defender with no warriors takes one extra hit. Wrecking a building scores 1.</p>
+          <div class="howf" style="--f:#1d140c"><h4>Everyone</h4>
+            <p class="hh">Goal</p><ul><li>First to <b>30 points</b> wins. Every faction plays by its own rules (below: the factions in this game).</li></ul>
+            <p class="hh">Ruling and moving</p><ul><li>You <b>rule</b> a clearing when you have the most pieces there (warriors plus buildings). Tokens like crates and spores don't count.</li><li>You can only <b>move</b> where you rule the clearing you leave or the one you enter (Rooftop Ropes ignores this).</li></ul>
+            <p class="hh">Battles</p><ul><li>Pick a clearing with your warriors. With several enemies there, you choose who to fight.</li><li>Two dice from 0 to 3: the attacker deals the higher roll, the defender the lower, each at most their warriors there.</li><li>A defender with no warriors there takes 1 extra hit.</li><li>Before the dice, the defender may play an <b>ambush</b> card of the clearing's suit: 2 hits on the attacker.</li><li>Hits take warriors first, then buildings. Every building you wreck scores 1.</li></ul>
+            <p class="hh">Cards</p><ul><li><b>Craft</b> items for points, or lasting effects, with your faction's free crafting buildings of the right suits. Neon is any suit.</li><li>Keep at most 5 cards at the end of your turn.</li></ul>
+            <p class="hh">Pests</p><ul><li>Some factions put pests on the board (the Mycelium's spores). Any other faction can <b>stamp</b> out 1 where it has warriors (an action; all of them with Firecrackers).</li></ul>
+          </div>
           <div id="nmHowF"></div>
-          <p><b>Pests and stamping:</b> some factions put pests on the board (the Mycelium's spores). Any other faction can stamp out one where it has warriors (all of them with Firecrackers).</p>
-          <p><b>Cards:</b> craft items for points, or lasting effects, using your free crafting buildings (each faction's own) of the right suits. Neon is any suit. Ambush cards deal 2 hits when you're attacked in a matching clearing.</p>
         </div></details>
         <details class="glogd"><summary>Game log</summary><ol class="glog" id="nmLog"></ol></details>
       </section>
