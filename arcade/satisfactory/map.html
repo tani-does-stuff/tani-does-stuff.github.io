@@ -169,7 +169,7 @@ footer{font-size:13px;color:#cfc7ad;padding:0 max(3vw,16px) 24px;max-width:1400p
     </div>
   </div>
 </div>
-<footer>Node positions from the open-source <a href="https://github.com/rockfactory/satisfactory-logistics">satisfactory-logistics</a> dataset (MIT), save reading by <a href="https://github.com/etothepii4/satisfactory-file-parser">satisfactory-file-parser</a> (MIT). Biome names and grid from the <a href="https://satisfactory.wiki.gg/wiki/World">Satisfactory Wiki</a> (CC BY-NC-SA 3.0); the coastline is traced from node and pickup positions, and the relief is generated from node and pickup heights, so both are approximate. Building footprints come from the game's data file as shipped in satisfactory-logistics. No game map art is used. Satisfactory is a game by Coffee Stain Studios; this fan tool is not affiliated with them.</footer>
+<footer>Node positions from the open-source <a href="https://github.com/rockfactory/satisfactory-logistics">satisfactory-logistics</a> dataset (MIT), save reading by <a href="https://github.com/etothepii4/satisfactory-file-parser">satisfactory-file-parser</a> (MIT). Biome names and grid from the <a href="https://satisfactory.wiki.gg/wiki/World">Satisfactory Wiki</a> (CC BY-NC-SA 3.0); the water and height lines are traced from Satisfactory's in-game map (the map itself isn't included), and the fallback coastline is traced from node and pickup positions. Building footprints come from the game's data file as shipped in satisfactory-logistics. No game map art is used. Satisfactory is a game by Coffee Stain Studios; this fan tool is not affiliated with them.</footer>
 
 <script src="core.js"></script>
 <script>
@@ -183,7 +183,7 @@ const TYPE={n:"Resource node",w:"Resource well",c:"Well pressurizer spot",g:"Gey
 const PUR=["Impure","Normal","Pure"],PMUL=[.5,1,2];
 const m=v=>Math.round(v/100).toLocaleString()+" m";
 let NODES=[],SAVE=null,SITES=[],SEL=-1,GEO={outline:[],areas:[]},BLD=null,GEOM=null;
-/* the relief: generated offline from node and pickup heights (approximate), drawn under everything */
+/* the terrain: a wireframe traced from the in-game map (coast, lakes, rivers and height contours), drawn under everything */
 const TERR=new Image();TERR.onload=()=>draw();TERR.src="terrain.webp";
 /* map layers: power lines start off, everything else on */
 const LAYERS=[["terrain","Terrain","#4b6b4a","sq"],["found","Foundations","#9a9a8e","sq"],["bld","Buildings","#f0a040","sq"],["belt","Belts","#e8c56a","ln"],["pipe","Pipes","#4fa3ff","ln"],["hyper","Hypertubes","#e8e4d4","ln"],["rail","Rails","#b8b8b8","ln"],["power","Power lines","#ffd27a","ln"]];
@@ -271,7 +271,7 @@ function chips(){
  const order=Object.keys(COL).filter(r=>count[r]);
  $("resChips").innerHTML=order.map(r=>`<button class="chip" style="--c:${COL[r]}" data-r="${r}" aria-pressed="${pref.res[r]!==0}"><i></i>${esc(rname(r))} <small>${count[r]}</small></button>`).join("");
  $("purChips").innerHTML=PUR.map((p,i)=>`<button class="chip" data-p="${i}" aria-pressed="${!!pref.pur[i]}">${p}</button>`).join("");
- $("legend").innerHTML=`<span>${glyphSvg("n",0)} impure</span><span>${glyphSvg("n",1)} normal</span><span>${glyphSvg("n",2)} pure</span><span>${glyphSvg("w",1)} well</span><span>${glyphSvg("g",1)} geyser</span><span>${glyphSvg("x",1)} tapped</span>${GEOM?CAT.slice(0,7).filter((_,c)=>GEOM.counts[c]).map(([t,c])=>`<span><svg width="12" height="12"><rect width="12" height="12" fill="${c}" fill-opacity=".7" stroke="${c}"/></svg> ${t.toLowerCase()}</span>`).join(""):SAVE?`<span><svg width="12" height="12"><rect width="12" height="12" fill="rgba(242,194,58,.5)"/></svg> your buildings</span>`:""}<span><svg width="16" height="10"><path d="M1 5H15" stroke="#8fb29a" stroke-dasharray="4 3" stroke-width="1.5"/></svg> ${pref.lay.terrain?"relief and coast (generated, approx.)":"coastline (approx.)"}</span><span style="color:#f2c23a;font-weight:600">ABC</span><span style="margin-left:-8px">starting area</span>`;
+ $("legend").innerHTML=`<span>${glyphSvg("n",0)} impure</span><span>${glyphSvg("n",1)} normal</span><span>${glyphSvg("n",2)} pure</span><span>${glyphSvg("w",1)} well</span><span>${glyphSvg("g",1)} geyser</span><span>${glyphSvg("x",1)} tapped</span>${GEOM?CAT.slice(0,7).filter((_,c)=>GEOM.counts[c]).map(([t,c])=>`<span><svg width="12" height="12"><rect width="12" height="12" fill="${c}" fill-opacity=".7" stroke="${c}"/></svg> ${t.toLowerCase()}</span>`).join(""):SAVE?`<span><svg width="12" height="12"><rect width="12" height="12" fill="rgba(242,194,58,.5)"/></svg> your buildings</span>`:""}<span><svg width="16" height="10"><path d="M1 5H15" stroke="#8fb29a" stroke-dasharray="4 3" stroke-width="1.5"/></svg> ${pref.lay.terrain?"water and height lines (traced from the in-game map)":"coastline (approx.)"}</span><span style="color:#f2c23a;font-weight:600">ABC</span><span style="margin-left:-8px">starting area</span>`;
 }
 $("keybtn").onclick=()=>{const o=$("legend").classList.toggle("open");$("keybtn").setAttribute("aria-expanded",o);$("keybtn").textContent=o?"Hide key":"Key"};
 function layChips(){$("layChips").innerHTML=LAYERS.map(([k,t,c,sh])=>`<button class="chip" style="--c:${c}" data-lay="${k}" aria-pressed="${!!pref.lay[k]}"><i class="${sh}"></i>${t}</button>`).join("")}
@@ -323,8 +323,6 @@ function blitLayer(g){const v=FL.v;if(!v)return;const k=V.s/v.s,ox=(v.x-V.x)*V.s
 function paintFactory(g){
  const G=GEOM,[vx0,vy0]=toW(-20,-20),[vx1,vy1]=toW(W+20,H+20),s=V.s,tiny=s*500<1.2;
  const inView=(A,i)=>A[i*4+2]>=vx0&&A[i*4]<=vx1&&A[i*4+3]>=vy0&&A[i*4+1]<=vy1;
- /* water extractors sit on water: a soft pool under each one */
- if(pref.lay.terrain&&G.water.length){g.fillStyle="rgba(63,147,240,.28)";for(let k=0;k<G.water.length;k+=2){const[x,y]=toS(G.water[k],G.water[k+1]),r=Math.max(3,3500*s);if(x<-r||y<-r||x>W+r||y>H+r)continue;g.beginPath();g.arc(x,y,r,0,7);g.fill()}}
  const shapes=(want,fill,stroke,lw)=>{g.beginPath();let any=0;
   for(let i=0;i<G.n;i++){if(!want(G.C[i])||!inView(G.A,i))continue;any=1;
    if(tiny){const[x,y]=toS((G.A[i*4]+G.A[i*4+2])/2,(G.A[i*4+1]+G.A[i*4+3])/2);g.rect(x-.6,y-.6,1.2,1.2);continue}
