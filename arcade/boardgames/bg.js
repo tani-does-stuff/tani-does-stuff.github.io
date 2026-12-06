@@ -410,6 +410,6 @@
   if (jm) { $("joinCode").value = N.fmtCode(N.cleanCode(jm[1])); history.replaceState(null, "", location.pathname + location.search); (nameIns[0].value ? $("joinCode") : nameIns[0]).focus() }
   show("pMain");
   /* for automated tests on localhost only: see this player's game view and act as them */
-  if (N.DEV) window.__bg = { view: () => room && room.ctrl && room.ctrl.view(), act: a => room && room.ctrl && room.ctrl.act(a) };
+  if (N.DEV) window.__bg = { view: () => room && room.ctrl && room.ctrl.view(), act: a => room && room.ctrl && room.ctrl.act(a), hx: () => room && room.hx };
   addEventListener("beforeunload", () => { if (room && room.H) room.H.close(); if (room && room.G) room.G.leave() });
 })();

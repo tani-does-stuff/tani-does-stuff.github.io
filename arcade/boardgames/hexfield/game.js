@@ -60,6 +60,7 @@
     const th = o.theme;
     let v = null, mode = null, log = [], err = "", awayList = [];
     let pickRes = null;           /* discard / trade steppers */
+    let lastTab = "players";      /* the trade window's last tab */
     const NAME = i => v.players[i].name + (i === o.seat ? " (you)" : "");
     const RN = r => th.res[r].n;
     const resList = arr => arr.map((n, r) => n ? `${n} ${RN(r)}` : "").filter(Boolean).join(", ");
@@ -182,11 +183,11 @@
       }
       return true;
     }
-    function showDock(html, title, urgent, close) {
+    function showDock(html, title, urgent, close, wide) {
       if (!popEls()) return false;
       if (!html) { dock.hidden = true; dock._h = ""; return true }
       const was = !dock.hidden && dock._h;
-      dock.classList.toggle("urgent", !!urgent);
+      dock.classList.toggle("urgent", !!urgent); dock.classList.toggle("wide", !!wide);
       dock.style.setProperty("--pc", v.players[o.seat].color);
       const h = `<div class="dwin"><div class="dtb"><span class="hxdot"></span><b>${esc(title)}</b>${close ? `<button type="button" class="dx" data-x="${close}" aria-label="Close">×</button>` : ""}</div><div class="dbody">${html}</div></div>`;
       if (dock._h !== h) { dock.innerHTML = h; dock._h = h }
@@ -228,6 +229,10 @@
     }
     const chipsOf = arr => arr.map((n, r) => n ? `<span class="cc" style="background:${th.res[r].c}">${n > 1 ? n + "× " : ""}${esc(RN(r))}</span>` : "").join(" ") || "nothing";
     const step = (n, t) => `<p class="lbl"><b>${n}</b> ${t}</p>`;
+    /* a resource as a little card: tap it. n: the number on it; tag: a small badge (a dock rate...) */
+    const tcard = (r, n, attrs, opts) => { opts = opts || {}; return `<button type="button" class="tcard${opts.on ? " on" : ""}${opts.dim ? " dim" : ""}" style="--c:${th.res[r].c}" ${attrs || ""} ${opts.off ? "disabled" : ""} title="${esc(RN(r))}">${n != null ? `<b>${n}</b>` : ""}<span>${esc(RN(r))}</span>${opts.tag ? `<i>${opts.tag}</i>` : ""}</button>` };
+    /* a pile of cards for an offer: 2 Stone + 1 Feathers */
+    const pile = (arr, rm) => arr.some(Boolean) ? arr.map((n, r) => n ? tcard(r, n, rm ? `data-${rm}="${r}"` : "", { tag: rm ? "×" : "" }) : "").join("") : `<span class="tempty">nothing yet</span>`;
 
     addEventListener("keydown", e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z" && v && v.canUndo && !/INPUT|SELECT|TEXTAREA/.test((e.target.tagName || ""))) { e.preventDefault(); act({ k: "undo" }); mode = null } });
 
@@ -311,7 +316,7 @@
         ${row("dev", cap(th.card), R.COST.dev, v.deck, 0, mainOk && has(me.res, R.COST.dev) && v.deck > 0, 'data-x="buy"')}`);
       /* prompts */
       const P = prompt(me, myTurn);
-      if (P && showDock(P.html, P.title, P.urgent, P.close)) setHTML($("gPrompt"), `<p class="note"><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i> Make your choice in the window over the board.</p>`);
+      if (P && showDock(P.html, P.title, P.urgent, P.close, P.wide)) setHTML($("gPrompt"), `<p class="note"><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i> Make your choice in the window over the board.</p>`);
       else { showDock(""); setHTML($("gPrompt"), "") }
       setHTML($("gLog"), log.slice(-40).reverse().map(l => `<li>${l}</li>`).join(""));
     }
@@ -337,21 +342,31 @@
         const from = v.players[t.from];
         if (t.from === o.seat) {
           const rows = v.players.map((p, i) => i === o.seat ? "" : `<li>${dot(i)}<b>${esc(p.name)}</b>: ${t.resp[i] === 1 ? `accepts! <button class="btn sm" data-with="${i}">Trade with ${esc(p.name)}</button>` : t.resp[i] === -1 ? "no thanks" : "thinking…"}</li>`).join("");
-          return { title: "Your offer", close: "cancel", html: `<div class="pick"><h3>Waiting for answers</h3><p class="note">You give ${chipsOf(t.give)} and get ${chipsOf(t.want)}.</p><ul class="who">${rows}</ul><p style="margin:8px 0 0"><button class="btn sm ghost" data-x="cancel">Take the offer back</button></p></div>` };
+          return { title: "Your offer", close: "cancel", html: `<div class="pick"><h3>Waiting for answers</h3><div class="tdeal"><div><small>You give</small><div class="tpile">${pile(t.give)}</div></div><i class="fa-solid fa-right-left" aria-hidden="true"></i><div><small>You get</small><div class="tpile">${pile(t.want)}</div></div></div><ul class="who">${rows}</ul><p style="margin:8px 0 0"><button class="btn sm ghost" data-x="cancel">Take the offer back</button></p></div>` };
         }
         const mine = t.resp[o.seat], can = has(me.res, t.want);
-        return { title: "A trade offer", urgent: mine == null, html: `<div class="pick"><h3>${dot(t.from)}${esc(from.name)} wants to trade</h3><p class="note">You get ${chipsOf(t.give)}</p><p class="note">You give ${chipsOf(t.want)}</p>${mine == null ? `<div class="row"><button class="btn sm" data-x="accept" ${can ? "" : "disabled"}>Accept</button><button class="btn sm ghost" data-x="decline">No thanks</button></div>${can ? "" : `<p class="note">You don't have those cards.</p>`}` : `<p class="note"><b>${mine === 1 ? "You accepted." : "You said no."}</b> ${mine === 1 ? "Waiting for them to pick who they trade with." : ""}</p>`}</div>` };
+        return { title: "A trade offer", urgent: mine == null, html: `<div class="pick"><h3>${dot(t.from)}${esc(from.name)} wants to trade</h3><div class="tdeal"><div><small>You get</small><div class="tpile">${pile(t.give)}</div></div><i class="fa-solid fa-right-left" aria-hidden="true"></i><div><small>You give <em>(you have ${t.want.map((n, r) => n ? `${me.res[r]} ${esc(RN(r))}` : "").filter(Boolean).join(", ")})</em></small><div class="tpile">${pile(t.want)}</div></div></div>${mine == null ? `<div class="row"><button class="btn sm" data-x="accept" ${can ? "" : "disabled"}>Accept</button><button class="btn sm ghost" data-x="decline">No thanks</button></div>${can ? "" : `<p class="note">You don't have those cards.</p>`}` : `<p class="note"><b>${mine === 1 ? "You accepted." : "You said no."}</b> ${mine === 1 ? "Waiting for them to pick who they trade with." : ""}</p>`}</div>` };
       }
-      /* trade window */
+      /* trade window: two tabs, cards you tap */
       if (myTurn && v.phase === "main" && pickRes && pickRes.kind === "trade") {
-        const rates = v.rates, any = me.res.some((n, r) => n >= rates[r]);
-        return { title: "Trade", close: "close", html: `<div class="pick"><h3>Offer a trade to the table</h3><p class="note">Everyone sees it; you pick who to trade with from those who accept.</p>${step(1, "You give")}${steppers("give", pickRes.give, me.res)}${step(2, "You want")}${steppers("want", pickRes.want)}
-          <p style="margin:8px 0 0"><button class="btn sm" data-x="offer" ${total(pickRes.give) && total(pickRes.want) ? "" : "disabled"}>Offer it</button></p>
-          <h3 style="margin-top:14px">Or trade with ${esc(th.bank)}</h3><p class="note">4 of one kind for 1 of any other; a ${esc(th.port)} on your coast makes it cheaper.</p>
-          <div class="row" style="margin:4px 0"><label class="f">Give<select class="sel" id="bkGive">${any ? "" : `<option value="" selected disabled>Not enough of anything yet</option>`}${[0, 1, 2, 3, 4].map(r => `<option value="${r}" ${me.res[r] < rates[r] ? "disabled" : ""}>${rates[r]} ${esc(RN(r))}</option>`).join("")}</select></label>
-          <label class="f">Get<select class="sel" id="bkGet">${[0, 1, 2, 3, 4].map(r => `<option value="${r}">1 ${esc(RN(r))}</option>`).join("")}</select></label>
-          <button class="btn sm" data-x="bank" style="align-self:end" ${any ? "" : "disabled"}>Trade</button></div>
-          <p style="margin:8px 0 0"><button class="btn sm ghost" data-x="close">Close</button></p></div>` };
+        const T = pickRes, rates = v.rates;
+        const tabs = `<div class="ttabs" role="tablist"><button type="button" role="tab" data-tab="players" aria-selected="${T.tab === "players"}"><i class="fa-solid fa-people-arrows" aria-hidden="true"></i> With players</button><button type="button" role="tab" data-tab="bank" aria-selected="${T.tab === "bank"}"><i class="fa-solid fa-building-columns" aria-hidden="true"></i> With ${esc(th.bank)}</button></div>`;
+        if (T.tab === "bank") {
+          /* your docks, then pick what to give (with its rate) and what to get */
+          const docks = [...new Set(rates.map((n, r) => n === 2 ? `2:1 ${RN(r)}` : n === 3 ? "3:1 any" : "").filter(Boolean))];
+          const g = T.bg, rate = g != null ? rates[g] : 0, times = g != null && T.bt != null ? Math.floor(me.res[g] / rate) : 0;
+          const ok = g != null && T.bt != null && me.res[g] >= rate && v.bank[T.bt] > 0;
+          return { title: "Trade", close: "close", wide: true, html: `<div class="pick">${tabs}<p class="note">Give several of one kind, get 1 of any other. The usual rate is <b>4:1</b>; a ${esc(th.port)} touching one of your ${esc(th.pieces.stall)} or ${esc(th.pieces.city)} makes it cheaper. ${docks.length ? `Your ${esc(th.port)}s: <b>${esc(docks.join(", "))}</b>.` : `You have no ${esc(th.port)}s yet.`}</p>
+            ${step(1, "Give")}<div class="trow">${[0, 1, 2, 3, 4].map(r => tcard(r, me.res[r], `data-bg="${r}"`, { on: g === r, off: me.res[r] < rates[r], tag: `${rates[r]}:1` })).join("")}</div>
+            ${step(2, "Get 1")}<div class="trow">${[0, 1, 2, 3, 4].map(r => tcard(r, null, `data-bt="${r}"`, { on: T.bt === r, off: r === g || !v.bank[r], tag: v.bank[r] ? `${v.bank[r]} left` : "none left" })).join("")}</div>
+            <div class="tgo"><button class="btn" data-x="bank" ${ok ? "" : "disabled"}>${g != null && T.bt != null ? `Trade ${rate} ${esc(RN(g))} for 1 ${esc(RN(T.bt))}` : "Pick what to give and get"}</button>${ok && times > 1 ? `<small>You can do this ${times} times.</small>` : ""}</div></div>` };
+        }
+        const can = total(T.give) && total(T.want);
+        return { title: "Trade", close: "close", wide: true, html: `<div class="pick">${tabs}<p class="note">Build an offer, then send it to the table. Everyone sees it; you choose who to trade with from those who accept.</p>
+          ${step(1, "Tap your cards to give")}<div class="trow">${me.res.map((n, r) => tcard(r, n - T.give[r], `data-tg="${r}"`, { off: n - T.give[r] <= 0 || T.want[r] > 0 })).join("")}</div>
+          ${step(2, "Tap what you want")}<div class="trow">${[0, 1, 2, 3, 4].map(r => tcard(r, null, `data-tw="${r}"`, { off: T.give[r] > 0 })).join("")}</div>
+          <div class="tdeal"><div><small>You give</small><div class="tpile">${pile(T.give, "tgr")}</div></div><i class="fa-solid fa-right-left" aria-hidden="true"></i><div><small>You want</small><div class="tpile">${pile(T.want, "twr")}</div></div></div>
+          <div class="tgo"><button class="btn" data-x="offer" ${can ? "" : "disabled"}>Offer it to the table</button>${total(T.give) || total(T.want) ? `<button class="btn sm ghost" data-x="tclear">Clear</button>` : ""}</div></div>` };
       }
       return null;
     }
@@ -370,6 +385,18 @@
         render(); return;
       }
       if (d.steal) { act({ k: "steal", p: +d.steal }); return }
+      /* the trade window */
+      if (pickRes && pickRes.kind === "trade") {
+        const T = pickRes;
+        if (d.tab) { T.tab = lastTab = d.tab; render(); return }
+        if (d.tg != null) { T.give[+d.tg]++; render(); return }
+        if (d.tgr != null) { T.give[+d.tgr] = Math.max(0, T.give[+d.tgr] - 1); render(); return }
+        if (d.tw != null) { T.want[+d.tw]++; render(); return }
+        if (d.twr != null) { T.want[+d.twr] = Math.max(0, T.want[+d.twr] - 1); render(); return }
+        if (d.bg != null) { T.bg = +d.bg; if (T.bt === T.bg) T.bt = null; render(); return }
+        if (d.bt != null) { T.bt = +d.bt; render(); return }
+        if (d.x === "tclear") { T.give = [0, 0, 0, 0, 0]; T.want = [0, 0, 0, 0, 0]; render(); return }
+      }
       if (d.mono) { act({ k: "play", card: "monopoly", r: +d.mono }); pickRes = null; return }
       if (d.with) { act({ k: "confirm", id: v.trade.id, with: +d.with }); return }
       switch (d.x) {
@@ -377,9 +404,9 @@
         case "end": act({ k: "end" }); pickRes = null; break;
         case "undo": act({ k: "undo" }); mode = null; break;
         case "buy": act({ k: "buy" }); break;
-        case "trade": pickRes = pickRes && pickRes.kind === "trade" ? null : { kind: "trade", give: [0, 0, 0, 0, 0], want: [0, 0, 0, 0, 0] }; render(); break;
+        case "trade": pickRes = pickRes && pickRes.kind === "trade" ? null : { kind: "trade", tab: lastTab, give: [0, 0, 0, 0, 0], want: [0, 0, 0, 0, 0], bg: null, bt: null }; render(); break;
         case "offer": act({ k: "offer", give: pickRes.give, want: pickRes.want }); pickRes = null; break;
-        case "bank": act({ k: "bank", give: +$("bkGive").value, get: +$("bkGet").value }); break;
+        case "bank": act({ k: "bank", give: pickRes.bg, get: pickRes.bt }); break;
         case "cancel": act({ k: "cancel" }); break;
         case "accept": act({ k: "accept", id: v.trade.id }); break;
         case "decline": act({ k: "decline", id: v.trade.id }); break;
