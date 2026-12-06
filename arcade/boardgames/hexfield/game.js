@@ -175,6 +175,8 @@
       if (!dock || !scr.contains(dock)) {
         dock = document.createElement("div"); dock.className = "nmdock hxth"; dock.hidden = true; dock.setAttribute("role", "dialog");
         dock.addEventListener("click", e => { const p = $("pGame"); if (p && p.onclick) p.onclick(e) });
+        /* the pop-in plays once: later updates rebuild the window and must not replay it */
+        dock.addEventListener("animationend", () => dock.classList.remove("in"));
         momEl = document.createElement("div"); momEl.className = "nmmom hxth"; momEl.setAttribute("role", "status");
         momEl.addEventListener("click", nextMoment);
         scr.append(dock, momEl);

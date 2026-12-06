@@ -83,6 +83,8 @@
     if (!dock || !scr.contains(dock)) {
       dock = document.createElement("div"); dock.className = "nmdock"; dock.hidden = true; dock.setAttribute("role", "dialog");
       dock.addEventListener("click", e => { const p = $("pNM"); if (p && p.onclick) p.onclick(e) });
+        /* the pop-in plays once: later updates rebuild the window and must not replay it */
+        dock.addEventListener("animationend", () => dock.classList.remove("in"));
       moment = document.createElement("div"); moment.className = "nmmom"; moment.setAttribute("role", "status");
       moment.addEventListener("click", nextMoment);
       scr.append(dock, moment);
