@@ -37,7 +37,7 @@
     nightmarket: { title: "Night Market", tag: "pick a faction · 2 to 4 players", min: 2, max: Math.min(4, (window.NM && NM.ROSTER.length) || 2),   /* seats grow with the roster, up to 4 */ time: "45–75 min", cover: nmCover, spine: 0x2a2440, playable: true, table: "long",
       blurb: "Every faction plays by its own rules: pick yours. The Lantern Guild builds stalls and lights up the streets; the Alley Cats smuggle crates through the dark (some are decoys); the Mycelium spreads spores and takes over warriors. Any line-up for 2 to 4 players." }
   };
-  const COLORS = [["Red", "#e3241b"], ["Blue", "#1b4dff"], ["White", "#ffffff"], ["Black", "#161616"], ["Purple", "#8a2be2"], ["Pink", "#ff3fb4"]];
+  const COLORS = [["Red", "#e3241b"], ["Blue", "#1b4dff"], ["Jade", "#00b894"], ["Black", "#161616"], ["Purple", "#8a2be2"], ["Pink", "#ff3fb4"]];
 
   /* ---------- the shelf (3D, in bar3d.js) ---------- */
   BAR.setGames([...Object.entries(GAMES).map(([id, g]) => ({ id, svg: g.cover(), spine: g.spine })), { id: "dusty", svg: dustyCover(), spine: 0x5a5048, dusty: true }]);
