@@ -172,7 +172,7 @@ button.fcard{cursor:pointer}button.fcard:hover{background:#fffbe9}
 :is(.nmc,.nmi) .su{width:auto!important;min-width:1.5em;padding:0 3px;border-radius:8px!important}
 .nmf{border:3px solid #000;background:#fff6dc;padding:8px 10px}
 /* faction player boards: each faction themes its own board, buttons and prompts */
-#pNM,.nmdock,.nmmom{--fbg:#fff6dc;--fink:#1a1410;--facc:var(--fac,#000);--fline:#c8b892}
+:where(#pNM,.nmdock,.nmmom){--fbg:#fff6dc;--fink:#1a1410;--facc:var(--fac,#000);--fline:#c8b892}
 .nmf{position:relative;background:var(--fbg);color:var(--fink);padding:0;overflow:hidden;box-shadow:5px 5px 0 #000}
 .nmfh{display:flex;gap:10px;align-items:center;padding:8px 10px;background:var(--fac,#000);color:#fff;border-bottom:3px solid #000}
 .nmfh h3{margin:0;color:inherit;font-size:19px;line-height:1.1;text-shadow:2px 2px 0 rgba(0,0,0,.45)}
