@@ -164,6 +164,71 @@
         addEventListener("visibilitychange", stop);
       }
     }
+    /* ---------- popups over the board (the same windows as the Night Market) ----------
+       the dock: a choice to make opens over the board instead of below the panel; ones that
+       interrupt you (drop cards, take a card, a trade offer) dim the board. moments: big events
+       (robbed, a title changes hands, a city) get a card at the top of the board. */
+    let dock = null, momEl = null, momQ = [], momT = 0;
+    function popEls() {
+      const scr = $("screen"); if (!scr) return false;
+      if (!dock || !scr.contains(dock)) {
+        dock = document.createElement("div"); dock.className = "nmdock hxth"; dock.hidden = true; dock.setAttribute("role", "dialog");
+        dock.addEventListener("click", e => { const p = $("pGame"); if (p && p.onclick) p.onclick(e) });
+        momEl = document.createElement("div"); momEl.className = "nmmom hxth"; momEl.setAttribute("role", "status");
+        momEl.addEventListener("click", nextMoment);
+        scr.append(dock, momEl);
+        new MutationObserver(() => { if ($("pGame").hidden) { dock.hidden = true; momQ = []; momEl.classList.remove("show") } }).observe($("pGame"), { attributes: true, attributeFilter: ["hidden"] });
+        addEventListener("keydown", e => { if (e.key === "Escape" && dock && !dock.hidden) { const x = dock.querySelector(".dx"); if (x) x.click() } });
+      }
+      return true;
+    }
+    function showDock(html, title, urgent, close) {
+      if (!popEls()) return false;
+      if (!html) { dock.hidden = true; dock._h = ""; return true }
+      const was = !dock.hidden && dock._h;
+      dock.classList.toggle("urgent", !!urgent);
+      dock.style.setProperty("--pc", v.players[o.seat].color);
+      const h = `<div class="dwin"><div class="dtb"><span class="hxdot"></span><b>${esc(title)}</b>${close ? `<button type="button" class="dx" data-x="${close}" aria-label="Close">×</button>` : ""}</div><div class="dbody">${html}</div></div>`;
+      if (dock._h !== h) { dock.innerHTML = h; dock._h = h }
+      dock.hidden = false;
+      if (!was) {
+        dock.classList.remove("in"); void dock.offsetWidth; dock.classList.add("in");
+        const rc = $("screen").getBoundingClientRect(); if (rc.bottom < 80 || rc.top > innerHeight - 120) $("screen").scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+      return true;
+    }
+    function moment(ic, t, d, col) {
+      if (!popEls()) return;
+      momQ.push({ ic, t, d, col }); if (momQ.length > 4) momQ.splice(1, momQ.length - 4);
+      if (!momEl.classList.contains("show")) nextMoment();
+    }
+    function nextMoment() {
+      clearTimeout(momT);
+      const m = momQ.shift();
+      if (!m) { momEl.classList.remove("show"); return }
+      momEl.style.setProperty("--pc", m.col || "#f2c23a");
+      momEl.innerHTML = `<div class="mwin"><span class="mic"><i class="fa-solid fa-${m.ic}" aria-hidden="true"></i></span><span><small>Hexfield</small><b>${esc(m.t)}</b>${m.d ? `<span>${m.d}</span>` : ""}</span></div>`;
+      momEl.classList.remove("show"); void momEl.offsetWidth; momEl.classList.add("show");
+      momT = setTimeout(nextMoment, momQ.length ? 1900 : 2900);
+    }
+    /* which log lines deserve a card: [icon, title, player whose colour it takes] */
+    function momentOf(l) {
+      const me = o.seat, nm = i => v.players[i] ? v.players[i].name : "";
+      switch (l[0]) {
+        case "steal": return l[2] === me ? ["hand", "Robbed!", l[1]] : l[1] === me ? ["hand-holding", "Got one!", l[1]] : null;
+        case "robber": return ["feather-pointed", `${cap(th.robber)} moves`, l[1]];
+        case "longest": return l[1] >= 0 ? ["route", `${th.longest}!`, l[1]] : null;
+        case "army": return ["shield-halved", `${th.army}!`, l[1]];
+        case "mono": return ["wind", `${th.cards.monopoly.n}!`, l[1]];
+        case "build": return l[2] === "city" ? ["tower-observation", `New ${th.piece.city}`, l[1]] : null;
+        case "trade": return ["handshake", "Trade done", l[1]];
+        case "short": return ["triangle-exclamation", "The bank ran short", -1];
+      }
+      return null;
+    }
+    const chipsOf = arr => arr.map((n, r) => n ? `<span class="cc" style="background:${th.res[r].c}">${n > 1 ? n + "× " : ""}${esc(RN(r))}</span>` : "").join(" ") || "nothing";
+    const step = (n, t) => `<p class="lbl"><b>${n}</b> ${t}</p>`;
+
     addEventListener("keydown", e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z" && v && v.canUndo && !/INPUT|SELECT|TEXTAREA/.test((e.target.tagName || ""))) { e.preventDefault(); act({ k: "undo" }); mode = null } });
 
     function receive(view, lines, away) {
@@ -178,6 +243,7 @@
         else if (l[0] === "build") tone(l[2] === "road" ? 520 : 660, .12);
         else if (l[0] === "win") [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => tone(f, .2, "square", .07), i * 130));
         const w = words(l); if (w) log.push(w);
+        const m = w && v.phase !== "setup" && momentOf(l); if (m) moment(m[0], m[1], w, m[2] >= 0 && v.players[m[2]] ? v.players[m[2]].color : null);
       }
       if (log.length > 120) log = log.slice(-120);
       if (v.phase !== "discard" || !v.discard[o.seat]) pickRes = pickRes && pickRes.kind === "discard" ? null : pickRes;
@@ -244,46 +310,50 @@
         ${row("city", cap(th.piece.city) + ` <small>(upgrades a ${esc(th.piece.stall)})</small>`, R.COST.city, me.left.city, R.SUPPLY.city, mainOk && L.city.length > 0, 'data-mode="city"')}
         ${row("dev", cap(th.card), R.COST.dev, v.deck, 0, mainOk && has(me.res, R.COST.dev) && v.deck > 0, 'data-x="buy"')}`);
       /* prompts */
-      setHTML($("gPrompt"), prompt(me, myTurn));
+      const P = prompt(me, myTurn);
+      if (P && showDock(P.html, P.title, P.urgent, P.close)) setHTML($("gPrompt"), `<p class="note"><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i> Make your choice in the window over the board.</p>`);
+      else { showDock(""); setHTML($("gPrompt"), "") }
       setHTML($("gLog"), log.slice(-40).reverse().map(l => `<li>${l}</li>`).join(""));
     }
 
     function steppers(key, vals, max) {
       return `<div class="steps">${vals.map((n, r) => `<span class="step"><i style="background:${th.res[r].c}"></i>${esc(RN(r))}<button data-st="${key}" data-r="${r}" data-d="-1" aria-label="Less ${esc(RN(r))}">−</button><b>${n}</b><button data-st="${key}" data-r="${r}" data-d="1" aria-label="More ${esc(RN(r))}" ${max && n >= max[r] ? "disabled" : ""}>+</button></span>`).join("")}</div>`;
     }
+    /* each choice: { title (the window's bar), html, urgent (dims the board), close (what × does) } */
     function prompt(me, myTurn) {
+      const dot = i => `<span class="hxpd" style="background:${esc(v.players[i].color)}"></span>`;
       /* drop cards */
       if (v.phase === "discard" && v.discard[o.seat]) {
         if (!pickRes || pickRes.kind !== "discard") pickRes = { kind: "discard", a: [0, 0, 0, 0, 0] };
         const need = v.discard[o.seat], got = total(pickRes.a);
-        return `<div class="pick"><h3>Drop ${need} cards (${got} picked)</h3>${steppers("a", pickRes.a, me.res)}<button class="btn sm" data-x="discard" ${got === need ? "" : "disabled"}>Drop them</button></div>`;
+        return { title: `${cap(th.robber)} is coming!`, urgent: true, html: `<div class="pick"><h3>Drop ${need} cards</h3><p class="note">A 7 was rolled: anyone holding more than 7 cards drops half of them.</p>${step(1, `Pick ${need} cards to drop (${got}/${need})`)}${steppers("a", pickRes.a, me.res)}<p style="margin:8px 0 0"><button class="btn sm" data-x="discard" ${got === need ? "" : "disabled"}>Drop ${need}</button></p></div>` };
       }
-      if (myTurn && v.phase === "steal") return `<div class="pick"><h3>Take a card from</h3>${v.steal.map(i => `<button class="btn sm ghost" data-steal="${i}">${esc(v.players[i].name)} (${v.players[i].cards} cards)</button>`).join(" ")}</div>`;
-      if (pickRes && pickRes.kind === "plenty") return `<div class="pick"><h3>${esc(th.cards.plenty.n)}: pick two</h3>${steppers("a", pickRes.a)}<button class="btn sm" data-x="plenty" ${total(pickRes.a) === 2 ? "" : "disabled"}>Take them</button> <button class="btn sm ghost" data-x="close">Cancel</button></div>`;
-      if (pickRes && pickRes.kind === "monopoly") return `<div class="pick"><h3>${esc(th.cards.monopoly.n)}: which resource?</h3>${[0, 1, 2, 3, 4].map(r => `<button class="btn sm ghost" data-mono="${r}">${esc(RN(r))}</button>`).join(" ")} <button class="btn sm ghost" data-x="close">Cancel</button></div>`;
+      if (myTurn && v.phase === "steal") return { title: "Take a card", urgent: true, html: `<div class="pick"><h3>Take a card from a neighbour</h3><p class="note">These players have a ${esc(th.piece.stall)} or ${esc(th.piece.city)} next to ${esc(th.robber)}'s island. You take one of their cards at random.</p>${step(1, "Who from?")}<div class="row">${v.steal.map(i => `<button class="btn sm ghost" data-steal="${i}">${dot(i)}${esc(v.players[i].name)} <small>${v.players[i].cards} cards</small></button>`).join("")}</div></div>` };
+      if (pickRes && pickRes.kind === "plenty") return { title: th.cards.plenty.n, close: "close", html: `<div class="pick"><h3>${esc(th.cards.plenty.n)}: take two resources</h3><p class="note">${esc(th.cards.plenty.d)}</p>${step(1, `Pick two (${total(pickRes.a)}/2)`)}${steppers("a", pickRes.a)}<p style="margin:8px 0 0"><button class="btn sm" data-x="plenty" ${total(pickRes.a) === 2 ? "" : "disabled"}>Take them</button> <button class="btn sm ghost" data-x="close">Cancel</button></p></div>` };
+      if (pickRes && pickRes.kind === "monopoly") return { title: th.cards.monopoly.n, close: "close", html: `<div class="pick"><h3>${esc(th.cards.monopoly.n)}: name a resource</h3><p class="note">${esc(th.cards.monopoly.d)}</p>${step(1, "Which resource?")}<div class="row">${[0, 1, 2, 3, 4].map(r => `<button class="btn sm ghost" data-mono="${r}"><span class="cc" style="background:${th.res[r].c}">${esc(RN(r))}</span></button>`).join("")}</div><p style="margin:8px 0 0"><button class="btn sm ghost" data-x="close">Cancel</button></p></div>` };
       /* a trade offer on the table */
       const t = v.trade;
       if (t) {
         const from = v.players[t.from];
         if (t.from === o.seat) {
-          const rows = v.players.map((p, i) => i === o.seat ? "" : `<li>${esc(p.name)}: ${t.resp[i] === 1 ? `accepts <button class="btn sm" data-with="${i}">Trade with ${esc(p.name)}</button>` : t.resp[i] === -1 ? "declined" : "thinking…"}</li>`).join("");
-          return `<div class="pick"><h3>Your offer: ${esc(resList(t.give))} for ${esc(resList(t.want))}</h3><ul class="who">${rows}</ul><button class="btn sm ghost" data-x="cancel">Take the offer back</button></div>`;
+          const rows = v.players.map((p, i) => i === o.seat ? "" : `<li>${dot(i)}<b>${esc(p.name)}</b>: ${t.resp[i] === 1 ? `accepts! <button class="btn sm" data-with="${i}">Trade with ${esc(p.name)}</button>` : t.resp[i] === -1 ? "no thanks" : "thinking…"}</li>`).join("");
+          return { title: "Your offer", close: "cancel", html: `<div class="pick"><h3>Waiting for answers</h3><p class="note">You give ${chipsOf(t.give)} and get ${chipsOf(t.want)}.</p><ul class="who">${rows}</ul><p style="margin:8px 0 0"><button class="btn sm ghost" data-x="cancel">Take the offer back</button></p></div>` };
         }
-        const mine = t.resp[o.seat];
-        return `<div class="pick"><h3>${esc(from.name)} offers ${esc(resList(t.give))} for your ${esc(resList(t.want))}</h3>${mine == null ? `<button class="btn sm" data-x="accept" ${has(me.res, t.want) ? "" : "disabled"}>Accept</button> <button class="btn sm ghost" data-x="decline">No thanks</button>${has(me.res, t.want) ? "" : " <small>You don't have those.</small>"}` : mine === 1 ? "You accepted. Waiting for them to choose." : "You declined."}</div>`;
+        const mine = t.resp[o.seat], can = has(me.res, t.want);
+        return { title: "A trade offer", urgent: mine == null, html: `<div class="pick"><h3>${dot(t.from)}${esc(from.name)} wants to trade</h3><p class="note">You get ${chipsOf(t.give)}</p><p class="note">You give ${chipsOf(t.want)}</p>${mine == null ? `<div class="row"><button class="btn sm" data-x="accept" ${can ? "" : "disabled"}>Accept</button><button class="btn sm ghost" data-x="decline">No thanks</button></div>${can ? "" : `<p class="note">You don't have those cards.</p>`}` : `<p class="note"><b>${mine === 1 ? "You accepted." : "You said no."}</b> ${mine === 1 ? "Waiting for them to pick who they trade with." : ""}</p>`}</div>` };
       }
-      /* trade panel */
+      /* trade window */
       if (myTurn && v.phase === "main" && pickRes && pickRes.kind === "trade") {
-        const rates = v.rates;
-        return `<div class="pick"><h3>Offer to the table</h3><p class="note" style="margin:0">You give</p>${steppers("give", pickRes.give, me.res)}<p class="note" style="margin:0">You want</p>${steppers("want", pickRes.want)}
-          <button class="btn sm" data-x="offer" ${total(pickRes.give) && total(pickRes.want) ? "" : "disabled"}>Offer it</button>
-          <h3 style="margin-top:12px">Trade with ${esc(th.bank)} or a ${esc(th.port)}</h3>
-          <div class="row" style="margin:4px 0"><label class="f">Give<select class="sel" id="bkGive">${me.res.some((n, r) => n >= rates[r]) ? "" : `<option value="" selected disabled>Not enough of anything yet</option>`}${[0, 1, 2, 3, 4].map(r => `<option value="${r}" ${me.res[r] < rates[r] ? "disabled" : ""}>${rates[r]} ${esc(RN(r))}</option>`).join("")}</select></label>
+        const rates = v.rates, any = me.res.some((n, r) => n >= rates[r]);
+        return { title: "Trade", close: "close", html: `<div class="pick"><h3>Offer a trade to the table</h3><p class="note">Everyone sees it; you pick who to trade with from those who accept.</p>${step(1, "You give")}${steppers("give", pickRes.give, me.res)}${step(2, "You want")}${steppers("want", pickRes.want)}
+          <p style="margin:8px 0 0"><button class="btn sm" data-x="offer" ${total(pickRes.give) && total(pickRes.want) ? "" : "disabled"}>Offer it</button></p>
+          <h3 style="margin-top:14px">Or trade with ${esc(th.bank)}</h3><p class="note">4 of one kind for 1 of any other; a ${esc(th.port)} on your coast makes it cheaper.</p>
+          <div class="row" style="margin:4px 0"><label class="f">Give<select class="sel" id="bkGive">${any ? "" : `<option value="" selected disabled>Not enough of anything yet</option>`}${[0, 1, 2, 3, 4].map(r => `<option value="${r}" ${me.res[r] < rates[r] ? "disabled" : ""}>${rates[r]} ${esc(RN(r))}</option>`).join("")}</select></label>
           <label class="f">Get<select class="sel" id="bkGet">${[0, 1, 2, 3, 4].map(r => `<option value="${r}">1 ${esc(RN(r))}</option>`).join("")}</select></label>
-          <button class="btn sm" data-x="bank" style="align-self:end" ${me.res.some((n, r) => n >= rates[r]) ? "" : "disabled"}>Trade</button></div>
-          <button class="btn sm ghost" data-x="close">Close</button></div>`;
+          <button class="btn sm" data-x="bank" style="align-self:end" ${any ? "" : "disabled"}>Trade</button></div>
+          <p style="margin:8px 0 0"><button class="btn sm ghost" data-x="close">Close</button></p></div>` };
       }
-      return "";
+      return null;
     }
 
     /* clicks in the panel */
