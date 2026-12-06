@@ -8,7 +8,7 @@
   const OMENS = {
     blood: { n: "Blood", d: "a battle is fought there", p: 3, duel: 1, icon: "droplet" },
     ruin: { n: "Ruin", d: "a building there is wrecked", p: 4, duel: 1, icon: "house-crack" },
-    rise: { n: "Rise", d: "something new appears there: a building, or another faction's token (a crate, spores...)", p: 1, duel: 1, icon: "arrow-up" },
+    rise: { n: "Rise", d: "something new appears there: a building, or another faction's token (a crate, spores...)", p: 1, duel: 3, duelBuild: 0, icon: "arrow-up" },
     crowd: { n: "Crowd", d: "at least 2 more warriors stand there", p: 2, duel: 0, icon: "users" },
     change: { n: "Change", d: "someone else rules it (or nobody, or someone new)", p: 3, duel: 1, icon: "flag" },
     still: { n: "Stillness", d: "nothing changes: same warriors and buildings, and another faction has pieces there", p: 1, duel: 1, icon: "hourglass" }
@@ -43,7 +43,7 @@
       case "rise": {
         const tok = Object.keys(now.tk).some(f => now.tk[f] > (was.tk[f] || 0));
         const mine = now.b.filter(x => x === "tellers:tent").length > was.b.filter(x => x === "tellers:tent").length;
-        return { ok: gained || tok, self: !tok && gained && mine && now.b.length - was.b.length <= 1 };
+        return { ok: gained || tok, self: !tok && gained && mine && now.b.length - was.b.length <= 1, tok };
       }
       case "crowd": { const ok = total(now.w) >= total(was.w) + 2, others = total(now.w) - now.w.tellers >= total(was.w) - was.w.tellers + 2; return { ok, self: ok && !others } }
       case "change": { const ok = now.r !== was.r; return { ok, self: ok && (now.r === "tellers" || was.r === "tellers") } }
@@ -51,7 +51,8 @@
     }
     return { ok: false, self: false };
   }
-  const worth = (s, t, self) => Math.max(0, OMENS[t].p + (s.facs.length === 2 ? OMENS[t].duel : 0) - (self ? 1 : 0));
+  /* with one rival most omens pay more; for Rise only when something other than a building appeared (buildings are easy to call) */
+  const worth = (s, t, self, tok) => Math.max(0, OMENS[t].p + (s.facs.length === 2 ? (t === "rise" && !tok ? OMENS[t].duelBuild || 0 : OMENS[t].duel) : 0) - (self ? 1 : 0));
 
   const def = {
     id: "tellers", name: "Fortune Tellers", short: "Tellers", min: 2, order: 4,
@@ -70,7 +71,7 @@
         const st = s.fs.tellers; s.acts = 2;
         /* reveal last turn's omens and score the true ones */
         for (const o of st.omens) {
-          const r = judge(s, o, K), pts = r.ok ? worth(s, o.t, r.self) : 0;
+          const r = judge(s, o, K), pts = r.ok ? worth(s, o.t, r.self, r.tok) : 0;
           s.log.push(["reveal", o.c, o.t, pts, r.ok ? (r.self ? 2 : 1) : 0]);
           if (pts) K.gain(s, "tellers", pts, `omen of ${OMENS[o.t].n.toLowerCase()}`);
           delete s.cl[o.c].tk.tellers;
@@ -197,7 +198,7 @@
       if (c == null) return;
       if (mode === "omen") {
         const duel = v.facs.length === 2;
-        return `<div class="pick"><h3>An omen for clearing ${c + 1}: what will happen there before your next turn?</h3><div class="row">${Object.entries(OMENS).map(([t, o]) => `<button class="btn sm ghost" data-om="${t}" title="${x.esc(o.d)}">${x.FA(o.icon)} ${o.n} <small>+${o.p + (duel ? o.duel : 0)}</small></button>`).join("")}</div><p class="note">Self-fulfilled omens (your own battle, tent or seers made them true) score 1 less.</p><button class="btn sm ghost" data-x="cancel">Cancel</button></div>`;
+        return `<div class="pick"><h3>An omen for clearing ${c + 1}: what will happen there before your next turn?</h3><div class="row">${Object.entries(OMENS).map(([t, o]) => `<button class="btn sm ghost" data-om="${t}" title="${x.esc(o.d)}">${x.FA(o.icon)} ${o.n} <small>+${t === "rise" && duel ? `${o.p} (a new token +${o.p + o.duel})` : o.p + (duel ? o.duel : 0)}</small></button>`).join("")}</div><p class="note">Self-fulfilled omens (your own battle, tent or seers made them true) score 1 less.</p><button class="btn sm ghost" data-x="cancel">Cancel</button></div>`;
       }
       if (mode === "tent") {
         const suit = NM.CL[c].s, ok = v.hand.filter(k => x.fits(k, suit));
@@ -219,7 +220,7 @@
       const palm = st.palm ? `<p><b>${x.esc(x.FN(st.palm.f))}'s hand:</b> ${st.palm.cards.map(c => `${x.esc(c.n)} <small>(${x.SUITN[c.s]})</small>`).join(", ") || "empty"}</p>` : "";
       return `<p>${st.supply} seers in reserve · tents ${st.tents}/3 · omens this turn ${st.placed}/${maxOmens(st)}</p>
         <p>Your omens: ${list}${st.fate ? ` · fate: <b>${x.esc(x.FN(st.fate.f))}</b>` : ""}</p>${palm}
-        <p class="note">Omens are revealed at the start of your next turn. ${v.facs.length === 2 ? "With one rival, every omen but Crowd pays 1 more." : ""}</p>`;
+        <p class="note">Omens are revealed at the start of your next turn. ${v.facs.length === 2 ? "With one rival: Blood, Ruin, Change and Stillness pay 1 more, and Rise pays 4 when a new token appears." : ""}</p>`;
     },
     words(l, x) {
       switch (l[0]) {
@@ -298,7 +299,7 @@
       ["Actions", ["<b>Pitch a tent</b> (action): where you have a seer, in a free slot, paying 2 cards of its suit. Up to 3; they score 1, 1, 2.", "<b>Recruit</b> (action, once a turn): 1 seer at every tent.", "<b>Read palms</b> (free, once a turn): look at another player's hand.", "<b>Move</b>, <b>battle</b> and <b>craft</b> like everyone else."]],
       ["Foreseen", ["Attacked where your hidden Blood omen lies? It's revealed, and your seers deal 1 extra hit. It still scores."]],
       ["Watch out", ["Everyone can see where your omens are, just not what they say: expect them to dodge.", "Wrecked tents score 1 for the attacker."]],
-      ["With one rival", ["Every omen except Crowd pays <b>1 more</b>, and you place <b>3 omens</b> plus 1 per tent (up to 4): two-player games are quieter."]],
+      ["With one rival", ["Blood, Ruin, Change and Stillness pay <b>1 more</b>.", "Rise pays <b>4</b> when a new token appears (a crate...), still 1 for a new building.", "You place <b>3 omens</b> plus 1 per tent (up to 4): two-player games are quieter."]],
       ["With four factions", ["A busier table: <b>1 omen</b> plus 1 per tent (up to 3)."]],
       ["With 3 or more factions", ["<b>Fate</b> (free, once a turn): name another player who'll score the most before your next turn (a tie doesn't count). 1 point, or 2 if they aren't leading now."]]],
     tag: "Tricky · reading people", line: "Predicts the future, then nudges it.",

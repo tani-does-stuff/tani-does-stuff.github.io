@@ -12,7 +12,7 @@
   const alone = (s, i, K) => { const c = s.cl[i]; return !K.enemyWarriors(s, i, "myco") && !c.b.some(b => b.f !== "myco") };
   const quiet = (s, K) => s.cl.filter((c, i) => sp(s, i) && alone(s, i, K)).length;
   const def = {
-    id: "myco", name: "Mycelium", short: "Mycelium", min: 2, order: 3,
+    id: "myco", name: "Mycelium", short: "Mycelium", min: 3, order: 3,   /* needs at least 3 players: one-on-one it was too swingy */
     rules: {
       home: 8, warriors: 8, pipName: "mushrooms", MPTS, SPORECAP, BLOOM,
       buildings: { mushroom: { n: "Mushroom", pip: true, loot: true } },
