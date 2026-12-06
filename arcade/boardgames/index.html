@@ -44,6 +44,7 @@ button,input,select{font:inherit}
 .hint3d{position:absolute;left:2%;bottom:3%;font:400 clamp(14px,2.2vw,20px)/1 VT323,monospace;color:#ffe9a8;text-shadow:2px 2px 0 #000;pointer-events:none}
 .camctl{position:absolute;right:2%;top:4%;display:grid;gap:4px;z-index:4}
 .camctl button{width:clamp(28px,4vw,38px);height:clamp(28px,4vw,38px);border:2px solid #000;background:rgba(246,236,208,.9);color:var(--ink);font:700 clamp(13px,2vw,18px)/1 Archivo,sans-serif;cursor:pointer;padding:0;box-shadow:2px 2px 0 #000}
+.camhint{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:4;background:rgba(20,14,8,.88);color:#f6ecd0;border:2px solid #f2c23a;box-shadow:3px 3px 0 #000;padding:6px 12px;font:500 13px/1.3 Archivo,sans-serif;pointer-events:none;max-width:calc(100% - 24px);text-align:center;transition:opacity .4s}.camhint b{color:#f2c23a}.camhint.out{opacity:0}
 .camctl button:focus-visible{outline:3px solid var(--blu);outline-offset:1px}
 .games{display:flex;flex-wrap:wrap;gap:10px}
 .gpick{display:flex;align-items:center;gap:10px;border:3px solid #000;background:#fff6dc;box-shadow:3px 3px 0 #000;padding:6px 12px 6px 6px;cursor:pointer;font:400 15px "Archivo Black",sans-serif;color:var(--ink);min-height:46px}
@@ -507,7 +508,7 @@ footer{max-width:1680px;margin:0 auto 30px;padding:0 max(2vw,12px);font-size:13p
       <canvas id="gl" aria-label="The bar: a bookcase with game boxes, a chalkboard and a table"></canvas>
       <div class="dither" id="dith"></div><div class="scan"></div>
       <div class="hint3d" id="hint3d" aria-hidden="true"></div>
-      <div class="camctl" id="camctl" hidden role="group" aria-label="Camera"><button data-cam="in" aria-label="Zoom in" title="Zoom in (or scroll / pinch)">+</button><button data-cam="out" aria-label="Zoom out" title="Zoom out">−</button><button data-cam="up" aria-label="Tilt to look down" title="Tilt (or drag up and down)">▲</button><button data-cam="down" aria-label="Tilt to look across" title="Tilt">▼</button><button data-cam="reset" aria-label="Reset the view" title="Reset the view">⟲</button><button data-cam="full" aria-label="Full screen" title="Full screen (F)"><i class="fa-solid fa-expand" aria-hidden="true"></i></button></div>
+      <div class="camctl" id="camctl" hidden role="group" aria-label="Camera"><button data-cam="in" aria-label="Zoom in" title="Zoom in (Z, scroll or pinch)">+</button><button data-cam="out" aria-label="Zoom out" title="Zoom out (X)">−</button><button data-cam="up" aria-label="Tilt to look down" title="Tilt (or drag up and down)">▲</button><button data-cam="down" aria-label="Tilt to look across" title="Tilt">▼</button><button data-cam="left" aria-label="Turn left" title="Turn left (Q, or drag sideways)"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i></button><button data-cam="right" aria-label="Turn right" title="Turn right (E)"><i class="fa-solid fa-rotate-right" aria-hidden="true"></i></button><button data-cam="reset" aria-label="Recentre the view" title="Recentre the view (R)"><i class="fa-solid fa-crosshairs" aria-hidden="true"></i></button><button data-cam="full" aria-label="Full screen" title="Full screen (F)"><i class="fa-solid fa-expand" aria-hidden="true"></i></button></div>
     </div>
 
     <div class="deck">

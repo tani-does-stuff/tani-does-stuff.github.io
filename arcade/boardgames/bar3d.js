@@ -238,26 +238,104 @@
   }
   canvas.addEventListener("pointermove", e => { if (view !== "shelf") { canvas.style.cursor = ""; hover = null; return } hover = hit(e); canvas.style.cursor = hover ? "pointer" : "" });
   const clickHooks = [];
-  /* ---------- board camera: zoom and tilt, nothing else ---------- */
+  /* ---------- board camera: tilt, turn, pan and zoom ----------
+     drag: tilt (up/down) and turn around the table (left/right)
+     right-drag, shift-drag or middle-drag, or two fingers: pan across the table (two fingers also pinch-zoom)
+     wheel: zoom toward the cursor. keys (with the pointer on the board, or in full screen): W A S D pan, Q E turn, Z X zoom, R recentre */
   const BCD = { pitch: Math.atan2(1.29, .82), dist: 1.53, min: .72, max: 2.2 };
-  let BC0 = { ...BCD }, BC = { pitch: BC0.pitch, dist: BC0.dist };
-  const PITCH = [.62, 1.5], DIST = [.72, 2.2];
+  let BC0 = { ...BCD }, BC = { pitch: BC0.pitch, dist: BC0.dist, yaw: 0, px: 0, pz: 0 };
+  const PITCH = [.5, 1.5], DIST = [.72, 2.2];
   /* a game with a bigger board sets its own zoom range (null: the default) */
-  function boardCam(o) { const n = { ...BCD, ...(o || {}) }; if (JSON.stringify(n) === JSON.stringify(BC0)) return; BC0 = n; DIST[0] = n.min; DIST[1] = n.max; BC.pitch = n.pitch; BC.dist = n.dist }
-  const clampBC = () => { BC.pitch = Math.min(PITCH[1], Math.max(PITCH[0], BC.pitch)); BC.dist = Math.min(DIST[1], Math.max(DIST[0], BC.dist)) };
-  const ptrs = new Map(); let dragged = false, pinch0 = 0, start = null;
-  canvas.addEventListener("pointerdown", e => { if (view !== "board") return; ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); start = { y: e.clientY, pitch: BC.pitch, moved: 0 }; dragged = false;
-    if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y) * BC.dist } });
+  function boardCam(o) { const n = { ...BCD, ...(o || {}) }; if (JSON.stringify(n) === JSON.stringify(BC0)) return; BC0 = n; DIST[0] = n.min; DIST[1] = n.max; recentre() }
+  function recentre() { Object.assign(BC, { pitch: BC0.pitch, dist: BC0.dist, yaw: 0, px: 0, pz: 0 }) }
+  const clampBC = () => {
+    BC.pitch = Math.min(PITCH[1], Math.max(PITCH[0], BC.pitch)); BC.dist = Math.min(DIST[1], Math.max(DIST[0], BC.dist));
+    /* panning stays over the board: about its radius (games with bigger boards set a bigger default zoom) */
+    const R = BC0.dist * .42, r = Math.hypot(BC.px, BC.pz); if (r > R) { BC.px *= R / r; BC.pz *= R / r }
+    BC.yaw = Math.atan2(Math.sin(BC.yaw), Math.cos(BC.yaw));
+  };
+  /* move the look point by a screen-space amount (pixels), in the camera's own directions */
+  function panBy(dx, dy) {
+    const h = canvas.clientHeight || 400, k = BC.dist * 1.15 / h;
+    const rx = Math.cos(BC.yaw), rz = -Math.sin(BC.yaw), fx = -Math.sin(BC.yaw), fz = -Math.cos(BC.yaw);
+    BC.px -= (rx * dx - fx * dy / Math.max(.35, Math.sin(BC.pitch))) * k; BC.pz -= (rz * dx - fz * dy / Math.max(.35, Math.sin(BC.pitch))) * k;
+    clampBC();
+  }
+  /* the point on the table under a screen position (for zooming toward the cursor) */
+  const tablePlane = new T.Plane(new T.Vector3(0, 1, 0), 0), tmpV = new T.Vector3();
+  function underCursor(e) {
+    const r = canvas.getBoundingClientRect(); tablePlane.constant = -VIEWS.board.l.y;
+    ndc.set((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, cam);
+    return ray.ray.intersectPlane(tablePlane, tmpV) ? tmpV.clone() : null;
+  }
+  function zoomBy(f, e) {
+    const before = BC.dist; BC.dist *= f; clampBC();
+    const p = e && underCursor(e); if (!p) return;
+    /* move the look point toward the cursor by the share we zoomed in (and away when zooming out) */
+    const t = 1 - BC.dist / before, L = VIEWS.board.l;
+    BC.px += (p.x - (L.x + BC.px)) * t; BC.pz += (p.z - (L.z + BC.pz)) * t; clampBC();
+  }
+  const ptrs = new Map(); let dragged = false, pinch0 = 0, start = null, mid0 = null;
+  canvas.addEventListener("contextmenu", e => { if (view === "board") e.preventDefault() });
+  canvas.addEventListener("pointerdown", e => {
+    if (view !== "board") return;
+    ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    start = { x: e.clientX, y: e.clientY, pitch: BC.pitch, yaw: BC.yaw, moved: 0, pan: e.button === 1 || e.button === 2 || e.shiftKey, lx: e.clientX, ly: e.clientY }; dragged = false;
+    if (e.button === 1) e.preventDefault();
+    if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y) * BC.dist; mid0 = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } }
+    hideHint();
+  });
   canvas.addEventListener("pointermove", e => {
     if (view !== "board" || !ptrs.has(e.pointerId)) return;
     ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (ptrs.size === 2) { const [a, b] = [...ptrs.values()], d = Math.hypot(a.x - b.x, a.y - b.y); if (pinch0 && d) BC.dist = pinch0 / d; dragged = true; clampBC(); return }   /* pinch: spread fingers to zoom in */
-    const dy = e.clientY - start.y; start.moved = Math.max(start.moved, Math.abs(dy));
-    if (start.moved > 6) { dragged = true; BC.pitch = start.pitch + dy * .006; clampBC() }
+    if (ptrs.size === 2) {
+      /* two fingers: pinch to zoom, move together to pan */
+      const [a, b] = [...ptrs.values()], d = Math.hypot(a.x - b.x, a.y - b.y), m = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+      if (pinch0 && d) BC.dist = pinch0 / d;
+      if (mid0) { panBy(m.x - mid0.x, m.y - mid0.y); mid0 = m }
+      dragged = true; clampBC(); return;
+    }
+    const dx = e.clientX - start.x, dy = e.clientY - start.y; start.moved = Math.max(start.moved, Math.hypot(dx, dy));
+    if (start.moved <= 6) return;
+    dragged = true;
+    if (start.pan) { panBy(e.clientX - start.lx, e.clientY - start.ly); start.lx = e.clientX; start.ly = e.clientY }
+    else { BC.pitch = start.pitch + dy * .006; BC.yaw = start.yaw - dx * .006; clampBC() }
   });
-  const up = e => { ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch0 = 0 };
+  const up = e => { ptrs.delete(e.pointerId); if (ptrs.size < 2) { pinch0 = 0; mid0 = null } if (ptrs.size === 1) { const [a] = [...ptrs.values()]; start = { x: a.x, y: a.y, pitch: BC.pitch, yaw: BC.yaw, moved: 99, pan: false, lx: a.x, ly: a.y } } };
   canvas.addEventListener("pointerup", up); canvas.addEventListener("pointercancel", up);
-  canvas.addEventListener("wheel", e => { if (view !== "board") return; e.preventDefault(); BC.dist *= Math.exp(e.deltaY * .0012); clampBC() }, { passive: false });
+  canvas.addEventListener("wheel", e => { if (view !== "board") return; e.preventDefault(); zoomBy(Math.exp(e.deltaY * .0012), e); hideHint() }, { passive: false });
+  /* keys work while the pointer is over the board, or in full screen, so they never steal the page's arrow keys */
+  let overBoard = false;
+  canvas.addEventListener("pointerenter", () => { overBoard = true }); canvas.addEventListener("pointerleave", () => { overBoard = false });
+  const held = new Set();
+  addEventListener("keydown", e => {
+    if (view !== "board" || e.ctrlKey || e.metaKey || e.altKey || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName || "")) return;
+    if (!overBoard && !document.fullscreenElement) return;
+    const k = e.key.toLowerCase();
+    if ("wasdqezx".includes(k) && k.length === 1 || (document.fullscreenElement && /^arrow/.test(k))) { held.add(k); e.preventDefault(); hideHint() }
+    else if (k === "r") recentre();
+  });
+  addEventListener("keyup", e => held.delete(e.key.toLowerCase()));
+  addEventListener("blur", () => held.clear());
+  function keysStep(dt) {
+    if (!held.size || view !== "board") return;
+    const p = 420 * dt, has = k => held.has(k);
+    panBy((has("a") || has("arrowleft") ? p : 0) - (has("d") || has("arrowright") ? p : 0), (has("w") || has("arrowup") ? p : 0) - (has("s") || has("arrowdown") ? p : 0));
+    if (has("q")) BC.yaw += 1.6 * dt; if (has("e")) BC.yaw -= 1.6 * dt;
+    if (has("z")) BC.dist *= Math.exp(-1.4 * dt); if (has("x")) BC.dist *= Math.exp(1.4 * dt);
+    clampBC();
+  }
+  /* a one-time hint the first few times the board opens, until the player moves the camera */
+  let hintEl = null, hintShown = false;
+  function showHint() {
+    let n = 0; try { n = +localStorage.getItem("bg.camhint") || 0 } catch (_) {}
+    if (hintShown || n >= 3) return; hintShown = true;
+    try { localStorage.setItem("bg.camhint", n + 1) } catch (_) {}
+    hintEl = document.createElement("div"); hintEl.className = "camhint"; hintEl.setAttribute("role", "note");
+    hintEl.innerHTML = matchMedia("(pointer: coarse)").matches ? "<b>Look around:</b> drag to tilt and turn · two fingers to pan and zoom" : "<b>Look around:</b> drag to tilt and turn · right-drag to pan · scroll to zoom · WASD QE";
+    canvas.parentElement.append(hintEl); setTimeout(hideHint, 9000);
+  }
+  function hideHint() { if (hintEl) { hintEl.classList.add("out"); const h = hintEl; hintEl = null; setTimeout(() => h.remove(), 400) } }
   /* full screen: the board and the game panel together (the panel moves beside the board) */
   function toggleFull() {
     const el = canvas.closest(".body") || canvas.parentElement;
@@ -271,7 +349,8 @@
     const b = e.target.closest("[data-cam]"); if (!b) return;
     const c = b.dataset.cam;
     if (c === "full") { toggleFull(); return }
-    if (c === "in") BC.dist *= .85; else if (c === "out") BC.dist /= .85; else if (c === "up") BC.pitch += .12; else if (c === "down") BC.pitch -= .12; else { BC.pitch = BC0.pitch; BC.dist = BC0.dist }
+    if (c === "in") BC.dist *= .85; else if (c === "out") BC.dist /= .85; else if (c === "up") BC.pitch += .12; else if (c === "down") BC.pitch -= .12;
+    else if (c === "left") BC.yaw += Math.PI / 8; else if (c === "right") BC.yaw -= Math.PI / 8; else recentre();
     clampBC();
   });
   canvas.addEventListener("click", e => {
@@ -288,13 +367,15 @@
   function frame(now) {
     const dt = Math.min(.1, (now - last) / 1000); last = now;
     const V = VIEWS[view], k = 1 - Math.pow(.02, dt);
-    let want;
+    let want, look = V.l;
     if (view === "board") {
       /* the board camera: fixed heading, players choose the tilt and the zoom */
-      const d = BC.dist + backOff() * .7;
-      want = V.l.clone().add(new T.Vector3(0, Math.sin(BC.pitch) * d, Math.cos(BC.pitch) * d));
+      keysStep(dt);
+      const d = BC.dist + backOff() * .7, c = Math.cos(BC.pitch) * d;
+      look = V.l.clone().add(new T.Vector3(BC.px, 0, BC.pz));
+      want = look.clone().add(new T.Vector3(Math.sin(BC.yaw) * c, Math.sin(BC.pitch) * d, Math.cos(BC.yaw) * c));
     } else { const bo = backOff(); want = V.p.clone().add(V.p.clone().sub(V.l).normalize().multiplyScalar(bo)) }
-    camP.lerp(want, reduce ? 1 : k); camL.lerp(V.l, reduce ? 1 : k);
+    camP.lerp(want, reduce ? 1 : k); camL.lerp(look, reduce ? 1 : k);
     cam.position.copy(camP); cam.lookAt(camL);
     /* the picked box slides out of the shelf and turns to you; hovering nudges a box */
     for (const m of games) {
@@ -315,7 +396,7 @@
   window.BAR = {
     setGames, setChalk,
     pick(id) { picked = id },
-    view(v) { if (!VIEWS[v]) return; view = v; if (camctl) camctl.hidden = v !== "board"; canvas.style.touchAction = v === "board" ? "none" : "" },
+    view(v) { if (!VIEWS[v]) return; if (v === "board" && view !== "board") { recentre(); setTimeout(showHint, 1200) } view = v; if (camctl) camctl.hidden = v !== "board"; canvas.style.touchAction = v === "board" ? "none" : "" },
     table,
     onPick(f) { onPick = f },
     /* for game boards built on top of the bar (hexfield/board3d.js) */
