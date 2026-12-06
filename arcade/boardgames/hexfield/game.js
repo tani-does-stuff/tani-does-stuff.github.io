@@ -230,7 +230,7 @@
     const chipsOf = arr => arr.map((n, r) => n ? `<span class="cc" style="background:${th.res[r].c}">${n > 1 ? n + "× " : ""}${esc(RN(r))}</span>` : "").join(" ") || "nothing";
     const step = (n, t) => `<p class="lbl"><b>${n}</b> ${t}</p>`;
     /* a resource as a little card: tap it. n: the number on it; tag: a small badge (a dock rate...) */
-    const tcard = (r, n, attrs, opts) => { opts = opts || {}; return `<button type="button" class="tcard${opts.on ? " on" : ""}${opts.dim ? " dim" : ""}" style="--c:${th.res[r].c}" ${attrs || ""} ${opts.off ? "disabled" : ""} title="${esc(RN(r))}">${n != null ? `<b>${n}</b>` : ""}<span>${esc(RN(r))}</span>${opts.tag ? `<i>${opts.tag}</i>` : ""}</button>` };
+    const tcard = (r, n, attrs, opts) => { opts = opts || {}; return `<button type="button" class="tcard${opts.on ? " on" : ""}${opts.dim ? " dim" : ""}" style="--c:${th.res[r].c}" ${attrs || ""} ${opts.off ? "disabled" : ""} title="${esc(RN(r))}">${n != null ? `<b>${n}</b>` : ""}<span${RN(r).length > 8 ? ' class="lg"' : ""}>${esc(RN(r))}</span>${opts.tag ? `<i>${opts.tag}</i>` : ""}</button>` };
     /* a pile of cards for an offer: 2 Stone + 1 Feathers */
     const pile = (arr, rm) => arr.some(Boolean) ? arr.map((n, r) => n ? tcard(r, n, rm ? `data-${rm}="${r}"` : "", { tag: rm ? "×" : "" }) : "").join("") : `<span class="tempty">nothing yet</span>`;
 
