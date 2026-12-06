@@ -192,8 +192,7 @@
   $("hxLayout").innerHTML = Object.entries(HexRules.LAYOUTS).map(([id, l]) => `<button type="button" role="radio" data-v="${id}" title="${esc(l.d)}" aria-checked="${id === HX.layout}">${l.big ? `<span class="big56">5–6</span>` : ""}${mapSvg(id)}${esc(l.n)}</button>`).join("")
     + `<button type="button" role="radio" data-v="random" title="A different island every game" aria-checked="${HX.layout === "random"}"><span class="rnd" aria-hidden="true">?</span>Random</button>`;
   $("hxLayout").onclick = e => { const b = e.target.closest("button[data-v]"); if (!b) return; HX.layout = b.dataset.v; $("hxLayout").querySelectorAll("button").forEach(x => x.setAttribute("aria-checked", x === b)); $("hxLayoutD").textContent = layoutNote(HX.layout); lobbyOut() };
-  const layoutNote = id => (id === "random" ? "A different island shape every game, sized for the number of players." : (HexRules.LAYOUTS[id] || HexRules.LAYOUTS.classic).d + ` ${HexRules.geo(id).hexes.length} islands.`)
-    + (id === "random" ? "" : HexRules.LAYOUTS[id] && HexRules.LAYOUTS[id].big ? " With 3 or 4 players the game uses Classic instead." : " With 5 or 6 players the game uses Grand Isle instead.");
+  const layoutNote = id => (id === "random" ? "A different island shape every game, sized for the number of players." : (HexRules.LAYOUTS[id] || HexRules.LAYOUTS.classic).d + ` ${HexRules.geo(id).hexes.length} islands.`);
   /* the island on the table while everyone sits down: the picked theme and map (random ones show an example) */
   let prevKey = "", prevSeed = 1;
   function hxPreview(opts, n) {
@@ -206,6 +205,21 @@
     HexBoard.preview(HexRules.view(s, 0), HexThemes[opts.theme] || HexThemes.sky);
   }
   $("hxLayoutD").textContent = layoutNote(HX.layout);
+  /* only the maps that fit the players at the table can be picked: the big ones need 5 or 6 */
+  function hxMapsFor(n) {
+    const big = n >= 5;
+    $("hxLayout").querySelectorAll("button[data-v]").forEach(b => {
+      const l = HexRules.LAYOUTS[b.dataset.v]; if (!l) return;
+      const ok = !!l.big === big;
+      b.disabled = !ok; b.classList.toggle("off", !ok);
+      b.title = ok ? l.d : l.big ? "Needs 5 or 6 players" : "With 5 or 6 players, pick one of the big islands";
+    });
+    if (HexRules.LAYOUTS[HX.layout] && !!HexRules.LAYOUTS[HX.layout].big !== big) {
+      HX.layout = big ? "grand" : "classic";
+      $("hxLayout").querySelectorAll("button[data-v]").forEach(x => x.setAttribute("aria-checked", x.dataset.v === HX.layout));
+      $("hxLayoutD").textContent = layoutNote(HX.layout);
+    }
+  }
   for (const [id, key, num] of [["hxBoard", "board", false], ["hxTarget", "target", true]]) $(id).onclick = e => { const b = e.target.closest("button"); if (!b) return; $(id).querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); HX[key] = num ? +b.dataset.v : b.dataset.v; lobbyOut() };
   $("hxFriendly").onchange = e => { HX.friendly = e.target.checked; lobbyOut() };
   /* Night Market draft: every player picks a faction card. The host's table checks a pick is free and allowed
@@ -290,7 +304,7 @@
       who.append(li);
     }
     table3d(ps, room.max, 0, room.game, false, room.game === "hexfield");
-    if (room.game === "hexfield") hxPreview(HX, ps.length); else HexBoard.hide();
+    if (room.game === "hexfield") { hxMapsFor(ps.length); hxPreview(HX, ps.length) } else HexBoard.hide();
     swatches($("hostSw"), room.me.c, taken(), c => { room.me.c = c; renderRoom(); lobbyOut() });
     const need = Math.max(0, g.min - ps.length), waiting = ps.filter(p => !p.r).map(p => p.n);
     $("startGo").disabled = need > 0 || waiting.length > 0;
