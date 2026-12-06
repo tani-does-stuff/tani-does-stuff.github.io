@@ -148,3 +148,8 @@ window); a 2-player variant with a neutral "ghost" player.
 3. **A bigger game:** *Seven Spires* (expert) or *Neon Courier* (arcade).
 4. **The site:** time-of-day theming, the Notice Board stall, the visitor passport.
 5. **Long projects:** *Hexfield: Far Reaches*, *Night Market: Second Shift*, *Ironworks Valley*.
+
+---
+
+Visual drafts of 24 of these ideas: `ideas/sketchbook.html` (a page of illustrated mock-ups; it is a page fragment,
+so it opens best through the published sketchbook link).

@@ -1,0 +1,286 @@
+<title>Arcade Ideas Sketchbook</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600&family=VT323&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: a designer's sketchbook pinned up in the night-market arcade after closing
+   IDEA the site's own food-stall arcade: each idea is a lit cream card with a CRT-ish sketch of how it would look
+   PICTURE every card opens with a drawn mock-up of the game or feature in play
+   COLOUR night ground #17120d, cream cards #fff6dc, ink #1d140c, stall red #e3241b, lamp gold #f2c23a, jade #00b894, neon pink #ff3fb4, cyan #5ce1f5
+   TYPE Archivo Black display + Archivo text, VT323 for screen numbers
+   LAYOUT laptop: title band, section strips of 3-4 cards a row; phone: one card a row, picture first */
+:root{color-scheme:dark;--bg:#17120d;--bg2:#221a12;--card:#fff6dc;--ink:#1d140c;--mute:#5b4a35;--red:#e3241b;--gold:#f2c23a;--jade:#00b894;--pink:#ff3fb4;--cyan:#5ce1f5;--blue:#1b4dff;--purple:#8a2be2}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:#f6ecd0;font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+header.band{margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + clamp(28px,4vw,56px));background:radial-gradient(ellipse at 20% 0,#3a2416,transparent 60%),var(--bg)}
+h1{font:400 clamp(34px,5vw,52px)/1.05 "Archivo Black",sans-serif;letter-spacing:-.02em;margin:0 0 10px;color:var(--gold)}
+header p{margin:0;max-width:62ch;color:#e8dcc0}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+nav a{color:var(--ink);background:var(--card);border:3px solid #000;box-shadow:3px 3px 0 #000;padding:6px 12px;font:400 14px "Archivo Black",sans-serif;text-decoration:none}
+nav a:hover{background:var(--gold)}
+section{border-top:3px solid #000}
+h2{font:400 clamp(24px,3vw,32px)/1.1 "Archivo Black",sans-serif;margin:0 0 4px;letter-spacing:-.01em}
+.lede{margin:0 0 18px;color:#d8ccb0;max-width:70ch}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:18px}
+.card{background:var(--card);color:var(--ink);border:3px solid #000;box-shadow:5px 5px 0 #000;display:flex;flex-direction:column}
+.pic{background:#0f0b08;border-bottom:3px solid #000;aspect-ratio:16/10}
+.pic svg{display:block;width:100%;height:100%}
+.txt{padding:12px 14px 14px;display:flex;flex-direction:column;gap:6px;flex:1}
+.txt h3{margin:0;font:400 19px/1.15 "Archivo Black",sans-serif}
+.txt p{margin:0;font-size:15px;line-height:1.45}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto;padding-top:6px}
+.tags span{border:2px solid #000;padding:1px 7px;font:600 12.5px Archivo,sans-serif;background:#fff;white-space:nowrap}
+.tags .sz{background:var(--ink);color:var(--card)}
+.s-casual h2{color:var(--gold)}.s-expert h2{color:var(--pink)}.s-arcade h2{color:var(--cyan)}.s-site h2{color:var(--jade)}
+footer{color:#b8a888;font-size:14px}
+svg text{font-family:Archivo,sans-serif}
+</style>
+
+<header class="band"><div class="wrap">
+<h1>Arcade ideas sketchbook</h1>
+<p>Visual drafts of the strongest ideas from IDEAS.md: new board games for The Back Room, new arcade cabinets, and new stalls and features for the site. Every game is an original game in a genre, with its own name and look. Nothing here is built yet.</p>
+<nav><a href="#casual">Casual games</a><a href="#expert">Expert games</a><a href="#arcade">Arcade cabinets</a><a href="#site">The site</a></nav>
+</div></header>
+
+<section class="band s-casual" id="casual"><div class="wrap"><h2>Casual board games</h2><p class="lede">Quick, chatty games for The Back Room's 3D bar: 10 to 20 minutes, 2 to 8 players.</p><div class="grid" data-set="casual"></div></div></section>
+<section class="band s-expert" id="expert"><div class="wrap"><h2>Expert board games</h2><p class="lede">Long strategy games with hidden information, engines and politics: 45 to 90 minutes.</p><div class="grid" data-set="expert"></div></div></section>
+<section class="band s-arcade" id="arcade"><div class="wrap"><h2>Arcade cabinets</h2><p class="lede">Candidates for the two empty cabinet slots, and more.</p><div class="grid" data-set="arcade"></div></div></section>
+<section class="band s-site" id="site"><div class="wrap"><h2>New stalls and site features</h2><p class="lede">Theming, UX and new stalls for the corridor itself.</p><div class="grid" data-set="site"></div></div></section>
+<footer class="band"><div class="wrap">Drafted December 2026 for tani-does-stuff. Sizes: S an evening or two, M a few days, L a week or more.</div></footer>
+
+<script>
+{
+/* ---------- tiny drawing helpers (viewBox 320 x 200) ---------- */
+let seed = 7;
+const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+const R = (x, y, w, h, f, o) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}" ${o || ""}/>`;
+const C = (x, y, r, f, o) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" ${o || ""}/>`;
+const P = (d, f, o) => `<path d="${d}" fill="${f}" ${o || ""}/>`;
+const L = (x1, y1, x2, y2, s, w, o) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${s}" stroke-width="${w || 2}" ${o || ""}/>`;
+const T = (x, y, t, f, sz, o) => `<text x="${x}" y="${y}" fill="${f}" font-size="${sz || 12}" ${o || ""}>${t}</text>`;
+const VT = (x, y, t, f, sz, o) => `<text x="${x}" y="${y}" fill="${f}" font-size="${sz || 16}" font-family="VT323,monospace" ${o || ""}>${t}</text>`;
+const stars = (n, h) => { let s = ""; for (let i = 0; i < n; i++) s += C((rnd() * 320) | 0, (rnd() * h) | 0, rnd() < .2 ? 1.4 : .8, "#fff6dc", `opacity="${(.3 + rnd() * .6).toFixed(2)}"`); return s };
+const die = (x, y, n, s, col) => { s = s || 22; const p = { 1: [[1, 1]], 2: [[0, 0], [2, 2]], 3: [[0, 0], [1, 1], [2, 2]], 4: [[0, 0], [2, 0], [0, 2], [2, 2]], 5: [[0, 0], [2, 0], [1, 1], [0, 2], [2, 2]], 6: [[0, 0], [2, 0], [0, 1], [2, 1], [0, 2], [2, 2]] }[n]; return R(x, y, s, s, col || "#fff6dc", `rx="4" stroke="#000" stroke-width="2"`) + p.map(([i, j]) => C(x + s * (.22 + i * .28), y + s * (.22 + j * .28), s * .08, "#1d140c")).join("") };
+const PC = ["#e3241b", "#1b4dff", "#00b894", "#f2c23a", "#8a2be2", "#ff3fb4"];
+const svg = b => `<svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" role="img">${b}</svg>`;
+
+/* ---------- the drafts ---------- */
+const IDEAS = {
+casual: [
+ { n: "Last Orders", d: "Roll ingredient dice to mix cocktails for the customers at the bar. Push your luck: a bust spills the glass, and the grumpy regular takes your tips.", t: ["2–6 players", "15 min", "push-your-luck dice"], s: "S",
+   pic: () => { let o = R(0, 0, 320, 200, "#2a1810") + R(0, 0, 320, 70, "#1a0f0a");
+     for (let i = 0; i < 9; i++) o += R(20 + i * 32, 18, 8, 34 + (i % 3) * 6, ["#7a2a1a", "#2a6a4a", "#c08a2a"][i % 3], `rx="2"`);
+     o += R(0, 128, 320, 72, "#6b4220") + R(0, 124, 320, 8, "#8a5a2b");
+     const glass = (x, c, lvl) => P(`M${x} 80 L${x + 44} 80 L${x + 26} 112 L${x + 18} 112 Z`, "#ffffff22", `stroke="#fff6dc" stroke-width="2"`) + P(`M${x + 44 * (1 - lvl) / 2 + 4} ${80 + 32 * (1 - lvl)} L${x + 44 - 44 * (1 - lvl) / 2 - 4} ${80 + 32 * (1 - lvl)} L${x + 26} 112 L${x + 18} 112 Z`, c) + L(x + 22, 112, x + 22, 124, "#fff6dc", 3) + R(x + 12, 122, 20, 4, "#fff6dc");
+     o += glass(30, "#ff3fb4", .9) + glass(98, "#f2c23a", .6) + glass(166, "#5ce1f5", .3);
+     o += die(226, 92, 6, 26) + die(258, 100, 3, 26, "#ffd0e8") + die(240, 138, 5, 26, "#d0f0ff") + die(272, 140, 1, 26);
+     o += P("M150 150 q18 -6 30 4 q14 2 10 12 q-22 8 -42 0 z", "#5ce1f5", `opacity=".8"`) + VT(140, 186, "BUST! the glass spills", "#fff6dc", 15);
+     return o } },
+ { n: "Fish & Chips & Bluff", d: "Everyone hides fish under cups and bids on how many of a kind lie on the table. Call a bluff and the loser loses a cup; the bar cat steals a fish every round.", t: ["2–6 players", "10 min", "bluffing"], s: "S",
+   pic: () => { let o = R(0, 0, 320, 200, "#1d5a3a") + C(160, 210, 170, "#24704a");
+     const cup = (x, y, c, up) => (up ? "" : "") + P(`M${x - 20} ${y} L${x + 20} ${y} L${x + 14} ${y - 38} L${x - 14} ${y - 38} Z`, c, `stroke="#000" stroke-width="2.5"`) + R(x - 22, y - 2, 44, 5, "#000", `opacity=".25"`);
+     const fish = (x, y, c, s) => `<g transform="translate(${x} ${y}) scale(${s || 1})">${P("M-14 0 q14 -12 28 0 q-14 12 -28 0 z", c, `stroke="#000" stroke-width="1.5"`) + P("M14 0 l9 -7 l0 14 z", c, `stroke="#000" stroke-width="1.5"`) + C(-7, -2, 1.8, "#000")}</g>`;
+     o += cup(60, 150, "#e3241b") + cup(250, 150, "#1b4dff") + cup(110, 96, "#f2c23a");
+     o += fish(160, 150, "#f6a060") + fish(184, 162, "#5ce1f5", .8) + fish(150, 172, "#f6a060", .8);
+     o += `<g transform="rotate(-18 200 70)">${cup(200, 70, "#00b894")}</g>`;
+     o += R(196, 24, 112, 34, "#fff6dc", `rx="6" stroke="#000" stroke-width="2.5"`) + T(206, 46, "“five orange fish”", "#1d140c", 12, `font-weight="600"`);
+     /* the bar cat */
+     o += P("M262 200 q-6 -40 18 -52 l4 -14 l8 10 l8 -10 l2 16 q16 14 6 50 z", "#1d140c") + C(278, 154, 2, "#f2c23a") + C(290, 154, 2, "#f2c23a") + fish(300, 186, "#f6a060", .7);
+     return o } },
+ { n: "Night Bus", d: "Ride the night bus through the city and hop off before the driver calls the last stop. Everyone decides at once; stay too long and you score nothing.", t: ["2–8 players", "10 min", "simultaneous press-your-luck"], s: "S",
+   pic: () => { let o = R(0, 0, 320, 200, "#0d1430") + stars(40, 90) + C(270, 36, 16, "#fff6dc") + C(276, 32, 14, "#0d1430");
+     for (let i = 0; i < 8; i++) { const h = 40 + rnd() * 60, x = i * 42 - 6; o += R(x, 140 - h, 36, h, "#1a1f3a"); for (let k = 0; k < 4; k++) if (rnd() < .6) o += R(x + 6 + (k % 2) * 14, 150 - h + (k >> 1) * 14, 8, 8, "#f2c23a", `opacity=".8"`) }
+     o += R(0, 140, 320, 60, "#2a2a32") + L(0, 170, 320, 170, "#f2c23a", 3, `stroke-dasharray="14 10"`);
+     const stops = [30, 100, 170, 240, 300]; stops.forEach((x, i) => { o += L(x, 140, x, 116, "#ccc", 2) + C(x, 112, 8, i === 4 ? "#e3241b" : "#fff6dc", `stroke="#000" stroke-width="2"`) + T(x - 3, 116, i + 1, "#1d140c", 10, `font-weight="700"`) });
+     o += R(110, 128, 96, 34, "#e3241b", `rx="6" stroke="#000" stroke-width="2.5"`); for (let k = 0; k < 4; k++) o += R(118 + k * 21, 134, 15, 12, "#5ce1f5");
+     o += C(130, 164, 7, "#111") + C(188, 164, 7, "#111");
+     [[60, 0], [76, 1], [214, 2]].forEach(([x, c]) => { o += C(x, 150, 7, PC[c], `stroke="#000" stroke-width="2"`) });
+     o += VT(230, 196, "LAST STOP?", "#fff6dc", 16);
+     return o } },
+ { n: "Lantern Lanes", d: "Lay street tiles out from the Night Market to light lanterns along the routes. A lantern lit by two players' paths scores for both, so rivals end up helping.", t: ["2–4 players", "20 min", "tile-laying"], s: "S",
+   pic: () => { let o = R(0, 0, 320, 200, "#1a1626");
+     const sz = 42, x0 = 34, y0 = 10;
+     for (let r = 0; r < 4; r++) for (let c = 0; c < 6; c++) { const x = x0 + c * sz, y = y0 + r * sz; o += R(x, y, sz - 2, sz - 2, (r + c) % 2 ? "#3a3048" : "#332a42", `stroke="#000"`);
+       const k = (r * 7 + c * 3) % 4; if (k === 0) o += L(x, y + sz / 2 - 1, x + sz - 2, y + sz / 2 - 1, "#d8b080", 6); else if (k === 1) o += L(x + sz / 2 - 1, y, x + sz / 2 - 1, y + sz - 2, "#d8b080", 6); else if (k === 2) o += P(`M${x} ${y + sz / 2 - 1} Q${x + sz / 2} ${y + sz / 2} ${x + sz / 2 - 1} ${y + sz - 2}`, "none", `stroke="#d8b080" stroke-width="6"`) }
+     const lantern = (x, y, on, c) => (on ? C(x, y, 16, c, `opacity=".25"`) : "") + R(x - 5, y - 8, 10, 14, on ? c : "#555", `rx="3" stroke="#000" stroke-width="1.5"`) + L(x, y - 8, x, y - 14, "#000", 1.5);
+     o += lantern(72, 36, 1, "#f2c23a") + lantern(160, 80, 1, "#ff3fb4") + lantern(248, 124, 1, "#f2c23a") + lantern(116, 168, 0) + lantern(204, 36, 0);
+     o += R(28 + 44 * 3, 14 + 44 * 3, 42, 42, "none", `stroke="#5ce1f5" stroke-width="3" stroke-dasharray="6 4"`);
+     return o } },
+ { n: "Doodle Dash", d: "Draw the prompt on a tiny 32 by 32 pixel canvas in 30 seconds while everyone guesses. The pixel limit keeps it funny rather than about drawing skill.", t: ["3–8 players", "15 min", "draw-and-guess"], s: "M",
+   pic: () => { let o = R(0, 0, 320, 200, "#2a1a3a") + R(16, 16, 168, 168, "#fff6dc", `stroke="#000" stroke-width="3"`);
+     const cat = ["..........", "..x.....x.", "..xx...xx.", "..xxxxxxx.", ".xxoxxoxx.", ".xxxxxxxx.", ".xxxpxxxx.", "..xxxxxx..", "...xxxx...", "..........", ];
+     cat.forEach((row, y) => [...row].forEach((ch, x) => { if (ch !== ".") o += R(30 + x * 14, 28 + y * 14, 14, 14, ch === "o" ? "#00b894" : ch === "p" ? "#ff3fb4" : "#1d140c") }));
+     o += R(30, 168, 140, 8, "#e3241b") + R(30, 168, 90, 8, "#f2c23a") + VT(132, 196, "0:12", "#fff6dc", 16);
+     [["a bat?", "#1b4dff"], ["owl!!", "#e3241b"], ["CAT", "#00b894"]].forEach(([g, c], i) => { o += R(196, 28 + i * 46, 112, 34, "#fff6dc", `rx="8" stroke="${c}" stroke-width="3"`) + T(208, 50 + i * 46, g, "#1d140c", 14, `font-weight="700"`) });
+     o += T(270, 168, "✓ +3", "#00b894", 16, `font-weight="700"`);
+     return o } }
+  ,{ n: "Snack Stall Stacker", d: "Pass hands of food cards around the table and build a stall menu that matches the night's three customer cravings. Fast, friendly drafting.", t: ["2–6 players", "15 min", "set collection, drafting"], s: "S",
+   pic: () => { let o = R(0, 0, 320, 200, "#2a1810") + R(0, 0, 320, 54, "#e3241b") + [...Array(8)].map((_, i) => P(`M${i * 40} 54 q20 18 40 0`, "#fff6dc")).join("");
+     const crav = [["spicy", "#e3241b"], ["sweet", "#ff3fb4"], ["crispy", "#f2c23a"]]; crav.forEach(([w, c], i) => { o += R(14 + i * 100, 10, 92, 26, "#fff6dc", `rx="13" stroke="#000" stroke-width="2"`) + C(30 + i * 100, 23, 7, c) + T(44 + i * 100, 28, w, "#1d140c", 12, `font-weight="700"`) });
+     const food = (x, y, rot, c, nm, icon) => `<g transform="rotate(${rot} ${x + 34} ${y + 50})">${R(x, y, 68, 96, "#fff6dc", `stroke="#000" stroke-width="2.5" rx="4"`) + R(x + 6, y + 6, 56, 52, c, `rx="3"`) + icon + T(x + 8, y + 82, nm, "#1d140c", 11, `font-weight="700"`)}</g>`;
+     o += food(24, 86, -8, "#f6c08a", "Bao", C(58, 118, 16, "#fff", `stroke="#000" stroke-width="2"`)) + food(96, 80, -2, "#ffd0e8", "Mochi", C(130, 112, 14, "#ff9ad0", `stroke="#000" stroke-width="2"`)) + food(168, 82, 4, "#f2c23a", "Fries", [...Array(5)].map((_, k) => R(186 + k * 7, 96, 5, 26, "#f6e08a", `stroke="#000"`)).join("")) + food(240, 88, 10, "#ff8a6a", "Chili", P("M262 104 q16 -6 24 20 q-14 6 -24 -20 z", "#e3241b", `stroke="#000" stroke-width="2"`));
+     return o } }
+],
+expert: [
+ { n: "Seven Spires", d: "Seven towers in a crumbling city. Each round everyone secretly commits agents to towers, then all reveal at once. A tower with too many agents collapses and takes them with it.", t: ["3–6 players", "60 min", "area control, hidden bids"], s: "M",
+   pic: () => { let o = R(0, 0, 320, 200, "#20142e") + stars(30, 80) + R(0, 170, 320, 30, "#140c1c");
+     const hs = [70, 104, 86, 128, 92, 112, 78];
+     hs.forEach((h, i) => { const x = 14 + i * 43, w = 30; o += R(x, 170 - h, w, h, "#3a2e4e", `stroke="#000" stroke-width="2"`) + P(`M${x - 3} ${170 - h} L${x + w / 2} ${170 - h - 22} L${x + w + 3} ${170 - h} Z`, "#5a3a6a", `stroke="#000" stroke-width="2"`);
+       for (let k = 0; k < 3; k++) o += R(x + 6 + (k % 2) * 12, 180 - h + k * 16, 6, 9, "#f2c23a", `opacity=".7"`);
+       const n = 1 + ((i * 5) % 4); for (let k = 0; k < n; k++) o += C(x + w / 2, 160 - k * 9, 4.5, PC[(i + k) % 4], `stroke="#000" stroke-width="1.5"`) });
+     o += P("M151 58 l6 14 l-5 10 l7 16", "none", `stroke="#fff6dc" stroke-width="2.5"`) + VT(118, 196, "SPIRE 4 IS OVERLOADED", "#ff3fb4", 15);
+     return o } },
+ { n: "The Long Night", d: "One player is the Storm, moving in secret across the sea. Everyone else keeps the lighthouses burning and guides ships home together, while the Storm sees every move.", t: ["2–5 players", "60 min", "one-vs-all, hidden movement"], s: "L",
+   pic: () => { let o = R(0, 0, 320, 200, "#0b1a2a");
+     for (let y = 0; y < 5; y++) for (let x = 0; x < 8; x++) o += R(4 + x * 39, 4 + y * 39, 37, 37, "#0f2438", `stroke="#16324a"`);
+     o += P("M0 200 L0 150 Q40 140 60 160 L80 200 Z", "#2a3a2a") + R(36, 104, 14, 44, "#fff6dc", `stroke="#000" stroke-width="2"`) + R(36, 116, 14, 6, "#e3241b") + R(36, 132, 14, 6, "#e3241b") + R(33, 96, 20, 10, "#1d140c");
+     o += P("M50 100 L320 40 L320 150 Z", "#f2c23a", `opacity=".22"`);
+     const ship = (x, y, c) => P(`M${x - 12} ${y} L${x + 12} ${y} L${x + 8} ${y + 7} L${x - 8} ${y + 7} Z`, c, `stroke="#000" stroke-width="1.5"`) + P(`M${x} ${y} L${x} ${y - 16} L${x + 10} ${y - 4} Z`, "#fff6dc", `stroke="#000" stroke-width="1"`);
+     o += ship(170, 96, "#1b4dff") + ship(232, 120, "#00b894") + ship(120, 150, "#e3241b");
+     o += `<g opacity=".85">` + [26, 18, 10].map((r, i) => C(250, 52, r, "none", `stroke="#8fa8ff" stroke-width="3" stroke-dasharray="${8 - i * 2} 6"`)).join("") + `</g>` + VT(214, 22, "? STORM ?", "#8fa8ff", 15);
+     o += VT(80, 196, "keepers: 3 ships still at sea", "#fff6dc", 15);
+     return o } },
+ { n: "Clockwork Duel", d: "A pure two-player strategy game on a board of gears. Turn one gear and every connected gear turns with it, carrying the pieces sitting on its teeth.", t: ["2 players", "20 min", "abstract strategy, plays vs. a bot"], s: "M",
+   pic: () => { let o = R(0, 0, 320, 200, "#2a1e14");
+     const gear = (x, y, r, rot, col) => C(x, y, r, "none", `stroke="${col}" stroke-width="10" stroke-dasharray="7 6" transform="rotate(${rot} ${x} ${y})"`) + C(x, y, r - 6, col) + C(x, y, r * .25, "#2a1e14", `stroke="#000" stroke-width="2"`);
+     o += gear(84, 92, 46, 0, "#c08a3a") + gear(166, 120, 36, 14, "#a87830") + gear(236, 74, 42, 6, "#c08a3a") + gear(262, 164, 26, 0, "#8a6024");
+     o += C(84, 52, 8, "#fff6dc", `stroke="#000" stroke-width="2"`) + C(120, 96, 8, "#1d140c", `stroke="#fff6dc" stroke-width="2"`) + C(236, 40, 8, "#1d140c", `stroke="#fff6dc" stroke-width="2"`) + C(196, 126, 8, "#fff6dc", `stroke="#000" stroke-width="2"`);
+     o += P("M60 30 a40 40 0 0 1 50 6", "none", `stroke="#5ce1f5" stroke-width="3" marker-end="url(#ar)"`) + `<defs><marker id="ar" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#5ce1f5"/></marker></defs>`;
+     o += VT(16, 194, "turn the big gear: 3 pieces move", "#fff6dc", 15);
+     return o } },
+ { n: "Ironworks Valley", d: "Build rail lines between factory towns and deliver goods, while buying shares in each other's companies. The stock market moves on what gets delivered.", t: ["3–5 players", "90 min", "economic engine, shares"], s: "L",
+   pic: () => { let o = R(0, 0, 320, 200, "#3a4a2a");
+     const towns = [[40, 40], [120, 70], [70, 150], [190, 140], [210, 40]];
+     const rail = (a, b, c) => { const [x1, y1] = towns[a], [x2, y2] = towns[b]; return L(x1, y1, x2, y2, "#2a1e14", 9) + L(x1, y1, x2, y2, c, 4, `stroke-dasharray="3 5"`) };
+     o += rail(0, 1, "#e3241b") + rail(1, 3, "#e3241b") + rail(1, 4, "#1b4dff") + rail(2, 3, "#00b894") + rail(0, 2, "#00b894");
+     towns.forEach(([x, y], i) => { o += R(x - 12, y - 10, 24, 18, "#b6b0a2", `stroke="#000" stroke-width="2"`) + R(x + 4, y - 22, 6, 14, "#6a6e78") + C(x + 7, y - 28, 5, "#d8d4cc", `opacity=".7"`) });
+     o += R(232, 92, 80, 98, "#fff6dc", `stroke="#000" stroke-width="2.5"`) + T(240, 108, "SHARES", "#1d140c", 11, `font-weight="700"`);
+     o += P("M240 176 L254 168 L266 172 L280 150 L294 156 L304 128", "none", `stroke="#e3241b" stroke-width="3"`) + P("M240 180 L256 178 L270 166 L286 170 L304 160", "none", `stroke="#1b4dff" stroke-width="3"`);
+     return o } },
+ { n: "Night Market: Second Shift", d: "An expansion with two new factions: the Rat Union strikes to shut clearings down, and the Street Painters change a clearing's suit with graffiti. Plus a 2v2 team mode.", t: ["2–6 players", "60 min", "expansion"], s: "L",
+   pic: () => { let o = R(0, 0, 320, 200, "#1a1626");
+     const card = (x, col, title, sub, icon) => R(x, 18, 130, 166, "#fff6dc", `stroke="#000" stroke-width="3"`) + R(x, 18, 130, 34, col) + T(x + 8, 40, title, "#fff", 14, `font-family="Archivo Black"`) + icon + T(x + 8, 172, sub, "#1d140c", 11, `font-weight="600"`);
+     const rat = `<g transform="translate(60 112)">${P("M-30 10 q0 -30 30 -30 q26 0 30 24 l10 6 l-12 4 q-10 10 -28 8 z", "#7a7080", `stroke="#000" stroke-width="2"`) + C(-6, -18, 8, "#9a90a0", `stroke="#000" stroke-width="2"`) + C(22, -2, 2.5, "#000") + P("M-30 10 q-20 4 -22 -14", "none", `stroke="#000" stroke-width="2.5"`) + R(-4, -40, 30, 14, "#e3241b", `stroke="#000" stroke-width="2"`) + T(0, -29, "STRIKE", "#fff", 7, `font-weight="700"`)}</g>`;
+     const can = `<g transform="translate(232 112)">${R(-14, -30, 28, 56, "#00b894", `rx="4" stroke="#000" stroke-width="2"`) + R(-8, -40, 16, 10, "#ccc", `stroke="#000" stroke-width="2"`) + C(26, -30, 10, "#ff3fb4", `opacity=".7"`) + C(38, -18, 7, "#f2c23a", `opacity=".7"`) + C(30, -6, 5, "#5ce1f5", `opacity=".7"`)}</g>`;
+     o += card(18, "#6a5a7a", "RAT UNION", "strike: shuts a clearing", rat) + card(172, "#ff3fb4", "STREET PAINTERS", "graffiti: change a suit", can);
+     return o } }
+  ,{ n: "Harbourmasters", d: "Place dockworkers on harbour spots to load, repair, smuggle and bribe. Ships leave on a timer whether you're ready or not.", t: ["2–4 players", "75 min", "worker placement"], s: "L",
+   pic: () => { let o = R(0, 0, 320, 200, "#1a3a5a") + R(0, 120, 320, 80, "#8a5a2b") + [...Array(10)].map((_, i) => L(i * 32, 120, i * 32, 200, "#6b4220", 2)).join("");
+     o += P("M30 112 L170 112 L156 132 L44 132 Z", "#5a2a1a", `stroke="#000" stroke-width="2.5"`) + R(90, 52, 6, 60, "#3a2414") + P("M96 56 L150 82 L96 100 Z", "#fff6dc", `stroke="#000" stroke-width="2"`);
+     o += C(250, 40, 22, "#fff6dc", `stroke="#000" stroke-width="3"`) + L(250, 40, 250, 26, "#1d140c", 3) + L(250, 40, 262, 46, "#e3241b", 3) + T(212, 78, "sails in 2 turns", "#fff6dc", 11, `font-weight="700"`);
+     const spot = (x, lbl, w) => R(x, 146, 54, 40, "#fff6dc", `stroke="#000" stroke-width="2"`) + T(x + 6, 162, lbl, "#1d140c", 10, `font-weight="700"`) + (w >= 0 ? `<g transform="translate(${x + 40} 176)">${C(0, -8, 5, PC[w], `stroke="#000"`) + R(-5, -4, 10, 10, PC[w], `stroke="#000"`)}</g>` : "");
+     o += spot(10, "LOAD", 0) + spot(72, "REPAIR", 1) + spot(134, "SMUGGLE", -1) + spot(196, "BRIBE", 2) + spot(258, "HIRE", 3);
+     return o } }
+],
+arcade: [
+ { n: "Pong for Six", d: "Pong in a hexagon with one paddle per side, up to six players online. Miss the ball and your wall closes. The quickest multiplayer cabinet to build.", t: ["2–6 players", "3 min rounds", "party"], s: "S",
+   pic: () => { let o = R(0, 0, 320, 200, "#05060a");
+     const cx = 160, cy = 100, r = 88, pts = [...Array(6)].map((_, i) => [cx + r * Math.cos(Math.PI / 3 * i), cy + r * Math.sin(Math.PI / 3 * i)]);
+     o += P("M" + pts.map(p => p.map(v => v.toFixed(1)).join(" ")).join(" L") + " Z", "#0b0f1a", `stroke="#2a3050" stroke-width="2"`);
+     pts.forEach((p, i) => { const q = pts[(i + 1) % 6], t = .35 + (i % 3) * .12, x1 = p[0] + (q[0] - p[0]) * t, y1 = p[1] + (q[1] - p[1]) * t, x2 = p[0] + (q[0] - p[0]) * (t + .28), y2 = p[1] + (q[1] - p[1]) * (t + .28);
+       o += L(x1, y1, x2, y2, PC[i], 7, `stroke-linecap="round"`) + L(x1, y1, x2, y2, PC[i], 16, `stroke-linecap="round" opacity=".2"`) });
+     o += C(176, 84, 6, "#fff") + C(176, 84, 14, "#fff", `opacity=".12"`) + L(140, 120, 172, 88, "#fff", 2, `stroke-dasharray="2 5" opacity=".6"`);
+     o += VT(10, 22, "P1 3", "#e3241b", 18) + VT(268, 22, "P4 1", "#f2c23a", 18);
+     return o } },
+ { n: "Neon Courier", d: "A top-down scooter delivery game in a rainy neon city. Pick up food from the stalls, deliver it while it's hot, dodge the traffic, and post your best night to the leaderboard.", t: ["1 player", "5 min runs", "arcade driving"], s: "M",
+   pic: () => { let o = R(0, 0, 320, 200, "#14101e");
+     for (let x = 0; x < 4; x++) for (let y = 0; y < 3; y++) o += R(12 + x * 78, 12 + y * 64, 62, 46, "#221a30", `stroke="#3a2e4e" stroke-width="2"`) + R(16 + x * 78, 16 + y * 64, 14, 6, ["#ff3fb4", "#5ce1f5", "#f2c23a"][(x + y) % 3], `opacity=".8"`);
+     o += P("M90 194 L90 140 L168 140 L168 76 L240 76", "none", `stroke="#5ce1f5" stroke-width="3" stroke-dasharray="6 6"`);
+     o += `<g transform="translate(90 168) rotate(-90)">${R(-10, -6, 20, 12, "#e3241b", `rx="3" stroke="#000" stroke-width="2"`) + R(-14, -4, 6, 8, "#f2c23a", `stroke="#000"`)}</g>`;
+     o += C(240, 76, 14, "#00b894", `opacity=".25"`) + P("M240 62 q10 0 10 10 q0 8 -10 18 q-10 -10 -10 -18 q0 -10 10 -10 z", "#00b894", `stroke="#000" stroke-width="2"`);
+     for (let i = 0; i < 40; i++) { const x = rnd() * 320, y = rnd() * 200; o += L(x, y, x - 3, y + 9, "#8fb8ff", 1, `opacity=".35"`) }
+     o += R(214, 168, 98, 24, "#000", `opacity=".6"`) + VT(220, 186, "HOT  0:42", "#f2c23a", 18);
+     return o } },
+ { n: "Spot the Diff", d: "Two renders of the arcade corridor with seven differences: a new pair every day. Share your time like a daily word game.", t: ["1 player", "2 min", "daily puzzle"], s: "S",
+   pic: () => { let o = R(0, 0, 320, 200, "#0e0a07");
+     const scene = (x, diff) => { let s = R(x, 16, 146, 150, "#2a1810", `stroke="#000" stroke-width="2"`) + P(`M${x} 166 L${x + 50} 90 L${x + 96} 90 L${x + 146} 166 Z`, "#3a2418");
+       [["#e3241b", 22], ["#7a3aa8", 60], ["#1f7a4a", 98]].forEach(([c, y], i) => { s += R(x + 8, y, 34, 22, diff && i === 1 ? "#00b894" : c, `stroke="#000"`) + R(x + 104, y + 6, 34, 22, c, `stroke="#000"`) });
+       s += C(x + 73, 40, diff ? 6 : 10, "#f2c23a") + R(x + 64, 120, 18, diff ? 30 : 22, "#1d140c"); return s };
+     o += scene(8, 0) + scene(166, 1);
+     o += C(166 + 25, 71, 18, "none", `stroke="#ff3fb4" stroke-width="3"`) + C(166 + 73, 40, 14, "none", `stroke="#ff3fb4" stroke-width="3"`);
+     o += VT(10, 190, "2 / 7 found", "#fff6dc", 16) + VT(236, 190, "day 041", "#f2c23a", 16);
+     return o } },
+ { n: "Laser Maze", d: "Rotate mirrors to route a laser into every target. Fifty levels and a level editor; levels share as a link, so friends can challenge each other.", t: ["1 player", "endless", "puzzle + editor"], s: "M",
+   pic: () => { let o = R(0, 0, 320, 200, "#0c0f14");
+     for (let x = 0; x < 8; x++) for (let y = 0; y < 5; y++) o += R(8 + x * 38, 8 + y * 37, 36, 35, "#141a24", `stroke="#1e2836"`);
+     const c = (x, y) => [8 + x * 38 + 18, 8 + y * 37 + 17];
+     const path = [c(0, 1), c(3, 1), c(3, 3), c(6, 3), c(6, 0)];
+     o += P("M" + path.map(p => p.join(" ")).join(" L"), "none", `stroke="#ff2a3a" stroke-width="7" opacity=".3"`) + P("M" + path.map(p => p.join(" ")).join(" L"), "none", `stroke="#ff5a6a" stroke-width="2.5"`);
+     [[3, 1, 45], [3, 3, -45], [6, 3, 45]].forEach(([x, y, a]) => { const [px, py] = c(x, y); o += R(px - 14, py - 3, 28, 6, "#cfe8ff", `transform="rotate(${a} ${px} ${py})" stroke="#000"`) });
+     const [ex, ey] = c(0, 1); o += R(ex - 14, ey - 10, 20, 20, "#555", `stroke="#000" stroke-width="2"`);
+     const [tx, ty] = c(6, 0); o += C(tx, ty, 11, "#00b894", `stroke="#fff" stroke-width="2"`) + C(tx, ty, 18, "#00b894", `opacity=".2"`);
+     const [ux, uy] = c(1, 4); o += C(ux, uy, 11, "#333", `stroke="#666" stroke-width="2"`);
+     o += VT(220, 196, "LEVEL 12", "#5ce1f5", 16);
+     return o } }
+  ,{ n: "Back-Alley Bowling", d: "PSX bowling in the alley behind the bar, with your friends as bowlers and special balls for each. Flick to throw on a phone.", t: ["1–4 players", "10 min", "sports, friends as characters"], s: "M",
+   pic: () => { let o = R(0, 0, 320, 200, "#120c08") + P("M110 0 L210 0 L300 200 L20 200 Z", "#c89a5a") + P("M110 0 L210 0 L300 200 L20 200 Z", "none", `stroke="#000" stroke-width="3"`);
+     for (let i = 0; i < 7; i++) o += L(160, 0, 20 + i * 46.6, 200, "#b08048", 1);
+     [[160, 22], [148, 30], [172, 30], [136, 38], [160, 38], [184, 38]].forEach(([x, y]) => { o += R(x - 4, y - 12, 8, 16, "#fff6dc", `rx="4" stroke="#000" stroke-width="1.5"`) + R(x - 4, y - 8, 8, 2, "#e3241b") });
+     o += C(170, 150, 22, "#8a2be2", `stroke="#000" stroke-width="3"`) + C(162, 142, 3, "#000") + C(172, 140, 3, "#000") + C(167, 150, 3, "#000") + P("M150 196 q10 -30 18 -44", "none", `stroke="#fff" stroke-width="2" stroke-dasharray="4 4" opacity=".6"`);
+     o += R(232, 10, 80, 46, "#000", `opacity=".6"`) + VT(240, 30, "BALDY", "#f2c23a", 18) + VT(240, 50, "STRIKE x2", "#ff3fb4", 16);
+     return o } }
+  ,{ n: "Kart Kerfuffle", d: "Low-poly kart racing through the site's own corridor: past the stalls, under the signs, and through the arcade. A great easter egg cabinet.", t: ["1–4 players", "3 laps", "racing"], s: "L",
+   pic: () => { let o = R(0, 0, 320, 200, "#1a0f0a") + P("M0 120 L120 70 L200 70 L320 120 L320 200 L0 200 Z", "#3a2418");
+     [["#d8321f", "TANI'S", 10], ["#7a3aa8", "SHIFTS", 82], ["#b8206a", "ARCADE", 222]].forEach(([c, t, x]) => { o += R(x, 30, 84, 50, "#2a1810", `stroke="#000" stroke-width="2"`) + R(x + 4, 34, 76, 16, c) + T(x + 10, 46, t, "#fff", 11, `font-family="Archivo Black"`) + R(x + 10, 56, 64, 16, "#f2c23a", `opacity=".5"`) });
+     o += L(160, 74, 160, 200, "#f6ecd0", 3, `stroke-dasharray="10 10"`);
+     const kart = (x, y, c, s) => `<g transform="translate(${x} ${y}) scale(${s})">${R(-24, -10, 48, 20, c, `rx="6" stroke="#000" stroke-width="2.5"`) + C(-16, 12, 7, "#111") + C(16, 12, 7, "#111") + C(0, -16, 8, "#f6d0a0", `stroke="#000" stroke-width="2"`) + R(-9, -26, 18, 6, c)}</g>`;
+     o += kart(110, 120, "#1b4dff", .7) + kart(196, 168, "#e3241b", 1.2) + VT(10, 192, "LAP 2/3", "#fff6dc", 18) + VT(250, 192, "1st", "#f2c23a", 22);
+     return o } }
+],
+site: [
+ { n: "Time-of-day corridor", d: "The corridor follows your local time: lights come on at dusk, shutters half close after midnight with one stall still open, and delivery crates appear in the morning.", t: ["theming", "whole site"], s: "M",
+   pic: () => { let o = "";
+     const strip = (x, sky1, sky2, lit, shut, crates, label) => { let s = `<defs><linearGradient id="g${x}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky1}"/><stop offset="1" stop-color="${sky2}"/></linearGradient></defs>` + R(x, 0, 106, 200, `url(#g${x})`);
+       s += R(x, 110, 106, 90, "#2a1a10");
+       for (let i = 0; i < 2; i++) { const sx = x + 8 + i * 50; s += R(sx, 64, 42, 50, "#3a2418", `stroke="#000"`) + R(sx - 2, 58, 46, 10, PC[i * 2 + (x > 100 ? 1 : 0)], `stroke="#000"`) + (lit ? C(sx + 21, 80, 12, "#f2c23a", `opacity=".35"`) + R(sx + 4, 72, 34, 16, "#f2c23a", `opacity=".7"`) : "") + (shut && i ? R(sx, 64, 42, 40, "#5a5a62") + [...Array(5)].map((_, k) => L(sx, 70 + k * 8, sx + 42, 70 + k * 8, "#44444c", 2)).join("") : "") }
+       if (crates) s += R(x + 20, 126, 18, 14, "#c08a3a", `stroke="#000"`) + R(x + 36, 120, 18, 20, "#a87830", `stroke="#000"`);
+       return s + VT(x + 8, 192, label, "#fff6dc", 16) };
+     o += strip(0, "#ff8a5a", "#7a3a6a", 1, 0, 0, "18:00") + strip(107, "#0a0820", "#1a1030", 1, 1, 0, "01:30") + strip(214, "#9ad8f5", "#f5dd78", 0, 1, 1, "07:00");
+     o += L(106, 0, 106, 200, "#000", 3) + L(213, 0, 213, 200, "#000", 3);
+     return o } },
+ { n: "Visitor passport", d: "A stamp card saved on your device: one stamp for each stall and cabinet you visit. A full card unlocks a hidden cabinet.", t: ["UX", "no account"], s: "S",
+   pic: () => { let o = R(0, 0, 320, 200, "#2a1810") + R(26, 14, 268, 174, "#e8d8b0", `stroke="#000" stroke-width="3"`) + R(26, 14, 268, 30, "#7a3aa8") + T(38, 35, "ARCADE PASSPORT", "#fff6dc", 15, `font-family="Archivo Black"`);
+     const names = ["ABOUT", "WORK", "POS", "Q-PID", "PYRAMID", "ARCADE", "SPIKE", "TAG", "HEX", "MARKET"];
+     names.forEach((nm, i) => { const x = 62 + (i % 5) * 50, y = 82 + (i / 5 | 0) * 64, done = [0, 1, 3, 5, 6, 8].includes(i);
+       o += C(x, y, 21, done ? PC[i % 6] : "none", `stroke="${done ? "#000" : "#9a8a6a"}" stroke-width="2" ${done ? `opacity=".85"` : `stroke-dasharray="4 4"`}`) + T(x - nm.length * 3.2, y + 4, nm, done ? "#fff" : "#9a8a6a", 9, `font-weight="700" ${done ? `transform="rotate(-12 ${x} ${y})"` : ""}`) });
+     o += T(200, 178, "6 / 10 stamps", "#1d140c", 12, `font-weight="700"`);
+     return o } },
+ { n: "Notice Board stall", d: "A cork board of what's new on the site and in the arcade, like “the Night Tram company joined the market”, with dates. Doubles as release notes for your friends.", t: ["new stall", "changelog"], s: "S",
+   pic: () => { let o = R(0, 0, 320, 200, "#8a5a2b") + R(14, 12, 292, 176, "#c8955a", `stroke="#3a2414" stroke-width="5"`);
+     for (let i = 0; i < 160; i++) o += C(20 + rnd() * 280, 18 + rnd() * 164, .9, "#8a5a2b", `opacity=".5"`);
+     const note = (x, y, w, h, c, rot, l1, l2, pin) => `<g transform="rotate(${rot} ${x + w / 2} ${y + h / 2})">${R(x, y, w, h, c, `stroke="#000" stroke-width="1.5"`) + T(x + 8, y + 22, l1, "#1d140c", 11, `font-weight="700"`) + T(x + 8, y + 38, l2, "#5b4a35", 10)}${C(x + w / 2, y + 6, 4, pin, `stroke="#000"`)}</g>`;
+     o += note(30, 28, 120, 64, "#fff6dc", -4, "Night Tram joins", "the market · 5 Dec", "#e3241b") + note(166, 24, 124, 60, "#f5dd78", 3, "Hexfield: 4 themes", "+ 5-6 players", "#1b4dff") + note(42, 108, 118, 62, "#9ad8f5", 2, "Rooftop Tag", "opens its cabinet", "#00b894") + note(176, 102, 110, 70, "#ffd0e8", -3, "Coming soon:", "Pong for Six", "#8a2be2");
+     return o } },
+ { n: "Hall of Fame", d: "Plaques for the playtesters (Buckeroo in rainbow, Baldy), tournament winners, and the best scores from every cabinet.", t: ["new stall", "credits + scores"], s: "S",
+   pic: () => { let o = R(0, 0, 320, 200, "#1d140c") + R(0, 150, 320, 50, "#2a1810");
+     const plaque = (x, y, w, title, sub, rainbow) => R(x, y, w, 58, "#b8862a", `stroke="#000" stroke-width="2.5"`) + R(x + 5, y + 5, w - 10, 48, "#3a2610") + (rainbow ? `<defs><linearGradient id="rb"><stop offset="0" stop-color="#ff4a4a"/><stop offset=".25" stop-color="#f2c23a"/><stop offset=".5" stop-color="#00b894"/><stop offset=".75" stop-color="#5ce1f5"/><stop offset="1" stop-color="#c06aff"/></linearGradient></defs>` + T(x + 14, y + 30, title, "url(#rb)", 17, `font-family="Archivo Black"`) : T(x + 14, y + 30, title, "#f2c23a", 17, `font-family="Archivo Black"`)) + T(x + 14, y + 46, sub, "#e8d8b0", 10);
+     o += plaque(20, 22, 150, "BUCKEROO", "biggest contributor", 1) + plaque(180, 22, 120, "BALDY", "playtester") + plaque(20, 92, 136, "SPIKE CUP", "winner · season 1") + plaque(166, 92, 134, "TAG 2:31", "longest hide");
+     o += C(160, 168, 14, "#f2c23a", `stroke="#000" stroke-width="2"`) + R(152, 180, 16, 12, "#b8862a", `stroke="#000"`) + T(156, 173, "1", "#1d140c", 12, `font-weight="700"`);
+     return o } }
+  ,{ n: "The Record Shop stall", d: "What you're listening to, as record crates you flip through in 3D. Each sleeve gets a short note, and the corridor plays a soft hum while you browse.", t: ["new stall", "music"], s: "M",
+   pic: () => { let o = R(0, 0, 320, 200, "#20142a") + R(0, 0, 320, 40, "#2a4fa8") + T(16, 28, "VINYL", "#fff6dc", 20, `font-family="Archivo Black"`) + R(0, 140, 320, 60, "#6b4220");
+     const cols = ["#e3241b", "#f2c23a", "#00b894", "#8a2be2", "#ff3fb4", "#5ce1f5", "#ff8a3a"];
+     for (let i = 0; i < 7; i++) { const x = 30 + i * 30; o += `<g transform="rotate(${-14 + i * 2} ${x + 30} 140)">${R(x, 60, 60, 80, cols[i], `stroke="#000" stroke-width="2"`) + C(x + 30, 100, 14, "#000", `opacity=".25"`)}</g>` }
+     o += C(262, 92, 40, "#111", `stroke="#333" stroke-width="2"`) + C(262, 92, 26, "none", `stroke="#2a2a2a" stroke-width="2"`) + C(262, 92, 11, "#f2c23a") + C(262, 92, 2, "#111");
+     o += R(238, 146, 74, 44, "#fff6dc", `stroke="#000" stroke-width="2"`) + T(244, 162, "now playing", "#5b4a35", 9) + T(244, 178, "side B, track 3", "#1d140c", 10, `font-weight="700"`);
+     return o } }
+  ,{ n: "Spectate and replays", d: "Join a running Hexfield or Night Market table to watch with a short delay, and replay any finished game on the 3D board with a link to share it.", t: ["UX", "every board game"], s: "M",
+   pic: () => { let o = R(0, 0, 320, 200, "#0f1612");
+     for (let y = 0; y < 3; y++) for (let x = 0; x < 4; x++) { const cx = 70 + x * 42 + (y % 2) * 21, cy = 40 + y * 36; o += P([...Array(6)].map((_, k) => { const a = Math.PI / 3 * k + Math.PI / 6; return (k ? "L" : "M") + (cx + 22 * Math.cos(a)).toFixed(1) + " " + (cy + 22 * Math.sin(a)).toFixed(1) }).join(" ") + "Z", ["#2f8a3a", "#f25a14", "#3d9ccc", "#d6a21e", "#7d9be0"][(x + y * 2) % 5], `stroke="#0f1612" stroke-width="2"`) }
+     o += R(14, 14, 64, 22, "#e3241b", `rx="4"`) + C(26, 25, 5, "#fff") + T(36, 30, "LIVE", "#fff", 12, `font-weight="700"`) + T(14, 54, "3 watching", "#9ad8f5", 11);
+     o += R(14, 160, 292, 28, "#000", `opacity=".7"`) + P("M26 166 L40 174 L26 182 Z", "#fff6dc") + R(52, 172, 220, 4, "#444") + R(52, 172, 130, 4, "#f2c23a") + C(182, 174, 6, "#f2c23a", `stroke="#000"`) + VT(278, 180, "T18", "#fff6dc", 15);
+     return o } }
+]};
+
+/* ---------- render ---------- */
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+document.querySelectorAll(".grid[data-set]").forEach(g => {
+  g.innerHTML = IDEAS[g.dataset.set].map(it => {
+    let pic = ""; try { pic = svg(it.pic()) } catch (e) { pic = svg(R(0, 0, 320, 200, "#222")) }
+    return `<article class="card"><div class="pic">${pic}</div><div class="txt"><h3>${esc(it.n)}</h3><p>${esc(it.d)}</p><div class="tags">${it.t.map(x => `<span>${esc(x)}</span>`).join("")}<span class="sz">size ${esc(it.s)}</span></div></div></article>`;
+  }).join("");
+});
+}
+</script>
