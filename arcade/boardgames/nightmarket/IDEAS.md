@@ -7,90 +7,118 @@ How to add a faction: see `FACTIONS.md`.
 buildings, ruling, battles, cards) and its own pieces; light, for example, only matters to the Lantern Guild.
 This file keeps the ideas for later. None of them are built yet.
 
-## Draft: the Fortune Tellers (moth seers)
+## Draft 2: the Fortune Tellers (moth seers)
 
 **Who they are.** A troupe of fortune-telling moths. They barely fight. They score by **predicting what will happen
 on the board**, and by nudging fate so it comes true.
 
-**Works with any line-up.** Every omen is about things every faction does: warriors moving, battles, buildings going up
-or being wrecked, who rules a clearing, and who scores. No omen names a faction or a faction's special pieces, so the
-Tellers work the same against the Guild, the Cats, the Mycelium or any faction added later. The engine can check every
-omen with the shared core alone: it compares the clearing before and after, and reads the core's own log lines
-(battle, destroy, move, points).
+**Works with any line-up.** Every omen is about things every faction does: warriors, battles, buildings, ruling.
+No omen names a faction or its special pieces, and tokens (crates, spores...) never count, so the Tellers play the
+same against any faction, now or later. Light is the Guild's alone and does nothing for them.
 
-**Best with:** 3 or 4 players (more going on to predict). Playable with 2, though, since every omen also counts events
-caused by the Tellers' only rival.
+### What changed since draft 1 (and why)
+Measured with the bots (about 9 rounds a game, every faction scoring about 3.4 points a round), per clearing per round:
+
+| Line-up | Battle there | Wreck there | New building | +2 warriors | Ruler changes | Nothing changes |
+|---|---|---|---|---|---|---|
+| Guild + Cats | 10% | 1% | 11% | 7% | 13% | 52% |
+| Guild + Mycelium | 1% | 0% | 15% | 0% | 3% | 76% |
+| All three | 8% | 1% | 14% | 5% | 10% | 61% |
+
+- **Stillness was far too easy** (half of all clearings stay the same) and spores or crates moving broke it at random.
+  Now it ignores tokens, only counts where *another* faction has pieces, and pays 1.
+- **Wrecks are rare**, so Ruin pays the most.
+- **Two-player games against the Mycelium are very quiet** (almost no battles): with one rival, the violent omens
+  pay 1 more, and the Tellers may fulfil omens themselves (for 1 less).
+- **Omen pace:** 2 omens a turn plus 1 per tent (at most 4). With good reads that's about 3 points a round, in line
+  with the others.
+- **Sight range:** omens go within 2 alleys of your seers or tents, so where the moths stand matters.
 
 ### Pieces
 - **Seers** (warriors, 8): move and fight like any warrior, and count toward ruling.
-- **Fortune tents** (buildings, up to 3): any clearing with a free slot. Each tent gives a crafting pip of its suit.
-  Wrecking a tent scores 1, like any building. (No bonus from the Guild's light: factions don't depend on each other.)
-- **Omen tokens** (one per tent): placed face down on clearings. Everyone sees *where* an omen is,
-  but not *what it predicts*.
+- **Fortune tents** (buildings, up to 3): in a clearing with a free slot where you have a seer, paying 2 cards of its
+  suit. Each tent: +1 omen a turn, a crafting pip of its suit, +1 card drawn (from the second tent). Scores 1, 1, 2.
+- **Omen tokens:** placed face down. Everyone sees *where* an omen is, never *what* it predicts (hidden the way crates are).
 
 ### A turn
-1. **Reveal.** Flip your omens from last turn and score the ones that came true. Take them back.
-2. **Actions (2):** move, battle, pitch a tent (paying a card of the clearing's suit), or **read palms** (look at another
-   player's hand: knowing who holds an ambush or can afford to build makes predictions better).
-3. **Place omens (free).** Choose a clearing, then secretly choose what will happen there before your next turn.
-4. **Draw** 1 card (plus 1 with 2 or more tents).
+1. **Reveal.** Flip last turn's omens, score the true ones, take them back.
+2. **Actions (2):** move, battle, craft, **pitch a tent**, **recruit** (1 seer at each tent), or **read palms**
+   (look at another player's hand; once a turn).
+3. **Place omens (free):** 2, plus 1 per tent (up to 4). One per clearing, within 2 alleys of a seer or tent.
+4. **Draw** 1 card, plus 1 with 2 or more tents.
 
-### Omens: what you can predict about a clearing
-Each one is checked between placing it and the Tellers' next turn, against everything any faction did.
+### Omens
+Checked from placement until your next turn, against everything any faction did (yours included).
 
-| Omen | Comes true if… | Points |
-|---|---|---|
-| Blood | a battle is fought there | 2 |
-| Ruin | a building there is wrecked | 3 |
-| Rise | a new building appears there (anyone's) | 2 |
-| Crowd | at least 2 more warriors stand there than now (anyone's) | 2 |
-| Change | it's ruled by someone else than now (or by nobody, or newly by someone) | 3 |
-| Stillness | nothing changes there: same warriors, buildings and tokens | 1 |
+| Omen | Comes true if… | Points | With one rival |
+|---|---|---|---|
+| Blood | a battle is fought there | 3 | 4 |
+| Ruin | a building there is wrecked | 4 | 5 |
+| Rise | a new building appears there (anyone's) | 2 | 2 |
+| Crowd | at least 2 more warriors stand there (anyone's) | 2 | 2 |
+| Change | someone else rules it (or nobody, or someone new) | 3 | 4 |
+| Stillness | same warriors and buildings, and another faction has pieces there | 1 | 1 |
 
-One **fate omen** a turn, not tied to a clearing: name a *player* (a seat, never a faction type).
-- **Rising star:** that player scores the most points this round. 2 points (3 if it isn't the current leader).
-
-Wrong omens cost nothing, but that omen was wasted.
+- **Self-fulfilled** (your own battle, tent or move made it true): 1 point less.
+- **Fate omen** (3 or more players only), once a turn: name a *player* who'll score the most before your next turn.
+  2 points, 3 if they aren't leading now.
+- **Foreseen:** if you're attacked where your hidden Blood omen lies, reveal it: your seers deal +1 hit, and it still scores.
 
 ### Why it's interesting
-- **The table talk.** Everyone sees glowing eye sigils over clearings, so they start avoiding them ("don't attack L5, the
-  moths want blood there"). That avoidance is exactly what *Stillness* bets on.
-- **It gets stronger as the game gets busier.** With aggressive factions on the table, Blood and Ruin pay often. In
-  a calm game, Stillness and Rise do. The Tellers have to read the table, not a rulebook of one opponent.
-- **Nudging fate.** Reading palms, a Whisper card effect (hand a card to another player to tempt them), and their own
-  seers walking in to start a fight they predicted.
+- Everyone sees the closed eye sigils, so they avoid them, which is exactly what Stillness and the fate omen bet on.
+- In a violent game Blood and Ruin pay; in a quiet one Rise and Stillness. The Tellers read the table, not one rival.
+- Palm reading tells them who holds an ambush or can afford to build, so their guesses get better.
 
 ### How it fits the code
-- One file, `factions/tellers.js`, like the others.
-- Omens are tokens (`tk.tellers`) hidden with `viewToken`, as the Cats hide crates: other players see an omen but not
-  its type.
-- At placement the faction stores a snapshot of the clearing: warriors per faction, building count, tokens, ruler.
-  At reveal it compares that snapshot with the board now, and reads the core's log for battles and wrecks.
-- `min: 2`. The bot simulation balances it against every line-up like the other factions.
-- **One core addition:** a generic "building placed" log line from `K.build`, so Rise doesn't depend on any faction's own log.
+- One file, `factions/tellers.js`. Omens are tokens (`tk.tellers`) hidden with `viewToken`, like crates.
+- At placement it stores a snapshot of the clearing (warriors, buildings, ruler); at reveal it compares that with the
+  board and reads the core's log for battles and wrecks.
+- **One core addition:** `K.build` writes a generic "built" log line, so Rise doesn't depend on any faction's own log.
+- `min: 2`, `order: 4`. A TV guide channel (an omen placed, then coming true) and bot play for the simulation.
 
-### Balance knobs to test
-- Points per omen (the table above is a first guess); Stillness is the one most likely to be too easy.
-- Omens per tent.
-- Whether read palms should cost an action or be free once per turn.
+### Balance knobs to test first
+Points per omen; omens per tent; Stillness at 1 or 0; whether read palms costs an action; the two-player bonus.
 
 ### The look
-Moths in shawls with glowing eye-spots on their wings. Striped tents with a crystal ball glowing inside. Omens float above
-the clearing as slowly turning eye sigils, closed until revealed.
+Moths in shawls with glowing eye-spots on their wings. Striped tents with a crystal ball inside. Omens float over the
+clearing as slowly turning eye sigils, closed until revealed.
 
 ## Other faction ideas
-**Adapted from fan-made factions (mechanics only):**
-- **Bramble Market:** no warriors. Vines block alleys and hurt passers-by; night blooms score if left alone.
-- **Turtle Caravan:** the whole faction rides a giant tortoise market that walks a route around the map.
-- **Rooftop Revolution:** starts as a friendly protest and turns tyrannical; its rules change at 10 and 20 points.
 
-**New:**
-- **Night Watch:** programs its patrol route on cards each turn and must follow it, or falls into disarray.
-- **Peddler:** a lone wanderer with a cart and items; quests from stalls; allies with or betrays anyone.
-- **Pigeon Post:** delivers messages between clearings for points; sells what it overhears (peek at hands).
-- **Fireworks Crew:** builds a show over several turns that scores big and lights or wrecks a whole area.
-- **Noodle Guild:** feeds warriors; others buy meals and the Noodle Guild scores when they depend on it.
-- **Rats' Union:** lots of cheap warriors with their own hidden drain network under the alleys.
+### New (December 2026)
+- **Hungry Ghosts:** every warrior removed anywhere on the board (battles, traps, infection) feeds their pool. They
+  manifest ghosts from it in clearings where pieces died, haunt clearings (nobody can build there) and score at the end
+  of each round for every haunted clearing. Read only from the core's battle and removal log, so they work with anyone.
+- **Street Buskers:** a few performers who draw crowds. Once a turn a show pulls 1 warrior of each faction next door into
+  their clearing (if that faction rules where it stands). They score for big audiences: lots of warriors of different
+  factions in a busker's clearing at the end of their turn. Fights break out in crowds, which they don't mind.
+- **Tram Line:** lays track along alleys. On track anyone moves 2 alleys for one move, but riders hand the Tram a card
+  (their choice which). Scores for track joining corners of the map, and for fares collected.
+- **Rainmakers:** shift the weather. A rain cloud changes a clearing's suit until they move it, for everyone's crafting,
+  ambushes and suit costs (the core asks the map for the suit, so nothing faction-specific). Score when their shrines
+  sit in clearings whose current suit matches the shrine.
+- **Kite Flyers:** few warriors, but kites that fly over alleys (move 2, ignoring who rules) and see: any hidden token in a
+  clearing with a kite is shown to them (generic: the core reveals `viewToken` there). They score by spotting
+  (each new hidden token seen) and by dropping kites into battles as a surprise hit.
+
+### Earlier ideas, revisited with the current balance
+- **Night Watch:** plans a patrol route on cards each turn (a clearing per card suit) and must follow it in order,
+  arresting (removing) 1 warrior wherever it rules on the route. Breaking the route loses points. A good counter to the
+  Cats' smuggling and the Mycelium's spread, without touching their rules: it only removes warriors and stamps pests.
+- **Peddler:** one wandering cart and a few items. Quests from any faction's buildings (visit a building, pay a card,
+  score). Can join a battle on either side for a card, so it plays kingmaker in 3 or 4 player games: score it lower there.
+- **Rats' Union:** 20 cheap warriors and a hidden drain network: tunnels between clearings only they use. Rules
+  clearings by numbers, so it fights the Guild for ruling and squats the Mycelium's quiet clearings. Weak buildings.
+- **Fireworks Crew:** builds a show over several turns (stage pieces in one clearing), then sets it off: it scores big
+  and wrecks or scatters everything in that clearing and its neighbours, theirs included. Everyone can see it coming.
+- **Bramble Market:** no warriors at all, like the Mycelium but slower and sturdier. Vines block alleys (moving through
+  costs a warrior), night blooms score if left alone for a full round. Needs a different scoring hook than quiet
+  clearings so it doesn't play like the Mycelium.
+
+### Older notes
+**Adapted from fan-made factions (mechanics only):** Turtle Caravan (a walking market on a route), Rooftop Revolution
+(a protest that turns tyrannical at 10 and 20 points). **New:** Pigeon Post (deliveries, sells what it overhears),
+Noodle Guild (feeds others, scores when they depend on it).
 
 ## Other settings (from the first pitch)
 - **Sky Islands at War:** Sky Barons (airships on wind lanes) vs the Storm Cult (no warriors; squalls and storms).
