@@ -35,6 +35,7 @@
           else if (s.phase === "steal") a = { k: "steal", p: s.steal[0] };
           else if (s.phase === "roads") a = L.road.length ? { k: "road", e: L.road[0] } : null;
           else if (s.phase === "main") a = s.trade ? { k: "cancel" } : { k: "end" };
+          else if (s.phase === "sbp") a = { k: "pass" };
         }
         if (a && !R.apply(s, p, a)) { publish(); return }
       }
@@ -86,9 +87,10 @@
       if (v.phase === "setup") return v.setup.need === "stall" ? { verts: L.stall, color: col } : { edges: L.road, color: col };
       if (v.phase === "robber") return { hexes: L.robber };
       if (v.phase === "roads") return { edges: L.road, color: col };
-      if (v.phase === "main" && mode === "road") return { edges: L.road, color: col };
-      if (v.phase === "main" && mode === "stall") return { verts: L.stall, color: col };
-      if (v.phase === "main" && mode === "city") return { verts: L.city, color: col };
+      const bld = v.phase === "main" || v.phase === "sbp";
+      if (bld && mode === "road") return { edges: L.road, color: col };
+      if (bld && mode === "stall") return { verts: L.stall, color: col };
+      if (bld && mode === "city") return { verts: L.city, color: col };
       return null;
     }
 
@@ -113,6 +115,7 @@
         case "short": return `The bank ran short of ${RN(l[1])}: nobody gets it`;
         case "map": return `The island this game: ${esc((R.LAYOUTS[l[1]] || R.LAYOUTS.classic).n)}`;
         case "undo": return `${P(l[1])} took back their last build`;
+        case "sbp": return `${P(l[1])} may build now (special building phase)`;
         case "win": return `${P(l[1])} wins with ${l[2]} ${th.vp}!`;
       }
       return "";
@@ -153,7 +156,7 @@
       const scr = $("screen"); if (!scr) return;
       if (!turnEl) { turnEl = document.createElement("div"); turnEl.className = "yturn"; turnEl.setAttribute("role", "status"); scr.append(turnEl) }
       const c = v.players[o.seat].color;
-      turnEl.innerHTML = `<b>YOUR TURN</b><small>${v.phase === "setup" ? `Place a ${esc(th.piece.stall)}` : "Roll the dice"}</small>`;
+      turnEl.innerHTML = v.phase === "sbp" ? `<b>BUILD NOW</b><small>Special building phase: build or buy, then press Done</small>` : `<b>YOUR TURN</b><small>${v.phase === "setup" ? `Place a ${esc(th.piece.stall)}` : "Roll the dice"}</small>`;
       turnEl.style.setProperty("--c", c);
       turnEl.classList.remove("show"); void turnEl.offsetWidth; turnEl.classList.add("show");
       clearTimeout(turnT); turnT = setTimeout(() => turnEl.classList.remove("show"), 2200);
@@ -245,6 +248,7 @@
       for (const p of view.players) { p.color = /^#[0-9a-f]{6}$/i.test(p.color) ? p.color : "#888888"; p.name = String(p.name).slice(0, 14) }
       v = view; awayList = Array.isArray(away) ? away.filter(Number.isInteger) : [];
       const prevTurn = lastTurn; lastTurn = v.phase === "over" ? -1 : v.turn;
+      if (prevTurn !== lastTurn) err = "";   /* an old error doesn't carry into someone else's turn */
       let rolled = null; const got = [];
       for (const l of lines || []) {
         if (l[0] === "roll") { HexBoard.roll(l[2], l[3]); clatter(); rolled = l; got.length = 0 }
@@ -256,7 +260,7 @@
       }
       if (log.length > 120) log = log.slice(-120);
       if (v.phase !== "discard" || !v.discard[o.seat]) pickRes = pickRes && pickRes.kind === "discard" ? null : pickRes;
-      if (v.turn !== o.seat || v.phase !== "main") mode = null;
+      if (v.turn !== o.seat || (v.phase !== "main" && v.phase !== "sbp")) mode = null;
       render();
       if (rolled) showRoll(rolled, got);
       /* your turn: a pop-up on the board, a chime, and the tab title if you're looking elsewhere */
@@ -279,6 +283,7 @@
       else if (v.phase === "robber") st = myTurn ? `Move ${th.robber}: click an island` : `${esc(cur.name)} is moving ${th.robber}…`;
       else if (v.phase === "steal") st = myTurn ? "Take a card from…" : `${esc(cur.name)} is picking who to take a card from…`;
       else if (v.phase === "roads") st = myTurn ? `Place ${v.freeRoads} free ${v.freeRoads === 1 ? th.piece.road : th.pieces.road}` : `${esc(cur.name)} is building bridges…`;
+      else if (v.phase === "sbp") { const fromN = esc(v.players[v.sbp.from].name), nextN = esc(v.players[(v.sbp.from + 1) % v.n].name); st = myTurn ? (mode ? `Click a glowing spot to build a ${th.piece[mode]}` : "Your building phase: build or buy, then press Done") : `${esc(cur.name)} is building between turns…`; sub = `Special building phase: after ${fromN}'s turn, everyone else may build in turn before ${nextN} plays (no trading or cards).` }
       else if (v.phase === "main") st = myTurn ? (mode ? `Click a glowing spot to build a ${th.piece[mode]}` : "Build, trade, or end your turn") : `${esc(cur.name)}'s turn`;
       if (v.dice && v.phase !== "setup") sub = sub || `Last roll: ${v.dice[0]} + ${v.dice[1]} = ${v.dice[0] + v.dice[1]}`;
       if (awayList.length) sub += ` · ${awayList.map(i => esc(v.players[i].name)).join(", ")} left; their turns play themselves.`;
@@ -302,15 +307,15 @@
         if (o.host) A.push(`<button class="btn" data-x="back">Back to the lobby</button>`);
         A.push(`<button class="btn ghost" data-x="leave">${o.host ? "Close the table" : "Leave the table"}</button>`);
       } else {
-        const rollOk = myTurn && v.phase === "roll", mainOk = myTurn && v.phase === "main";
+        const rollOk = myTurn && v.phase === "roll", mainOk = myTurn && v.phase === "main", sbpOk = myTurn && v.phase === "sbp";
         A.push(`<button class="btn${rollOk ? "" : " ghost"}" data-x="roll" ${rollOk ? "" : "disabled"}><i class="fa-solid fa-dice" aria-hidden="true"></i> Roll</button>`);
         A.push(`<button class="btn sm ghost" data-x="trade" aria-pressed="${!!(pickRes && pickRes.kind === "trade")}" ${mainOk ? "" : "disabled"}>Trade</button>`);
-        A.push(`<button class="btn sm red" data-x="end" ${mainOk ? "" : "disabled"}>End turn</button>`);
-        if (myTurn && (v.phase === "main" || v.phase === "setup" || v.phase === "roads")) A.push(`<button class="btn sm ghost" data-x="undo" title="Take back your last build (Ctrl+Z)" ${v.canUndo ? "" : "disabled"}><i class="fa-solid fa-rotate-left" aria-hidden="true"></i> Undo build</button>`);
+        A.push(sbpOk ? `<button class="btn sm red" data-x="pass">Done building</button>` : `<button class="btn sm red" data-x="end" ${mainOk ? "" : "disabled"}>End turn</button>`);
+        if (myTurn && (v.phase === "main" || v.phase === "sbp" || v.phase === "setup" || v.phase === "roads")) A.push(`<button class="btn sm ghost" data-x="undo" title="Take back your last build (Ctrl+Z)" ${v.canUndo ? "" : "disabled"}><i class="fa-solid fa-rotate-left" aria-hidden="true"></i> Undo build</button>`);
       }
       setHTML($("gActs"), A.join(""));
       /* the build menu is always open, so everyone can plan: costs, what you can afford, and pieces left */
-      const L = v.legal, mainOk = myTurn && v.phase === "main";
+      const L = v.legal, mainOk = myTurn && (v.phase === "main" || v.phase === "sbp");
       const chips = c => c.map((n, r) => n ? `<span class="cc" style="background:${th.res[r].c}" title="${esc(RN(r))}">${n > 1 ? n + "×" : ""}${esc(RN(r))}</span>` : "").join("");
       const row = (key, label, cost, left, total, can, data) => {
         const afford = has(me.res, cost);
@@ -410,6 +415,7 @@
       switch (d.x) {
         case "roll": act({ k: "roll" }); break;
         case "end": act({ k: "end" }); pickRes = null; break;
+        case "pass": act({ k: "pass" }); mode = null; break;
         case "undo": act({ k: "undo" }); mode = null; break;
         case "buy": act({ k: "buy" }); break;
         case "trade": pickRes = pickRes && pickRes.kind === "trade" ? null : { kind: "trade", tab: lastTab, give: [0, 0, 0, 0, 0], want: [0, 0, 0, 0, 0], bg: null, bt: null }; render(); break;

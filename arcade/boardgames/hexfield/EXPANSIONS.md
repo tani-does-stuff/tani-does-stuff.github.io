@@ -42,8 +42,11 @@ conveyors to the buildings; Gunsmoke: a revolver-cylinder dice window and a stan
 
 ## Expansions (in build order)
 
-1. **5–6 players** (small): bigger maps, more pieces, and a special build phase after each turn so waiting
-   players can build. Every other expansion benefits.
+1. **5–6 players** (built): with 5 or 6 players the island grows (Grand Isle, Great Ring, Long Reach: 30 hexes,
+   11 docks; a small map picked in the lobby becomes Grand Isle), the wind-card deck grows to 34 (20 riders, 3 of
+   each other action card, 5 points), and after each turn everyone else gets a **special building phase** in
+   turn order: build roads, settlements, cities or buy cards, but no trading and no playing cards. You can only
+   win on your own turn (points built in the special phase count once your turn starts).
 2. **Event deck** (small, from the variant pack below, but useful early): a deck instead of dice that evens
    out the numbers, plus small events.
 3. **Far Reaches** (like Seafarers; medium–large): sea hexes around and between islands; a transport piece

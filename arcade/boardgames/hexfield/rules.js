@@ -7,6 +7,8 @@
   const COST = { road: [1, 1, 0, 0, 0], stall: [1, 1, 1, 1, 0], city: [0, 0, 0, 2, 3], dev: [0, 0, 1, 1, 1] };
   const SUPPLY = { road: 15, stall: 5, city: 4 };
   const DECK = { knight: 14, vp: 5, roads: 2, plenty: 2, monopoly: 2 };
+  /* 5-6 players: more riders and one more of each other action card */
+  const DECK6 = { knight: 20, vp: 5, roads: 3, plenty: 3, monopoly: 3 };
   const TERRAIN = { wood: 4, brick: 3, wool: 4, grain: 4, ore: 3, desert: 1 };
   const TRES = { wood: 0, brick: 1, wool: 2, grain: 3, ore: 4 };
   const NUMS = [2, 3, 3, 4, 4, 5, 5, 6, 6, 8, 8, 9, 9, 10, 10, 11, 11, 12];
@@ -31,8 +33,14 @@
     delta: { n: "Delta", d: "A big triangle narrowing to a point.", h: (() => { const o = []; for (let q = 0; q < 6; q++) for (let r = 0; r < 6 - q; r++) o.push([q, r]); return o })() },
     hourglass: { n: "Hourglass", d: "Two wide halves pinched in the middle.", h: crow([5, 4, 3, 4, 5]) },
     serpent: { n: "Serpent", d: "A long winding island, two hexes wide.", h: rows(["xxxx....", "xxxxx...", "...xx...", "...xxx..", "....xxxx", "....xxxx"]) },
-    coast: { n: "Long Coast", d: "A wide strip of land, three rows deep.", h: rows(["xxxxxxx", "xxxxxx", "xxxxxxx"]) }
+    coast: { n: "Long Coast", d: "A wide strip of land, three rows deep.", h: rows(["xxxxxxx", "xxxxxx", "xxxxxxx"]) },
+    /* big islands for 5 and 6 players (30 hexes) */
+    grand: { n: "Grand Isle", d: "The round island, grown for 5 or 6 players.", h: crow([3, 4, 5, 6, 5, 4, 3]), big: true },
+    ring: { n: "Great Ring", d: "A wide ring of land around an open middle, for 5 or 6 players.", h: disc([0, 0], 3).filter(h => hdist(h, [0, 0]) > 1), big: true },
+    reach: { n: "Long Reach", d: "Four long rows of land, for 5 or 6 players.", h: rows(["xxxxxxx", "xxxxxxxx", "xxxxxxx", "xxxxxxxx"]), big: true }
   };
+  /* which maps suit a number of players: the big ones need 5 or 6 */
+  const mapsFor = n => Object.keys(LAYOUTS).filter(id => !!LAYOUTS[id].big === (n >= 5));
 
   /* ---------- geometry: the hexes, their corners (vertices) and sides (edges) ---------- */
   function geometry(axial) {
@@ -102,7 +110,7 @@
   }
   /* docks: spread along the coast, each as far from the others as it can be */
   function placeDocks(g, rnd) {
-    const coast = g.coast, n = Math.max(7, Math.min(g.hexes.length >= 21 ? 10 : 9, Math.round(coast.length * 9 / 30)));
+    const coast = g.coast, n = Math.max(7, Math.min(g.hexes.length >= 28 ? 11 : g.hexes.length >= 21 ? 10 : 9, Math.round(coast.length * 9 / 30)));
     const types = shuffle([0, 1, 2, 3, 4].concat(Array(n - 5).fill(-1)), rnd);
     if (g === G) { const off = Math.floor(rnd() * 3); return types.map((type, k) => ({ e: coast[(Math.round(k * coast.length / n) + off) % coast.length], type })) }
     const E = g.edges, d2 = (a, b) => (E[a].mx - E[b].mx) ** 2 + (E[a].mz - E[b].mz) ** 2;
@@ -140,20 +148,21 @@
   function newGame(players, opts, rand) {
     rand = rand || cryptoRand;
     opts = Object.assign({ board: "random", layout: "classic", target: 10, friendly: false }, opts || {});
-    const ids = Object.keys(LAYOUTS);
-    const layout = LAYOUTS[opts.layout] ? opts.layout : ids[Math.floor(rand() * ids.length)];
+    const ids = Object.keys(LAYOUTS), n = players.length, big = n >= 5, fit = mapsFor(n);
+    /* 5 or 6 players need a big island: a small map (or "random") becomes one of the big ones, and the other way round */
+    const layout = fit.includes(opts.layout) ? opts.layout : LAYOUTS[opts.layout] ? (big ? "grand" : "classic") : fit[Math.floor(rand() * fit.length)];
     const g = geoOf(layout);
     const board = makeBoard(opts.board === "balanced" ? rngFrom(20261203 + ids.indexOf(layout)) : rand, g);
-    const n = players.length;
     const s = {
-      v: 1, opts, n, layout,
+      v: 1, opts, n, layout, big,
       players: players.map((p, i) => ({ seat: i, name: p.name, color: p.color, res: [0, 0, 0, 0, 0], dev: [], knights: 0, left: { road: SUPPLY.road, stall: SUPPLY.stall, city: SUPPLY.city } })),
       hexes: board.hexes, ports: board.ports,
       robber: board.hexes.findIndex(h => h.t === "desert"),
       vert: g.verts.map(() => null),          /* {p, city} */
       edge: g.edges.map(() => -1),            /* owner seat */
       bank: Array(5).fill(Math.max(19, Math.round(g.hexes.length))),
-      deck: shuffle(Object.entries(DECK).flatMap(([k, c]) => Array(c).fill(k)), rand),
+      deck: shuffle(Object.entries(big ? DECK6 : DECK).flatMap(([k, c]) => Array(c).fill(k)), rand),
+      sbp: null,                              /* 5-6 players: the special building phase between turns */
       phase: "setup", turn: 0, turnNo: 0, setup: { step: 0, order: [...Array(n).keys(), ...[...Array(n).keys()].reverse()], need: "stall", last: -1 },
       dice: null, discard: {}, steal: [], devPlayed: false, freeRoads: 0, afterRobber: "main",
       longest: { p: -1, len: 0 }, army: { p: -1, n: 0 }, trade: null, tradeId: 0, winner: -1, log: [["map", layout]]
@@ -225,7 +234,7 @@
   }
   function checkWin(s) {
     const p = s.turn;
-    if (s.phase !== "over" && vpTotal(s, p) >= s.opts.target) { s.phase = "over"; s.winner = p; s.log.push(["win", p, vpTotal(s, p)]) }
+    if (s.phase !== "over" && s.phase !== "sbp" && vpTotal(s, p) >= s.opts.target) { s.phase = "over"; s.winner = p; s.log.push(["win", p, vpTotal(s, p)]) }
   }
   function produce(s, roll) {
     const want = s.players.map(() => [0, 0, 0, 0, 0]);
@@ -243,8 +252,11 @@
     }
   }
   function nextTurn(s) {
-    s.turn = (s.turn + 1) % s.n; s.turnNo++; s.phase = "roll"; s.dice = null; s.devPlayed = false; s.trade = null; s.freeRoads = 0;
+    s.turn = (s.turn + 1) % s.n; s.turnNo++; s.phase = "roll"; s.dice = null; s.devPlayed = false; s.trade = null; s.freeRoads = 0; s.sbp = null;
+    checkWin(s);   /* points built in the special building phase count from your own turn */
   }
+  /* 5-6 players: after a turn ends, everyone else in turn may build (roads, buildings, cards) but not trade or play cards */
+  const building = s => s.phase === "main" || s.phase === "sbp";
   function robberTargets(s) {
     let opts = s.hexes.map((_, i) => i).filter(i => i !== s.robber);
     if (s.opts.friendly) {
@@ -339,7 +351,7 @@
           return "";
         }
         const free = s.phase === "roads" && s.freeRoads > 0;
-        if (s.phase !== "main" && !free) return "Not now.";
+        if (!building(s) && !free) return "Not now.";
         if (!me.left.road) return "You're out of bridges.";
         if (!free && !has(me.res, COST.road)) return "You need more resources.";
         if (!Number.isInteger(a.e) || !Gs(s).edges[a.e] || !roadOk(s, p, a.e)) return "You can't build there.";
@@ -350,7 +362,7 @@
         return "";
       }
       case "stall": {
-        if (s.phase !== "main") return "Not now.";
+        if (!building(s)) return "Not now.";
         if (!me.left.stall) return "You're out of buildings of that kind.";
         if (!has(me.res, COST.stall)) return "You need more resources.";
         if (!Number.isInteger(a.v) || !Gs(s).verts[a.v] || !stallOk(s, p, a.v)) return "You can't build there.";
@@ -359,7 +371,7 @@
         return "";
       }
       case "city": {
-        if (s.phase !== "main") return "Not now.";
+        if (!building(s)) return "Not now.";
         if (!me.left.city) return "You're out of those.";
         if (!has(me.res, COST.city)) return "You need more resources.";
         if (!Number.isInteger(a.v) || !Gs(s).verts[a.v] || !cityOk(s, p, a.v)) return "Upgrade one of your own buildings.";
@@ -368,7 +380,7 @@
         return "";
       }
       case "buy": {
-        if (s.phase !== "main") return "Not now.";
+        if (!building(s)) return "Not now.";
         if (!s.deck.length) return "The deck is empty.";
         if (!has(me.res, COST.dev)) return "You need more resources.";
         pay(s, p, COST.dev); const k = s.deck.pop(); me.dev.push({ k, t: s.turnNo });
@@ -450,7 +462,19 @@
       }
       case "end": {
         if (s.phase !== "main") return s.phase === "roll" ? "Roll first." : "Finish what you're doing first.";
-        s.log.push(["end", p]); nextTurn(s);
+        s.log.push(["end", p]);
+        if (s.big && s.n > 1) {
+          const order = [...Array(s.n - 1).keys()].map(k => (p + 1 + k) % s.n);
+          s.sbp = { from: p, order, i: 0 }; s.trade = null; s.phase = "sbp"; s.turn = order[0];
+          s.log.push(["sbp", s.turn]);
+        } else nextTurn(s);
+        return "";
+      }
+      case "pass": {                                      /* done with the special building phase */
+        if (s.phase !== "sbp") return "Not now.";
+        const b = s.sbp; b.i++;
+        if (b.i < b.order.length) { s.turn = b.order[b.i]; s.log.push(["sbp", s.turn]) }
+        else { s.turn = b.from; nextTurn(s) }
         return "";
       }
     }
@@ -468,8 +492,8 @@
       return out;
     }
     if (s.phase === "robber") { out.robber = robberTargets(s); return out }
-    if (s.phase === "roads" || (s.phase === "main" && has(me.res, COST.road) && me.left.road)) out.road = Gs(s).edges.map((_, e) => e).filter(e => roadOk(s, p, e));
-    if (s.phase === "main") {
+    if (s.phase === "roads" || (building(s) && has(me.res, COST.road) && me.left.road)) out.road = Gs(s).edges.map((_, e) => e).filter(e => roadOk(s, p, e));
+    if (building(s)) {
       if (has(me.res, COST.stall) && me.left.stall) out.stall = Gs(s).verts.map((_, v) => v).filter(v => stallOk(s, p, v));
       if (has(me.res, COST.city) && me.left.city) out.city = Gs(s).verts.map((_, v) => v).filter(v => cityOk(s, p, v));
     }
@@ -487,6 +511,7 @@
       })),
       hexes: s.hexes, ports: s.ports, robber: s.robber, vert: s.vert, edge: s.edge, bank: s.bank, deck: s.deck.length,
       phase: s.phase, turn: s.turn, turnNo: s.turnNo, setup: s.phase === "setup" ? { need: s.setup.need, last: s.setup.last, round: s.setup.step < s.n ? 1 : 2 } : null,
+      big: !!s.big, sbp: s.sbp ? { from: s.sbp.from, left: s.sbp.order.length - s.sbp.i - 1 } : null,
       dice: s.dice, discard: s.discard, steal: s.steal, devPlayed: s.devPlayed, freeRoads: s.freeRoads,
       longest: s.longest, army: s.army, trade: s.trade, winner: s.winner,
       rates: rates(s, p), legal: legal(s, p), canUndo: !!(s.undo && s.undo.p === p && s.turn === p && s.phase !== "over")
@@ -499,5 +524,5 @@
     return line;
   }
 
-  root.HexRules = { G, LAYOUTS, geo: geoOf, RES, COST, SUPPLY, DECK, TRES, newGame, apply, view, viewLog, legal, vpTotal, vpPublic, longestRoad, rates };
+  root.HexRules = { G, LAYOUTS, mapsFor, geo: geoOf, RES, COST, SUPPLY, DECK, DECK6, TRES, newGame, apply, view, viewLog, legal, vpTotal, vpPublic, longestRoad, rates };
 })(typeof window !== "undefined" ? window : globalThis);

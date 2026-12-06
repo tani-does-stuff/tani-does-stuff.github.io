@@ -262,6 +262,8 @@
   window.HexBoard = {
     /* v: a HexRules view; th: a theme; hl: {verts, edges, hexes, color} to light up */
     show(v, th) { theme = th; const key = JSON.stringify([th && th.name, v.layout, v.hexes, v.ports]); if (key !== built) { G = R.geo(v.layout || "classic"); root.scale.setScalar(S * Math.min(1, 5.8 / G.w, 4.4 / G.d)); buildStatic(v); built = key } root.visible = true; tray.visible = true; layer.hidden = false; dice.forEach(d => { d.visible = !!v.dice }) },
+    /* a preview of the island on the lobby table: no dice, no pieces, nothing to click */
+    preview(v, th) { this.show(v, th); layer.hidden = true; tray.visible = false; dice.forEach(d => { d.visible = false }); buildPieces(v); buildMarks(null) },
     hide() { root.visible = false; tray.visible = false; layer.hidden = true; dice.forEach(d => { d.visible = false }); picks = []; marks.clear() },
     update(v, hl) { buildPieces(v); buildMarks(hl); if (v.dice && !rollT) dice.forEach((d, i) => { const u = UP[v.dice[i]]; d.rotation.set(u[0], d.rotation.y, u[2]) }) },
     roll, onPick(f) { onPick = f }

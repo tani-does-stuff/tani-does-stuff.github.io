@@ -32,8 +32,8 @@
     <text x="75" y="100" font-family="Archivo Black,Arial Black,sans-serif" font-size="44" fill="#7d7064" text-anchor="middle">?</text>
     <text x="75" y="140" font-family="Archivo,Arial,sans-serif" font-weight="700" font-size="11" fill="#a89878" text-anchor="middle">more games soon</text></svg>`;
   const GAMES = {
-    hexfield: { title: "Hexfield", tag: "trade · build · settle", min: 3, max: 4, time: "60–90 min", cover: hexCover, spine: 0xc0392b, playable: true,
-      blurb: "Settle hex islands, trade with the table, build roads and towns, and race to ten points. Four themes: Sky Islands, Neon Sprawl, Planet Foundry and Gunsmoke Gulch." },
+    hexfield: { title: "Hexfield", tag: "trade · build · settle", min: 3, max: 6, def: 4, time: "60–90 min", cover: hexCover, spine: 0xc0392b, playable: true,
+      blurb: "Settle hex islands, trade with the table, build roads and towns, and race to ten points. Four themes: Sky Islands, Neon Sprawl, Planet Foundry and Gunsmoke Gulch. 3 to 6 players: with 5 or 6 the island grows and everyone gets a building phase between turns." },
     nightmarket: { title: "Night Market", tag: "pick a faction · 2 to 4 players", min: 2, max: Math.min(4, (window.NM && NM.ROSTER.length) || 2),   /* seats grow with the roster, up to 4 */ time: "45–75 min", cover: nmCover, spine: 0x2a2440, playable: true, table: "long",
       blurb: "Every faction plays by its own rules: pick yours. The Lantern Guild builds stalls and lights up the streets; the Alley Cats smuggle crates through the dark (some are decoys); the Mycelium spreads spores and takes over warriors. Any line-up for 2 to 4 players." }
   };
@@ -107,7 +107,7 @@
     const g = GAMES[picked];
     $("hostH").textContent = `Host a table of ${g.title}`;
     const seg = $("hostSeats");
-    seg.innerHTML = Array.from({ length: g.max - g.min + 1 }, (_, i) => g.min + i).map(n => `<button data-v="${n}" aria-pressed="${n === g.max}">${n}</button>`).join("");
+    seg.innerHTML = Array.from({ length: g.max - g.min + 1 }, (_, i) => g.min + i).map(n => `<button data-v="${n}" aria-pressed="${n === (g.def || g.max)}">${n}</button>`).join("");
     seg.onclick = e => { const b = e.target.closest("button"); if (b) seg.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)) };
     say($("hostMsg"), "", 1);
     show("pHost");
@@ -189,10 +189,22 @@
     const poly = h => [...Array(6)].map((_, i) => { const a = Math.PI / 180 * (60 * i - 30); return (h.x + r * Math.cos(a)).toFixed(2) + "," + (h.z + r * Math.sin(a)).toFixed(2) }).join(" ");
     return `<svg viewBox="${-w} ${-d} ${2 * w} ${2 * d}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${G.hexes.map(h => `<polygon points="${poly(h)}"/>`).join("")}</svg>`;
   };
-  $("hxLayout").innerHTML = Object.entries(HexRules.LAYOUTS).map(([id, l]) => `<button type="button" role="radio" data-v="${id}" title="${esc(l.d)}" aria-checked="${id === HX.layout}">${mapSvg(id)}${esc(l.n)}</button>`).join("")
+  $("hxLayout").innerHTML = Object.entries(HexRules.LAYOUTS).map(([id, l]) => `<button type="button" role="radio" data-v="${id}" title="${esc(l.d)}" aria-checked="${id === HX.layout}">${l.big ? `<span class="big56">5–6</span>` : ""}${mapSvg(id)}${esc(l.n)}</button>`).join("")
     + `<button type="button" role="radio" data-v="random" title="A different island every game" aria-checked="${HX.layout === "random"}"><span class="rnd" aria-hidden="true">?</span>Random</button>`;
   $("hxLayout").onclick = e => { const b = e.target.closest("button[data-v]"); if (!b) return; HX.layout = b.dataset.v; $("hxLayout").querySelectorAll("button").forEach(x => x.setAttribute("aria-checked", x === b)); $("hxLayoutD").textContent = layoutNote(HX.layout); lobbyOut() };
-  const layoutNote = id => id === "random" ? "A different island shape every game." : (HexRules.LAYOUTS[id] || HexRules.LAYOUTS.classic).d + ` ${HexRules.geo(id).hexes.length} islands.`;
+  const layoutNote = id => (id === "random" ? "A different island shape every game, sized for the number of players." : (HexRules.LAYOUTS[id] || HexRules.LAYOUTS.classic).d + ` ${HexRules.geo(id).hexes.length} islands.`)
+    + (id === "random" ? "" : HexRules.LAYOUTS[id] && HexRules.LAYOUTS[id].big ? " With 3 or 4 players the game uses Classic instead." : " With 5 or 6 players the game uses Grand Isle instead.");
+  /* the island on the table while everyone sits down: the picked theme and map (random ones show an example) */
+  let prevKey = "", prevSeed = 1;
+  function hxPreview(opts, n) {
+    if (!window.HexBoard || !HexBoard.preview) return;
+    n = Math.max(3, Math.min(6, n));
+    const key = JSON.stringify([opts.theme, opts.layout, opts.board, n]);
+    if (key !== prevKey) { prevKey = key; prevSeed = 1 + Math.floor(Math.random() * 1e9) }
+    let sd = prevSeed; const rnd = () => { sd = sd + 0x6D2B79F5 >>> 0; let t = sd; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296 };
+    const s = HexRules.newGame(Array.from({ length: n }, (_, i) => ({ name: "Seat " + (i + 1), color: "#888888" })), { layout: opts.layout, board: opts.board }, rnd);
+    HexBoard.preview(HexRules.view(s, 0), HexThemes[opts.theme] || HexThemes.sky);
+  }
   $("hxLayoutD").textContent = layoutNote(HX.layout);
   for (const [id, key, num] of [["hxBoard", "board", false], ["hxTarget", "target", true]]) $(id).onclick = e => { const b = e.target.closest("button"); if (!b) return; $(id).querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); HX[key] = num ? +b.dataset.v : b.dataset.v; lobbyOut() };
   $("hxFriendly").onchange = e => { HX.friendly = e.target.checked; lobbyOut() };
@@ -277,7 +289,8 @@
       if (p.g) { const k = document.createElement("button"); k.className = "x"; k.textContent = "Kick"; k.onclick = () => { room.H.kick(p.g); room.H.blocked.add(p.g.conn.peer) }; li.append(k) }
       who.append(li);
     }
-    table3d(ps, room.max, 0, room.game, false);
+    table3d(ps, room.max, 0, room.game, false, room.game === "hexfield");
+    if (room.game === "hexfield") hxPreview(HX, ps.length); else HexBoard.hide();
     swatches($("hostSw"), room.me.c, taken(), c => { room.me.c = c; renderRoom(); lobbyOut() });
     const need = Math.max(0, g.min - ps.length), waiting = ps.filter(p => !p.r).map(p => p.n);
     $("startGo").disabled = need > 0 || waiting.length > 0;
@@ -287,6 +300,7 @@
     if (!room || !room.H) return;
     const ps = seated().map(p => ({ n: p.n, c: p.c, r: p.r, h: p.h }));
     room.H.inside().forEach((g, i) => room.H.send(g, { t: "lobby", game: room.game, max: room.max, players: ps, you: i + 1, opts: room.game === "hexfield" ? HX : room.game === "nightmarket" ? nmOpts(false) : null }));
+    if (room.game === "hexfield" && !room.playing) hxPreview(HX, ps.length);
   }
   $("lock").onchange = e => { if (room) room.H.locked = e.target.checked };
   $("newCode").onclick = () => { if (!room) return; $("roomCode").textContent = "····-····"; room.H.rotate() };
@@ -394,7 +408,7 @@
       $("waitH").textContent = `You're at the ${g.title} table`;
       $("waitP").textContent = "Pick a colour and say when you're ready. The host starts the game." + (d.opts && d.game === "hexfield" ? ` (${hxSummary({ theme: String(d.opts.theme), layout: String(d.opts.layout), board: d.opts.board === "balanced" ? "balanced" : "random", target: N.num(d.opts.target, 3, 20) ? d.opts.target | 0 : 10, friendly: !!d.opts.friendly })})` : "");
       $("gExtra").hidden = false;
-      table3d(ps, max, you, d.game, false);
+      table3d(ps, max, you, d.game, false, d.game === "hexfield");
       $("nmWhoG").hidden = d.game !== "nightmarket";
       if (d.game === "nightmarket") {
         /* the host sends everyone's pick; keep only known factions */
@@ -407,6 +421,7 @@
       swatches($("guestSw"), mine, ps.map(p => p.c), c => room.G.send({ t: "col", c }));
       $("ready").checked = !!(ps[you] && ps[you].r);
       show("pWait");
+      if (d.game === "hexfield" && d.opts) hxPreview({ theme: HexThemes[d.opts.theme] ? String(d.opts.theme) : "sky", layout: HexRules.LAYOUTS[d.opts.layout] ? String(d.opts.layout) : "random", board: d.opts.board === "balanced" ? "balanced" : "random" }, ps.length);
     }
   }
   $("ready").onchange = e => { if (room && room.G) room.G.send({ t: "rdy", r: e.target.checked }) };
