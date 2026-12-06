@@ -172,8 +172,8 @@
     const b = R.F[f] && R.F[f].rules.buildings && R.F[f].rules.buildings[k]; if (b) return b.n;
     return (a.tokenNames && a.tokenNames[k]) || k;
   }
-  function infoHTML(d) {
-    const v = lastV, P = R.CL[d.c], where = `${SUIT[P.s].n} clearing ${d.c + 1}`, me = v && v.fac, f = d.f;
+  function infoHTML(d, vv) {
+    const v = vv || lastV, P = R.CL[d.c], where = `${SUIT[P.s].n} clearing ${d.c + 1}`, me = v && v.fac, f = d.f;
     const fn = ART(f).info && ART(f).info[d.k]; if (!fn) return "";
     const txt = fn(Object.assign({ suit: SUIT[P.s].n }, d), v), tag = me ? (f === me ? "yours" : "theirs") : FN(f);
     return `<b>${pieceName(f, d.k)}</b> <small style="color:${FCSS(f)}">${FN(f)}${me ? ` · ${tag}` : ""}</small><small>${where}</small><span>${txt}</span>`;
@@ -193,8 +193,8 @@
   let ovr = null;   /* the clearing whose overview is open */
   const sb = i => `<i class="su" style="background:${SUIT[R.CL[i].s].css}">${SUIT[R.CL[i].s].n[0]}${i + 1}</i>`;
   const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
-  function overviewHTML(i) {
-    const v = lastV; if (!v) return "";
+  function overviewHTML(i, vv) {
+    const v = vv || lastV; if (!v) return "";
     const P = R.CL[i], c = v.cl[i], me = v.fac, facs = v.facs;
     const bdef = b => (R.F[b.f] && R.F[b.f].rules.buildings[b.t]) || {};
     const cnt = facs.map(f => [f, war(c, f) + c.b.filter(b => b.f === f).length]).filter(x => x[1]).sort((a, b) => b[1] - a[1]), top = cnt.length ? cnt[0][1] : 0;
@@ -290,6 +290,8 @@
     },
     hide() { ovr = null; pinned = false; setHover(null); if (root.visible) BAR.ctx.boardCam(null); root.visible = false; tray.visible = false; layer.hidden = true; dice.forEach(d => { d.visible = false }) },
     minis, css: FCSS,
+    /* the same explanations the board shows, for any view (the TV guide uses them) */
+    info: (d, v) => infoHTML(d, v), overview: (i, v) => overviewHTML(i, v), pieceName,
     update, onPick(f) { onPick = f },
     roll(a, b) { rollV = [a, b]; rollT = matchMedia("(prefers-reduced-motion: reduce)").matches ? .01 : .7 }
   };
