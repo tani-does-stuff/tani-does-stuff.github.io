@@ -1,7 +1,7 @@
 /* The Fortune Tellers: a troupe of fortune-telling moths. They barely fight. They place hidden omens on clearings,
    predicting what will happen there before their next turn, and score the ones that come true.
    Every omen is about what all factions do (battles, buildings, warriors, ruling), checked by comparing a snapshot
-   of the clearing with the board, so the Tellers work the same against any line-up. Tokens never count. */
+   of the clearing with the board, so the Tellers work the same against any line-up. Tokens only count for Rise. */
 (function (root) {
   "use strict";
   const NM = root.NM;
@@ -34,9 +34,9 @@
   /* did the omen come true? returns {ok, self} */
   function judge(s, o, K) {
     const i = o.c, now = snap(s, i, K), was = o.snap, L = s.log.slice(o.at);
-    const lost = was.b.filter(x => { const k = now.b.indexOf(x); return k < 0 }).length + Math.max(0, was.b.length - now.b.length) > 0
-      || was.b.some(x => was.b.filter(y => y === x).length > now.b.filter(y => y === x).length);
-    const gained = now.b.some(x => now.b.filter(y => y === x).length > was.b.filter(y => y === x).length);
+    /* buildings compared as multisets: one of a kind gone (wrecked or stolen), or one more of a kind (built) */
+    const count = (a, x) => a.filter(y => y === x).length;
+    const lost = was.b.some(x => count(was.b, x) > count(now.b, x)), gained = now.b.some(x => count(now.b, x) > count(was.b, x));
     switch (o.t) {
       case "blood": { const bs = L.filter(l => l[0] === "battle" && l[2] === i); return { ok: bs.length > 0, self: bs.length > 0 && bs.every(l => l[1] === "tellers") } }
       case "ruin": { const ds = L.filter(l => l[0] === "destroy" && l[3] === i); return { ok: lost, self: lost && ds.length > 0 && ds.every(l => l[1] === "tellers") } }
@@ -303,8 +303,8 @@
       ["With 3 or more factions", ["<b>Fate</b> (free, once a turn): name another player who'll score the most before your next turn (a tie doesn't count). 1 point, or 2 if they aren't leading now."]]],
     tag: "Tricky · reading people", line: "Predicts the future, then nudges it.",
     pts: ["Hidden omens score when what they predict comes true", "Tents mean more omens, cards and crafting", "Barely fights: reads the table instead"],
-    pix: ["................", "..mm........mm..", ".mmmm......mmmm.", ".mEmmm.ss.mmmEm.", ".mmmmm.ss.mmmmm.", "..mmmm.ss.mmmm..", "...mm.cccc.mm...", "......cccc......", "......cccc......", "......c..c......", "......c..c......", "................", "................", "................", "................", "................"],
-    pal: { m: "#e86ab0", E: "#fff2b0", c: "#c89ab0" }
+    pix: ["................", ".mm..........mm.", "mmmm..a..a..mmmm", "mEmmm..aa..mmmEm", "mmmmmm.cc.mmmmmm", ".mmmmmsccsmmmmm.", "..mmmmsccsmmmm..", "...mmm.cc.mmm...", "..mmmm.cc.mmmm..", ".mmEmm.cc.mmEmm.", ".mmmm..cc..mmmm.", "..mm...cc...mm..", ".......cc.......", "................", "................", "................"],
+    pal: { m: "#e86ab0", E: "#fff2b0", c: "#c89ab0", a: "#3a2a4a" }
   };
   NM.register(def);
 })(typeof window !== "undefined" ? window : globalThis);
