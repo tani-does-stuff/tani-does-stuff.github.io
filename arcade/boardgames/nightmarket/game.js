@@ -12,6 +12,8 @@
   const FN = f => R.F[f] ? R.F[f].name : f;
   const UI = f => (R.F[f] && R.F[f].ui) || {};
   const ART = f => (R.F[f] && R.F[f].art) || {};
+  /* the faction's 16x16 pixel icon, from its lobby card */
+  const pix = f => { const card = R.F[f].card || {}, C = Object.assign({ s: ART(f).css }, card.pal || {}); let r = ""; (card.pix || []).forEach((row, y) => [...row].forEach((ch, x) => { if (C[ch]) r += `<rect x="${x}" y="${y}" width="1" height="1" fill="${C[ch]}"/>` })); return `<svg viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges">${r}</svg>` };
 
   /* ---------- host ---------- */
   function Host(players, opts, deliver) {
@@ -219,7 +221,10 @@
       /* score */
       setHTML($("nmScore"), v.facs.map(x => `<div class="nms${turnF === x && v.phase !== "over" ? " turn" : ""}"><span class="who"><span class="dot" style="background:${cols[x]}"></span><b>${esc(FN(x))}</b> <small>${pname(x)} · ${v.handCount[x]} cards</small></span><span class="bar"><i style="width:${Math.min(100, v.score[x] / R.WIN * 100)}%;background:${ART(x).css}"></i></span><b class="pt">${v.score[x]} / ${R.WIN}</b></div>`).join(""));
       /* faction board */
-      setHTML($("nmFac"), `<div class="nmf" style="border-left:10px solid ${ART(f).css}"><h3>${esc(FN(f))}</h3>${u.panel ? u.panel(X()) : ""}${F.fx.length ? `<p>Lasting: ${F.fx.map(e => esc(R.EFFECTS[e].n)).join(", ")}</p>` : ""}</div>`);
+      const th = u.theme || {}, stats = u.stats ? u.stats(X()) : [];
+      $("pNM").className = `panel nmth ${th.cls || ""}${th.dark ? " dark" : ""}`;
+      $("pNM").style.setProperty("--fac", ART(f).css);
+      setHTML($("nmFac"), `<div class="nmf"><div class="nmfh"><span class="nmfi">${pix(f)}</span><span><h3>${esc(FN(f))}</h3>${th.motto ? `<i class="motto">${esc(th.motto)}</i>` : ""}</span></div>${stats.length ? `<div class="nmst">${stats.map(([ic, k, n]) => `<div class="st"><i class="fa-solid fa-${ic}" aria-hidden="true"></i><b>${esc(String(n))}</b><small>${esc(k)}</small></div>`).join("")}</div>` : ""}<div class="nmfb">${u.panel ? u.panel(X()) : ""}${F.fx.length ? `<p>Lasting: ${F.fx.map(e => esc(R.EFFECTS[e].n)).join(", ")}</p>` : ""}</div></div>`);
       /* hand */
       const can = myTurn(), pipName = R.F[f].rules.pipName || "crafting buildings";
       setHTML($("nmHand"), v.hand.length ? v.hand.map(c => cardHTML(c, can && c.t !== "ambush" ? `<button class="btn sm" data-craft="${c.id}" ${canCraft(c) ? "" : "disabled"} title="Uses free ${pipName} of these suits">Craft</button>` : "")).join("") : `<p class="note">No cards.</p>`);

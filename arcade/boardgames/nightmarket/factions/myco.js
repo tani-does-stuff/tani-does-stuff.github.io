@@ -101,6 +101,9 @@
   const vsp = (v, i) => v.cl[i].tk.myco || 0;
   const vroots = v => v.cl.map((c, i) => vsp(v, i) || c.b.some(b => b.f === "myco") ? i : -1).filter(i => i >= 0);
   def.ui = {
+    /* the player board: damp loam, glowing spores */
+    theme: { cls: "th-myco", dark: true, motto: "Patience. Everything rots eventually." },
+    stats: x => { const m = x.F, grow = x.v.turn === "myco" ? m.grow : def.rules.growth(m); return [["seedling", "Growth", grow], ["virus", "Spores", m.spores], ["umbrella", "Mushrooms", `${m.mushrooms}/${MPTS.length}`], ["moon", "Quiet", m.quiet], ["person-walking", "Thralls", m.supply]] },
     canMove: x => x.v.acts > 0 && x.v.cl.some(c => c.w.myco),
     buttons(x) {
       x.btn("spore", `${FA("virus")} Grow (${x.F.grow})`, x.F.grow > 0, "Free: a spore next to your spores or mushrooms");
@@ -133,8 +136,7 @@
     tips: { spore: "Pick a highlighted clearing next to your spores or mushrooms.", jump: "Pick a clearing up to two alleys from your spores.", bloom: `Pick a clearing with ${BLOOM}+ spores and a free slot.`, infect: "Pick a mushroom with enemy warriors." },
     panel(x) {
       const m = x.F, grow = x.v.turn === "myco" ? m.grow : def.rules.growth(m);
-      return `<p>Growth: <b>${grow}</b> spore${grow === 1 ? "" : "s"}${x.v.turn === "myco" ? " left" : " next turn"} · mushrooms ${m.mushrooms}/${MPTS.length} · ${m.spores} spores and ${m.supply} thralls in reserve</p>
-        <p>Next mushroom scores <b>+${MPTS[Math.min(m.mushrooms, MPTS.length - 1)]}</b> · quiet clearings now: <b>${m.quiet}</b> (scores +${Math.floor(m.quiet / m.perQuiet)} at the end of your turn; 1 per ${m.perQuiet})</p>
+      return `        <p>Next mushroom scores <b>+${MPTS[Math.min(m.mushrooms, MPTS.length - 1)]}</b> · quiet clearings now: <b>${m.quiet}</b> (scores +${Math.floor(m.quiet / m.perQuiet)} at the end of your turn; 1 per ${m.perQuiet})</p>
         <p class="note">Growth places free spores next to your spores or mushrooms. ${BLOOM} spores in a clearing with a free slot can bloom a mushroom. Mushrooms infect enemy warriors into thralls. A quiet clearing has spores, no light, and nothing of any other faction.</p>`;
     },
     words(l, x) {

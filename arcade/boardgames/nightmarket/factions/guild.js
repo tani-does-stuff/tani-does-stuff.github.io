@@ -82,6 +82,9 @@
   /* ---------- the player screen ---------- */
   const BN = { stall: "Market stall", workshop: "Workshop", post: "Lantern post", hall: "Guild Hall" };
   def.ui = {
+    /* the player board: a guild ledger on warm parchment */
+    theme: { cls: "th-guild", motto: "Lamps lit, ledgers balanced." },
+    stats: x => { const g = x.F; return [["coins", "Coins", g.coins], ["arrow-trend-up", "Income", `+${g.income}`], ["person", "Porters", g.supply], ["store", "Stalls", `${g.built.stall}/5`], ["hammer", "Workshops", `${g.built.workshop}/5`], ["lightbulb", "Posts", `${g.built.post}/5`]] },
     moveLabel: "March", moveTitle: "An action gives two moves",
     canMove: x => x.v.acts > 0 || x.F.march > 0,
     status: x => x.F.march ? " + 1 free move" : "",
@@ -109,8 +112,7 @@
     litNote: { lit: "Guild porters deal +1 hit in battles here", dark: "the Guild gets no light bonus here" },
     panel(x) {
       const g = x.F;
-      return `<p><b>${g.coins}</b> coins · income ${g.income}/turn · ${g.supply} porters in reserve</p>
-        <table><tr><th>Building</th><th>Built</th><th>Next costs</th><th>Scores</th></tr>${TYPES.map(t => { const n = g.built[t]; return `<tr><td>${BN[t]}</td><td>${n}/5</td><td>${n < 5 ? BCOST[n] + (BCOST[n] === 1 ? " coin" : " coins") : "–"}</td><td>${n < 5 ? "+" + BPTS[n] : "–"}</td></tr>` }).join("")}</table>
+      return `<table><tr><th>Building</th><th>Built</th><th>Next costs</th><th>Scores</th></tr>${TYPES.map(t => { const n = g.built[t]; return `<tr><td>${BN[t]}</td><td>${n}/5</td><td>${n < 5 ? BCOST[n] + (BCOST[n] === 1 ? " coin" : " coins") : "–"}</td><td>${n < 5 ? "+" + BPTS[n] : "–"}</td></tr>` }).join("")}</table>
         <p class="note">Stalls earn coins (if linked to the Hall) · workshops craft cards · lantern posts light streets (+1 hit for porters in battles there) and hire porters.</p>`;
     },
     words(l, x) {

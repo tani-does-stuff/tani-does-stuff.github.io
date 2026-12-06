@@ -102,6 +102,9 @@
   /* ---------- the player screen ---------- */
   const near = (v, j) => v.cl[j].tk.cats || v.cl[j].b.some(b => b.f === "cats");
   def.ui = {
+    /* the player board: a crumpled smuggler's map in a dark alley */
+    theme: { cls: "th-cats", dark: true, motto: "What crate? Never seen it." },
+    stats: x => { const c = x.F; return [["cat", "Cats", c.supply], ["campground", "Hideouts", `${c.hideouts}/3`], ["box", "Real", c.real != null ? c.real : "?"], ["box-open", "Decoys", c.decoy != null ? c.decoy : "?"], ["star", "Next", `+${CPTS[c.placed] || 3}`]] },
     buttons(x) {
       x.btn("spread", "Smuggle", true, "Pay a card of the clearing's suit (free action)");
       x.btn("hideout", "Hideout", true, "Two cards of the clearing's suit (free action)");
@@ -140,8 +143,7 @@
     tips: { spread: "Pick a clearing next to your crates, hideouts or cats.", hideout: "Pick a clearing with a real crate.", heist: "Pick a clearing with your cats, a crate and another faction's building.", crecruit: "Pick one of your hideouts." },
     panel(x) {
       const c = x.F;
-      return `<p>${c.supply} cats in reserve · hideouts ${c.hideouts}/3 · crates left: ${c.real != null ? `${c.real} real, ${c.decoy} decoy` : c.left}</p>
-        <p>Next real crate scores <b>+${CPTS[c.placed] || 3}</b> · each hideout after the first fences +1 at the start of your turn</p>
+      return `<p>Next real crate scores <b>+${CPTS[c.placed] || 3}</b> · each hideout after the first fences +1 at the start of your turn</p>
         <p class="note">Smuggle crates next to your cats and hideouts · heists wreck other factions' buildings and steal a card · decoys trap attackers.</p>`;
     },
     words(l, x) {

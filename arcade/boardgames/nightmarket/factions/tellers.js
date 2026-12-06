@@ -173,6 +173,9 @@
   /* ---------- the player screen ---------- */
   const OM = t => OMENS[t];
   def.ui = {
+    /* the player board: plum velvet and stars */
+    theme: { cls: "th-tellers", dark: true, motto: "We knew you'd read this." },
+    stats: x => { const st = x.F; return [["eye", "Omens", `${st.placed}/${maxOmens(st)}`], ["tent", "Tents", `${st.tents}/3`], ["feather", "Seers", st.supply], ["hand", "Palm", st.palmUsed ? "read" : "ready"]].concat(x.v.facs.length >= 3 ? [["star", "Fate", st.fate ? x.FN(st.fate.f).split(" ").pop() : st.fateUsed ? "set" : "open"]] : []) },
     buttons(x) {
       const st = x.F;
       x.btn("omen", `Omen (${st.placed}/${maxOmens(st)})`, st.placed < maxOmens(st), "Free: predict what will happen in a clearing before your next turn");
@@ -218,8 +221,7 @@
       const st = x.F, v = x.v;
       const list = st.omens && st.omens.length ? st.omens.map(o => `${x.FA(OM(o.t).icon)} ${OM(o.t).n} in ${x.C(o.c)}`).join(" · ") : "none yet";
       const palm = st.palm ? `<p><b>${x.esc(x.FN(st.palm.f))}'s hand:</b> ${st.palm.cards.map(c => `${x.esc(c.n)} <small>(${x.SUITN[c.s]})</small>`).join(", ") || "empty"}</p>` : "";
-      return `<p>${st.supply} seers in reserve · tents ${st.tents}/3 · omens this turn ${st.placed}/${maxOmens(st)}</p>
-        <p>Your omens: ${list}${st.fate ? ` · fate: <b>${x.esc(x.FN(st.fate.f))}</b>` : ""}</p>${palm}
+      return `<p>Your omens: ${list}${st.fate ? ` · fate: <b>${x.esc(x.FN(st.fate.f))}</b>` : ""}</p>${palm}
         <p class="note">Omens are revealed at the start of your next turn. ${v.facs.length === 2 ? "With one rival: Blood, Ruin, Change and Stillness pay 1 more, and Rise pays 4 when a new token appears." : ""}</p>`;
     },
     words(l, x) {

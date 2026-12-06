@@ -196,6 +196,9 @@
   /* ---------- the player screen ---------- */
   const P = k => ends(k).map(i => NM.CL[i].s + (i + 1)).join("–");
   def.ui = {
+    /* the player board: a tram ticket */
+    theme: { cls: "th-tram", motto: "Mind the gap. Next stop: everywhere." },
+    stats: x => { const st = x.F; return [["train-tram", "Car", st.car == null ? "shed" : st.broken ? "broken" : `${NM.CL[st.car].s}${st.car + 1}`], ["ticket", "Depots", `${st.depots}/4`], ["road", "Rails", `${st.rails.length}/${railsMax(st)}`], ["user-tie", "Crew", st.supply], ["coins", "Fares", st.fare.length], ["piggy-bank", "Banked", `${st.bank}/2`]] },
     buttons(x) {
       const st = x.F, run = st.mustRun;
       x.btn("run", "Run the timetable", run, "The car must move up to 3 alleys along the rails");
@@ -244,10 +247,9 @@
     status: x => x.F.mustRun ? " · run the timetable first" : "",
     tips: { run: "Pick where the car stops: up to 3 alleys along the rails.", lay: "Pick a clearing your network reaches.", depot: "Pick a clearing you rule, with your conductors or the car." },
     panel(x) {
-      const st = x.F, per = st.n >= 4 ? 3 : 2;
+      const st = x.F;
       const lines = st.lines.length ? st.lines.map(p => p.split("").map(s => x.SUITN[s]).join("–")).join(", ") : "none yet";
-      return `<p>${st.supply} conductors in reserve · depots ${st.depots}/4 · rails ${st.rails.length}/${railsMax(st)} · car in ${st.car == null ? "the shed" : x.C(st.car)}${st.broken ? " (broken down)" : ""}</p>
-        <p>Lines: ${lines}${st.cross ? " · cross-town line open" : ""} · fare box ${st.fare.length} · banked ${st.bank}/${per}${st.refused ? " · ride refused this round" : ""}</p>
+      return `<p>Lines: ${lines}${st.cross ? " · cross-town line open" : ""} · 2 banked fares make a point${st.refused ? " · ride refused this round" : ""}</p>
         <p class="note">Everyone can ride your rails (up to 3 alleys for a card). You may refuse one ride a round.</p>`;
     },
     words(l, x) {
@@ -298,12 +300,17 @@
     /* rails on the alleys and the tram car */
     extras(v, A, add) {
       const st = v.fs.tram; if (!st) return;
-      const { T, M, glow, place } = A, rail = M(0xc8743a);
+      const { T, M, own, glow, place } = A, rail = own(0xff9a4a, .55), tie = M(0x2a180c);
+      /* a warm glow under the track so the line reads from across the table */
+      const under = new T.MeshBasicMaterial({ color: 0xff7a2a, transparent: true, opacity: .28, depthWrite: false });
       for (const r of st.rails) {
-        const [a, b] = ends(r), P = NM.CL[a], Q = NM.CL[b], len = Math.hypot(Q.x - P.x, Q.z - P.z), ang = -Math.atan2(Q.z - P.z, Q.x - P.x);
-        const g = new T.Group(); g.position.set((P.x + Q.x) / 2, .06, (P.z + Q.z) / 2); g.rotation.y = ang;
-        for (const sd of [-.08, .08]) g.add(place(new T.Mesh(new T.BoxGeometry(len - 1.5, .03, .03), rail), [0, 0, sd]));
-        for (let k = -len / 2 + .9; k < len / 2 - .8; k += .25) g.add(place(new T.Mesh(new T.BoxGeometry(.04, .02, .24), M(0x3b2414)), [k, -.01, 0]));
+        const [a, b] = ends(r), P = NM.CL[a], Q = NM.CL[b], len = Math.hypot(Q.x - P.x, Q.z - P.z), ang = -Math.atan2(Q.z - P.z, Q.x - P.x), L = len - 1.4;
+        const g = new T.Group(); g.position.set((P.x + Q.x) / 2, .07, (P.z + Q.z) / 2); g.rotation.y = ang;
+        const glowStrip = new T.Mesh(new T.PlaneGeometry(L, .5), under); glowStrip.rotation.x = -Math.PI / 2; glowStrip.position.y = -.015; g.add(glowStrip);
+        for (let k = -L / 2 + .06; k < L / 2; k += .2) g.add(place(new T.Mesh(new T.BoxGeometry(.06, .03, .34), tie), [k, 0, 0]));
+        for (const sd of [-.1, .1]) g.add(place(new T.Mesh(new T.BoxGeometry(L, .05, .05), rail), [0, .035, sd]));
+        /* little end posts at each plaza edge, in the Tram's colour */
+        for (const e of [-L / 2, L / 2]) g.add(place(new T.Mesh(new T.BoxGeometry(.06, .16, .06), glow(0xffb27a)), [e, .08, 0]));
         add(g, { k: "rail", r });
       }
       if (st.car != null) {

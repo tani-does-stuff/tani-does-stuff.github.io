@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/fontawesome.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/solid.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
-<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600&family=VT323&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Cinzel:wght@700;900&family=Cormorant+Garamond:ital,wght@1,600;1,700&family=Archivo:wght@400;600&family=VT323&display=swap" rel="stylesheet">
 <style>
 /* The site's night-market palette, warmed up for a bar: dark wood, brass, amber lamps, green felt. */
 :root{--bg:#0b100d;--ink:#1d140c;--board:#f6ecd0;--red:#d8321f;--mus:#f2c23a;--blu:#2a8fd8;--txt:#efe9d8;--dim:#b9a98a;
@@ -170,6 +170,61 @@ button.fcard{cursor:pointer}button.fcard:hover{background:#fffbe9}
 .nms .pt{font:400 15px "Archivo Black",sans-serif;white-space:nowrap}
 :is(.nmc,.nmi) .su{width:auto!important;min-width:1.5em;padding:0 3px;border-radius:8px!important}
 .nmf{border:3px solid #000;background:#fff6dc;padding:8px 10px}
+/* faction player boards: each faction themes its own board, buttons and prompts */
+#pNM{--fbg:#fff6dc;--fink:#1a1410;--facc:var(--fac,#000);--fline:#c8b892}
+.nmf{position:relative;background:var(--fbg);color:var(--fink);padding:0;overflow:hidden;box-shadow:5px 5px 0 #000}
+.nmfh{display:flex;gap:10px;align-items:center;padding:8px 10px;background:var(--fac,#000);color:#fff;border-bottom:3px solid #000}
+.nmfh h3{margin:0;color:inherit;font-size:19px;line-height:1.1;text-shadow:2px 2px 0 rgba(0,0,0,.45)}
+.nmfh .motto{display:block;font-size:13px;opacity:.92}
+.nmfi{flex:none;width:46px;height:46px;padding:4px;background:#000;border:2px solid #fff;image-rendering:pixelated}.nmfi svg{width:100%;height:100%;display:block}
+.nmst{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px;padding:8px 10px 2px}
+.nmst .st{display:grid;grid-template-columns:auto 1fr;column-gap:6px;align-items:center;padding:5px 7px;border:2px solid var(--fink);background:rgba(255,255,255,.35)}
+.nmst .st i{grid-row:span 2;color:var(--facc);font-size:17px}.nmst .st b{font-size:17px;line-height:1}.nmst .st small{font-size:11px;text-transform:uppercase;letter-spacing:.04em;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nmfb{padding:4px 10px 10px}
+.nmf th,.nmf td{border-bottom-color:var(--fline)}
+.nmth.dark .nmf a{color:var(--facc)}
+.nmth.dark .nmf .note,.nmth.dark .nmf small{color:inherit}
+.nmth .nmst .st b{color:var(--fink)}
+/* buttons in the action bar take the faction's accent */
+.nmth #nmActs .btn:not(.ghost):not(:disabled){background:var(--facc);color:var(--fbtn,#fff)}
+.nmth #nmActs .btn.ghost:not(:disabled){box-shadow:3px 3px 0 #000,inset 0 -5px 0 var(--facc)}
+.nmth #nmPrompt .pick{border-left:8px solid var(--facc)}
+
+/* the Lamplighters' Guild: a ledger on warm parchment, gold coin dots */
+#pNM.th-guild{--fbg:#f6e7bf;--fink:#3a2610;--facc:#9a6a12;--fline:#b89a5a;}
+.th-guild .nmf{background:radial-gradient(circle at 8px 8px,rgba(176,128,30,.22) 2.5px,transparent 3px) 0 0/22px 22px,linear-gradient(#f8ebc8,#efdcaa)}
+.th-guild .nmfh{background:linear-gradient(#b8862a,#7d5410);border-bottom:3px double #3a2610}
+.th-guild .nmfh h3{font:900 20px Cinzel,serif;letter-spacing:.04em}.th-guild .nmfh .motto{font:italic 600 15px "Cormorant Garamond",serif}
+.th-guild .nmst .st{border-style:double;border-width:3px;border-radius:2px;background:rgba(255,248,224,.7)}
+.th-guild .nmfb th{font:700 13px Cinzel,serif}
+/* the Alley Cats: dark brick, neon tags */
+#pNM.th-cats{--fbg:#211a2c;--fink:#e9e2f5;--facc:#8cff5a;--fline:#4a3d5e;--fbtn:#10200a;}
+.th-cats .nmf{background:linear-gradient(90deg,rgba(0,0,0,.25) 2px,transparent 2px) 0 0/44px 22px,linear-gradient(rgba(0,0,0,.25) 2px,transparent 2px) 0 0/44px 22px,linear-gradient(90deg,rgba(0,0,0,.25) 2px,transparent 2px) 22px 11px/44px 22px,#2a2138}
+.th-cats .nmfh{background:#120d1a;border-bottom:3px solid #8cff5a}
+.th-cats .nmfh h3{font:400 30px VT323,monospace;color:#8cff5a;text-shadow:0 0 8px rgba(140,255,90,.8)}.th-cats .nmfh .motto{font:400 18px VT323,monospace;color:#ff6fd8}
+.th-cats .nmst .st{border-color:#8cff5a;background:rgba(10,6,16,.6);box-shadow:0 0 6px rgba(140,255,90,.35)}
+.th-cats .nmfb{font-family:Archivo,sans-serif}
+/* the Mycelium: damp loam, glowing spores */
+#pNM.th-myco{--fbg:#14262a;--fink:#d8f0e6;--facc:#7ef0c8;--fline:#2e4c50;--fbtn:#0c1e1a;}
+.th-myco .nmf{background:radial-gradient(circle at 20% 30%,rgba(126,240,200,.25) 1.5px,transparent 2.5px) 0 0/34px 30px,radial-gradient(circle at 70% 80%,rgba(196,150,255,.22) 1.5px,transparent 2.5px) 0 0/27px 41px,linear-gradient(#173035,#0e1c20)}
+.th-myco .nmfh{background:linear-gradient(90deg,#1f4a40,#2b2a4e);border-bottom:3px solid #7ef0c8;border-radius:0 0 40% 40%/0 0 14px 14px}
+.th-myco .nmfh h3{font:italic 700 24px "Cormorant Garamond",serif;color:#c9ffe9;text-shadow:0 0 10px rgba(126,240,200,.7)}.th-myco .nmfh .motto{font:italic 600 15px "Cormorant Garamond",serif;color:#c4a2ff}
+.th-myco .nmst .st{border-color:#7ef0c8;border-radius:16px;background:rgba(8,20,22,.55)}
+/* the Fortune Tellers: plum velvet and stars */
+#pNM.th-tellers{--fbg:#2a1236;--fink:#f3e6ff;--facc:#f5c84a;--fline:#5a3270;--fbtn:#2a1236;}
+.th-tellers .nmf{background:radial-gradient(circle at 30% 40%,#fff8d0 .8px,transparent 1.5px) 0 0/48px 38px,radial-gradient(circle at 75% 15%,rgba(255,226,140,.7) 1px,transparent 1.8px) 0 0/31px 53px,radial-gradient(ellipse at 50% 0,#4e1f63,#220d2d 70%)}
+.th-tellers .nmfh{background:linear-gradient(90deg,#4b175e,#7a2d5a);border-bottom:3px solid #f5c84a}
+.th-tellers .nmfh h3{font:700 22px Cinzel,serif;color:#f5c84a;letter-spacing:.06em}.th-tellers .nmfh .motto{font:italic 600 16px "Cormorant Garamond",serif;color:#ffd9f0}
+.th-tellers .nmfi{border-color:#f5c84a;border-radius:50%}
+.th-tellers .nmst .st{border-color:#f5c84a;background:rgba(30,8,40,.55)}
+/* the Night Tram company: a printed tram ticket */
+#pNM.th-tram{--fbg:#fbf3dc;--fink:#1d2a22;--facc:#1f7a5a;--fline:#bfb08a;}
+.th-tram .nmf{background:repeating-linear-gradient(90deg,transparent 0 46px,rgba(31,122,90,.07) 46px 48px),#fbf3dc;border-left:0;padding-left:14px}
+.th-tram .nmf::before{content:"";position:absolute;left:0;top:0;bottom:0;width:14px;background:radial-gradient(circle at 0 50%,#000 4px,transparent 4.5px) 0 0/14px 14px repeat-y,#ff7a45}
+.th-tram .nmfh{background:repeating-linear-gradient(-45deg,#1f7a5a 0 14px,#25906a 14px 28px);border-bottom:3px dashed #000}
+.th-tram .nmfh h3{font:400 21px "Archivo Black",sans-serif;text-transform:uppercase;letter-spacing:.03em}.th-tram .nmfh .motto{font:600 13px Archivo,sans-serif;text-transform:uppercase;letter-spacing:.06em;color:#ffd7b0}
+.th-tram .nmst .st{border-style:dashed;background:#fff}.th-tram .nmst .st b{font-family:VT323,monospace;font-size:22px}
+
 .nmf h3{margin:0 0 4px;font:400 16px "Archivo Black",sans-serif}.nmf p{margin:4px 0}
 .nmf table{border-collapse:collapse;font-size:14px;width:100%}.nmf th,.nmf td{text-align:left;padding:2px 6px;border-bottom:1px dotted #c8b892}
 .nmhand{display:flex;flex-wrap:wrap;gap:8px}
