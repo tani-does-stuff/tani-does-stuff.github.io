@@ -103,7 +103,10 @@
       if (mode === "build") { x.act({ k: "build", c: i, t: x.sel.t }); return true }
     },
     prompt(mode, x) {
-      if (mode === "build" && !x.sel.t) return `<div class="pick"><h3>Build what?</h3>${TYPES.map(t => { const n = x.F.built[t]; return `<button class="btn sm ghost" data-bt="${t}" ${n < 5 && x.F.coins >= BCOST[n] ? "" : "disabled"}>${BN[t]} (${n < 5 ? BCOST[n] + (BCOST[n] === 1 ? " coin" : " coins") : "none left"})</button>` }).join(" ")}</div>`;
+      if (mode === "build" && !x.sel.t) {
+        const what = { stall: "earns coins every turn while it's linked to the Hall", workshop: "lets you craft cards of its suit", post: "lights the streets around it (porters +1 hit there) and hires porters" };
+        return `<div class="pick"><h3>Build</h3><p class="note">Pick what to build, then a glowing clearing you rule that's linked to your Hall. Buildings get pricier as you build more of a kind.</p>${x.step(1, "What to build?")}<div class="bopts">${TYPES.map(t => { const n = x.F.built[t], ok = n < 5 && x.F.coins >= BCOST[n]; return `<button class="btn sm ghost" data-bt="${t}" ${ok ? "" : "disabled"}><span>${BN[t]} <small>${n < 5 ? `${BCOST[n]} coin${BCOST[n] === 1 ? "" : "s"} · ${BPTS[n] ? `+${BPTS[n]} point${BPTS[n] === 1 ? "" : "s"}` : "no points"}` : "none left"}</small></span><small>${what[t]}</small></button>` }).join("")}</div><p class="note">You have <b>${x.F.coins}</b> coin${x.F.coins === 1 ? "" : "s"}.</p><button class="btn sm ghost" data-x="cancel">Cancel</button></div>`;
+      }
     },
     click(d, x) {
       if (d.bt) { x.sel.t = d.bt; x.render(); return true }

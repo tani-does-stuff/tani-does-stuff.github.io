@@ -125,13 +125,17 @@
     prompt(mode, x) {
       const v = x.v, c = x.sel.c;
       if (c == null) return;
-      const suit = NM.CL[c].s, ok = v.hand.filter(k => x.fits(k, suit));
-      if (mode === "spread") return `<div class="pick"><h3>Smuggle into clearing ${c + 1}: pay with a ${x.SUITN[suit]} card</h3><div class="row">${ok.map(k => `<button class="btn sm${x.sel.card === k.id ? "" : " ghost"}" data-sc="${k.id}">${x.esc(k.n)}</button>`).join("")}</div>
-          <div class="row"><button class="btn sm" data-real="1" ${x.sel.card != null && x.F.real ? "" : "disabled"}>Real crate (+${CPTS[x.F.placed] || 3})</button><button class="btn sm ghost" data-real="0" ${x.sel.card != null && x.F.decoy ? "" : "disabled"}>Decoy (a trap for raids)</button> <button class="btn sm ghost" data-x="cancel">Cancel</button></div></div>`;
-      if (mode === "hideout") return `<div class="pick"><h3>Hideout in clearing ${c + 1}: pick two ${x.SUITN[suit]} cards (${x.picks.length}/2)</h3><div class="row">${ok.map(k => `<button class="btn sm${x.picks.includes(k.id) ? "" : " ghost"}" data-pk="${k.id}">${x.esc(k.n)}</button>`).join("")}</div><button class="btn sm" data-x="dohide" ${x.picks.length === 2 ? "" : "disabled"}>Open the hideout</button> <button class="btn sm ghost" data-x="cancel">Cancel</button></div>`;
+      const suit = NM.CL[c].s, ok = v.hand.filter(k => x.fits(k, suit)), sn = x.SUITN[suit];
+      if (mode === "spread") return `<div class="pick"><h3>Smuggle a crate into ${x.CC(c)}</h3><p class="note">Nobody else can tell a real crate from a decoy. <b>Real</b> crates score points; a <b>decoy</b> scores nothing but costs whoever raids it 2 warriors.</p>
+          ${x.step(1, `Pay with a ${sn} card`)}${x.cardRow(ok, k => x.sel.card === k.id, "data-sc")}
+          ${x.step(2, "Real or decoy?")}<div class="row"><button class="btn sm" data-real="1" ${x.sel.card != null && x.F.real ? "" : "disabled"}>Real crate (+${CPTS[x.F.placed] || 3}) <small>${x.F.real} left</small></button><button class="btn sm ghost" data-real="0" ${x.sel.card != null && x.F.decoy ? "" : "disabled"}>Decoy <small>${x.F.decoy} left</small></button></div><p style="margin:8px 0 0"><button class="btn sm ghost" data-x="cancel">Cancel</button></p></div>`;
+      if (mode === "hideout") return `<div class="pick"><h3>Open a hideout in ${x.CC(c)}</h3><p class="note"><b>+1 point</b> now. A hideout gives you an extra action, cards, crafting and a place to recruit. Every hideout after your first scores 1 point at the start of your turn.</p>
+          ${x.step(1, `Pay with two ${sn} cards (${x.picks.length}/2)`)}${x.cardRow(ok, k => x.picks.includes(k.id), "data-pk")}
+          <p style="margin:8px 0 0"><button class="btn sm" data-x="dohide" ${x.picks.length === 2 ? "" : "disabled"}>Open the hideout (+1)</button> <button class="btn sm ghost" data-x="cancel">Cancel</button></p></div>`;
       if (mode === "heist") {
         const ts = v.cl[c].b.filter(b => b.f !== "cats" && NM.K.bdef(b).loot).map(b => b.f + ":" + b.t).filter((t, k, a) => a.indexOf(t) === k);
-        return `<div class="pick"><h3>Heist in clearing ${c + 1}: wreck what?</h3>${ts.map(t => { const [f, bt] = t.split(":"); return `<button class="btn sm red" data-ht="${t}">${x.esc(NM.F[f].rules.buildings[bt].n)}${v.facs.length > 2 ? ` (${NM.F[f].short})` : ""}</button>` }).join(" ")} <button class="btn sm ghost" data-x="cancel">Cancel</button></div>`;
+        return `<div class="pick"><h3>Pull a heist in ${x.CC(c)}</h3><p class="note">Wreck a building here: <b>+1 point</b>, and steal a random card from its owner${v.facs.length < 3 ? " (+1 more point if you get one)" : ""}.</p>
+          ${x.step(1, "Which building?")}<div class="row">${ts.map(t => { const [f, bt] = t.split(":"); return `<button class="btn sm red" data-ht="${t}">${x.esc(NM.F[f].rules.buildings[bt].n)} <small>${x.esc(x.FN(f))}</small></button>` }).join("")}</div><p style="margin:8px 0 0"><button class="btn sm ghost" data-x="cancel">Cancel</button></p></div>`;
       }
     },
     maxPicks: mode => mode === "hideout" ? 2 : 0,

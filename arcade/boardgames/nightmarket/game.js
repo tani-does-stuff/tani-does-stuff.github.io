@@ -153,6 +153,12 @@
     }
     const fits = (card, suit) => card.s === suit || card.s === "N";
     const C = i => `${SUITN[R.CL[i].s]} clearing ${i + 1}`;
+    /* for popups: the clearing's name plus its board label (L3, C1, M2) */
+    const CC = i => `${C(i)} <span class="nmclab" style="--s:${SUITC[R.CL[i].s]}">${R.CL[i].s}${i + 1}</span>`;
+    /* a numbered step, and a row of cards to tap */
+    const step = (n, t) => `<p class="lbl"><b>${n}</b> ${t}</p>`;
+    const cardRow = (list, on, attr) => list.length ? `<div class="row">${list.map(k => `<button class="btn sm${on(k) ? "" : " ghost"}" ${attr}="${k.id}">${esc(k.n)} <small>${SUITN[k.s]}</small></button>`).join("")}</div>` : `<p class="note">You have no card that fits.</p>`;
+    const plural = f => (ART(f).warrior || {}).plural || "warriors";
     const bname = (f, t) => (R.F[f] && R.F[f].rules.buildings[t] && R.F[f].rules.buildings[t].n) || t;
     const wname = f => (ART(f).warrior || {}).name || "warrior";
     /* pests another faction can stamp out here (spores...) */
@@ -163,12 +169,12 @@
       return out;
     }
     const canCraft = card => card.t !== "ambush" && !(card.t === "effect" && fx(card.e)) && !!R.assign(card.cost, myPips());
-    const vsPrompt = (verb, c, list) => `<div class="pick"><h3>${verb} who in clearing ${c + 1}?</h3>${list.map(f => `<button class="btn sm red" data-vs="${f}">${esc(FN(f))}</button>`).join(" ")} <button class="btn sm ghost" data-x="cancel">Cancel</button></div>`;
+    const vsPrompt = (verb, c, list, note) => `<div class="pick"><h3>${verb} in ${CC(c)}</h3>${note ? `<p class="note">${note}</p>` : ""}${step(1, "Pick who")}<div class="row">${list.map(f => `<button class="btn sm red" data-vs="${f}">${esc(FN(f))}${has(f, c) ? ` <small>${has(f, c)} ${esc(plural(f))}</small>` : ""}</button>`).join("")}</div><p style="margin:8px 0 0"><button class="btn sm ghost" data-x="cancel">Cancel</button></p></div>`;
     /* everything a faction's screen code may use */
     function X() {
       const A = [];
       return {
-        v, me: me(), F: v.fs[me()], mode, sel, picks, act, has, fits, C, esc, FA, SUITN, pname, render, FN, bname, wname, vsPrompt,
+        v, me: me(), F: v.fs[me()], mode, sel, picks, act, has, fits, C, CC, step, cardRow, esc, FA, SUITN, pname, render, FN, bname, wname, vsPrompt,
         warFoes: i => v.facs.filter(f => f !== me() && has(f, i)),
         foes: i => foesAt(me(), i),
         btn: (m, label, ok, title) => A.push(`<button class="btn sm${mode === m ? "" : " ghost"}" data-mode="${m}" aria-pressed="${mode === m}" ${myTurn() && ok ? "" : "disabled"} title="${title || ""}">${label}</button>`),
@@ -319,30 +325,32 @@
     function prompt() {
       const f = me(), u = UI(f);
       if (v.phase === "ambush" && v.battle.def === f) {
-        const amb = v.hand.filter(c => c.t === "ambush" && fits(c, R.CL[v.battle.c].s));
-        return `<div class="pick"><h3>Spring an ambush? It deals 2 hits before the dice.</h3>${amb.map(c => `<button class="btn sm red" data-amb="${c.id}">Play ${SUITN[c.s]} ambush</button>`).join(" ")} <button class="btn sm ghost" data-x="noamb">Let it go</button></div>`;
+        const c = v.battle.c, amb = v.hand.filter(k => k.t === "ambush" && fits(k, R.CL[c].s));
+        return `<div class="pick"><h3>The ${esc(FN(v.battle.att))} attack you in ${CC(c)}</h3><p class="note">An ambush card deals <b>2 hits</b> to them before the dice are rolled. It must match the clearing's suit (${SUITN[R.CL[c].s]}) or be Neon.</p><div class="row">${amb.map(k => `<button class="btn sm red" data-amb="${k.id}">Spring the ambush <small>${esc(k.n)}</small></button>`).join("")}<button class="btn sm ghost" data-x="noamb">Don't ambush</button></div></div>`;
       }
       if (v.phase === "ride" && v.ride && v.ride.owner === f) {
         const q = v.ride, canNo = !R.F[f].rules.canRefuse || R.F[f].rules.canRefuse(v);
-        return `<div class="pick"><h3>The ${esc(FN(q.f))} want to ride ${q.n} from ${C(q.from)} to ${C(q.to)}</h3><button class="btn sm" data-rideok="1">Let them ride (take the fare)</button> <button class="btn sm red" data-rideok="0" ${canNo ? "" : "disabled"}>Refuse${canNo ? "" : " (used this round)"}</button></div>`;
+        return `<div class="pick"><h3>The ${esc(FN(q.f))} want to ride your line</h3><p class="note">${q.n} ${esc(plural(q.f))} from ${CC(q.from)} to ${CC(q.to)}.</p><p class="note"><b>Let them ride:</b> you get their fare card. <b>Refuse</b> (once a round): they keep the card and walk just 1 alley, if they're allowed to.</p><div class="row"><button class="btn sm" data-rideok="1">Let them ride</button><button class="btn sm red" data-rideok="0" ${canNo ? "" : "disabled"}>Refuse${canNo ? "" : " (used this round)"}</button></div></div>`;
       }
       if (v.phase === "discard" && v.turn === f) {
         const need = v.hand.length - R.HAND;
-        return `<div class="pick"><h3>Discard ${need} (${picks.length} picked)</h3><div class="row">${v.hand.map(c => `<button class="btn sm${picks.includes(c.id) ? "" : " ghost"}" data-pk="${c.id}">${esc(c.n)} <small>${SUITN[c.s]}</small></button>`).join("")}</div><button class="btn sm" data-x="discard" ${picks.length === need ? "" : "disabled"}>Discard</button></div>`;
+        return `<div class="pick"><h3>Too many cards: throw away ${need}</h3><p class="note">You can keep ${R.HAND} cards at the end of your turn.</p>${step(1, `Tap ${need} card${need === 1 ? "" : "s"} to throw away (${picks.length}/${need})`)}${cardRow(v.hand, k => picks.includes(k.id), "data-pk")}<p style="margin:8px 0 0"><button class="btn sm" data-x="discard" ${picks.length === need ? "" : "disabled"}>Throw away ${need}</button></p></div>`;
       }
       if (!myTurn() || !mode) return "";
       if (mode === "move" && sel.from != null && sel.to != null && !R.ADJ[sel.from].includes(sel.to)) {
         const r = rides(sel.from)[sel.to], max = has(f, sel.from); if (!r) return "";
-        const free = r.owner === f, pay = free ? "" : `<p class="note" style="margin:6px 0 2px">Fare for the ${esc(FN(r.owner))}: pick one card to hand over${R.F[r.owner].rules.refusable ? " (they may refuse the ride once a round)" : ""}.</p><div class="row">${v.hand.map(c => `<button class="btn sm${sel.fare === c.id ? "" : " ghost"}" data-fare="${c.id}">${esc(c.n)} <small>${SUITN[c.s]}</small></button>`).join("")}</div>`;
-        return `<div class="pick"><h3>Ride from clearing ${sel.from + 1} to ${sel.to + 1} (${r.path.length - 1} alleys)</h3><span class="step"><button data-n="-1">−</button><b>${sel.n}</b><button data-n="1" ${sel.n >= max ? "disabled" : ""}>+</button></span> of ${max}${pay}
-          <button class="btn sm" data-x="doride" ${free || sel.fare != null ? "" : "disabled"}>Ride</button> <button class="btn sm ghost" data-x="cancel">Cancel</button></div>`;
+        const free = r.owner === f, stepper = `<span class="step"><button data-n="-1">−</button><b>${sel.n}</b><button data-n="1" ${sel.n >= max ? "disabled" : ""}>+</button></span> of ${max}`;
+        return `<div class="pick"><h3>Ride from ${CC(sel.from)} to ${CC(sel.to)}</h3><p class="note">${r.path.length - 1} alleys along ${free ? "your own rails" : `the ${esc(FN(r.owner))}'s rails`}, in one move.${free ? "" : ` It costs one card as a fare${R.F[r.owner].rules.refusable ? `, and they may refuse (once a round): then you keep the card and walk just 1 alley` : ""}.`}</p>
+          ${step(1, `How many ${esc(plural(f))} ride?`)}${stepper}
+          ${free ? "" : step(2, `Pick a card to pay the ${esc(FN(r.owner))}`) + cardRow(v.hand, k => sel.fare === k.id, "data-fare")}
+          <p style="margin:8px 0 0"><button class="btn sm" data-x="doride" ${free || sel.fare != null ? "" : "disabled"}>Ride</button> <button class="btn sm ghost" data-x="cancel">Cancel</button></p></div>`;
       }
       if (mode === "move" && sel.from != null && sel.to != null) {
         const max = has(f, sel.from);
-        return `<div class="pick"><h3>Move from clearing ${sel.from + 1} to ${sel.to + 1}</h3><span class="step"><button data-n="-1">−</button><b>${sel.n}</b><button data-n="1" ${sel.n >= max ? "disabled" : ""}>+</button></span> of ${max} <button class="btn sm" data-x="domove">Move</button> <button class="btn sm ghost" data-x="cancel">Cancel</button></div>`;
+        return `<div class="pick"><h3>Move from ${CC(sel.from)} to ${CC(sel.to)}</h3>${step(1, `How many ${esc(plural(f))}?`)}<span class="step"><button data-n="-1">−</button><b>${sel.n}</b><button data-n="1" ${sel.n >= max ? "disabled" : ""}>+</button></span> of ${max}<p style="margin:8px 0 0"><button class="btn sm" data-x="domove">Move ${sel.n}</button> <button class="btn sm ghost" data-x="cancel">Cancel</button></p></div>`;
       }
-      if (mode === "battle" && sel.c != null) return vsPrompt("Attack", sel.c, foesAt(f, sel.c));
-      if (mode === "stamp" && sel.c != null) return vsPrompt("Stamp out", sel.c, pests(sel.c));
+      if (mode === "battle" && sel.c != null) return vsPrompt("Battle", sel.c, foesAt(f, sel.c), "Several factions are here: pick who to attack. Dice decide the hits.");
+      if (mode === "stamp" && sel.c != null) return vsPrompt("Stamp out pests", sel.c, pests(sel.c), "Pick whose tokens to stamp out here.");
       const own = u.prompt && u.prompt(mode, X()); if (own) return own;
       const tips = Object.assign({ move: "Pick a highlighted clearing to move from.", battle: "Pick a clearing to attack in.", stamp: "Pick a clearing with pests and your warriors." }, u.tips || {});
       return `<p class="note">${tips[mode] || ""} <button class="btn sm ghost" data-x="cancel">Cancel</button></p>`;

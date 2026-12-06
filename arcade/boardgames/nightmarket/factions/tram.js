@@ -218,11 +218,7 @@
     prompt(mode, x) {
       const v = x.v, st = x.F, c = x.sel.c;
       /* every popup: a title, one line on what it gets you, then numbered steps */
-      /* a clearing's name plus the label it has on the board (L3, C1, M2) */
-      const SC = { L: "#d8452f", C: "#d9a521", M: "#4f7fd0" };
-      const CC = i => `${x.C(i)} <span class="nmclab" style="--s:${SC[NM.CL[i].s]}">${NM.CL[i].s}${i + 1}</span>`;
-      const step = (n, t) => `<p class="lbl"><b>${n}</b> ${t}</p>`;
-      const cardBtns = (list, on, attr) => list.length ? `<div class="row">${list.map(k => `<button class="btn sm${on(k) ? "" : " ghost"}" ${attr}="${k.id}">${x.esc(k.n)} <small>${x.SUITN[k.s]}</small></button>`).join("")}</div>` : `<p class="note">You have no card that fits.</p>`;
+      const { step, cardRow: cardBtns } = x, CC = x.CC;
       if (mode === "fares") {
         const keep = x.picks.length, bank = st.fare.length - keep, after = st.bank + bank, pts = Math.floor(after / 2);
         return `<div class="pick"><h3>Empty the fare box</h3><p class="note">Riders paid you these cards. Take the ones you want into your hand; the rest go in the bank. Every 2 cards in the bank score 1 point. (Whatever is still in the box at the end of your turn is banked.)</p>

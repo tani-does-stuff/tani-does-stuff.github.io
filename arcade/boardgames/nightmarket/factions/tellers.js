@@ -196,17 +196,17 @@
     },
     pick() { },
     prompt(mode, x) {
-      const v = x.v, c = x.sel.c;
-      if (mode === "fate") return `<div class="pick"><h3>Fate: who will score the most before your next turn?</h3>${v.facs.filter(f => f !== "tellers").map(f => `<button class="btn sm" data-fate="${f}">${x.esc(x.FN(f))} <small>(${v.score[f]})</small></button>`).join(" ")} <button class="btn sm ghost" data-x="cancel">Cancel</button><p class="note">1 point if they do, 2 if they aren't leading now. A tie doesn't count.</p></div>`;
-      if (mode === "palm") return `<div class="pick"><h3>Read whose palm?</h3>${v.facs.filter(f => f !== "tellers").map(f => `<button class="btn sm" data-palm="${f}">${x.esc(x.FN(f))} <small>(${v.handCount[f]} cards)</small></button>`).join(" ")} <button class="btn sm ghost" data-x="cancel">Cancel</button></div>`;
+      const v = x.v, c = x.sel.c, others = v.facs.filter(f => f !== "tellers");
+      if (mode === "fate") return `<div class="pick"><h3>Name a fate</h3><p class="note">Bet on who will score the most points before your next turn. Right: <b>+1</b>, or <b>+2</b> if they aren't leading now. A tie doesn't count.</p>${x.step(1, "Who will score the most?")}<div class="row">${others.map(f => `<button class="btn sm" data-fate="${f}">${x.esc(x.FN(f))} <small>${v.score[f]} pts now</small></button>`).join("")}</div><p style="margin:8px 0 0"><button class="btn sm ghost" data-x="cancel">Cancel</button></p></div>`;
+      if (mode === "palm") return `<div class="pick"><h3>Read a palm</h3><p class="note">See every card in another faction's hand, once a turn.</p>${x.step(1, "Whose palm?")}<div class="row">${others.map(f => `<button class="btn sm" data-palm="${f}">${x.esc(x.FN(f))} <small>${v.handCount[f]} cards</small></button>`).join("")}</div><p style="margin:8px 0 0"><button class="btn sm ghost" data-x="cancel">Cancel</button></p></div>`;
       if (c == null) return;
       if (mode === "omen") {
         const duel = v.facs.length === 2;
-        return `<div class="pick"><h3>An omen for clearing ${c + 1}: what will happen there before your next turn?</h3><div class="row">${Object.entries(OMENS).map(([t, o]) => `<button class="btn sm ghost" data-om="${t}" title="${x.esc(o.d)}">${x.FA(o.icon)} ${o.n} <small>+${t === "rise" && duel ? `${o.p} (a new token +${o.p + o.duel})` : o.p + (duel ? o.duel : 0)}</small></button>`).join("")}</div><p class="note">Self-fulfilled omens (your own battle, tent or seers made them true) score 1 less.</p><button class="btn sm ghost" data-x="cancel">Cancel</button></div>`;
+        return `<div class="pick"><h3>Place an omen on ${x.CC(c)}</h3><p class="note">Predict what will happen here before your next turn. Only you can see it. If it comes true you score the points shown (1 less if your own pieces made it happen).</p>${x.step(1, "What will happen here?")}<div class="bopts">${Object.entries(OMENS).map(([t, o]) => `<button class="btn sm ghost" data-om="${t}"><span>${x.FA(o.icon)} ${o.n} <small>+${t === "rise" && duel ? `${o.p} (a new token: +${o.p + o.duel})` : o.p + (duel ? o.duel : 0)}</small></span><small>${x.esc(o.d)}</small></button>`).join("")}</div><p style="margin:8px 0 0"><button class="btn sm ghost" data-x="cancel">Cancel</button></p></div>`;
       }
       if (mode === "tent") {
-        const suit = NM.CL[c].s, ok = v.hand.filter(k => x.fits(k, suit));
-        return `<div class="pick"><h3>A tent in clearing ${c + 1}: pick two ${x.SUITN[suit]} cards (${x.picks.length}/2)</h3><div class="row">${ok.map(k => `<button class="btn sm${x.picks.includes(k.id) ? "" : " ghost"}" data-pk="${k.id}">${x.esc(k.n)}</button>`).join("")}</div><button class="btn sm" data-x="dotent" ${x.picks.length === 2 ? "" : "disabled"}>Pitch the tent (+${TPTS[x.F.tents] || 2})</button> <button class="btn sm ghost" data-x="cancel">Cancel</button></div>`;
+        const suit = NM.CL[c].s, ok = v.hand.filter(k => x.fits(k, suit)), pts = TPTS[x.F.tents] || 2;
+        return `<div class="pick"><h3>Pitch a tent in ${x.CC(c)}</h3><p class="note"><b>+${pts} point${pts === 1 ? "" : "s"}</b> now. Each tent lets you place one more omen a turn, and gives crafting and a place to recruit.</p>${x.step(1, `Pay with two ${x.SUITN[suit]} cards (${x.picks.length}/2)`)}${x.cardRow(ok, k => x.picks.includes(k.id), "data-pk")}<p style="margin:8px 0 0"><button class="btn sm" data-x="dotent" ${x.picks.length === 2 ? "" : "disabled"}>Pitch the tent (+${pts})</button> <button class="btn sm ghost" data-x="cancel">Cancel</button></p></div>`;
       }
     },
     maxPicks: mode => mode === "tent" ? 2 : 0,

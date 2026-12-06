@@ -127,8 +127,8 @@
     },
     prompt(mode, x) {
       const c = x.sel.c; if (c == null) return;
-      if (mode === "infect") return x.vsPrompt("Infect", c, x.warFoes(c));
-      if (mode === "jump") { const ok = x.v.hand.filter(k => x.fits(k, NM.CL[c].s)); return `<div class="pick"><h3>Drift a spore into clearing ${c + 1}: pay with a ${x.SUITN[NM.CL[c].s]} card</h3><div class="row">${ok.map(k => `<button class="btn sm ghost" data-jc="${k.id}">${x.esc(k.n)}</button>`).join("")}</div><button class="btn sm ghost" data-x="cancel">Cancel</button></div>` }
+      if (mode === "infect") return x.vsPrompt("Infect", c, x.warFoes(c), "Turn one enemy warrior at this mushroom into a thrall of yours. Once per mushroom each turn.");
+      if (mode === "jump") { const sn = x.SUITN[NM.CL[c].s]; return `<div class="pick"><h3>Drift a spore into ${x.CC(c)}</h3><p class="note">A spore lands here, up to 2 alleys from your spores or mushrooms. 3 spores in a clearing with room can bloom into a mushroom.</p>${x.step(1, `Pay with a ${sn} card (the spore drifts right away)`)}${x.cardRow(x.v.hand.filter(k => x.fits(k, NM.CL[c].s)), () => false, "data-jc")}<p style="margin:8px 0 0"><button class="btn sm ghost" data-x="cancel">Cancel</button></p></div>` }
     },
     click(d, x) {
       if (d.jc) { x.act({ k: "jump", c: x.sel.c, card: +d.jc }); return true }
