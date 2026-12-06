@@ -5,12 +5,14 @@
   const T = window.THREE;
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+  /* vertex snapping rounds to the nearest grid point (not floor): a seam vertex computed as 0 on one side and
+     -0.0000000000000002 on the other (sin(2pi)) would otherwise land on two grid lines and open a one-pixel crack */
   function snap(mat, grid) {
     const g = (grid || 160).toFixed(1);
     mat.onBeforeCompile = function (s) {
       s.vertexShader = s.vertexShader.replace(
         "#include <project_vertex>",
-        "#include <project_vertex>\n vec4 pp = gl_Position; pp.xyz /= pp.w; pp.xy = floor(pp.xy * vec2(" + g + "," + g + "*0.75)) / vec2(" + g + "," + g + "*0.75); pp.xyz *= pp.w; gl_Position = pp;"
+        "#include <project_vertex>\n vec4 pp = gl_Position; pp.xyz /= pp.w; pp.xy = floor(pp.xy * vec2(" + g + "," + g + "*0.75) + 0.5) / vec2(" + g + "," + g + "*0.75); pp.xyz *= pp.w; gl_Position = pp;"
       );
     };
     return mat;
