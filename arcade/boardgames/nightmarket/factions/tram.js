@@ -217,7 +217,7 @@
     pick(mode, i, x) { if (mode === "run") { x.sel.c = i; x.sel.n = Math.min(1, x.has("tram", x.F.car)); return false } },
     prompt(mode, x) {
       const v = x.v, st = x.F, c = x.sel.c;
-      if (mode === "fares") return `<div class="pick"><h3>Fare box: keep cards for your hand, bank the rest (every ${st.n >= 4 ? 3 : 2} banked cards score 1)</h3><div class="row">${st.fare.map(k => `<button class="btn sm${x.picks.includes(k.id) ? "" : " ghost"}" data-pk="${k.id}">${x.esc(k.n)} <small>${x.SUITN[k.s]}</small></button>`).join("")}</div><button class="btn sm" data-x="dofares">Keep ${x.picks.length}, bank ${st.fare.length - x.picks.length}</button> <button class="btn sm ghost" data-x="cancel">Cancel</button></div>`;
+      if (mode === "fares") return `<div class="pick"><h3>Fare box: keep cards for your hand, bank the rest (every 2 banked cards score 1)</h3><div class="row">${st.fare.map(k => `<button class="btn sm${x.picks.includes(k.id) ? "" : " ghost"}" data-pk="${k.id}">${x.esc(k.n)} <small>${x.SUITN[k.s]}</small></button>`).join("")}</div><button class="btn sm" data-x="dofares">Keep ${x.picks.length}, bank ${st.fare.length - x.picks.length}</button> <button class="btn sm ghost" data-x="cancel">Cancel</button></div>`;
       if (c == null) return;
       if (mode === "run") {
         const p = railPath(st, st.car, c, RUN); if (!p) return;
