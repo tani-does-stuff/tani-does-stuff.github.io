@@ -28,22 +28,106 @@
     const s = new T.Sprite(new T.SpriteMaterial({ map: t, depthTest: false, transparent: true })); s.scale.set(w || 1, (w || 1) * 28 / 64, 1); s.renderOrder = 6; return s;
   }
 
+  /* ---------- theme kits ----------
+     a theme's kit (themes.js: kit: H => ({...})) builds what's under the board, each tile's body and props,
+     the road / settlement / city models, the robber and the docks. Anything a kit leaves out comes from
+     Sky Islands (below). H: the helpers a kit gets. */
+  let animFns = [];
+  const H = {
+    T, M, own, dark, basic, rnd: () => rnd(),
+    /* add a mesh: H.add(parent, geometry, material, x, y, z) */
+    add: (parent, geo, mat, x, y, z) => { const m = new T.Mesh(geo, mat); m.position.set(x || 0, y || 0, z || 0); parent.add(m); return m },
+    /* run something every frame while this board is built (spinning drills, blinking lights...) */
+    anim: f => animFns.push(f),
+    /* where the 3 props on a tile go */
+    at: k => { const a = Math.PI / 6 + k * 2 * Math.PI / 3; return [Math.cos(a) * .55, Math.sin(a) * .55] }
+  };
+  const SKY = {
+    backdrop(g, sw, sd) {
+      /* clouds underneath */
+      const cloudM = own(0xdfe6f2, .4), cloudD = own(0xa9b8d4, .35);
+      const sea = new T.Mesh(new T.CylinderGeometry(sw, sw - .4, .2, 24), own(0x5d7398, .35)); sea.scale.z = sd / sw; sea.position.y = -1.7; g.add(sea);
+      for (let i = 0, nc = Math.round(34 * sw * sd / 31); i < nc; i++) {
+        const a = rnd() * Math.PI * 2, r = .3 + rnd() * .75, c = new T.Mesh(new T.IcosahedronGeometry(.6 + rnd() * .7, 0), rnd() < .5 ? cloudM : cloudD);
+        c.position.set(Math.cos(a) * r * sw, -1.15 - rnd() * .4, Math.sin(a) * r * sd); c.scale.set(1.4, .55, 1.1); g.add(c);
+      }
+    },
+    island(isl, col) {
+      isl.add(new T.Mesh(new T.CylinderGeometry(.97, .97, .26, 6), own(col)));
+      const rock = new T.Mesh(new T.ConeGeometry(.92, .9 + rnd() * .5, 6), M(0x5a4a3c)); rock.rotation.x = Math.PI; rock.position.y = -.6; isl.add(rock);
+    },
+    props(isl, t) {
+      for (let k = 0; k < 3; k++) {
+        const [x, z] = H.at(k);
+        let m;
+        if (t === "wood") { m = new T.Mesh(new T.ConeGeometry(.16, .45, 5), M(0x2a6a42)); m.position.set(x, .35, z) }
+        else if (t === "brick") { m = new T.Mesh(new T.BoxGeometry(.22, .16, .18), M(0xf2a46a)); m.position.set(x, .21, z); m.rotation.y = rnd() }
+        else if (t === "wool") { m = new T.Mesh(new T.SphereGeometry(.12, 6, 4), M(0xf6f2e6)); m.position.set(x, .2, z); m.scale.set(1.3, .7, 1) }
+        else if (t === "grain") { m = new T.Mesh(new T.CylinderGeometry(.05, .07, .32, 5), M(0xf2d27a)); m.position.set(x, .29, z) }
+        else if (t === "ore") { m = new T.Mesh(new T.ConeGeometry(.12, .5, 4), own(0xd6e2ee, .25)); m.position.set(x, .38, z); m.rotation.z = (rnd() - .5) * .4 }
+        else { m = new T.Mesh(new T.IcosahedronGeometry(.2, 0), M(0xffffff)); m.position.set(x, .25, z); m.scale.set(1.3, .7, 1.1) }
+        isl.add(m);
+      }
+    },
+    /* a road along x, .78 long, centred on the origin (the caller places and turns it) */
+    road(c) {
+      const g = new T.Group();
+      g.add(new T.Mesh(new T.BoxGeometry(.78, .08, .14), M(c)));
+      for (const s of [-1, 1]) H.add(g, new T.BoxGeometry(.78, .02, .02), M(0xf6ecd0), 0, .13, s * .08);
+      return g;
+    },
+    stall(c) {
+      /* a plain cottage: walls and roof both in the owner's colour, so it's obvious whose it is */
+      const g = new T.Group();
+      H.add(g, new T.BoxGeometry(.4, .04, .4), M(0x1d140c), 0, .02, 0);
+      H.add(g, new T.BoxGeometry(.32, .26, .32), own(c, .35), 0, .17, 0);
+      const roof = H.add(g, new T.ConeGeometry(.29, .2, 4), own(dark(c), .3), 0, .4, 0); roof.rotation.y = Math.PI / 4;
+      H.add(g, new T.BoxGeometry(.02, .12, .08), M(0x1d140c), .165, .1, 0);
+      return g;
+    },
+    city(c) {
+      const g = new T.Group();
+      H.add(g, new T.BoxGeometry(.5, .04, .5), M(0x1d140c), 0, .02, 0);
+      H.add(g, new T.BoxGeometry(.38, .5, .38), own(c, .35), 0, .29, 0);
+      H.add(g, new T.BoxGeometry(.5, .05, .5), own(dark(c), .3), 0, .56, 0);
+      H.add(g, new T.SphereGeometry(.2, 8, 6), own(c, .35), 0, .98, 0).scale.set(1.5, .9, .9);
+      H.add(g, new T.BoxGeometry(.18, .07, .1), M(0x1d140c), 0, .74, 0);
+      return g;
+    },
+    /* the robber: a group, hovering at .y; tick(now, dt) animates it */
+    robber() {
+      const g = new T.Group();
+      H.add(g, new T.BoxGeometry(.42, .2, .2), M(0xe8ecf0));
+      H.add(g, new T.BoxGeometry(.16, .16, .16), M(0xffffff), .26, .08, 0);
+      H.add(g, new T.BoxGeometry(.12, .05, .06), M(0xf2a23a), .38, .06, 0);
+      const wings = [-1, 1].map(sd => H.add(g, new T.BoxGeometry(.24, .04, .5), M(0xb8c0c8), 0, .06, sd * .3));
+      H.add(g, new T.IcosahedronGeometry(.32, 0), M(0x4a5260), 0, .55, 0).scale.set(1.6, .6, 1.2);
+      g.y = .9;
+      g.tick = (now, dt) => { g.position.y = g.y + Math.sin(now / 400) * .05; g.rotation.y += dt * .6; wings.forEach((w, i) => { w.rotation.x = Math.sin(now / 120) * .5 * (i ? 1 : -1) }) };
+      return g;
+    },
+    /* a dock: a pier toward the board and a marker in the trade's colour; returns the label's height */
+    port(dock, col, nx, nz) {
+      const plank = H.add(dock, new T.BoxGeometry(.75, .05, .22), M(0x8a5a2b), -nx * .38, .05, -nz * .38); plank.rotation.y = -Math.atan2(nz, nx);
+      H.add(dock, new T.SphereGeometry(.26, 8, 6), M(col), 0, .85, 0).scale.y = 1.2;
+      H.add(dock, new T.BoxGeometry(.18, .12, .18), M(0x6b4220), 0, .4, 0);
+      return 1.3;
+    }
+  };
+  let kit = SKY, pieceTicks = [];
+  function useKit(th) { const k = th && typeof th.kit === "function" ? th.kit(H) : {}; kit = Object.assign({}, SKY, k) }
+
   /* ---------- the islands (built once per game) ---------- */
   function buildStatic(v) {
-    statics.clear(); tokens = []; spin = []; layer.textContent = ""; labels = [];
+    statics.clear(); tokens = []; spin = []; animFns = []; layer.textContent = ""; labels = [];
+    useKit(theme);
     const tile = theme.tile;
-    /* clouds underneath */
-    const cloudM = own(0xdfe6f2, .4), cloudD = own(0xa9b8d4, .35);
-    const sw = G.w + 1.2, sd = G.d + 1.2, sea = new T.Mesh(new T.CylinderGeometry(sw, sw - .4, .2, 24), own(0x5d7398, .35)); sea.scale.z = sd / sw; sea.position.y = -1.7; statics.add(sea);
-    for (let i = 0, nc = Math.round(34 * sw * sd / 31); i < nc; i++) {
-      const a = rnd() * Math.PI * 2, r = .3 + rnd() * .75, c = new T.Mesh(new T.IcosahedronGeometry(.6 + rnd() * .7, 0), rnd() < .5 ? cloudM : cloudD);
-      c.position.set(Math.cos(a) * r * sw, -1.15 - rnd() * .4, Math.sin(a) * r * sd); c.scale.set(1.4, .55, 1.1); statics.add(c);
-    }
+    const sw = G.w + 1.2, sd = G.d + 1.2;
+    kit.backdrop(statics, sw, sd);
     v.hexes.forEach((h, i) => {
       const g = G.hexes[i], isl = new T.Group(); isl.position.set(g.x, 0, g.z); statics.add(isl);
-      const top = new T.Mesh(new T.CylinderGeometry(.97, .97, .26, 6), own(tile[h.t].c)); isl.add(top);
-      const rock = new T.Mesh(new T.ConeGeometry(.92, .9 + rnd() * .5, 6), M(0x5a4a3c)); rock.rotation.x = Math.PI; rock.position.y = -.6; isl.add(rock);
-      props(isl, h.t);
+      kit.island(isl, tile[h.t].c, h.t);
+      kit.props(isl, h.t);
       if (h.num) {
         const hot = h.num === 6 || h.num === 8;
         const tex = textTex((x, W, H) => {
@@ -63,67 +147,31 @@
     v.ports.forEach(p => {
       const e = G.edges[p.e], mx = e.mx, mz = e.mz, nx = e.out[0], nz = e.out[1];
       const dock = new T.Group(); dock.position.set(mx + nx * .75, 0, mz + nz * .75); statics.add(dock);
-      const plank = new T.Mesh(new T.BoxGeometry(.75, .05, .22), M(0x8a5a2b)); plank.position.set(-nx * .38, .05, -nz * .38); plank.rotation.y = -Math.atan2(nz, nx); dock.add(plank);
       const col = p.type < 0 ? 0xf6ecd0 : new T.Color(theme.res[p.type].c).getHex();
-      const bal = new T.Mesh(new T.SphereGeometry(.26, 8, 6), M(col)); bal.position.y = .85; bal.scale.y = 1.2; dock.add(bal);
-      const bask = new T.Mesh(new T.BoxGeometry(.18, .12, .18), M(0x6b4220)); bask.position.y = .4; dock.add(bask);
-      const anchor = new T.Object3D(); anchor.position.y = 1.3; dock.add(anchor);
+      const anchor = new T.Object3D(); anchor.position.y = kit.port(dock, col, nx, nz) || 1.3; dock.add(anchor);
       const el = label("dkl", p.type < 0 ? "3:1 any" : `2:1 ${theme.res[p.type].n}`, anchor);
       if (p.type >= 0) el.style.borderColor = theme.res[p.type].c;
 
     });
-    /* the Storm Gull */
-    gull = new T.Group();
-    const body = new T.Mesh(new T.BoxGeometry(.42, .2, .2), M(0xe8ecf0)); gull.add(body);
-    const head = new T.Mesh(new T.BoxGeometry(.16, .16, .16), M(0xffffff)); head.position.set(.26, .08, 0); gull.add(head);
-    const beak = new T.Mesh(new T.BoxGeometry(.12, .05, .06), M(0xf2a23a)); beak.position.set(.38, .06, 0); gull.add(beak);
-    gull.wings = [-1, 1].map(sd => { const w = new T.Mesh(new T.BoxGeometry(.24, .04, .5), M(0xb8c0c8)); w.position.set(0, .06, sd * .3); gull.add(w); return w });
-    const storm = new T.Mesh(new T.IcosahedronGeometry(.32, 0), M(0x4a5260)); storm.position.y = .55; storm.scale.set(1.6, .6, 1.2); gull.add(storm);
+    /* the robber (the Storm Gull in Sky Islands) */
+    gull = kit.robber();
     statics.add(gull);
   }
-  function props(isl, t) {
-    const at = k => { const a = Math.PI / 6 + k * 2 * Math.PI / 3; return [Math.cos(a) * .55, Math.sin(a) * .55] };
-    for (let k = 0; k < 3; k++) {
-      const [x, z] = at(k);
-      let m;
-      if (t === "wood") { m = new T.Mesh(new T.ConeGeometry(.16, .45, 5), M(0x2a6a42)); m.position.set(x, .35, z) }
-      else if (t === "brick") { m = new T.Mesh(new T.BoxGeometry(.22, .16, .18), M(0xf2a46a)); m.position.set(x, .21, z); m.rotation.y = rnd() }
-      else if (t === "wool") { m = new T.Mesh(new T.SphereGeometry(.12, 6, 4), M(0xf6f2e6)); m.position.set(x, .2, z); m.scale.set(1.3, .7, 1) }
-      else if (t === "grain") { m = new T.Mesh(new T.CylinderGeometry(.05, .07, .32, 5), M(0xf2d27a)); m.position.set(x, .29, z) }
-      else if (t === "ore") { m = new T.Mesh(new T.ConeGeometry(.12, .5, 4), own(0xd6e2ee, .25)); m.position.set(x, .38, z); m.rotation.z = (rnd() - .5) * .4 }
-      else { m = new T.Mesh(new T.IcosahedronGeometry(.2, 0), M(0xffffff)); m.position.set(x, .25, z); m.scale.set(1.3, .7, 1.1) }
-      isl.add(m);
-    }
-  }
-
   /* ---------- pieces (rebuilt on every update; cheap) ---------- */
   const colOf = (v, p) => new T.Color(v.players[p].color).getHex();
   function buildPieces(v) {
-    pieces.clear();
+    pieces.clear(); pieceTicks = [];
     v.edge.forEach((p, e) => {
       if (p < 0) return;
       const ed = G.edges[e], a = G.verts[ed.a], b = G.verts[ed.b];
-      const r = new T.Mesh(new T.BoxGeometry(.78, .08, .14), M(colOf(v, p))); r.position.set((a.x + b.x) / 2, .17, (a.z + b.z) / 2); r.rotation.y = -Math.atan2(b.z - a.z, b.x - a.x); pieces.add(r);
-      for (const s of [-1, 1]) { const rope = new T.Mesh(new T.BoxGeometry(.78, .02, .02), M(0xf6ecd0)); rope.position.set(r.position.x, .3, r.position.z); rope.rotation.y = r.rotation.y; rope.translateZ(s * .08); pieces.add(rope) }
+      const r = kit.road(colOf(v, p)); r.position.set((a.x + b.x) / 2, .17, (a.z + b.z) / 2); r.rotation.y = -Math.atan2(b.z - a.z, b.x - a.x); pieces.add(r); if (r.tick) pieceTicks.push(r.tick);
     });
     v.vert.forEach((b, vi) => {
       if (!b) return;
       const w = G.verts[vi], c = colOf(v, b.p), g = new T.Group(); g.position.set(w.x, .13, w.z); pieces.add(g);
-      if (!b.city) {
-        /* a plain cottage: walls and roof both in the owner's colour, so it's obvious whose it is */
-        const base = new T.Mesh(new T.BoxGeometry(.4, .04, .4), M(0x1d140c)); base.position.y = .02; g.add(base);
-        const house = new T.Mesh(new T.BoxGeometry(.32, .26, .32), own2(c, .35)); house.position.y = .17; g.add(house);
-        const roof = new T.Mesh(new T.ConeGeometry(.29, .2, 4), own2(dark(c), .3)); roof.position.y = .4; roof.rotation.y = Math.PI / 4; g.add(roof);
-        const door = new T.Mesh(new T.BoxGeometry(.02, .12, .08), M(0x1d140c)); door.position.set(.165, .1, 0); g.add(door);
-      } else {
-        const base = new T.Mesh(new T.BoxGeometry(.5, .04, .5), M(0x1d140c)); base.position.y = .02; g.add(base);
-        const tower = new T.Mesh(new T.BoxGeometry(.38, .5, .38), own2(c, .35)); tower.position.y = .29; g.add(tower);
-        const deck = new T.Mesh(new T.BoxGeometry(.5, .05, .5), own2(dark(c), .3)); deck.position.y = .56; g.add(deck);
-        const bal = new T.Mesh(new T.SphereGeometry(.2, 8, 6), own2(c, .35)); bal.position.y = .98; bal.scale.set(1.5, .9, .9); g.add(bal);
-        const gon = new T.Mesh(new T.BoxGeometry(.18, .07, .1), M(0x1d140c)); gon.position.y = .74; g.add(gon);
-      }
+      const m = b.city ? kit.city(c) : kit.stall(c); g.add(m); if (m.tick) pieceTicks.push(m.tick);
     });
-    const gh = G.hexes[v.robber]; gull.position.set(gh.x, .9, gh.z);
+    const gh = G.hexes[v.robber]; gull.position.set(gh.x, gull.y || .9, gh.z);
     robberHex = v.robber; for (const t of tokens) t.el.classList.toggle("gull", t.hex === robberHex);
   }
 
@@ -190,7 +238,9 @@
   BAR.ctx.frame((dt, now) => {
     if (!root.visible) return;
 
-    if (gull) { gull.position.y = .9 + Math.sin(now / 400) * .05; gull.rotation.y += dt * .6; gull.wings.forEach((w, i) => { w.rotation.x = Math.sin(now / 120) * .5 * (i ? 1 : -1) }) }
+    if (gull && gull.tick) gull.tick(now, dt);
+    for (const f of animFns) f(now, dt);
+    if (!reduce) for (const f of pieceTicks) f(now, dt);
     const pulse = 1 + Math.sin(now / 160) * .12; marks.children.forEach(m => { if (m.material === markM) m.scale.setScalar(pulse) });
     if (rollT > 0) {
       rollT -= dt;
@@ -211,7 +261,7 @@
 
   window.HexBoard = {
     /* v: a HexRules view; th: a theme; hl: {verts, edges, hexes, color} to light up */
-    show(v, th) { theme = th; const key = JSON.stringify([v.layout, v.hexes, v.ports]); if (key !== built) { G = R.geo(v.layout || "classic"); root.scale.setScalar(S * Math.min(1, 5.8 / G.w, 4.4 / G.d)); buildStatic(v); built = key } root.visible = true; tray.visible = true; layer.hidden = false; dice.forEach(d => { d.visible = !!v.dice }) },
+    show(v, th) { theme = th; const key = JSON.stringify([th && th.name, v.layout, v.hexes, v.ports]); if (key !== built) { G = R.geo(v.layout || "classic"); root.scale.setScalar(S * Math.min(1, 5.8 / G.w, 4.4 / G.d)); buildStatic(v); built = key } root.visible = true; tray.visible = true; layer.hidden = false; dice.forEach(d => { d.visible = !!v.dice }) },
     hide() { root.visible = false; tray.visible = false; layer.hidden = true; dice.forEach(d => { d.visible = false }); picks = []; marks.clear() },
     update(v, hl) { buildPieces(v); buildMarks(hl); if (v.dice && !rollT) dice.forEach((d, i) => { const u = UP[v.dice[i]]; d.rotation.set(u[0], d.rotation.y, u[2]) }) },
     roll, onPick(f) { onPick = f }

@@ -236,6 +236,8 @@ button.fcard{cursor:pointer}button.fcard:hover{background:#fffbe9}
 .tdeal small em{font:italic 500 11px Archivo,sans-serif;text-transform:none;letter-spacing:0}
 .tgo{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}.tgo small{font:600 12px Archivo,sans-serif;opacity:.8}
 @media (max-width:560px){.tcard{width:58px;height:76px}.tcard b{font-size:20px}.tdeal{grid-template-columns:1fr}.tdeal>i{transform:rotate(90deg);justify-self:center}}
+.hxthd{margin:8px 0 2px;padding:8px 10px;border:2px solid #000;background:#fff6dc;font-size:13px}.hxthd p{margin:0 0 6px}.hxthd .sw{display:flex;flex-wrap:wrap;gap:6px}.hxthd .sw span{border:2px solid #000;padding:1px 6px;font:600 12px Archivo,sans-serif;color:var(--ink)}
+.hxstripe .dtb{border-bottom:6px solid transparent;border-image:repeating-linear-gradient(-45deg,#f0c020 0 8px,#1e1c18 8px 16px) 6}
 .hxpd{display:inline-block;width:12px;height:12px;border-radius:50%;border:2px solid #000;margin-right:6px;vertical-align:-1px}
 .nmdock .steps{margin:4px 0}.nmdock .who{margin:6px 0;padding-left:0;list-style:none}.nmdock .who li{margin:4px 0;display:flex;align-items:center;gap:6px;justify-content:flex-start;flex-wrap:wrap}
 .nmmom.hxth .mic{background:var(--pc,#d8641e);color:#fff;text-shadow:1px 1px 0 #000}
@@ -568,12 +570,13 @@ footer{max-width:1680px;margin:0 auto 30px;padding:0 max(2vw,12px);font-size:13p
           <div class="row">
             <label class="f">Theme<select id="hxTheme" class="sel"></select></label>
             <div><p class="note" style="margin:0 0 4px">Tiles</p><div class="seg" id="hxBoard"><button data-v="random" aria-pressed="true">Random</button><button data-v="balanced" aria-pressed="false">Balanced</button></div></div>
-            <div><p class="note" style="margin:0 0 4px">Glory to win</p><div class="seg" id="hxTarget"><button data-v="8" aria-pressed="false">8</button><button data-v="10" aria-pressed="true">10</button><button data-v="12" aria-pressed="false">12</button></div></div>
+            <div><p class="note" style="margin:0 0 4px" id="hxTargetL">Glory to win</p><div class="seg" id="hxTarget"><button data-v="8" aria-pressed="false">8</button><button data-v="10" aria-pressed="true">10</button><button data-v="12" aria-pressed="false">12</button></div></div>
           </div>
+          <div class="hxthd" id="hxThemeD"></div>
           <p class="note" style="margin:6px 0 4px">Map</p>
           <div class="lpick" id="hxLayout" role="radiogroup" aria-label="Map"></div>
           <p class="note" id="hxLayoutD" style="margin:6px 0 0"></p>
-          <label class="chk"><input type="checkbox" id="hxFriendly"> Friendly gull: it can't target anyone with 2 glory or less</label>
+          <label class="chk"><input type="checkbox" id="hxFriendly"> <span id="hxFriendlyL">Friendly gull: it can't target anyone with 2 glory or less</span></label>
         </div>
         <div id="nmOpts" hidden>
           <h2 style="margin-top:6px">Pick your factions</h2>

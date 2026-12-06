@@ -173,11 +173,13 @@
     function popEls() {
       const scr = $("screen"); if (!scr) return false;
       if (!dock || !scr.contains(dock)) {
-        dock = document.createElement("div"); dock.className = "nmdock hxth"; dock.hidden = true; dock.setAttribute("role", "dialog");
+        dock = document.createElement("div"); dock.className = "nmdock hxth" + (th.ui && th.ui.stripe ? " hxstripe" : ""); dock.hidden = true; dock.setAttribute("role", "dialog");
         dock.addEventListener("click", e => { const p = $("pGame"); if (p && p.onclick) p.onclick(e) });
         /* the pop-in plays once: later updates rebuild the window and must not replay it */
         dock.addEventListener("animationend", () => dock.classList.remove("in"));
-        momEl = document.createElement("div"); momEl.className = "nmmom hxth"; momEl.setAttribute("role", "status");
+        momEl = document.createElement("div"); momEl.className = "nmmom hxth";
+        /* the theme colours the popups: their bar and accent */
+        for (const el of [dock, momEl]) if (th.ui) { el.style.setProperty("--hd", th.ui.hd); el.style.setProperty("--facc", th.ui.acc); el.style.setProperty("--fac", th.ui.acc) } momEl.setAttribute("role", "status");
         momEl.addEventListener("click", nextMoment);
         scr.append(dock, momEl);
         new MutationObserver(() => { if ($("pGame").hidden) { dock.hidden = true; momQ = []; momEl.classList.remove("show") } }).observe($("pGame"), { attributes: true, attributeFilter: ["hidden"] });
@@ -210,7 +212,7 @@
       const m = momQ.shift();
       if (!m) { momEl.classList.remove("show"); return }
       momEl.style.setProperty("--pc", m.col || "#f2c23a");
-      momEl.innerHTML = `<div class="mwin"><span class="mic"><i class="fa-solid fa-${m.ic}" aria-hidden="true"></i></span><span><small>Hexfield</small><b>${esc(m.t)}</b>${m.d ? `<span>${m.d}</span>` : ""}</span></div>`;
+      momEl.innerHTML = `<div class="mwin"><span class="mic"><i class="fa-solid fa-${m.ic}" aria-hidden="true"></i></span><span><small>${esc(th.name)}</small><b>${esc(m.t)}</b>${m.d ? `<span>${m.d}</span>` : ""}</span></div>`;
       momEl.classList.remove("show"); void momEl.offsetWidth; momEl.classList.add("show");
       momT = setTimeout(nextMoment, momQ.length ? 1900 : 2900);
     }
@@ -219,7 +221,7 @@
       const me = o.seat, nm = i => v.players[i] ? v.players[i].name : "";
       switch (l[0]) {
         case "steal": return l[2] === me ? ["hand", "Robbed!", l[1]] : l[1] === me ? ["hand-holding", "Got one!", l[1]] : null;
-        case "robber": return ["feather-pointed", `${cap(th.robber)} moves`, l[1]];
+        case "robber": return [th.robberIcon || "feather-pointed", `${cap(th.robber)} moves`, l[1]];
         case "longest": return l[1] >= 0 ? ["route", `${th.longest}!`, l[1]] : null;
         case "army": return ["shield-halved", `${th.army}!`, l[1]];
         case "mono": return ["wind", `${th.cards.monopoly.n}!`, l[1]];
@@ -290,7 +292,7 @@
       /* wind cards */
       const canPlay = d => !d.fresh && d.k !== "vp" && !v.devPlayed && myTurn && (v.phase === "main" || (v.phase === "roll" && d.k === "knight"));
       /* each wind card: what it does, and why it can't be played yet if it can't */
-      const DICON = { knight: "shield-halved", roads: "bridge", plenty: "wind", monopoly: "tornado", vp: "landmark" };
+      const DICON = th.cardIcons || { knight: "shield-halved", roads: "bridge", plenty: "wind", monopoly: "tornado", vp: "landmark" };
       const why = d => d.fresh ? "Next turn" : !myTurn ? "On your turn" : v.devPlayed ? "1 per turn" : v.phase === "roll" ? "Roll first" : v.phase !== "main" ? "Not now" : "";
       const whyLong = { "Next turn": "You bought it this turn: it can be played from your next turn.", "On your turn": "Wind cards are played on your own turn.", "1 per turn": "You've already played a wind card this turn.", "Roll first": "Roll the dice first (only a rider can be played before rolling).", "Not now": "Finish what you're doing first." };
       setHTML($("gDevs"), (me.dev || []).map(d => { const ok = canPlay(d), w = ok ? "" : why(d); return `<div class="dv k-${d.k}${d.fresh ? " fresh" : ""}"><span class="dvi"><i class="fa-solid fa-${DICON[d.k] || "wind"}" aria-hidden="true"></i></span><span class="dvt"><b>${esc(th.cards[d.k].n)}${d.fresh ? ` <em class="dnew">NEW</em>` : ""}</b><small>${esc(th.cards[d.k].d)}</small></span>${d.k === "vp" ? `<span class="dvs">Counts for ${esc(th.vp)}</span>` : `<button class="btn sm${ok ? "" : " ghost"}" data-play="${d.k}" ${ok ? "" : `disabled title="${esc(whyLong[w] || "")}"`}>${ok ? "Play" : esc(w || "Not now")}</button>`}</div>` }).join(""));

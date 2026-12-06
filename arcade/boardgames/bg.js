@@ -33,7 +33,7 @@
     <text x="75" y="140" font-family="Archivo,Arial,sans-serif" font-weight="700" font-size="11" fill="#a89878" text-anchor="middle">more games soon</text></svg>`;
   const GAMES = {
     hexfield: { title: "Hexfield", tag: "trade · build · settle", min: 3, max: 4, time: "60–90 min", cover: hexCover, spine: 0xc0392b, playable: true,
-      blurb: "Sky Islands: settle islands drifting above the clouds. Gather cloudwood, stone, feathers, sky wheat and crystal, trade with the table, string rope bridges, and race to ten glory." },
+      blurb: "Settle hex islands, trade with the table, build roads and towns, and race to ten points. Four themes: Sky Islands, Neon Sprawl, Planet Foundry and Gunsmoke Gulch." },
     nightmarket: { title: "Night Market", tag: "pick a faction · 2 to 4 players", min: 2, max: Math.min(4, (window.NM && NM.ROSTER.length) || 2),   /* seats grow with the roster, up to 4 */ time: "45–75 min", cover: nmCover, spine: 0x2a2440, playable: true, table: "long",
       blurb: "Every faction plays by its own rules: pick yours. The Lantern Guild builds stalls and lights up the streets; the Alley Cats smuggle crates through the dark (some are decoys); the Mycelium spreads spores and takes over warriors. Any line-up for 2 to 4 players." }
   };
@@ -173,8 +173,16 @@
 
   /* Hexfield options (host) */
   const HX = { theme: "sky", layout: "classic", board: "random", target: 10, friendly: false };
-  $("hxTheme").innerHTML = Object.entries(HexThemes).map(([id, t]) => `<option value="${id}">${esc(t.name)}</option>`).join("") + `<option disabled>More themes soon</option>`;
-  $("hxTheme").onchange = e => { HX.theme = e.target.value; lobbyOut() };
+  $("hxTheme").innerHTML = Object.entries(HexThemes).map(([id, t]) => `<option value="${id}">${esc(t.name)}</option>`).join("");
+  /* what the picked theme is: its blurb and its five resources, and its names in the other options */
+  function hxThemeInfo() {
+    const t = HexThemes[HX.theme] || HexThemes.sky;
+    $("hxThemeD").innerHTML = `<p>${esc(t.blurb)}</p><div class="sw">${t.res.map(r => `<span style="background:${r.c}">${esc(r.n)}</span>`).join("")}</div>`;
+    $("hxTargetL").textContent = `${t.vp.charAt(0).toUpperCase() + t.vp.slice(1)} to win`;
+    $("hxFriendlyL").textContent = `Friendly ${t.robberShort || "robber"}: it can't target anyone with 2 ${t.vp} or less`;
+  }
+  $("hxTheme").onchange = e => { HX.theme = e.target.value; hxThemeInfo(); lobbyOut() };
+  hxThemeInfo();
   /* map picker: a small silhouette of every island */
   const mapSvg = id => {
     const G = HexRules.geo(id), w = G.w + .3, d = G.d + .3, r = .97;
@@ -251,7 +259,7 @@
   $("nmPracticeBtns").onclick = e => { const b = e.target.closest("[data-pn]"); if (b) practice(+b.dataset.pn) };
   /* guests pick on their own screen; the host checks it */
   $("nmWho").onclick = e => { const b = e.target.closest("button[data-f]"); if (!b || !room || !room.G) return; room.G.send({ t: "nmpick", f: b.classList.contains("mine") ? null : b.dataset.f }) };
-  const hxSummary = o => `${(HexThemes[o.theme] || HexThemes.sky).name} · ${o.layout === "random" ? "random map" : (HexRules.LAYOUTS[o.layout] || HexRules.LAYOUTS.classic).n + " map"} · ${o.board === "balanced" ? "balanced" : "random"} tiles · ${o.target} ${(HexThemes[o.theme] || HexThemes.sky).vp} to win${o.friendly ? " · friendly gull" : ""}`;
+  const hxSummary = o => `${(HexThemes[o.theme] || HexThemes.sky).name} · ${o.layout === "random" ? "random map" : (HexRules.LAYOUTS[o.layout] || HexRules.LAYOUTS.classic).n + " map"} · ${o.board === "balanced" ? "balanced" : "random"} tiles · ${o.target} ${(HexThemes[o.theme] || HexThemes.sky).vp} to win${o.friendly ? ` · friendly ${(HexThemes[o.theme] || HexThemes.sky).robberShort || "robber"}` : ""}`;
 
   function renderRoom() {
     if (!room || !room.H) return;
