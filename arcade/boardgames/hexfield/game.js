@@ -289,7 +289,11 @@
       setHTML($("gHand"), me.res.map((n, r) => `<div class="rc" style="background:${th.res[r].c}" title="${esc(RN(r))}: ${esc(th.res[r].d)}"><b>${n}</b>${esc(RN(r))}</div>`).join(""));
       /* wind cards */
       const canPlay = d => !d.fresh && d.k !== "vp" && !v.devPlayed && myTurn && (v.phase === "main" || (v.phase === "roll" && d.k === "knight"));
-      setHTML($("gDevs"), (me.dev || []).map((d, i) => `<div class="dv"><span><b>${esc(th.cards[d.k].n)}</b>${d.fresh ? " (new: playable next turn)" : ""}<small>${esc(th.cards[d.k].d)}</small></span>${d.k !== "vp" ? `<button class="btn sm" data-play="${d.k}" ${canPlay(d) ? "" : "disabled"}>Play</button>` : ""}</div>`).join(""));
+      /* each wind card: what it does, and why it can't be played yet if it can't */
+      const DICON = { knight: "shield-halved", roads: "bridge", plenty: "wind", monopoly: "tornado", vp: "landmark" };
+      const why = d => d.fresh ? "Next turn" : !myTurn ? "On your turn" : v.devPlayed ? "1 per turn" : v.phase === "roll" ? "Roll first" : v.phase !== "main" ? "Not now" : "";
+      const whyLong = { "Next turn": "You bought it this turn: it can be played from your next turn.", "On your turn": "Wind cards are played on your own turn.", "1 per turn": "You've already played a wind card this turn.", "Roll first": "Roll the dice first (only a rider can be played before rolling).", "Not now": "Finish what you're doing first." };
+      setHTML($("gDevs"), (me.dev || []).map(d => { const ok = canPlay(d), w = ok ? "" : why(d); return `<div class="dv k-${d.k}${d.fresh ? " fresh" : ""}"><span class="dvi"><i class="fa-solid fa-${DICON[d.k] || "wind"}" aria-hidden="true"></i></span><span class="dvt"><b>${esc(th.cards[d.k].n)}${d.fresh ? ` <em class="dnew">NEW</em>` : ""}</b><small>${esc(th.cards[d.k].d)}</small></span>${d.k === "vp" ? `<span class="dvs">Counts for ${esc(th.vp)}</span>` : `<button class="btn sm${ok ? "" : " ghost"}" data-play="${d.k}" ${ok ? "" : `disabled title="${esc(whyLong[w] || "")}"`}>${ok ? "Play" : esc(w || "Not now")}</button>`}</div>` }).join(""));
       /* turn buttons */
       const A = [];
       if (v.phase === "over") {
