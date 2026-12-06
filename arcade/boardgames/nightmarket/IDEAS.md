@@ -137,84 +137,128 @@ clearing as slowly turning eye sigils, closed until revealed.
 (a protest that turns tyrannical at 10 and 20 points). **New:** Pigeon Post (deliveries, sells what it overhears),
 Noodle Guild (feeds others, scores when they depend on it).
 
-## Draft: the Night Tram (worked out)
+## Draft 2: the Night Tram Company
 
-**Who they are.** The Night Tram Company: conductors in brass-buttoned coats who lay copper rails along the alleys and
-run one rattling tram car through the market. They build a network, keep a timetable, and sell rides to anyone.
+**Who they are.** Conductors in brass-buttoned coats who lay copper rails along the alleys and run one rattling tram
+car through the market after dark. They build a network, keep a timetable, and sell rides to anyone who'll pay. They
+fight only when the line is threatened.
 
-**Works with any line-up.** Rails sit on alleys, not on anyone's pieces. Other factions don't have to know the Tram
-exists: riding is an ordinary move the core offers when a faction's route crosses rails, and pulling rails up reuses
-the core's *stamp* action (rails are the Tram's "pests").
+**Design rule check.** Rails sit on alleys, never on another faction's pieces. Riding and pulling up rails go through
+two generic core hooks (below), so no other faction's file ever mentions the Tram, and the Tram's rules only use the
+core: warriors, buildings, ruling, moves, cards.
 
-**What the bots tell us.** Factions only move about once a round (the Cats about 1.4 with one rival, the Mycelium almost
-never: 0.07). So fares can't be the main way to score: against the Mycelium there'd be almost none. The network and the
-timetable carry the Tram's points; fares are a bonus that grows in busy games. The busiest alleys run along the
-right-hand side of the map (L8 to M12 to C11); the quietest are on the left (L5 to M9).
+### Numbers this draft is built on
+- The map: 12 clearings, **19 alleys**. Corners: C1, C4, M9, M12 (2 alleys each). Opposite corners are 4 or 5 alleys
+  apart (C1 to M12: 4, C4 to M9: 5). The busy middle (L3, L5, C6, M7, L8, M9) has 4 alleys per clearing.
+- Suits: Coin C1, C4, C6, C11 · Lantern L3, L5, L8, L10 · Moon M2, M7, M9, M12.
+- Pace: a game lasts about 10 rounds with two players and 9 with more; every faction scores about **3 points a round**.
+- Traffic: factions move about **once a round** (the Cats about 1.4 with one rival, the Tellers 0.5). Fares can only
+  be a bonus; the network and the timetable must carry the Tram.
+- The Mycelium only plays with 3 or more, so two-player games are always Tram vs Guild, Cats or Tellers.
 
 ### Pieces
-- **Conductors** (warriors, 8): move and fight like any warrior.
-- **Rails** (14): on alleys. Everyone can see the network.
-- **Depots** (buildings, up to 4): ticket booths in a clearing with a free slot. Each gives a crafting pip of its suit.
-- **The tram car** (1): stands in a clearing on the network and moves along rails. It isn't a warrior: it can't be
-  attacked, and it doesn't count toward ruling.
+| Piece | How many | Notes |
+|---|---|---|
+| Conductors | 8 | warriors: move, fight, count toward ruling |
+| Rails | 14 (12 with four factions) | on alleys; public; one rail per alley |
+| Depots | up to 4 | buildings: crafting pip of their suit, recruiting, timetable stops. Not loot (nothing to steal) |
+| Tram car | 1 | stands in a clearing on the network. Not a warrior or building: can't be attacked, doesn't rule |
+
+### Setup (chosen starts)
+The Tram sets up after the Cats and before everyone else (`setupOrder: 1.5`): its first depot goes in any clearing
+with 2 or more slots, with 2 conductors and the car. It lays its first 2 rails for free from there.
+With classic corners it takes the free corner (C4, or whichever is left).
 
 ### A turn
-1. **Timetable.** At the start of your turn, the car must run: move it up to 3 alleys along rails. Each depot it stops at
-   (ends a step in) this turn scores 1. If it can't move at all (no rails from where it stands), you lose 1 point.
-2. **Actions (2, plus 1 with 3 or more depots):**
-   - **Lay rails:** pay a card of a clearing's suit to lay 2 rails on alleys from that clearing, joined to your network
-     (or from a depot). The first rails of the game are free from your home depot.
-   - **Build a depot:** where your conductors or car stand, paying 2 cards of the clearing's suit. Depots score
-     1, 1, 2, 3.
-   - **Carry:** move up to 3 conductors with the car when it runs this turn (they get off where it stops).
-   - **Recruit:** 1 conductor at every depot (once a turn).
-   - **Move**, **battle** and **craft** like everyone else.
-3. **Draw** 1 card, plus 1 with 2 or more depots.
+1. **Timetable (must).** The car runs up to **3 alleys** along rails, and must move at least 1 if it can. Each depot
+   it ends a step in scores **1**, at most once per depot per run (2 at most per run). Stranded (no rail out of its
+   clearing): **-1** and it stays.
+2. **Actions: 2**, plus 1 with 3 or more depots.
+   - **Lay rails** (action): pay a card of a clearing's suit to lay **2 rails** on alleys touching that clearing or the
+     network next to it. The new rails must join the network.
+   - **Build a depot** (action): where your conductors or the car are and you rule, paying **2 cards** of the clearing's
+     suit. Scores **1, 1, 2, 3**.
+   - **Board** (free, before the timetable next turn): put up to 3 conductors on the car; they get off wherever the
+     car's run ends. A fast way to defend the line.
+   - **Recruit** (action, once a turn): 1 conductor at every depot.
+   - **Move**, **battle**, **craft** like everyone else.
+3. **Fares.** Count the fare box: every 2 cards score 1 point; the cards go to the discard pile.
+4. **Draw** 1 card, plus 1 with 2 or more depots.
 
 ### Scoring
-| What | Points |
-|---|---|
-| Timetable: each depot the car stops at on its run | 1 |
-| A **line**: rails join two depots of different suits for the first time | 2 (3 if they're 4 or more alleys apart) |
-| A **cross-town line**: rails join two opposite corners of the map | 4, once a game |
-| **Fares** collected | 1 point for every 2 fare cards, counted at the end of your turn |
+| Source | Points | Expected over a game |
+|---|---|---|
+| Timetable: depots the car stops at | 1 each, 2 at most a run | ~1.5 a round once 2 depots stand: ~12 |
+| Depots | 1, 1, 2, 3 | ~4 to 7 |
+| Lines: rails join two depots of different suits for the first time | 2 (3 if 4+ alleys apart) | 2 or 3 lines: ~6 |
+| Cross-town: rails join opposite corners | 4, once | often reached late: ~2 on average |
+| Fares: every 2 fare cards | 1 | ~0.3 a round: ~3 |
+| **Total** | | **~30 in 10 rounds**, the same pace as the others |
 
-With one rival there's less traffic: lines pay 1 more. With four factions the map gets crowded: you have 12 rails, not 14.
+### Riding (every other faction)
+- A move may **ride** when the warriors start on the network: they travel up to **3 alleys along rails** in one move,
+  and get off anywhere on the way. The ruling rule still applies to the clearing they leave or the one they end in.
+  (Rooftop Ropes ignores ruling here too.)
+- Riders pay a **fare**: one card of their choice into the Tram's fare box. No card, no ride.
+- The Tram rides its own rails for free, with the same 3-alley limit.
+- The Tram can't refuse riders: a long network helps everyone get around, which is the heart of the faction.
 
-### Riding (for every other faction)
-- When another faction moves warriors and the start and end of the move are joined by rails, it may **ride**: the move
-  can go up to 3 alleys along rails instead of 1, as one move. The usual rule still applies: it must rule where it
-  starts or where it ends.
-- Riders pay a **fare**: one card of their choice, face down, to the Tram's fare box. No card, no ride.
-- The Tram can't refuse riders, so the network helps everyone: that's the tension. The Guild's marches and the Cats'
-  smuggling get much faster near rails.
+### Pulling up rails
+Rails count as the Tram's "pests": any other faction can **stamp** (the shared action) where it has warriors to pull up
+1 rail touching that clearing (the Tram chooses which). With Firecrackers, every rail touching it. A stranded car costs
+the Tram 1 a turn, so cutting rails next to the car is the main way to slow it down.
 
-### Watch out
-- **Pulling up rails:** any other faction can *stamp* where it has warriors: it removes 1 rail that touches that clearing
-  (the Tram's rails count as its "pests"). With Firecrackers, every rail touching the clearing goes.
-- Wrecked depots score 1 for the attacker. If the car's clearing loses all its rails, the car is stranded and the
-  timetable costs points until you relay track.
-- The car can't be attacked, but conductors riding with it can, when they get off.
+### Fighting
+- Wrecked depots score 1 for the attacker, as usual. Losing a depot also breaks every line that ran through it: the
+  line can score again later if it's rebuilt (once per pair of suits per game).
+- **Last stop:** conductors defending in a clearing with a depot deal 1 extra hit (the core's `hitBonus`, like the
+  Guild's light).
+
+### With different numbers of players
+| | Two players | Three | Four |
+|---|---|---|---|
+| Rails | 14 | 14 | 12 |
+| Lines | 3 points (4 far apart) | 2 (3) | 2 (3) |
+| Fares | every 2 cards: 1 | every 2: 1 | every 3: 1 (busy tables pay more fares) |
+
+### What other factions will notice (without changing their rules)
+- The Guild marches 2 moves per action: on rails each move can cover 3 alleys, so it reaches far clearings to build.
+- The Cats' cats can ride to smuggle further, at a card per ride: smuggling already costs cards, so it's a real choice.
+- The Tellers can ride to stay in omen range, and Crowd and Change get easier to call near the line.
+- The Mycelium rarely moves; it mostly stamps rails near its quiet clearings.
+
+### On screen
+- **Rails:** thin copper double lines drawn along each alley plank, with sleepers; a rail touching the car's clearing
+  glows.
+- **Tram car:** a short copper-green car with a yellow headlamp and a trolley pole that sparks; it slides along the rails
+  during the timetable, and a bell rings at depots.
+- **Depots:** ticket booths with a round clock face and a little awning in the player's colour.
+- **Conductors:** peaked caps, brass buttons, a ticket punch.
+- **Labels:** the clearing chip shows a small tram icon where the car is and a rail count; the overview lists the rails
+  out of the clearing and whether a ride from here is possible.
+- **Buttons:** Lay rails, Depot, Board, Recruit, plus the timetable step at the start of the turn (pick a route: the
+  board highlights where the car can stop).
+- **TV guide channel:** lay rails between two depots (a line scores), the car runs its timetable, a Cat rides 3 alleys
+  and pays a fare, the Guild stamps a rail and strands the car.
 
 ### How it fits the code
-- One file, `factions/tram.js`, like the others.
-- Rails are stored on the Tram's own public state (`fs.tram.rails`: a list of alleys) and drawn by its `art`.
-- Stamping reuses the core's existing `pests(s, i)` / `trample(s, i, by, all)` hooks: pests = rails touching clearing i.
-- **One generic core addition, for riding:** a `routes(s, mover)` hook any faction may provide (extra links for a move,
-  with a cost), and an `onRide(s, rider, path)` hook to collect the fare. The core's move checks the hook; other
-  factions never reference the Tram.
-- `home`: a corner that's free (the Tram picks after the others), `order: 5`.
-- Bot play: lay rails toward the busiest alleys, build depots of new suits, run the car through as many depots as
-  possible; other factions' bots ride when it's shorter.
+- `factions/tram.js`, `order: 5`, `setupOrder: 1.5`, `min: 2`.
+- Rails: `fs.tram.rails` (alley indexes into `NM.PATHS`), public in `view`. The car: `fs.tram.car`.
+- **Core addition 1, routes:** `R(x).routes(s, mover)` returns extra links `{from, to, path, cost}`. `apply("move")`
+  accepts `a.via` (a path) and checks it against every faction's routes; `R(x).onRide(s, mover, path)` collects the
+  cost. Generic: any later faction (a ferry, tunnels) can use the same hook.
+- **Core addition 2, none needed for stamping:** `pests(s, i)` = rails touching clearing i; `trample(s, i, by, all)`
+  removes them (the Tram picks with a simple rule: the rail furthest from the car first).
+- Timetable is the Tram's `startTurn`, with a choice: the start of its turn enters a small `"timetable"` sub-phase
+  where the player picks the car's stops (the bot picks the run that scores most).
+- Bots: lay rails toward the busiest alleys (L8–M12–C11 and L3–C4–L8), build depots of new suits, run the car through as
+  many depots as possible; other factions' bots ride when it shortens a move.
 
-### Balance knobs to test first
-Fare rate (2 cards per point is a guess), line points, rails per action, how far the car runs, and whether stamping a rail
-should score 1 for the stamper (it doesn't in this draft).
-
-### The look
-A short copper-green tram car with a yellow headlamp and a trolley pole sparking on a wire, rails as thin copper lines
-along the alley planks, depots as little ticket booths with a round clock face, conductors in peaked caps with a ticket
-punch. A bell rings when the car arrives at a depot.
+### Open questions for you
+1. Should the Tram be able to **refuse a rider** (once a turn, say)? More control, but it can feel mean.
+2. **Fares as cards** (they help the Tram craft) or straight points?
+3. Should the car be **attackable** (a 1-hit "breakdown": it skips its next run)? It'd give other factions a target.
+4. Name: **Night Tram Company**, or something else?
 
 ## Other settings (from the first pitch)
 - **Sky Islands at War:** Sky Barons (airships on wind lanes) vs the Storm Cult (no warriors; squalls and storms).
