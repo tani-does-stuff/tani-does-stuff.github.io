@@ -162,7 +162,7 @@ core: warriors, buildings, ruling, moves, cards.
 | Conductors | 8 | warriors: move, fight, count toward ruling |
 | Rails | 14 (12 with four factions) | on alleys; public; one rail per alley |
 | Depots | up to 4 | buildings: crafting pip of their suit, recruiting, timetable stops. Not loot (nothing to steal) |
-| Tram car | 1 | stands in a clearing on the network. Not a warrior or building: can't be attacked, doesn't rule |
+| Tram car | 1 | stands in a clearing on the network. Not a warrior or building, doesn't rule. Can be attacked (see Fighting) |
 
 ### Setup (chosen starts)
 The Tram sets up after the Cats and before everyone else (`setupOrder: 1.5`): its first depot goes in any clearing
@@ -182,7 +182,8 @@ With classic corners it takes the free corner (C4, or whichever is left).
      car's run ends. A fast way to defend the line.
    - **Recruit** (action, once a turn): 1 conductor at every depot.
    - **Move**, **battle**, **craft** like everyone else.
-3. **Fares.** Count the fare box: every 2 cards score 1 point; the cards go to the discard pile.
+3. **Fares.** Empty the fare box, card by card: **keep** a card (it joins your hand, for crafting or depots) or **bank**
+   it (every 2 banked cards score 1 point and go to the discard pile). Hand limit still applies at the end of the turn.
 4. **Draw** 1 card, plus 1 with 2 or more depots.
 
 ### Scoring
@@ -201,7 +202,9 @@ With classic corners it takes the free corner (C4, or whichever is left).
   (Rooftop Ropes ignores ruling here too.)
 - Riders pay a **fare**: one card of their choice into the Tram's fare box. No card, no ride.
 - The Tram rides its own rails for free, with the same 3-alley limit.
-- The Tram can't refuse riders: a long network helps everyone get around, which is the heart of the faction.
+- **Refusing a rider:** once per round (between two of the Tram's turns), the Tram may refuse one ride when it's
+  announced. The rider moves 1 alley as normal instead (it still spends the move, pays nothing). Everyone else rides.
+  A long network still helps everyone get around: that's the heart of the faction, and refusing is the pressure valve.
 
 ### Pulling up rails
 Rails count as the Tram's "pests": any other faction can **stamp** (the shared action) where it has warriors to pull up
@@ -213,6 +216,10 @@ the Tram 1 a turn, so cutting rails next to the car is the main way to slow it d
   line can score again later if it's rebuilt (once per pair of suits per game).
 - **Last stop:** conductors defending in a clearing with a depot deal 1 extra hit (the core's `hitBonus`, like the
   Guild's light).
+- **Breakdown:** the car can be attacked in battle, even with no conductors there (like a crate: the core's
+  `raidable`/`onRaid` hooks). Hits take conductors first, then a depot, then the car: **1 hit breaks it down**. A broken
+  car skips its next timetable run (no points, no −1) and is repaired after that. Breaking it scores 1 for the attacker.
+  Conductors riding on the car get off where it stands and defend it.
 
 ### With different numbers of players
 | | Two players | Three | Four |
@@ -255,10 +262,9 @@ the Tram 1 a turn, so cutting rails next to the car is the main way to slow it d
   many depots as possible; other factions' bots ride when it shortens a move.
 
 ### Open questions for you
-1. Should the Tram be able to **refuse a rider** (once a turn, say)? More control, but it can feel mean.
-2. **Fares as cards** (they help the Tram craft) or straight points?
-3. Should the car be **attackable** (a 1-hit "breakdown": it skips its next run)? It'd give other factions a target.
-4. Name: **Night Tram Company**, or something else?
+Decided: the Tram may refuse one ride a round; fares are kept as cards or banked for points, card by card; the car can
+be attacked and breaks down for a run. Still open: the name (shortlist in the chat: Night Tram Company, the Copper
+Line, Last Tram Co., the Lantern Loop... pick one before building).
 
 ## Other settings (from the first pitch)
 - **Sky Islands at War:** Sky Barons (airships on wind lanes) vs the Storm Cult (no warriors; squalls and storms).
