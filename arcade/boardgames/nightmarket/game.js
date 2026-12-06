@@ -37,7 +37,7 @@
     [`<i class="lt">${FA("sun")}</i>`, "Lit by the Lantern Guild's Hall or a lantern post, here or next door. Only the Guild cares: its porters deal +1 hit in battles there."],
     [`<i class="ic" style="color:#f2c23a">${FA("circle-dot")}</i>`, "A pulsing label: you can pick it now."]
   ];
-  const CHIP = { sq: "", dot: " cat", dia: " myc" };
+  const CHIP = { sq: "", dot: " cat", dia: " myc", tri: " tel" };
   function legend(v) {
     const col = (h, c, items) => `<div><h4 style="color:${c}">${h}</h4><ul>${items.map(([a, b]) => `<li>${a}<span>${b}</span></li>`).join("")}</ul></div>`;
     return col("Clearing labels", "#fff2b0", LEG0.concat(v.facs.map(f => [`<i class="w${CHIP[ART(f).chip] || ""}" style="--k:${ART(f).css}">2</i>`, `${esc(FN(f))}: ${esc((ART(f).warrior || {}).plural || "warriors")} here.`])))

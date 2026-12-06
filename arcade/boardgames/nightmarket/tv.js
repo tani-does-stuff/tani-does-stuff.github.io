@@ -10,9 +10,9 @@
   const SUIT = { L: { n: "Lantern", css: "#d8452f" }, C: { n: "Coin", css: "#d9a521" }, M: { n: "Moon", css: "#4f7fd0" }, N: { n: "Neon", css: "#b8206a" } };
   const ART = f => (R.F[f] && R.F[f].art) || {};
   const FN = f => R.F[f] ? R.F[f].name : f;
-  const CHIP = { sq: "", dot: " cat", dia: " myc" };
-  const ICON = { hall: "landmark", stall: "store", workshop: "hammer", post: "lightbulb", hideout: "campground", mushroom: "seedling" };
-  const WICON = { guild: "person", cats: "cat", myco: "person-walking" };
+  const CHIP = { sq: "", dot: " cat", dia: " myc", tri: " tel" };
+  const ICON = { hall: "landmark", stall: "store", workshop: "hammer", post: "lightbulb", hideout: "campground", mushroom: "seedling", tent: "tent" };
+  const WICON = { guild: "person", cats: "cat", myco: "person-walking", tellers: "eye" };
   const lab = i => `<b class="su" style="background:${SUIT[R.CL[i].s].css}">${R.CL[i].s}${i + 1}</b>`;
   const COLS = ["#e3241b", "#1b4dff", "#ffffff", "#8a2be2"];
 
@@ -101,6 +101,15 @@
         { cap: s => `Bloom: the spores in ${lab(4)} become a mushroom (one spore is used up). Mushrooms score and grow more spores.`, hl: [4], do: s => { bld(s, 4, "myco", "mushroom"); s.cl[4].tk.myco = 2; s.score.myco += 1 } },
         { cap: s => `Quiet clearings: spores with nobody else there. ${lab(8)}, ${lab(4)} and ${lab(9)} are quiet, and score at the end of the Mycelium's turn.`, hl: [8, 4, 9] },
         { cap: s => `A porter walks into ${lab(9)} and stamps the spore out. ${lab(9)} isn't quiet any more.`, hl: [9], do: s => { add(s, 5, "guild", -1); put(s, 9, "guild", 1); delete s.cl[9].tk.myco } }
+      ] },
+    { t: "The Fortune Tellers", facs: ["tellers", "guild"], views: [["As the Tellers", "tellers"], ["As the Guild", "guild"]],
+      text: ["Moth seers who barely fight. They place hidden <b>omens</b> on clearings within 2 alleys of their seers or tents: predictions of what happens there before their next turn.", "Everyone sees <b>where</b> the omens are; only the Tellers know <b>what</b> they predict. Switch the view above the screen.", "At the start of their turn the omens are revealed, and the true ones score: Ruin 4, Blood 3, Change 3, Crowd 2, Rise 1, Stillness 1 (with one rival every omen but Crowd pays 1 more).", "Omens made true by the Tellers themselves score 1 less. Tokens only count for Rise.", "<b>Tents</b> give more omens, cards and crafting. <b>Read palms</b>: look at another hand, once a turn.", "<b>Foreseen:</b> attacked where their hidden Blood omen lies, the seers deal 1 extra hit."],
+      setup(s) { clear(s); bld(s, 3, "tellers", "tent"); put(s, 3, "tellers", 3); put(s, 7, "tellers", 1); bld(s, 0, "guild", "hall"); put(s, 0, "guild", 2); put(s, 2, "guild", 2); bld(s, 2, "guild", "stall"); put(s, 6, "guild", 3) },
+      steps: [
+        { cap: s => `The Tellers' tent stands in ${lab(3)}. Omens may go within 2 alleys of their seers and tent.`, hl: [3, 7] },
+        { cap: s => `Three omens appear over ${lab(2)}, ${lab(6)} and ${lab(11)}. Switch to "As the Guild": it only sees closed eyes.`, hl: [2, 6, 11], do: s => { s.cl[2].tk.tellers = { t: "rise" }; s.cl[6].tk.tellers = { t: "blood" }; s.cl[11].tk.tellers = { t: "still" } } },
+        { cap: s => `The Guild builds a lantern post in ${lab(2)}, then marches 2 porters from ${lab(6)} into ${lab(7)} and chases the seer off.`, hl: [2, 7], do: s => { bld(s, 2, "guild", "post"); add(s, 6, "guild", -2); add(s, 7, "guild", 2); put(s, 7, "tellers", 0) } },
+        { cap: s => `The Tellers' turn: the omens are revealed. Rise in ${lab(2)} came true (+2 with one rival). Blood in ${lab(6)} didn't: nobody fought there. Stillness in ${lab(11)} fails: no other faction was there.`, hl: [2, 6, 11], do: s => { for (const i of [2, 6, 11]) s.cl[i].tk = {}; s.score.tellers += 2 } }
       ] },
     { t: "Winning", facs: ["guild", "cats", "myco"],
       text: ["The first faction to <b>30 points</b> wins at once.", "Everyone scores differently: the Guild builds, the Cats smuggle and steal, the Mycelium blooms and keeps clearings quiet.", "Everyone can also score by crafting items and wrecking buildings.", "Watch the score bars under the board in the game."],

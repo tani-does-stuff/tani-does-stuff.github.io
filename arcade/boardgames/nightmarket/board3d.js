@@ -101,7 +101,7 @@
   for (let r = 0; r < 3; r++) for (let k = 0; k < 2; k++) DUO.push({ x: .17 + k * .28, z: .1 + r * .25 });
   for (let r = 0; r < 2; r++) for (let k = 0; k < 2; k++) TRIO.push({ x: -.11 + k * .22, z: .16 + r * .26 });
   for (let r = 0; r < 3; r++) QUAD.push({ x: 0, z: .08 + r * .23 });
-  const CHIP = { sq: "", dot: " cat", dia: " myc" };
+  const CHIP = { sq: "", dot: " cat", dia: " myc", tri: " tel" };
   const war = (c, f) => c.w[f] || 0;
   function update(v, targets, me) {
     lastV = v; hov = null; olClear();

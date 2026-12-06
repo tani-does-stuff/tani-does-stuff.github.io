@@ -7,7 +7,20 @@ How to add a faction: see `FACTIONS.md`.
 buildings, ruling, battles, cards) and its own pieces; light, for example, only matters to the Lantern Guild.
 This file keeps the ideas for later. None of them are built yet.
 
-## Draft 2: the Fortune Tellers (moth seers)
+## Built: the Fortune Tellers (`factions/tellers.js`)
+Draft 2 below became the real faction, with these changes after the bot simulation:
+- **Rise** also counts another faction's new tokens (crates, spores): against the Cats and the Mycelium most of what
+  "appears" is tokens. It pays 1 (2 with one rival).
+- **With one rival** every omen except Crowd pays 1 more, and the Tellers place 3 omens plus 1 per tent (up to 4).
+- **With four factions** they place 1 omen plus 1 per tent (up to 3): the table is busy enough.
+- **Fate** needs a clear winner (a tie doesn't count) and pays 1, or 2 if that player isn't leading.
+
+Simulation (400 games per line-up, bots): the Tellers win 42% of their two-player games on average, 29% of three-player
+games and 23% of four-player games. The matchups are uneven: 67% against the Guild (it builds where you'd expect),
+27% against the Cats and 33% against the Mycelium. Bots don't hunt weak armies, so real players may change this:
+the next knobs to turn are Rise and Stillness with one rival.
+
+## Draft 2: the Fortune Tellers (as designed before building)
 
 **Who they are.** A troupe of fortune-telling moths. They barely fight. They score by **predicting what will happen
 on the board**, and by nudging fate so it comes true.
