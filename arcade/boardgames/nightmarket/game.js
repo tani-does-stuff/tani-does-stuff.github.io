@@ -114,6 +114,7 @@
     /* which clearings light up for the current step */
     function targets() {
       const T = new Set(), f = me(), all = R.CL.map((_, i) => i);
+      if (v && v.phase === "setup") { if (v.turn === f) for (const i of v.homeOptions || []) T.add(i); return T }
       if (!v || !myTurn() || !mode) return T;
       if (mode === "move") {
         if (sel.from == null) all.forEach(i => { if (has(f, i) && R.ADJ[i].some(j => canLeaveOrEnter(i, j))) T.add(i) });
@@ -124,6 +125,7 @@
       return T;
     }
     NMBoard.onPick(i => {
+      if (v && v.phase === "setup" && v.turn === v.fac) { unlock(); act({ k: "home", c: i }); return }
       if (!v || !myTurn()) return;
       unlock();
       const f = me();
@@ -147,6 +149,7 @@
         case "craft": return `${FN(l[1])} crafted ${esc(l[2])}`;
         case "pts": return `${FN(l[1])} +${l[2]} (${esc(l[3])})`;
         case "end": return `${FN(l[1])} ended their turn`;
+        case "home": return `${FN(l[1])} start in ${C(l[2])}`;
         case "win": return `${FN(l[1])} win!`;
       }
       const x = { C, esc, FN, bname, wname };
@@ -193,6 +196,7 @@
       /* status */
       let st;
       if (v.phase === "over") st = `${FN(v.winner)} win! ${v.winner === f ? "Well played." : ""}`;
+      else if (v.phase === "setup") st = turnF === f ? `Setup: choose where the ${FN(f)} start<small>${esc((R.F[f].card || {}).setup || "")} Click a highlighted clearing.</small>` : `Setup: the ${FN(turnF)} are choosing where to start…<small>Setup order: ${(v.setupOrder || []).map(x => FN(x)).join(", then ")}.</small>`;
       else if (v.phase === "ambush") st = v.battle.def === f ? `Ambush? The ${FN(v.battle.att)} attack you in ${C(v.battle.c)}` : "Waiting: will they spring an ambush?";
       else if (v.phase === "discard") st = turnF === f ? `Too many cards: keep ${R.HAND}` : `${pname(turnF)} is discarding…`;
       else st = turnF === f ? `Your turn (${FN(f)}): ${v.acts} action${v.acts === 1 ? "" : "s"} left${u.status ? u.status(X()) : ""}` : `${pname(turnF)}'s turn (${FN(turnF)})`;
@@ -206,7 +210,8 @@
       setHTML($("nmHand"), v.hand.length ? v.hand.map(c => cardHTML(c, can && c.t !== "ambush" ? `<button class="btn sm" data-craft="${c.id}" ${canCraft(c) ? "" : "disabled"} title="Uses free ${pipName} of these suits">Craft</button>` : "")).join("") : `<p class="note">No cards.</p>`);
       /* actions */
       let A = [];
-      if (v.phase === "over") { if (o.host) A.push(`<button class="btn" data-x="back">Back to the lobby</button>`); A.push(`<button class="btn ghost" data-x="leave">${o.host ? "Close the table" : "Leave the table"}</button>`) }
+      if (v.phase === "setup") A = [];
+      else if (v.phase === "over") { if (o.host) A.push(`<button class="btn" data-x="back">Back to the lobby</button>`); A.push(`<button class="btn ghost" data-x="leave">${o.host ? "Close the table" : "Leave the table"}</button>`) }
       else {
         const x = X();
         x.btn("move", u.moveLabel || "Move", u.canMove ? u.canMove(x) : v.acts > 0, u.moveTitle || "");

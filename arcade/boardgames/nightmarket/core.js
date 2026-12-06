@@ -100,16 +100,22 @@
       turn: facs[0], phase: "main", acts: 0, used: [], turnNo: 1,
       battle: null, winner: null, log: []
     };
-    /* homes: corners spread out, each faction gets its favourite corner if it's free */
-    const corners = CORNERS.slice(0, Math.max(2, facs.length)), free = new Set(corners);
-    for (const f of facs) { const want = R(f).home; const h = free.has(want) ? want : [...free][0]; s.homes[f] = h; free.delete(h) }
     for (const f of facs) {
       s.score[f] = 0; s.hands[f] = [];
       s.fs[f] = Object.assign({ supply: R(f).warriors || 0, fx: [] }, R(f).state ? R(f).state(s) : {});
       for (const c of s.cl) c.w[f] = 0;
     }
-    for (const f of facs) if (R(f).setup) R(f).setup(s, s.homes[f], K);
     for (let k = 0; k < 3; k++) for (const f of facs) draw(s, f);
+    if (opts.starts === "pick") {
+      /* like Root: each faction chooses where it starts, one after another, in setup order, by its own rules */
+      s.setupOrder = facs.slice().sort((a, b) => (R(a).setupOrder || 50) - (R(b).setupOrder || 50));
+      s.phase = "setup"; s.turn = s.setupOrder[0];
+      return s;
+    }
+    /* classic: corners spread out, each faction gets its favourite corner if it's free */
+    const corners = CORNERS.slice(0, Math.max(2, facs.length)), free = new Set(corners);
+    for (const f of facs) { const want = R(f).home; const h = free.has(want) ? want : [...free][0]; s.homes[f] = h; free.delete(h) }
+    for (const f of facs) if (R(f).setup) R(f).setup(s, s.homes[f], K);
     startTurn(s);
     return s;
   }
@@ -136,7 +142,14 @@
   function lit(s, i) { const light = j => s.cl[j].b.some(b => bdef(b).light); return light(i) || ADJ[i].some(light) }
   function dist(from) { const d = CL.map(() => 99), q = []; for (const i of from) { d[i] = 0; q.push(i) } while (q.length) { const i = q.shift(); for (const j of ADJ[i]) if (d[j] > d[i] + 1) { d[j] = d[i] + 1; q.push(j) } } return d }
   /* clearings another faction calls home, and their neighbours: setup leaves them alone */
-  function reserved(s, f) { const r = new Set(); for (const x of s.facs) if (x !== f) { const h = s.homes[x]; r.add(h); for (const j of ADJ[h]) r.add(j) } return r }
+  function reserved(s, f) { const r = new Set(); for (const x of s.facs) if (x !== f && s.homes[x] != null) { const h = s.homes[x]; r.add(h); for (const j of ADJ[h]) r.add(j) } return r }
+  /* where a faction may start (works on a state or a player's view): not another faction's home or next to one,
+     narrowed by the faction's own rule (the Guild's corners...); if nothing fits, the rule gives way */
+  function homeOptions(s, f) {
+    const taken = new Set(Object.values(s.homes)), r = reserved(s, f), all = CL.map((_, i) => i);
+    const base = all.filter(i => !taken.has(i) && !r.has(i)), want = R(f).homeOk ? base.filter(i => R(f).homeOk(i, K)) : base;
+    return want.length ? want : base.length ? base : all.filter(i => !taken.has(i));
+  }
   function gain(s, f, n, why) { if (!n) return; s.score[f] += n; s.log.push(["pts", f, n, why]); if (s.score[f] >= WIN && !s.winner) { s.winner = f; s.phase = "over"; s.log.push(["win", f]) } }
   function build(s, i, f, t) { s.cl[i].b.push({ t, f }) }
   /* crafting pips: one per building marked pip that hasn't crafted this turn */
@@ -240,6 +253,14 @@
       resolveBattle(s, rand); return "";
     }
     if (f !== s.turn) return "It's not your turn.";
+    if (s.phase === "setup") {
+      if (a.k !== "home" || !homeOptions(s, f).includes(a.c)) return "Pick one of the highlighted clearings to start in.";
+      s.homes[f] = a.c; if (R(f).setup) R(f).setup(s, a.c, K); s.log.push(["home", f, a.c]);
+      const k = s.setupOrder.indexOf(f);
+      if (k + 1 < s.setupOrder.length) s.turn = s.setupOrder[k + 1];
+      else { s.phase = "main"; s.turn = s.facs[0]; startTurn(s) }
+      return "";
+    }
     if (s.phase === "discard") {
       if (a.k !== "discard" || !Array.isArray(a.cards)) return `Discard down to ${HAND} cards.`;
       const need = hand.length - HAND, ids = [...new Set(a.cards)];
@@ -324,7 +345,7 @@
       lit: s.cl.map((_, i) => lit(s, i)), rule: s.cl.map((_, i) => ruler(s, i)), fs,
       hand: s.hands[f], handCount: Object.fromEntries(s.facs.map(x => [x, s.hands[x].length])),
       deck: s.deck.length, discardTop: s.discard[s.discard.length - 1] || null,
-      turn: s.turn, phase: s.phase, acts: s.acts, used: s.used, pips: pips(s, f).length, battle: s.battle, winner: s.winner, turnNo: s.turnNo
+      turn: s.turn, phase: s.phase, setupOrder: s.setupOrder || null, homeOptions: s.phase === "setup" && s.turn === f ? homeOptions(s, f) : [], acts: s.acts, used: s.used, pips: pips(s, f).length, battle: s.battle, winner: s.winner, turnNo: s.turnNo
     };
   }
   function viewLog(line, seat, s) {
@@ -338,5 +359,5 @@
   function stealCard(s, from, to) { const h = s.hands[from]; if (!h.length) return false; s.hands[to].push(h.splice(Math.floor(cryptoRand() * h.length), 1)[0]); return true }
   const K = { stealCard, CL, ADJ, PATHS, CORNERS, SUITS, EFFECTS, WIN, HAND, F, war, addWar, owned, pieces, ruler, enemies, enemyWarriors, freeSlots, lit, dist, reserved, gain, build, pips, assign, hasFx, cardFits, isInt, inRange, payCard, discardRandom, draw, removeHits, raidable, tramplable, bdef };
 
-  Object.assign(NM, { WIN, HAND, SUITS, CL, PATHS, ADJ, CORNERS, EFFECTS, DECK, F, ROSTER, K, register, checkLineup, defaultLineup, newGame, apply, view, viewLog, ruler, lit, pips, assign, cardFits, dist });
+  Object.assign(NM, { homeOptions, WIN, HAND, SUITS, CL, PATHS, ADJ, CORNERS, EFFECTS, DECK, F, ROSTER, K, register, checkLineup, defaultLineup, newGame, apply, view, viewLog, ruler, lit, pips, assign, cardFits, dist });
 })(typeof window !== "undefined" ? window : globalThis);

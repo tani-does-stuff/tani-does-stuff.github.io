@@ -24,10 +24,14 @@
       hitOrder: ["stall", "workshop", "post"],
       /* with three or more factions the Guild starts squeezed: a little more money to build with */
       state: s => ({ coins: s.facs.length >= 3 ? 6 : 2, built: { stall: 0, workshop: 0, post: 0 }, recruited: false, overtime: false, march: 0 }),
+      setupOrder: 4, homeOk: i => [0, 3, 8, 11].includes(i),
       setup(s, home, K) {
         K.build(s, home, "guild", "hall");
-        const r = K.reserved(s, "guild");
-        s.cl.forEach((c, i) => { if (!r.has(i)) K.addWar(s, i, "guild", i === home ? 2 : 1) });
+        /* classic corners: a porter everywhere except other homes and their neighbours. Chosen starts (the Guild goes
+           last): up to 2 alleys from the Hall (3 with more rivals), except other factions' homes, like a Root garrison moving in around them */
+        const others = new Set(s.facs.filter(f => f !== "guild").map(f => s.homes[f])), d = K.dist([home]);
+        const reach = s.facs.length === 2 ? 2 : 3, skip = i => s.setupOrder ? others.has(i) || d[i] > reach : K.reserved(s, "guild").has(i);
+        s.cl.forEach((c, i) => { if (!skip(i)) K.addWar(s, i, "guild", i === home ? 2 : 1) });
       },
       startTurn(s, K) { const g = s.fs.guild, inc = income(s, K); g.coins += inc; s.log.push(["income", inc]); g.recruited = false; g.overtime = false; g.march = 0; s.acts = 3 },
       /* porters fight better in their own light */
@@ -194,6 +198,7 @@
     miniLight: 0xffc85a
   };
   def.card = {
+    setup: "The Guild sets up last: its Hall goes in a free corner, with 2 porters, and 1 porter in every clearing up to 2 alleys away (3 with three or more factions) that isn't another faction's home.",
     howto: [["Your turn", ["Collect income: 1 coin, plus 1 for every market stall linked to the Guild Hall (linked: joined to the Hall through clearings you rule).", "3 actions.", "<b>March:</b> one action gives two moves.", "<b>Overtime:</b> once a turn, pay 2 coins for 1 extra action.", "At the end of your turn, draw 1 card."]], ["Actions", ["<b>Build</b> a market stall, workshop or lantern post in a clearing you rule that's linked to the Hall and has a free slot. Up to 5 of each.", "Each type gets pricier and scores more: the 1st to 5th cost 1, 2, 2, 3, 4 coins and score 0, 1, 2, 2, 3 points.", "<b>Hire porters</b> (once a turn): 1 porter at the Hall and at every lantern post.", "<b>Move</b>, <b>battle</b> and <b>craft</b> like everyone else."]], ["Your pieces", ["<b>Guild Hall:</b> your home. It can't be wrecked.", "<b>Market stalls:</b> +1 coin a turn while linked to the Hall.", "<b>Workshops:</b> one crafting pip of their suit each turn.", "<b>Lantern posts:</b> light their clearing and its neighbours (so does the Hall), and hire porters."]], ["Light (yours alone)", ["Your porters deal <b>+1 hit</b> in battles in lit clearings, attacking or defending.", "Light doesn't affect any other faction."]], ["Watch out", ["Wrecked stalls, workshops and posts score 1 for the attacker.", "Lose the Hall's clearing and nothing is linked: no stall income, no building."]], ["With 3 or more factions", ["You start with <b>6 coins</b> instead of 2.", "Your base income is <b>2 coins</b> instead of 1."]]],
     tag: "Easier to learn", line: "Builds, earns coins, lights the streets.",
     pts: ["3 actions a turn, and 2 coins buy one more", "Market stalls linked to the Guild Hall pay coins every turn", "Lantern posts light the streets: porters fight better in the light"],

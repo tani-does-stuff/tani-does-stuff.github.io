@@ -22,6 +22,7 @@
          two-thirds of a spore with one rival, or one and a third with more (rounded down). */
       state: s => { const duel = s.facs.length === 2; return { spores: 20, mushrooms: 0, grow: 0, perQuiet: 3, duel } },
       growth: m => m.duel ? 1 + Math.floor(m.mushrooms * 2 / 3) : 1 + m.mushrooms + Math.floor(m.mushrooms / 3),
+      setupOrder: 3, homeOk: (i, K) => K.CORNERS.includes(i),
       setup(s, home, K) {
         K.build(s, home, "myco", "mushroom"); s.fs.myco.mushrooms = 1;
         for (const [i, n] of [[home, 2], [K.ADJ[home][0], 1], [K.ADJ[home][1], 1]]) if (i != null) { setSp(s, i, sp(s, i) + n); s.fs.myco.spores -= n }
@@ -206,6 +207,7 @@
     miniLight: 0x6fffd0
   };
   def.card = {
+    setup: "The Mycelium's first mushroom grows in a free corner, with 2 spores, and 1 spore in two clearings next to it.",
     howto: [["Your turn", ["2 actions, plus free <b>growth</b>: spores you place for free.", "Growth with one rival: 1 spore, plus 2 for every 3 mushrooms.", "At the end of your turn, <b>quiet clearings</b> score: 1 point for every 3 clearings with your spores and no other faction's warriors or buildings.", "Then draw 1 card (2 once you have 3 mushrooms)."]], ["Actions", ["<b>Grow</b> (free, uses growth): a spore in or next to a clearing with your spores or mushrooms. A clearing holds 3 spores; you have 20.", "<b>Drift</b> (free): pay a card of the clearing's suit to put a spore up to two alleys from your spores or mushrooms.", "<b>Bloom</b> (action): 3 spores in a clearing with a free slot become a mushroom (1 spore is used up). Up to 6. The 1st to 6th score 1, 1, 1, 2, 2, 3.", "<b>Infect</b> (action): at a mushroom, turn one enemy warrior there into a thrall. Once per mushroom per turn; you have 8 thralls.", "<b>Move</b> and <b>battle</b> with thralls, and <b>craft</b> like everyone else."]], ["Your pieces", ["<b>Spores:</b> they don't fight and don't count toward ruling.", "<b>Mushrooms:</b> your only building: growth, a crafting pip of their suit, infecting.", "<b>Thralls:</b> taken-over warriors that fight like any other."]], ["Watch out", ["Any other faction can <b>stamp</b> out 1 spore where it has warriors (an action; all of them with Firecrackers).", "A wrecked mushroom kills every spore in its clearing.", "The Cats can heist mushrooms."]], ["With 3 or more factions", ["Growth is faster: 1 spore, plus 1 per mushroom, plus 1 more for every 3 mushrooms."]]],
     tag: "Unusual · area control", line: "Spreads, blooms, takes over.",
     pts: ["Grows free spores every turn: they don't fight, but they spread", "Blooms mushrooms and infects enemy warriors into thralls", "Scores for quiet clearings: spores and nobody else there"],

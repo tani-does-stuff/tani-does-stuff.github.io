@@ -27,6 +27,8 @@ NM.register({
 | `hitOrder` | which of its buildings take hits, in order, after its warriors |
 | `state(s)` | its private state (coins, counters...); can depend on the line-up (`s.facs`) |
 | `setup(s, home, K)` | place starting pieces. `K.reserved(s, id)` = other homes and their neighbours |
+| `setupOrder` | when it chooses its start in a game with chosen starting spots (lower picks first) |
+| `homeOk(i, K)` | which clearings it may start in (the core already excludes other homes and their neighbours; if nothing fits, the rule gives way) |
 | `startTurn(s, K)` / `endTurn(s, K)` | set `s.acts`, score, refresh counters |
 | `draws(s)` | cards drawn at the end of its turn (default 1) |
 | `actions: { key(s, a, ctx, K) }` | its own actions; return an error string or `""`. `ctx.needAct()`, `ctx.spend()` |
@@ -55,7 +57,7 @@ and optional `moveLabel`, `canMove(x)`, `maxPicks(mode)`.
 `legend` (rows), `miniExtra(trim, A)`, `miniLight`.
 
 ## card (the lobby)
-`tag`, `line`, `pts` (three bullets), `howto` (one paragraph for "How to play"), `pix` (16×16 pixel art rows) and `pal`
+`setup` (one sentence: where and how it starts), `tag`, `line`, `pts` (three bullets), `howto` (one paragraph for "How to play"), `pix` (16×16 pixel art rows) and `pal`
 (its colours; `s` is the player's seat colour).
 
 ## Balance

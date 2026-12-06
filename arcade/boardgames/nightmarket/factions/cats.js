@@ -11,6 +11,7 @@
       buildings: { hideout: { n: "Hideout", pip: true } },
       hitOrder: ["hideout"],
       state: () => ({ real: 8, decoy: 4, placed: 0, hideouts: 0 }),
+      setupOrder: 1, 
       setup(s, home, K) {
         K.build(s, home, "cats", "hideout"); s.fs.cats.hideouts = 1; K.addWar(s, home, "cats", 3);
         const r = K.reserved(s, "cats"), next = K.ADJ[home].find(j => !r.has(j)) ?? K.ADJ[home][0];
@@ -213,6 +214,7 @@
     ]
   };
   def.card = {
+    setup: "The Cats set up first: their hideout goes anywhere, with 3 cats and a real crate, and another real crate next door.",
     howto: [["Your turn", ["Fencing: at the start of your turn, +1 point for every hideout after the first.", "1 action, plus 1 for every hideout.", "Smuggling and opening hideouts are free: they cost cards, not actions.", "At the end of your turn, draw 1 card plus 1 per hideout (up to 2 extra)."]], ["Actions", ["<b>Smuggle</b> (free): pay a card of the clearing's suit to put a crate in a clearing without one, where you have cats or next to your crates or hideouts. Choose real (8) or decoy (4).", "A real crate scores right away: 1, 1, 1, 2, 2, 2, 3, 3 points for the 1st to 8th. Decoys score nothing.", "<b>Open a hideout</b> (free): on one of your real crates, in a clearing with a free slot, paying 2 cards of its suit. Up to 3, one per suit. It brings 2 cats and scores 1.", "<b>Heist</b> (action): where you have cats and a crate, wreck another faction's building that holds goods (stalls, workshops, lantern posts, mushrooms). Your crate is used up and you steal a random card from that faction. Scores 2.", "<b>Recruit</b> (action): 1 cat at a hideout.", "<b>Move</b>, <b>battle</b> and <b>craft</b> like everyone else."]], ["Your pieces", ["<b>Cats:</b> your warriors (10).", "<b>Hideouts:</b> +1 action, extra cards, a crafting pip of their suit, recruiting.", "<b>Crates:</b> only you see which are real."]], ["Watch out", ["Anyone can attack a crate in battle, even with no cats there. Hits take cats, then hideouts, then break the crate open.", "A broken real crate gives the attacker 1 point. A decoy is a trap: the attacker loses up to 2 warriors.", "Lose a hideout and you discard half your hand at random."]], ["With 3 or more factions", ["Fencing gives <b>at most 1 point</b> a turn.", "A heist scores <b>1 point</b> (you still steal the card)."]]],
     tag: "Tricky · bluffing", line: "Hides, smuggles, steals.",
     pts: ["Smuggle crates through the streets: some are decoys", "Hideouts give more actions and points every turn", "Heists wreck other factions' buildings and steal a card"],

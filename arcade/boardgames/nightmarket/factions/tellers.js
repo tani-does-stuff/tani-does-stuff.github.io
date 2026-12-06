@@ -60,6 +60,7 @@
       buildings: { tent: { n: "Fortune tent", pip: true, loot: true } },
       hitOrder: ["tent"],
       state: s => ({ duel: s.facs.length === 2, n: s.facs.length, tents: 0, omens: [], placed: 0, palm: null, palmUsed: false, fate: null, fateUsed: false, recruited: false }),
+      setupOrder: 2, homeOk: (i, K) => K.CL[i].slots >= 2,
       setup(s, home, K) {
         K.build(s, home, "tellers", "tent"); s.fs.tellers.tents = 1; K.addWar(s, home, "tellers", 3);
         const r = K.reserved(s, "tellers"), next = K.ADJ[home].find(j => !r.has(j)) ?? K.ADJ[home][0];
@@ -291,6 +292,7 @@
     ]
   };
   def.card = {
+    setup: "The Tellers pitch their first tent in any clearing with 2 or more slots, with 3 seers, and 1 seer next door.",
     howto: [["Your turn", ["<b>Reveal</b> last turn's omens first: every true one scores.", "2 actions.", "Place <b>omens</b> (free): 2 a turn, plus 1 per tent (up to 4), within 2 alleys of your seers or tents, one per clearing.", "At the end of your turn, draw 1 card (2 with 2 or more tents)."]],
       ["Omens", ["<b>Blood</b> (3): a battle is fought there.", "<b>Ruin</b> (4): a building there is wrecked.", "<b>Rise</b> (1): something new appears there: a building, or another faction's token (a crate, spores...).", "<b>Crowd</b> (2): at least 2 more warriors stand there.", "<b>Change</b> (3): someone else rules it.", "<b>Stillness</b> (1): nothing changes there (warriors and buildings), and another faction has pieces there.", "Self-fulfilled (your own battle, tent or seers made it true): 1 point less.", "Tokens (crates, spores) never count."]],
       ["Actions", ["<b>Pitch a tent</b> (action): where you have a seer, in a free slot, paying 2 cards of its suit. Up to 3; they score 1, 1, 2.", "<b>Recruit</b> (action, once a turn): 1 seer at every tent.", "<b>Read palms</b> (free, once a turn): look at another player's hand.", "<b>Move</b>, <b>battle</b> and <b>craft</b> like everyone else."]],

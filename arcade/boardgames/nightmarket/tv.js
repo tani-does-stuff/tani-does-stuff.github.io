@@ -30,9 +30,9 @@
   /* ---------- the channels ---------- */
   const CHANNELS = [
     { t: "The market", facs: ["guild", "cats", "myco"],
-      text: ["Twelve clearings, joined by alleys. 2 to 4 factions, and every faction plays by its own rules.", "The first faction to <b>30 points</b> wins.", "Each clearing has a <b>suit</b>: Lantern, Coin or Moon. Cards and crafting use it.", "The little squares are <b>building slots</b>: 1 to 3 per clearing."],
+      text: ["Twelve clearings, joined by alleys. 2 to 4 factions, and every faction plays by its own rules.", "<b>Setup:</b> before the first turn each faction chooses where it starts, by its own rule: the Cats anywhere, the Tellers in a clearing with 2 or more slots, the Mycelium in a corner, and the Guild last, in a corner with porters up to 2 or 3 alleys around.", "The first faction to <b>30 points</b> wins.", "Each clearing has a <b>suit</b>: Lantern, Coin or Moon. Cards and crafting use it.", "The little squares are <b>building slots</b>: 1 to 3 per clearing."],
       steps: [
-        { cap: "Every faction starts in its own corner: the Guild top left, the Cats bottom right, the Mycelium bottom left.", hl: [0, 11, 8] },
+        { cap: "Here every faction starts in a corner (the classic start). Normally each faction chooses its own spot before the first turn, one after another, like Root: the Cats first, the Guild last.", hl: [0, 11, 8] },
         { cap: s => `Each clearing has a suit. These are the <b style="color:#ff8a70">Lantern</b> clearings: ${[2, 4, 7, 9].map(lab).join(" ")}`, hl: [2, 4, 7, 9] },
         { cap: "The squares are building slots. The two big plazas in the middle hold 3 buildings; a full clearing takes no more.", hl: [5, 6] },
         { cap: "Everything on this screen works like the real board: hover a piece, or click a clearing for its overview.", hl: [] }

@@ -237,13 +237,16 @@
   }
   $("nmSide").onclick = e => { const b = e.target.closest("button[data-f]"); if (!b || !room) return; nmClaim("host", NMD.mine === b.dataset.f ? null : b.dataset.f); renderRoom(); lobbyOut() };
   $("nmShuffle").onclick = () => { if (!room) return; const ps = seated(), order = nmFill(ps.map(() => null)); ps.forEach((p, i) => { if (p.h) NMD.mine = order[i]; else p.g.nmPick = order[i] }); renderRoom(); lobbyOut() };
-  const nmOpts = start => start ? { order: nmFill(nmPicks()) } : { picks: nmPicks() };
+  /* starting spots: chosen in setup like Root (default), or the classic fixed corners */
+  let nmStarts = "pick";
+  $("nmStarts").onclick = e => { const b = e.target.closest("button[data-v]"); if (!b) return; nmStarts = b.dataset.v; $("nmStarts").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); lobbyOut() };
+  const nmOpts = start => start ? { order: nmFill(nmPicks()), starts: nmStarts } : { picks: nmPicks(), starts: nmStarts };
   function practice(n) {
     if (!room || room.H.inside().length) return;
     room.playing = true; room.H.inGame = true;
     const ps = [{ n: myName(), c: room.me.c, r: true, h: true }];
     for (let k = 1; k < n; k++) ps.push({ n: "Practice " + k, c: (room.me.c + k) % COLORS.length, r: true, h: false });
-    startNM(ps, 0, { order: nmFill([NMD.mine && nmOk(NMD.mine, n) ? NMD.mine : null, ...Array(n - 1).fill(null)]) }, true, true);
+    startNM(ps, 0, { order: nmFill([NMD.mine && nmOk(NMD.mine, n) ? NMD.mine : null, ...Array(n - 1).fill(null)]), starts: nmStarts }, true, true);
   }
   $("nmPracticeBtns").onclick = e => { const b = e.target.closest("[data-pn]"); if (b) practice(+b.dataset.pn) };
   /* guests pick on their own screen; the host checks it */
@@ -302,7 +305,7 @@
     });
     if (host) {
       const players = ps.map(p => ({ name: p.n, color: COLORS[p.c][1] }));
-      room.nm = NMGame.Host(players, { order: opts && opts.order }, (seat, v, lines, actor) => {
+      room.nm = NMGame.Host(players, { order: opts && opts.order, starts: opts && opts.starts === "classic" ? "classic" : "pick" }, (seat, v, lines, actor) => {
         if (practice) { if (seat === actor && room && room.ctrl) room.ctrl.receive(v, lines); return }   /* one screen: show whoever acts now */
         if (seat === 0) { if (room && room.ctrl) room.ctrl.receive(v, lines); return }
         const g = room.H.inside().find(x => x.seat === seat); if (g) room.H.send(g, { t: "nm", v, log: lines });
