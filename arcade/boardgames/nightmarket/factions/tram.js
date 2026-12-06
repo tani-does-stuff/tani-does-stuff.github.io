@@ -217,20 +217,37 @@
     pick(mode, i, x) { if (mode === "run") { x.sel.c = i; x.sel.n = Math.min(1, x.has("tram", x.F.car)); return false } },
     prompt(mode, x) {
       const v = x.v, st = x.F, c = x.sel.c;
-      if (mode === "fares") return `<div class="pick"><h3>Fare box: keep cards for your hand, bank the rest (every 2 banked cards score 1)</h3><div class="row">${st.fare.map(k => `<button class="btn sm${x.picks.includes(k.id) ? "" : " ghost"}" data-pk="${k.id}">${x.esc(k.n)} <small>${x.SUITN[k.s]}</small></button>`).join("")}</div><button class="btn sm" data-x="dofares">Keep ${x.picks.length}, bank ${st.fare.length - x.picks.length}</button> <button class="btn sm ghost" data-x="cancel">Cancel</button></div>`;
+      /* every popup: a title, one line on what it gets you, then numbered steps */
+      const step = (n, t) => `<p class="lbl"><b>${n}</b> ${t}</p>`;
+      const cardBtns = (list, on, attr) => list.length ? `<div class="row">${list.map(k => `<button class="btn sm${on(k) ? "" : " ghost"}" ${attr}="${k.id}">${x.esc(k.n)} <small>${x.SUITN[k.s]}</small></button>`).join("")}</div>` : `<p class="note">You have no card that fits.</p>`;
+      if (mode === "fares") {
+        const keep = x.picks.length, bank = st.fare.length - keep, after = st.bank + bank, pts = Math.floor(after / 2);
+        return `<div class="pick"><h3>Empty the fare box</h3><p class="note">Riders paid you these cards. Take the ones you want into your hand; the rest go in the bank. Every 2 cards in the bank score 1 point. (Whatever is still in the box at the end of your turn is banked.)</p>
+          ${step(1, "Tap the cards to take into your hand")}${cardBtns(st.fare, k => x.picks.includes(k.id), "data-pk")}
+          <p class="note">Bank now: ${st.bank} card${st.bank === 1 ? "" : "s"} → after this: ${after} = <b>+${pts} point${pts === 1 ? "" : "s"}</b>${after % 2 ? ", 1 card left over" : ""}</p>
+          <button class="btn sm" data-x="dofares">Take ${keep}, bank ${bank}</button> <button class="btn sm ghost" data-x="cancel">Cancel</button></div>`;
+      }
       if (c == null) return;
       if (mode === "run") {
         const p = railPath(st, st.car, c, RUN); if (!p) return;
-        const stops = new Set(p.slice(1).filter(j => v.cl[j].b.some(b => b.f === "tram"))).size, max = Math.min(3, x.has("tram", st.car));
-        return `<div class="pick"><h3>Run the car to clearing ${c + 1} (${p.length - 1} alley${p.length > 2 ? "s" : ""}): ${Math.min(2, stops)} depot stop${stops === 1 ? "" : "s"}, +${Math.min(2, stops)}</h3><p class="note">Conductors riding along: <span class="step"><button data-tn="-1">−</button><b>${x.sel.n || 0}</b><button data-tn="1" ${(x.sel.n || 0) >= max ? "disabled" : ""}>+</button></span> of ${max}</p><button class="btn sm" data-x="dorun">Run</button> <button class="btn sm ghost" data-x="cancel">Cancel</button></div>`;
+        const cap = st.n === 3 ? 2 : STOPS, each = st.n >= 3 ? 2 : 1;
+        const stops = Math.min(cap, new Set(p.slice(1).filter(j => v.cl[j].b.some(b => b.f === "tram"))).size), max = Math.min(3, x.has("tram", st.car)), n = x.sel.n || 0;
+        return `<div class="pick"><h3>Run the tram to ${x.C(c)}</h3><p class="note">${p.length - 1} alley${p.length > 2 ? "s" : ""} away · stops at ${stops} of your depots · <b>+${stops * each} point${stops * each === 1 ? "" : "s"}</b>${each > 1 ? " (2 per depot with 3+ factions)" : ""}</p>
+          ${max ? `${step(1, `Conductors riding along to ${x.C(c)} (optional)`)}<span class="step"><button data-tn="-1">−</button><b>${n}</b><button data-tn="1" ${n >= max ? "disabled" : ""}>+</button></span> of ${max}` : ""}
+          <p style="margin:8px 0 0"><button class="btn sm" data-x="dorun">Run the tram${stops ? ` (+${stops * each})` : ""}</button> <button class="btn sm ghost" data-x="cancel">Cancel</button></p></div>`;
       }
       if (mode === "lay") {
-        const free = NM.ADJ[c].filter(j => !st.rails.includes(key(c, j))).map(j => key(c, j)), cards = v.hand.filter(k => x.fits(k, NM.CL[c].s)), al = x.sel.al || [];
-        return `<div class="pick"><h3>Rails out of clearing ${c + 1}: pick up to 2 alleys and a ${x.SUITN[NM.CL[c].s]} card</h3><div class="row">${free.map(k => `<button class="btn sm${al.includes(k) ? "" : " ghost"}" data-al="${k}">${P(k)}</button>`).join("")}</div><div class="row">${cards.map(k => `<button class="btn sm${x.sel.card === k.id ? "" : " ghost"}" data-lc="${k.id}">${x.esc(k.n)}</button>`).join("")}</div><button class="btn sm" data-x="dolay" ${al.length && x.sel.card != null ? "" : "disabled"}>Lay ${al.length || ""} rail${al.length === 1 ? "" : "s"}</button> <button class="btn sm ghost" data-x="cancel">Cancel</button></div>`;
+        const free = NM.ADJ[c].filter(j => !st.rails.includes(key(c, j))), cards = v.hand.filter(k => x.fits(k, NM.CL[c].s)), al = x.sel.al || [];
+        return `<div class="pick"><h3>Lay rails from ${x.C(c)}</h3><p class="note">Up to 2 new rails out of this clearing, for one ${x.SUITN[NM.CL[c].s]} card. Rails take the tram further and link depots into lines.</p>
+          ${step(1, "Where should the rails go? (pick 1 or 2)")}<div class="row">${free.map(j => { const k = key(c, j); return `<button class="btn sm${al.includes(k) ? "" : " ghost"}" data-al="${k}">→ ${x.C(j)}</button>` }).join("")}</div>
+          ${step(2, `Pay with a ${x.SUITN[NM.CL[c].s]} card`)}${cardBtns(cards, k => x.sel.card === k.id, "data-lc")}
+          <p style="margin:8px 0 0"><button class="btn sm" data-x="dolay" ${al.length && x.sel.card != null ? "" : "disabled"}>Lay ${al.length || ""} rail${al.length === 1 ? "" : "s"}</button> <button class="btn sm ghost" data-x="cancel">Cancel</button></p></div>`;
       }
       if (mode === "depot") {
-        const suit = NM.CL[c].s, ok = v.hand.filter(k => x.fits(k, suit));
-        return `<div class="pick"><h3>A depot in clearing ${c + 1}: pick ${DCARDS === 1 ? "a" : DCARDS} ${x.SUITN[suit]} card${DCARDS === 1 ? "" : "s"} (${x.picks.length}/${DCARDS})</h3><div class="row">${ok.map(k => `<button class="btn sm${x.picks.includes(k.id) ? "" : " ghost"}" data-pk="${k.id}">${x.esc(k.n)}</button>`).join("")}</div><button class="btn sm" data-x="dodepot" ${x.picks.length === DCARDS ? "" : "disabled"}>Open the depot (+${DPTS[st.depots] || 3})</button> <button class="btn sm ghost" data-x="cancel">Cancel</button></div>`;
+        const suit = NM.CL[c].s, ok = v.hand.filter(k => x.fits(k, suit)), pts = DPTS[st.depots] || 3;
+        return `<div class="pick"><h3>Open a depot in ${x.C(c)}</h3><p class="note"><b>+${pts} point${pts === 1 ? "" : "s"}</b> now. Later: the tram scores when it stops here, you can recruit conductors here, and it counts as a ${x.SUITN[suit]} symbol for crafting.</p>
+          ${step(1, `Pay with ${DCARDS === 1 ? "a" : DCARDS} ${x.SUITN[suit]} card${DCARDS === 1 ? "" : "s"}`)}${cardBtns(ok, k => x.picks.includes(k.id), "data-pk")}
+          <p style="margin:8px 0 0"><button class="btn sm" data-x="dodepot" ${x.picks.length === DCARDS ? "" : "disabled"}>Open the depot (+${pts})</button> <button class="btn sm ghost" data-x="cancel">Cancel</button></p></div>`;
       }
     },
     maxPicks: mode => mode === "depot" ? DCARDS : mode === "fares" ? 99 : 0,
@@ -246,7 +263,7 @@
       if (d.x === "trrecruit") { x.act({ k: "trrecruit" }); return true }
     },
     status: x => x.F.mustRun ? " · run the timetable first" : "",
-    tips: { run: "Pick where the car stops: up to 3 alleys along the rails.", lay: "Pick a clearing your network reaches.", depot: "Pick a clearing you rule, with your conductors or the car." },
+    tips: { run: "The tram must run first each turn: pick a glowing clearing up to 3 alleys away along your rails.", lay: "Pick a clearing your rails, depots or tram already reach.", depot: "Pick a clearing with your conductors or the tram, and room for a building." },
     panel(x) {
       const st = x.F;
       const lines = st.lines.length ? st.lines.map(p => p.split("").map(s => x.SUITN[s]).join("–")).join(", ") : "none yet";
