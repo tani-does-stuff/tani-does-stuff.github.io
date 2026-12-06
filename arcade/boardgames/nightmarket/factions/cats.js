@@ -102,6 +102,7 @@
   /* ---------- the player screen ---------- */
   const near = (v, j) => v.cl[j].tk.cats || v.cl[j].b.some(b => b.f === "cats");
   def.ui = {
+    moments: l => ({ heist: ["mask", "Heist!"], raid: l[2] ? ["box-open", "Real contraband!"] : ["box", "A decoy!"], scatter: ["person-running", "Hideout busted"], hideout: ["campground", "New hideout"] })[l[0]] || null,
     /* the player board: a crumpled smuggler's map in a dark alley */
     theme: { cls: "th-cats", dark: true, motto: "What crate? Never seen it." },
     stats: x => { const c = x.F; return [["cat", "Cats", c.supply], ["campground", "Hideouts", `${c.hideouts}/3`], ["box", "Real", c.real != null ? c.real : "?"], ["box-open", "Decoys", c.decoy != null ? c.decoy : "?"], ["star", "Next", `+${CPTS[c.placed] || 3}`]] },

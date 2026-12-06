@@ -71,12 +71,65 @@
     rollWin.classList.remove("show"); void rollWin.offsetWidth; rollWin.classList.add("show");
     clearTimeout(rollT); rollT = setTimeout(hideRoll, 4200);
   }
+  /* ---------- popups over the board ----------
+     the dock: a choice to make (how many to move, which card, an ambush...) opens over the board,
+     so nobody has to scroll down to the panel. Interruptions (ambush, a ride request, discarding)
+     dim the board. moments: big events (a heist, a new line, an omen coming true) get a card
+     in the style of the faction it belongs to. */
+  let dock = null, moment = null, momQ = [], momT = 0;
+  const boardEl = () => $("screen");
+  function popEls() {
+    const scr = boardEl(); if (!scr) return false;
+    if (!dock || !scr.contains(dock)) {
+      dock = document.createElement("div"); dock.className = "nmdock"; dock.hidden = true; dock.setAttribute("role", "dialog");
+      dock.addEventListener("click", e => { const p = $("pNM"); if (p && p.onclick) p.onclick(e) });
+      moment = document.createElement("div"); moment.className = "nmmom"; moment.setAttribute("role", "status");
+      moment.addEventListener("click", nextMoment);
+      scr.append(dock, moment);
+      addEventListener("keydown", e => { if (e.key === "Escape" && !dock.hidden) { const x = dock.querySelector(".dx"); if (x) x.click() } });
+      /* leaving the game hides the popups */
+      new MutationObserver(() => { if ($("pNM").hidden) { dock.hidden = true; momQ = []; moment.classList.remove("show") } }).observe($("pNM"), { attributes: true, attributeFilter: ["hidden"] });
+    }
+    return true;
+  }
+  function theme(el, f) { const th = UI(f).theme || {}; el.className = el.className.replace(/ ?(th-\w+|dark)/g, "") + ` ${th.cls || ""}${th.dark ? " dark" : ""}`; el.style.setProperty("--fac", ART(f).css) }
+  function showDock(html, f, urgent, title) {
+    if (!popEls()) return false;
+    const was = !dock.hidden && dock._h;
+    if (!html) { dock.hidden = true; dock._h = ""; return true }
+    theme(dock, f); dock.classList.toggle("urgent", !!urgent);
+    const h = `<div class="dwin"><div class="dtb"><span class="nmfi">${pix(f)}</span><b>${esc(title)}</b>${urgent ? "" : `<button type="button" class="dx" data-x="cancel" aria-label="Cancel">×</button>`}</div><div class="dbody">${html}</div></div>`;
+    setHTML(dock, h); dock.hidden = false;
+    if (!was) {
+      dock.classList.remove("in"); void dock.offsetWidth; dock.classList.add("in");
+      /* bring the board into view if the player is down at the panel */
+      const r = boardEl().getBoundingClientRect(); if (r.bottom < 80 || r.top > innerHeight - 120) boardEl().scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+    return true;
+  }
+  function addMoment(f, ic, t, d) {
+    if (!popEls()) return;
+    /* a new turn makes any older turn card stale */
+    const turn = ic === "bell";
+    if (turn) { momQ = momQ.filter(m => !m.turn); if (moment._turn && moment.classList.contains("show")) { momQ.unshift({ f, ic, t, d, turn }); nextMoment(); return } }
+    momQ.push({ f, ic, t, d, turn }); if (momQ.length > 4) momQ.splice(1, momQ.length - 4);
+    if (!moment.classList.contains("show")) nextMoment();
+  }
+  function nextMoment() {
+    clearTimeout(momT);
+    const m = momQ.shift();
+    if (!m) { moment.classList.remove("show"); moment._turn = false; return }
+    theme(moment, m.f); moment._turn = !!m.turn;
+    moment.innerHTML = `<div class="mwin"><span class="mic"><i class="fa-solid fa-${m.ic}" aria-hidden="true"></i></span><span><small>${esc(FN(m.f))}</small><b>${esc(m.t)}</b>${m.d ? `<span>${m.d}</span>` : ""}</span></div>`;
+    moment.classList.remove("show"); void moment.offsetWidth; moment.classList.add("show");
+    momT = setTimeout(nextMoment, momQ.length ? 1900 : 2900);
+  }
   function hideRoll() { if (rollWin) rollWin.classList.remove("show"); clearTimeout(rollT) }
 
   /* ---------- player screen ---------- */
   /* o: {seat, host, hotseat, send(action), onLeave(), onBack()} */
   function Client(o) {
-    let v = null, mode = null, sel = {}, err = "", log = [], picks = [];
+    let v = null, mode = null, sel = {}, err = "", log = [], picks = [], lastUp = null;
     const me = () => v.fac;
     const act = a => { err = ""; mode = null; sel = {}; picks = []; o.send(a) };
     const pname = f => esc(v.players[v.seatOf[f]].name);
@@ -186,12 +239,26 @@
         else if (l[0] === "win") [523, 659, 784, 1046].forEach((f, k) => setTimeout(() => tone(f, .2, "square", .06), k * 130));
         else for (const f of v.facs) if (UI(f).sound) UI(f).sound(l, tone);
         const w = words(l); if (w) log.push(w);
+        if (w) for (const [f, m] of moments(l)) addMoment(f, m[0], m[1], w);
       }
+      /* a new turn: say whose it is (online: when it's yours; practice: whichever side is up now) */
+      const up = v.phase === "over" || v.phase === "setup" ? null : v.turn;
+      if (up && up !== lastUp) { if (o.hotseat || v.turn === v.fac) addMoment(v.turn, "bell", o.hotseat ? "Your go" : "Your turn!", esc(UI(v.turn).theme ? UI(v.turn).theme.motto : "")); }
+      lastUp = up;
       if (log.length > 150) log = log.slice(-150);
       if (!myTurn()) { mode = null; sel = {} }
       render();
     }
     function error(m) { err = m; render() }
+    /* which faction a big moment belongs to, and its [icon, title] */
+    function moments(l) {
+      const out = [];
+      if (l[0] === "ambush") out.push([l[1], ["burst", "Ambush!"]]);
+      else if (l[0] === "refused") out.push([l[1], ["hand", "Ride refused"]]);
+      else if (l[0] === "destroy") out.push([l[1], ["hammer", "Wrecked!"]]);
+      else for (const f of v.facs) { const m = UI(f).moments && UI(f).moments(l); if (m) { out.push([f, m]); break } }
+      return out;
+    }
 
     /* ---------- the panel ---------- */
     function cardHTML(c, extra) {
@@ -242,7 +309,10 @@
         A = x.buttons;
       }
       setHTML($("nmActs"), A.join(""));
-      setHTML($("nmPrompt"), prompt());
+      const P = prompt(), urgent = (v.phase === "ambush" && v.battle.def === f) || (v.phase === "ride" && v.ride && v.ride.owner === f) || (v.phase === "discard" && v.turn === f);
+      const title = v.phase === "ambush" && urgent ? "Under attack!" : v.phase === "ride" && urgent ? "A ride request" : v.phase === "discard" && urgent ? "Too many cards" : FN(f);
+      if (/^<div class="pick/.test(P) && showDock(P, f, urgent, title)) setHTML($("nmPrompt"), `<p class="note">${FA("arrow-up-right-from-square")} Make your choice in the window over the board.</p>`);
+      else { showDock("", f); setHTML($("nmPrompt"), P) }
       setHTML($("nmLog"), log.slice(-50).reverse().map(l => `<li>${l}</li>`).join(""));
       const hint = $("hint3d"); if (hint) hint.textContent = mode && myTurn() ? (mode === "move" && sel.from != null ? "now pick where to go" : "pick a highlighted clearing") : "";
     }

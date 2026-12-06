@@ -196,6 +196,7 @@
   /* ---------- the player screen ---------- */
   const P = k => ends(k).map(i => NM.CL[i].s + (i + 1)).join("–");
   def.ui = {
+    moments: l => ({ line: ["route", "New line open!"], cross: ["train-tram", "Cross-town line!"], breakdown: ["car-burst", "Breakdown!"], stranded: ["triangle-exclamation", "Stranded"], repaired: ["wrench", "Back on the rails"] })[l[0]] || null,
     /* the player board: a tram ticket */
     theme: { cls: "th-tram", motto: "Mind the gap. Next stop: everywhere." },
     stats: x => { const st = x.F; return [["train-tram", "Car", st.car == null ? "shed" : st.broken ? "broken" : `${NM.CL[st.car].s}${st.car + 1}`], ["ticket", "Depots", `${st.depots}/4`], ["road", "Rails", `${st.rails.length}/${railsMax(st)}`], ["user-tie", "Crew", st.supply], ["coins", "Fares", st.fare.length], ["piggy-bank", "Banked", `${st.bank}/2`]] },

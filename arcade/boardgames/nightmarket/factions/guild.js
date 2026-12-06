@@ -82,6 +82,8 @@
   /* ---------- the player screen ---------- */
   const BN = { stall: "Market stall", workshop: "Workshop", post: "Lantern post", hall: "Guild Hall" };
   def.ui = {
+    /* big moments get a card over the board: [icon, title] */
+    moments: l => l[0] === "build" ? [{ stall: "store", workshop: "hammer", post: "lightbulb" }[l[1]] || "store", `New ${BN[l[1]].toLowerCase()}`] : l[0] === "overtime" ? ["clock", "Overtime!"] : null,
     /* the player board: a guild ledger on warm parchment */
     theme: { cls: "th-guild", motto: "Lamps lit, ledgers balanced." },
     stats: x => { const g = x.F; return [["coins", "Coins", g.coins], ["arrow-trend-up", "Income", `+${g.income}`], ["person", "Porters", g.supply], ["store", "Stalls", `${g.built.stall}/5`], ["hammer", "Workshops", `${g.built.workshop}/5`], ["lightbulb", "Posts", `${g.built.post}/5`]] },

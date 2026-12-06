@@ -173,6 +173,7 @@
   /* ---------- the player screen ---------- */
   const OM = t => OMENS[t];
   def.ui = {
+    moments: l => l[0] === "reveal" ? (l[4] ? ["eye", "The omen came true"] : ["eye-slash", "The omen failed"]) : l[0] === "fateR" ? ["star", l[2] ? "Fate fulfilled" : "Fate missed"] : l[0] === "foreseen" ? ["hand-sparkles", "Foreseen!"] : l[0] === "palm" ? ["hand", "Palm read"] : null,
     /* the player board: plum velvet and stars */
     theme: { cls: "th-tellers", dark: true, motto: "We knew you'd read this." },
     stats: x => { const st = x.F; return [["eye", "Omens", `${st.placed}/${maxOmens(st)}`], ["tent", "Tents", `${st.tents}/3`], ["feather", "Seers", st.supply], ["hand", "Palm", st.palmUsed ? "read" : "ready"]].concat(x.v.facs.length >= 3 ? [["star", "Fate", st.fate ? x.FN(st.fate.f).split(" ").pop() : st.fateUsed ? "set" : "open"]] : []) },

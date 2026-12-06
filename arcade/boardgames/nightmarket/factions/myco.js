@@ -101,6 +101,7 @@
   const vsp = (v, i) => v.cl[i].tk.myco || 0;
   const vroots = v => v.cl.map((c, i) => vsp(v, i) || c.b.some(b => b.f === "myco") ? i : -1).filter(i => i >= 0);
   def.ui = {
+    moments: l => ({ bloom: ["umbrella", "A mushroom blooms"], infect: ["virus", "Infected!"] })[l[0]] || null,
     /* the player board: damp loam, glowing spores */
     theme: { cls: "th-myco", dark: true, motto: "Patience. Everything rots eventually." },
     stats: x => { const m = x.F, grow = x.v.turn === "myco" ? m.grow : def.rules.growth(m); return [["seedling", "Growth", grow], ["virus", "Spores", m.spores], ["umbrella", "Mushrooms", `${m.mushrooms}/${MPTS.length}`], ["moon", "Quiet", m.quiet], ["person-walking", "Thralls", m.supply]] },
