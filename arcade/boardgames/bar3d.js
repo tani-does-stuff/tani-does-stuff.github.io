@@ -11,8 +11,10 @@
   R3.setPixelRatio(1);
   const scene = new T.Scene(), cam = new T.PerspectiveCamera(50, 16 / 9, .05, 60);
   scene.background = new T.Color(0x120a06); scene.fog = new T.Fog(0x120a06, 7, 16);
-  const IH = 300;
-  function fit() { const r = canvas.parentElement.getBoundingClientRect(), a = Math.max(.5, r.width / Math.max(1, r.height)); R3.setSize(Math.round(IH * a), IH, false); cam.aspect = a; cam.updateProjectionMatrix() }
+  /* the low internal resolution that gives the PSX look: about one scene pixel per 2 screen pixels,
+     so a bigger window (or full screen) keeps the same chunky look instead of stretching 300 rows */
+  const IH_MIN = 300, IH_MAX = 540;
+  function fit() { const r = canvas.parentElement.getBoundingClientRect(), a = Math.max(.5, r.width / Math.max(1, r.height)), ih = Math.round(Math.min(IH_MAX, Math.max(IH_MIN, r.height / 2))); R3.setSize(Math.round(ih * a), ih, false); cam.aspect = a; cam.updateProjectionMatrix() }
   new ResizeObserver(fit).observe(canvas.parentElement); fit();
   X.bayer(document.getElementById("dith"), .35);
   const rnd = X.rng(5);
