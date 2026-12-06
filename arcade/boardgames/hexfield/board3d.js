@@ -1,5 +1,5 @@
 /* Hexfield's board in the bar, PSX style: floating islands over clouds, docks with balloons, rope bridges,
-   windmill huts, airship docks, the Storm Gull, two dice, and glowing spots you can click to build. */
+   windmill huts, airship docks, the Storm Gull, and glowing spots you can click to build. */
 (function () {
   "use strict";
   const noop = () => {};
@@ -39,6 +39,11 @@
     add: (parent, geo, mat, x, y, z) => { const m = new T.Mesh(geo, mat); m.position.set(x || 0, y || 0, z || 0); parent.add(m); return m },
     /* run something every frame while this board is built (spinning drills, blinking lights...) */
     anim: f => animFns.push(f),
+    /* the felt under the board and the table's edge, in board units (set before a backdrop is built):
+       scenery stands on H.floor and stays inside H.edge so nothing pokes through or off the table */
+    floor: -1.6, edge: 7,
+    /* a spot for scenery: angle a, r (0..1+) of the board's half-size sw x sd, pulled inside the table's edge (minus room) */
+    spot: (a, r, sw, sd, room) => { let x = Math.cos(a) * r * sw, z = Math.sin(a) * r * sd; const d = Math.hypot(x, z), m = H.edge - (room || .5); if (d > m) { x *= m / d; z *= m / d } return [x, z] },
     /* where the 3 props on a tile go */
     at: k => { const a = Math.PI / 6 + k * 2 * Math.PI / 3; return [Math.cos(a) * .55, Math.sin(a) * .55] }
   };
@@ -46,10 +51,10 @@
     backdrop(g, sw, sd) {
       /* clouds underneath */
       const cloudM = own(0xdfe6f2, .4), cloudD = own(0xa9b8d4, .35);
-      const sea = new T.Mesh(new T.CylinderGeometry(sw, sw - .4, .2, 24), own(0x5d7398, .35)); sea.scale.z = sd / sw; sea.position.y = -1.7; g.add(sea);
+      const R0 = Math.min(sw, H.edge - .2), sea = new T.Mesh(new T.CylinderGeometry(R0, R0 - .4, .2, 24), own(0x5d7398, .35)); sea.scale.z = Math.min(1, sd / sw); sea.position.y = H.floor + .1; g.add(sea);
       for (let i = 0, nc = Math.round(34 * sw * sd / 31); i < nc; i++) {
         const a = rnd() * Math.PI * 2, r = .3 + rnd() * .75, c = new T.Mesh(new T.IcosahedronGeometry(.6 + rnd() * .7, 0), rnd() < .5 ? cloudM : cloudD);
-        c.position.set(Math.cos(a) * r * sw, -1.15 - rnd() * .4, Math.sin(a) * r * sd); c.scale.set(1.4, .55, 1.1); g.add(c);
+        const [x, z] = H.spot(a, r, sw, sd, 1.2); c.position.set(x, H.floor + .55 + rnd() * .4, z); c.scale.set(1.4, .55, 1.1); g.add(c);
       }
     },
     island(isl, col) {
@@ -121,6 +126,8 @@
   function buildStatic(v) {
     statics.clear(); tokens = []; spin = []; animFns = []; layer.textContent = ""; labels = [];
     useKit(theme);
+    const sc = root.scale.x, top = TB.y + .0275;   /* the felt's top (bar3d: felt at TB.y - .015, .085 thick) */
+    H.floor = (top - root.position.y) / sc; H.edge = (TB.r - .03) / sc;
     const tile = theme.tile;
     const sw = G.w + 1.2, sd = G.d + 1.2;
     kit.backdrop(statics, sw, sd);
@@ -212,27 +219,9 @@
     canvas.style.cursor = picks.length && ray.intersectObjects(picks).length ? "pointer" : "";
   });
 
-  /* ---------- dice ---------- */
-  const pipTex = n => textTex((x, W) => {
-    x.fillStyle = "#f6ecd0"; x.fillRect(0, 0, W, W); x.fillStyle = "#1d140c";
-    const P = { 1: [[1, 1]], 2: [[0, 0], [2, 2]], 3: [[0, 0], [1, 1], [2, 2]], 4: [[0, 0], [2, 0], [0, 2], [2, 2]], 5: [[0, 0], [2, 0], [1, 1], [0, 2], [2, 2]], 6: [[0, 0], [2, 0], [0, 1], [2, 1], [0, 2], [2, 2]] }[n];
-    for (const [i, j] of P) x.fillRect(3 + i * 5, 3 + j * 5, 3, 3);
-  }, 16, 16);
-  const faces = [3, 4, 1, 6, 2, 5].map(n => X.mat({ map: pipTex(n) }));
-  /* a dice tray on the table to the left of the board, so the dice never end up under the islands */
-  const TRAY = { x: TB.x - .82, z: TB.z + .12, y: TB.y + .01 };
-  const tray = new T.Group(); tray.position.set(TRAY.x, TRAY.y, TRAY.z); tray.visible = false; scene.add(tray);
-  tray.add(Object.assign(new T.Mesh(new T.BoxGeometry(.2, .015, .26), M(0x3b2414)), {}));
-  for (const [w, d, x, z] of [[.2, .02, 0, -.13], [.2, .02, 0, .13], [.02, .26, -.1, 0], [.02, .26, .1, 0]]) { const e = new T.Mesh(new T.BoxGeometry(w, .04, d), M(0x5a371c)); e.position.set(x, .02, z); tray.add(e) }
-  const felt2 = new T.Mesh(new T.BoxGeometry(.18, .005, .24), M(0x7a1e1e)); felt2.position.y = .01; tray.add(felt2);
-  const REST = TRAY.y + .04;
-  const dice = [0, 1].map(i => { const d = new T.Mesh(new T.BoxGeometry(.05, .05, .05), faces); d.position.set(TRAY.x, REST, TRAY.z - .05 + i * .1); d.visible = false; scene.add(d); return d });
-  const UP = { 1: [0, 0, 0], 6: [Math.PI, 0, 0], 2: [-Math.PI / 2, 0, 0], 5: [Math.PI / 2, 0, 0], 3: [0, 0, Math.PI / 2], 4: [0, 0, -Math.PI / 2] };
-  let rollT = 0, rollV = null, glowNum = 0, glowT = 0;
-  function roll(a, b) {
-    rollV = [a, b]; rollT = reduce ? .01 : .7; glowNum = a + b; glowT = 2.2;
-    dice.forEach(d => { d.visible = root.visible });
-  }
+  /* ---------- a roll: the dice show in the dice window (game.js); the board lights up the rolled number ---------- */
+  let glowNum = 0, glowT = 0;
+  function roll(a, b) { glowNum = a + b; glowT = 2.2 }
 
   /* ---------- animation ---------- */
   BAR.ctx.frame((dt, now) => {
@@ -242,13 +231,6 @@
     for (const f of animFns) f(now, dt);
     if (!reduce) for (const f of pieceTicks) f(now, dt);
     const pulse = 1 + Math.sin(now / 160) * .12; marks.children.forEach(m => { if (m.material === markM) m.scale.setScalar(pulse) });
-    if (rollT > 0) {
-      rollT -= dt;
-      dice.forEach((d, i) => {
-        if (rollT > 0) { d.rotation.x += dt * (14 + i * 3); d.rotation.z += dt * (11 - i * 2); d.position.y = REST + Math.abs(Math.sin(rollT * 9)) * .12 * rollT }
-        else { const u = UP[rollV[i]]; d.rotation.set(u[0], (i * 1.3 + rollV[0]) % 6, u[2]); d.position.y = REST }
-      });
-    }
     if (glowT > 0) { glowT -= dt; for (const t of tokens) { const on = t.num === glowNum && glowT > 0; t.m.scale.setScalar(on ? 1 + Math.abs(Math.sin(now / 150)) * .35 : 1); t.m.position.y = on ? .22 : .16; t.el.classList.toggle("on", on) } }
     /* keep the sharp labels on top of their 3D spots */
     for (const l of labels) {
@@ -261,11 +243,11 @@
 
   window.HexBoard = {
     /* v: a HexRules view; th: a theme; hl: {verts, edges, hexes, color} to light up */
-    show(v, th) { theme = th; const key = JSON.stringify([th && th.name, v.layout, v.hexes, v.ports]); if (key !== built) { G = R.geo(v.layout || "classic"); root.scale.setScalar(S * Math.min(1, 5.8 / G.w, 4.4 / G.d)); buildStatic(v); built = key } root.visible = true; tray.visible = true; layer.hidden = false; dice.forEach(d => { d.visible = !!v.dice }) },
+    show(v, th) { theme = th; const key = JSON.stringify([th && th.name, v.layout, v.hexes, v.ports]); if (key !== built) { G = R.geo(v.layout || "classic"); root.scale.setScalar(S * Math.min(1, 5.8 / G.w, 4.4 / G.d)); buildStatic(v); built = key } root.visible = true; layer.hidden = false },
     /* a preview of the island on the lobby table: no dice, no pieces, nothing to click */
-    preview(v, th) { this.show(v, th); layer.hidden = true; tray.visible = false; dice.forEach(d => { d.visible = false }); buildPieces(v); buildMarks(null) },
-    hide() { root.visible = false; tray.visible = false; layer.hidden = true; dice.forEach(d => { d.visible = false }); picks = []; marks.clear() },
-    update(v, hl) { buildPieces(v); buildMarks(hl); if (v.dice && !rollT) dice.forEach((d, i) => { const u = UP[v.dice[i]]; d.rotation.set(u[0], d.rotation.y, u[2]) }) },
+    preview(v, th) { this.show(v, th); layer.hidden = true; buildPieces(v); buildMarks(null) },
+    hide() { root.visible = false; layer.hidden = true; picks = []; marks.clear() },
+    update(v, hl) { buildPieces(v); buildMarks(hl) },
     roll, onPick(f) { onPick = f }
   };
 })();

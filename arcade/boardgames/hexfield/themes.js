@@ -79,18 +79,20 @@
         const glow = c => basic(c);
         return {
           backdrop(g, sw, sd) {
-            add(g, new T.CylinderGeometry(sw + 1, sw + 1, .1, 24), own(0x120e24, .4), 0, -2.2, 0).scale.z = sd / sw;
-            /* glowing street grid of the undercity */
-            for (let i = -6; i <= 6; i++) {
-              add(g, new T.BoxGeometry(.05, .02, sd * 1.8), glow(i % 3 ? 0x2a6aa0 : 0xc042e0), i * sw / 6, -2.13, 0);
-              add(g, new T.BoxGeometry(sw * 1.8, .02, .05), glow(i % 3 ? 0x2a6aa0 : 0x5ce1f5), 0, -2.13, i * sd / 6);
+            const F = H.floor, R0 = H.edge - .1;
+            add(g, new T.CylinderGeometry(R0, R0, .04, 24), own(0x120e24, .4), 0, F + .02, 0);
+            /* glowing street grid of the undercity, inside the table's edge */
+            for (let i = -5; i <= 5; i++) {
+              const o = i * R0 / 6, len = 2 * Math.sqrt(Math.max(0, R0 * R0 - o * o)) * .95;
+              add(g, new T.BoxGeometry(.05, .02, len), glow(i % 3 ? 0x2a6aa0 : 0xc042e0), o, F + .05, 0);
+              add(g, new T.BoxGeometry(len, .02, .05), glow(i % 3 ? 0x2a6aa0 : 0x5ce1f5), 0, F + .05, o);
             }
             /* towers around and under the board, with lit window strips */
             for (let i = 0; i < 46; i++) {
               const a = rnd() * Math.PI * 2, r = .35 + rnd() * .9, h = .4 + rnd() * .9, w = .3 + rnd() * .5;   /* tops stay well under the board */
-              const x = Math.cos(a) * r * sw, z = Math.sin(a) * r * sd, tw = add(g, new T.BoxGeometry(w, h, w), own(0x1c1830, .3), x, -2.1 + h / 2, z);
+              const [x, z] = H.spot(a, r, sw, sd, w), tw = add(g, new T.BoxGeometry(w, h, w), own(0x1c1830, .3), x, F + h / 2, z);
               const c = [0xff4fd8, 0x5ce1f5, 0xffb03a][i % 3];
-              for (let k = 0; k < 3; k++) if (rnd() < .7) add(g, new T.BoxGeometry(w + .02, .04, w + .02), glow(c), x, -2.1 + h * (.3 + k * .25), z);
+              for (let k = 0; k < 3; k++) if (rnd() < .7) add(g, new T.BoxGeometry(w + .02, .04, w + .02), glow(c), x, F + h * (.3 + k * .25), z);
               tw.rotation.y = rnd();
             }
           },
@@ -98,7 +100,7 @@
             add(isl, new T.CylinderGeometry(.97, .97, .22, 6), own(col, .2));
             add(isl, new T.CylinderGeometry(.99, .99, .05, 6), glow(0x5ce1f5), 0, -.12, 0);
             add(isl, new T.CylinderGeometry(.75, .6, .3, 6), own(0x24202e, .2), 0, -.3, 0);
-            add(isl, new T.CylinderGeometry(.14, .14, 1.9, 6), own(0x302a3c, .2), 0, -1.3, 0);
+            add(isl, new T.CylinderGeometry(.14, .14, -.45 - H.floor, 6), own(0x302a3c, .2), 0, (H.floor - .45) / 2, 0);   /* a pylon down to the table */
           },
           props(isl, t) {
             for (let k = 0; k < 3; k++) {
@@ -194,20 +196,21 @@
         return {
           backdrop(g, sw, sd) {
             /* alien ground far below, with giant plants and glowing mushrooms */
-            add(g, new T.CylinderGeometry(sw + 1, sw + 1, .1, 24), own(0x23402c, .3), 0, -2.2, 0).scale.z = sd / sw;
+            const F = H.floor, R0 = H.edge - .1;
+            add(g, new T.CylinderGeometry(R0, R0, .04, 24), own(0x23402c, .3), 0, F + .02, 0);
             for (let i = 0; i < 30; i++) {
-              const a = rnd() * Math.PI * 2, r = .35 + rnd() * .9, x = Math.cos(a) * r * sw, z = Math.sin(a) * r * sd, h = .5 + rnd() * .8;
-              add(g, new T.CylinderGeometry(.06, .1, h, 5), M(0x6a5a3a), x, -2.15 + h / 2, z);
-              const cap = add(g, new T.SphereGeometry(.35 + rnd() * .3, 7, 5), own(rnd() < .5 ? 0x3ad0a0 : 0xa05ae0, .5), x, -2.15 + h, z); cap.scale.y = .35; cap.scale.x = cap.scale.z = .8;
+              const a = rnd() * Math.PI * 2, r = .35 + rnd() * .9, h = .5 + rnd() * .8, [x, z] = H.spot(a, r, sw, sd, .6);
+              add(g, new T.CylinderGeometry(.06, .1, h, 5), M(0x6a5a3a), x, F + h / 2, z);
+              const cap = add(g, new T.SphereGeometry(.35 + rnd() * .3, 7, 5), own(rnd() < .5 ? 0x3ad0a0 : 0xa05ae0, .5), x, F + h, z); cap.scale.y = .35; cap.scale.x = cap.scale.z = .8;
             }
-            /* a giant pipeline snaking under the board */
-            for (let i = 0; i < 8; i++) add(g, new T.CylinderGeometry(.12, .12, sw * .5, 8), own(0xd8d0c0, .3), -sw * .4 + i * sw * .11, -1.6, (i % 2 ? .3 : -.3) * sd).rotation.z = Math.PI / 2;
+            /* a giant pipeline running under the board */
+            for (let i = 0; i < 8; i++) add(g, new T.CylinderGeometry(.12, .12, sw * .5, 8), own(0xd8d0c0, .3), -sw * .4 + i * sw * .11, F + .4, (i % 2 ? .3 : -.3) * sd).rotation.z = Math.PI / 2;
           },
           island(isl, col) {
             /* a concrete foundation on steel legs, the node's ground in the middle */
             add(isl, new T.CylinderGeometry(.97, .97, .16, 6), own(0xb6b0a2, .25), 0, -.02, 0);
             add(isl, new T.CylinderGeometry(.84, .84, .06, 6), own(col, .35), 0, .08, 0);
-            for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3; add(isl, new T.BoxGeometry(.08, 1.5, .08), M(STEEL), Math.cos(a) * .7, -.85, Math.sin(a) * .7) }
+            for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3, L = -.1 - H.floor; add(isl, new T.BoxGeometry(.08, L, .08), M(STEEL), Math.cos(a) * .7, -.1 - L / 2, Math.sin(a) * .7) }   /* legs down to the table */
             add(isl, new T.CylinderGeometry(.99, .99, .04, 6), basic(0xf0c020), 0, -.11, 0);
           },
           props(isl, t) {
@@ -313,14 +316,15 @@
         const cactus = (p, x, y, z, s) => { add(p, new T.CylinderGeometry(.05 * s, .06 * s, .4 * s, 6), M(0x4a8a4a), x, y + .2 * s, z); for (const d of [-1, 1]) { add(p, new T.CylinderGeometry(.03 * s, .03 * s, .14 * s, 5), M(0x4a8a4a), x + d * .08 * s, y + .26 * s, z); add(p, new T.BoxGeometry(.08 * s, .03 * s, .03 * s), M(0x4a8a4a), x + d * .04 * s, y + .19 * s, z) } };
         return {
           backdrop(g, sw, sd) {
-            add(g, new T.CylinderGeometry(sw + 1, sw + 1, .1, 24), own(0x9a6a3a, .2), 0, -1.9, 0).scale.z = sd / sw;
+            const F = H.floor, R0 = H.edge - .1;
+            add(g, new T.CylinderGeometry(R0, R0, .04, 24), own(0x9a6a3a, .2), 0, F + .02, 0);
             /* mesas and cacti on the desert floor */
             for (let i = 0; i < 9; i++) {
-              const a = rnd() * Math.PI * 2, r = .7 + rnd() * .4, x = Math.cos(a) * r * sw, z = Math.sin(a) * r * sd, h = .3 + rnd() * .4, w = .3 + rnd() * .35;
-              add(g, new T.CylinderGeometry(w, w * 1.25, h, 7), own(0x9a4a2a, .15), x, -1.85 + h / 2, z);
-              add(g, new T.CylinderGeometry(w * 1.02, w * 1.02, .05, 7), own(0xc0703a, .2), x, -1.85 + h * .6, z);
+              const a = rnd() * Math.PI * 2, r = .7 + rnd() * .4, h = .3 + rnd() * .4, w = .3 + rnd() * .35, [x, z] = H.spot(a, r, sw, sd, w * 1.3);
+              add(g, new T.CylinderGeometry(w, w * 1.25, h, 7), own(0x9a4a2a, .15), x, F + h / 2, z);
+              add(g, new T.CylinderGeometry(w * 1.02, w * 1.02, .05, 7), own(0xc0703a, .2), x, F + h * .6, z);
             }
-            for (let i = 0; i < 24; i++) { const a = rnd() * Math.PI * 2, r = .3 + rnd() * .8; cactus(g, Math.cos(a) * r * sw, -1.85, Math.sin(a) * r * sd, 1 + rnd() * .6) }
+            for (let i = 0; i < 24; i++) { const a = rnd() * Math.PI * 2, r = .3 + rnd() * .8, [x, z] = H.spot(a, r, sw, sd, .4); cactus(g, x, F, z, 1 + rnd() * .6) }
           },
           island(isl, col) {
             /* a mesa: the tile on a column of banded red rock */
