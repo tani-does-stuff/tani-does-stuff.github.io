@@ -232,6 +232,37 @@
     s.battle = null; s.phase = "main";
   }
 
+  /* ---------- riding another faction's routes ---------- */
+  /* routes(s, mover) -> { alleys: Set of "a-b", max } ; the owner may charge (onRide) and refuse (canRefuse/onRefuse) */
+  const alleyKey = (a, b) => Math.min(a, b) + "-" + Math.max(a, b);
+  function routeOwner(s, f, path) {
+    for (const x of s.facs) {
+      const rt = R(x).routes && R(x).routes(s, f); if (!rt) continue;
+      if (path.length - 1 > rt.max) continue;
+      if (path.every((c, k) => k === 0 || (ADJ[path[k - 1]].includes(c) && rt.alleys.has(alleyKey(path[k - 1], c))))) return x;
+    }
+    return null;
+  }
+  function rideRequest(s, f, a, ctx) {
+    const path = a.via;
+    if (!path.every(inRange) || path[0] !== a.from || path[path.length - 1] !== a.to || new Set(path).size !== path.length) return "That isn't a route.";
+    if (!isInt(a.n, 1, war(s.cl[a.from], f))) return "You don't have that many there.";
+    if (!hasFx(s, f, "ropes") && ruler(s, a.from) !== f && ruler(s, a.to) !== f) return "You have to rule where you leave or where you go.";
+    const owner = routeOwner(s, f, path); if (!owner) return "You can't ride that way.";
+    const free = owner === f;
+    if (!free && !s.hands[f].some(c => c.id === a.fare)) return "Pay the fare with a card from your hand.";
+    const r = R(f);
+    if (r.payMove) { const e = r.payMove(s, K); if (e) return e } else { if (!ctx.needAct()) return "No actions left."; ctx.spend() }
+    const q = { f, from: a.from, to: a.to, path: path.slice(), n: a.n, fare: free ? null : a.fare, owner };
+    if (!free && R(owner).canRefuse && R(owner).canRefuse(s)) { s.ride = q; s.phase = "ride"; s.log.push(["rideAsk", f, owner, a.from, a.to]); return "" }
+    doRide(s, q); return "";
+  }
+  function doRide(s, q) {
+    if (q.fare != null) { const h = s.hands[q.f], k = h.findIndex(c => c.id === q.fare); if (k >= 0 && R(q.owner).onRide) R(q.owner).onRide(s, q.f, h.splice(k, 1)[0], K) }
+    addWar(s, q.from, q.f, -q.n); addWar(s, q.to, q.f, q.n);
+    s.log.push(["ride", q.f, q.n, q.from, q.to, q.owner, q.path.length - 1]);
+  }
+
   /* ---------- actions ---------- */
   function apply(s, seat, a, rand) {
     rand = rand || cryptoRand;
@@ -241,6 +272,22 @@
     if (!f) return "You're not playing.";
     const r = R(f), hand = s.hands[f];
 
+    /* the owner of a route answers a ride: let it through, or refuse it (the rider then moves one alley at most) */
+    if (s.phase === "ride") {
+      const q = s.ride;
+      if (f !== q.owner) return "Waiting for an answer about the ride.";
+      if (a.k !== "ride") return "Allow the ride or refuse it.";
+      if (!a.ok && R(q.owner).canRefuse && !R(q.owner).canRefuse(s)) return "You can't refuse another ride this round.";
+      s.phase = "main"; s.ride = null;
+      if (a.ok) doRide(s, q);
+      else {
+        if (R(q.owner).onRefuse) R(q.owner).onRefuse(s);
+        const to = q.path[1], ok = hasFx(s, q.f, "ropes") || ruler(s, q.from) === q.f || ruler(s, to) === q.f;
+        s.log.push(["refused", q.owner, q.f, q.from]);
+        if (ok) { addWar(s, q.from, q.f, -q.n); addWar(s, to, q.f, q.n); s.log.push(["move", q.f, q.n, q.from, to]) }
+      }
+      return "";
+    }
     /* the defender answers a battle with an ambush, or not */
     if (s.phase === "ambush") {
       if (f !== s.battle.def) return "Waiting for the defender.";
@@ -269,11 +316,15 @@
       passTurn(s); return "";
     }
     if (s.phase !== "main") return "Not now.";
+    /* a faction can hold its own turn until something is done first (the Tram's timetable) */
+    if (r.gate) { const e = r.gate(s, a, K); if (e) return e }
     /* every action that costs one goes through here, so factions can react (the Guild's march) */
     const ctx = { f, a, rand, spend: () => { s.acts--; if (r.onSpend) r.onSpend(s, a.k) }, needAct: () => s.acts > 0 };
 
     switch (a.k) {
       case "move": {
+        /* riding: a longer move along another faction's route (rails...), checked by that faction's routes hook */
+        if (Array.isArray(a.via) && a.via.length > 2) return rideRequest(s, f, a, ctx);
         if (!inRange(a.from) || !inRange(a.to) || !ADJ[a.from].includes(a.to)) return "Pick two clearings joined by an alley.";
         if (!isInt(a.n, 1, war(s.cl[a.from], f))) return "You don't have that many there.";
         if (!hasFx(s, f, "ropes") && ruler(s, a.from) !== f && ruler(s, a.to) !== f) return "You have to rule where you leave or where you go.";
@@ -345,7 +396,7 @@
       lit: s.cl.map((_, i) => lit(s, i)), rule: s.cl.map((_, i) => ruler(s, i)), fs,
       hand: s.hands[f], handCount: Object.fromEntries(s.facs.map(x => [x, s.hands[x].length])),
       deck: s.deck.length, discardTop: s.discard[s.discard.length - 1] || null,
-      turn: s.turn, phase: s.phase, setupOrder: s.setupOrder || null, homeOptions: s.phase === "setup" && s.turn === f ? homeOptions(s, f) : [], acts: s.acts, used: s.used, pips: pips(s, f).length, battle: s.battle, winner: s.winner, turnNo: s.turnNo
+      ride: s.ride ? { f: s.ride.f, from: s.ride.from, to: s.ride.to, path: s.ride.path, n: s.ride.n, owner: s.ride.owner } : null, turn: s.turn, phase: s.phase, setupOrder: s.setupOrder || null, homeOptions: s.phase === "setup" && s.turn === f ? homeOptions(s, f) : [], acts: s.acts, used: s.used, pips: pips(s, f).length, battle: s.battle, winner: s.winner, turnNo: s.turnNo
     };
   }
   function viewLog(line, seat, s) {
@@ -357,7 +408,7 @@
   /* everything a faction file may use */
   /* move a random card from one hand to another; returns whether there was one */
   function stealCard(s, from, to) { const h = s.hands[from]; if (!h.length) return false; s.hands[to].push(h.splice(Math.floor(cryptoRand() * h.length), 1)[0]); return true }
-  const K = { stealCard, CL, ADJ, PATHS, CORNERS, SUITS, EFFECTS, WIN, HAND, F, war, addWar, owned, pieces, ruler, enemies, enemyWarriors, freeSlots, lit, dist, reserved, gain, build, pips, assign, hasFx, cardFits, isInt, inRange, payCard, discardRandom, draw, removeHits, raidable, tramplable, bdef };
+  const K = { alleyKey, stealCard, CL, ADJ, PATHS, CORNERS, SUITS, EFFECTS, WIN, HAND, F, war, addWar, owned, pieces, ruler, enemies, enemyWarriors, freeSlots, lit, dist, reserved, gain, build, pips, assign, hasFx, cardFits, isInt, inRange, payCard, discardRandom, draw, removeHits, raidable, tramplable, bdef };
 
-  Object.assign(NM, { homeOptions, WIN, HAND, SUITS, CL, PATHS, ADJ, CORNERS, EFFECTS, DECK, F, ROSTER, K, register, checkLineup, defaultLineup, newGame, apply, view, viewLog, ruler, lit, pips, assign, cardFits, dist });
+  Object.assign(NM, { homeOptions, alleyKey, WIN, HAND, SUITS, CL, PATHS, ADJ, CORNERS, EFFECTS, DECK, F, ROSTER, K, register, checkLineup, defaultLineup, newGame, apply, view, viewLog, ruler, lit, pips, assign, cardFits, dist });
 })(typeof window !== "undefined" ? window : globalThis);

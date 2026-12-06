@@ -101,13 +101,15 @@
   for (let r = 0; r < 3; r++) for (let k = 0; k < 2; k++) DUO.push({ x: .17 + k * .28, z: .1 + r * .25 });
   for (let r = 0; r < 2; r++) for (let k = 0; k < 2; k++) TRIO.push({ x: -.11 + k * .22, z: .16 + r * .26 });
   for (let r = 0; r < 3; r++) QUAD.push({ x: 0, z: .08 + r * .23 });
-  const CHIP = { sq: "", dot: " cat", dia: " myc", tri: " tel" };
+  const CHIP = { sq: "", dot: " cat", dia: " myc", tri: " tel", hex: " tram" };
   const war = (c, f) => c.w[f] || 0;
   function update(v, targets, me) {
     lastV = v; hov = null; olClear();
     if (ovr != null) { const h = overviewHTML(ovr), dock = document.getElementById("nmInfo"); if (!tip.hidden && tip._h !== h) { tip.innerHTML = h; tip._h = h } if (dock && !dock.hidden && dock._h !== h) { dock.innerHTML = h; dock._h = h } }
     pieces.clear();
     const facs = v.facs;
+    /* anything a faction draws on its own (the Tram's rails and car) */
+    for (const f of facs) if (ART(f).extras) ART(f).extras(v, A, (m, info) => { if (info) m.userData.info = Object.assign({ f }, info); pieces.add(m) });
     v.cl.forEach((c, i) => {
       const P = R.CL[i];
       /* light: a warm pool on lit plazas */
@@ -130,7 +132,7 @@
       for (const [f, tk] of Object.entries(c.tk)) if (ART(f).tokens) ART(f).tokens(i, tk, P, A, (m, info) => { m.userData.info = Object.assign({ f, c: i }, info); pieces.add(m) });
       /* the label */
       const ch = chips[i], tg = targets && targets.has(i);
-      const html = `<b class="su" style="background:${SUIT[P.s].css}" title="${SUIT[P.s].n}">${SUIT[P.s].n[0]}${i + 1}</b>${facs.map(f => war(c, f) ? `<i class="w${CHIP[ART(f).chip] || ""}" style="--k:${FCSS(f)}" title="${(ART(f).warrior || {}).plural || FN(f)}">${war(c, f)}</i>` : "").join("")}${Object.entries(c.tk).map(([f, tk]) => ART(f).tokenChip ? ART(f).tokenChip(tk) : "").join("")}${v.lit[i] ? `<i class="lt" title="Lit"><i class="fa-solid fa-sun" aria-hidden="true"></i></i>` : ""}`;
+      const html = `<b class="su" style="background:${SUIT[P.s].css}" title="${SUIT[P.s].n}">${SUIT[P.s].n[0]}${i + 1}</b>${facs.map(f => war(c, f) ? `<i class="w${CHIP[ART(f).chip] || ""}" style="--k:${FCSS(f)}" title="${(ART(f).warrior || {}).plural || FN(f)}">${war(c, f)}</i>` : "").join("")}${Object.entries(c.tk).map(([f, tk]) => ART(f).tokenChip ? ART(f).tokenChip(tk) : "").join("")}${facs.map(f => ART(f).labelChip ? ART(f).labelChip(i, v) : "").join("")}${v.lit[i] ? `<i class="lt" title="Lit"><i class="fa-solid fa-sun" aria-hidden="true"></i></i>` : ""}`;
       if (ch._h !== html) { ch.innerHTML = html; ch._h = html }
       ch.classList.toggle("on", !!tg); ch.tabIndex = 0;
       ch.setAttribute("aria-label", `${SUIT[P.s].n} clearing ${i + 1}: ${facs.map(f => `${war(c, f)} ${(ART(f).warrior || {}).plural || FN(f)}`).join(", ")}${Object.entries(c.tk).map(([f, tk]) => ART(f).tokenAria ? ART(f).tokenAria(tk) : "").join("")}${v.lit[i] ? ", lit" : ""}${tg ? ". Click to choose." : ". Click for an overview."}`);

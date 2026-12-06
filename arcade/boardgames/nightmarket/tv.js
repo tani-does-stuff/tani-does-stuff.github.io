@@ -10,9 +10,9 @@
   const SUIT = { L: { n: "Lantern", css: "#d8452f" }, C: { n: "Coin", css: "#d9a521" }, M: { n: "Moon", css: "#4f7fd0" }, N: { n: "Neon", css: "#b8206a" } };
   const ART = f => (R.F[f] && R.F[f].art) || {};
   const FN = f => R.F[f] ? R.F[f].name : f;
-  const CHIP = { sq: "", dot: " cat", dia: " myc", tri: " tel" };
-  const ICON = { hall: "landmark", stall: "store", workshop: "hammer", post: "lightbulb", hideout: "campground", mushroom: "seedling", tent: "tent" };
-  const WICON = { guild: "person", cats: "cat", myco: "person-walking", tellers: "eye" };
+  const CHIP = { sq: "", dot: " cat", dia: " myc", tri: " tel", hex: " tram" };
+  const ICON = { hall: "landmark", stall: "store", workshop: "hammer", post: "lightbulb", hideout: "campground", mushroom: "seedling", tent: "tent", depot: "ticket" };
+  const WICON = { guild: "person", cats: "cat", myco: "person-walking", tellers: "eye", tram: "user-tie" };
   const lab = i => `<b class="su" style="background:${SUIT[R.CL[i].s].css}">${R.CL[i].s}${i + 1}</b>`;
   const COLS = ["#e3241b", "#1b4dff", "#ffffff", "#8a2be2"];
 
@@ -110,6 +110,16 @@
         { cap: s => `Three omens appear over ${lab(2)}, ${lab(6)} and ${lab(11)}. Switch to "As the Guild": it only sees closed eyes.`, hl: [2, 6, 11], do: s => { s.cl[2].tk.tellers = { t: "rise" }; s.cl[6].tk.tellers = { t: "blood" }; s.cl[11].tk.tellers = { t: "still" } } },
         { cap: s => `The Guild builds a lantern post in ${lab(2)}, then marches 2 porters from ${lab(6)} into ${lab(7)} and chases the seer off.`, hl: [2, 7], do: s => { bld(s, 2, "guild", "post"); add(s, 6, "guild", -2); add(s, 7, "guild", 2); put(s, 7, "tellers", 0) } },
         { cap: s => `The Tellers' turn: the omens are revealed. Rise in ${lab(2)} came true: a new building, +1. Blood in ${lab(6)} didn't: nobody fought there. Stillness in ${lab(11)} fails: no other faction was there.`, hl: [2, 6, 11], do: s => { for (const i of [2, 6, 11]) s.cl[i].tk = {}; s.score.tellers += 1 } }
+      ] },
+    { t: "The Night Tram Company", facs: ["tram", "cats"],
+      text: ["Conductors who lay copper <b>rails</b> along the alleys and run one <b>tram car</b>.", "<b>Timetable</b>: every Tram turn the car must run up to 3 alleys along the rails; each depot it stops at scores.", "<b>Lines</b>: rails joining two depots of different suits score 3 (4 if far apart); joining opposite corners scores 4, once.", "<b>Riding</b>: anyone on the network may move up to 3 alleys along the rails for a card (the fare). The Tram may refuse one ride a round.", "Others pull rails up by <b>stamping</b>, and can attack the car to break it down for a run."],
+      setup(s) { clear(s); const T = s.fs.tram; bld(s, 3, "tram", "depot"); put(s, 3, "tram", 2); T.car = 3; T.rails = ["2-3", "3-7"]; T.depots = 1; bld(s, 11, "cats", "hideout"); put(s, 11, "cats", 3); s.cl[11].tk.cats = { real: true } },
+      steps: [
+        { cap: s => `The Tram's first depot stands in ${lab(3)}, with the car and two rails out of it.`, hl: [3, 2, 7] },
+        { cap: s => `It lays rails on to ${lab(6)} and opens a second depot there: a Coin and a Moon depot joined by rails make a <b>line</b>: +3.`, hl: [7, 6], do: s => { const T = s.fs.tram; T.rails.push("6-7"); put(s, 6, "tram", 1); bld(s, 6, "tram", "depot"); T.depots = 2; s.score.tram += 4 } },
+        { cap: s => `Timetable: the car runs ${lab(3)} → ${lab(7)} → ${lab(6)} and stops at the depot there: +1.`, hl: [6], do: s => { s.fs.tram.car = 6; s.score.tram += 1 } },
+        { cap: s => `The rails reach ${lab(11)}. Two cats <b>ride</b> from there to ${lab(2)}: 3 alleys in one move, paying the Tram a card.`, hl: [11, 7, 3, 2], do: s => { s.fs.tram.rails.push("7-11"); put(s, 11, "cats", 1); put(s, 2, "cats", 2); s.fs.tram.fare.push({ s: "L", t: "item", n: "Fare" }) } },
+        { cap: s => `The cats then <b>stamp</b> out the rail between ${lab(2)} and ${lab(3)}. Had they attacked the car instead, it would have broken down and skipped its next run.`, hl: [2, 3], do: s => { s.fs.tram.rails = s.fs.tram.rails.filter(r => r !== "2-3") } }
       ] },
     { t: "Winning", facs: ["guild", "cats", "myco"],
       text: ["The first faction to <b>30 points</b> wins at once.", "Everyone scores differently: the Guild builds, the Cats smuggle and steal, the Mycelium blooms and keeps clearings quiet.", "Everyone can also score by crafting items and wrecking buildings.", "Watch the score bars under the board in the game."],
@@ -242,6 +252,7 @@
     let svg = `<svg class="tvsvg" viewBox="${vb}" preserveAspectRatio="none" aria-hidden="true"><defs><radialGradient id="tvlit"><stop offset="0" stop-color="#ffc85a" stop-opacity=".55"/><stop offset="1" stop-color="#ffc85a" stop-opacity="0"/></radialGradient></defs>`;
     svg += `<rect x="${-BX / 2}" y="${Z0}" width="${BX}" height="${BZ}" fill="#2a2830"/>`;
     for (const [a, b] of R.PATHS) { const A = R.CL[a], B = R.CL[b]; svg += `<line x1="${A.x}" y1="${A.z}" x2="${B.x}" y2="${B.z}" stroke="#7a5530" stroke-width=".42"/><line x1="${A.x}" y1="${A.z}" x2="${B.x}" y2="${B.z}" stroke="#5e4024" stroke-width=".06" stroke-dasharray=".12 .18"/>` }
+    for (const f of v.facs) if (ART(f).svg) svg += ART(f).svg(v);
     R.CL.forEach((c, i) => {
       if (v.lit[i]) svg += `<circle cx="${c.x}" cy="${c.z}" r="1.25" fill="url(#tvlit)"/>`;
       svg += `<circle cx="${c.x}" cy="${c.z}" r=".84" fill="#5a5560" stroke="${SUIT[c.s].css}" stroke-width=".09"/>`;
@@ -260,7 +271,7 @@
       here.forEach((f, gi) => { const p = pos(c.x + (gi - (here.length - 1) / 2) * .5, c.z + .32); html += `<span class="tvpc tvw" data-pc="w" data-c="${i}" data-f="${f}" data-n="${cell.w[f]}" style="left:${p.l}%;top:${p.t}%;--k:${ART(f).css}" tabindex="0">${FA(WICON[f] || "person")}<b>${cell.w[f]}</b></span>` });
       for (const [f, tk] of Object.entries(cell.tk)) { const p = pos(c.x - .35, c.z - .05); html += `<span class="tvpc tvt" data-pc="t" data-c="${i}" data-f="${f}" style="left:${p.l}%;top:${p.t}%" tabindex="0">${ART(f).tokenChip ? ART(f).tokenChip(tk) : ""}</span>` }
       const L = pos(c.x, c.z + .98);
-      html += `<button type="button" class="nmc tvlab${hl.has(i) ? " on" : ""}" data-clr="${i}" style="left:${L.l}%;top:${L.t}%"><b class="su" style="background:${SUIT[c.s].css}">${c.s}${i + 1}</b>${v.facs.map(f => cell.w[f] ? `<i class="w${CHIP[ART(f).chip] || ""}" style="--k:${ART(f).css}">${cell.w[f]}</i>` : "").join("")}${Object.entries(cell.tk).map(([f, tk]) => ART(f).tokenChip ? ART(f).tokenChip(tk) : "").join("")}${v.lit[i] ? `<i class="lt">${FA("sun")}</i>` : ""}</button>`;
+      html += `<button type="button" class="nmc tvlab${hl.has(i) ? " on" : ""}" data-clr="${i}" style="left:${L.l}%;top:${L.t}%"><b class="su" style="background:${SUIT[c.s].css}">${c.s}${i + 1}</b>${v.facs.map(f => cell.w[f] ? `<i class="w${CHIP[ART(f).chip] || ""}" style="--k:${ART(f).css}">${cell.w[f]}</i>` : "").join("")}${Object.entries(cell.tk).map(([f, tk]) => ART(f).tokenChip ? ART(f).tokenChip(tk) : "").join("")}${v.facs.map(f => ART(f).labelChip ? ART(f).labelChip(i, v) : "").join("")}${v.lit[i] ? `<i class="lt">${FA("sun")}</i>` : ""}</button>`;
     });
     const scores = v.facs.map(f => `<span style="--k:${ART(f).css}"><b>${esc(R.F[f].short || FN(f))}</b> ${v.score[f]}</span>`).join("");
     $("tvBoard").innerHTML = svg + html + `<div class="tvscore">${scores}</div>`;

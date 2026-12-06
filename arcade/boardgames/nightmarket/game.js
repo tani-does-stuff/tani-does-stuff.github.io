@@ -17,7 +17,7 @@
   function Host(players, opts, deliver) {
     const s = R.newGame(players, opts);
     let sent = 0;
-    const actor = () => s.phase === "ambush" ? s.seatOf[s.battle.def] : s.seatOf[s.turn];
+    const actor = () => s.phase === "ambush" ? s.seatOf[s.battle.def] : s.phase === "ride" ? s.seatOf[s.ride.owner] : s.seatOf[s.turn];
     function publish() {
       const fresh = s.log.slice(sent); sent = s.log.length;
       for (let i = 0; i < s.players.length; i++) deliver(i, R.view(s, i), fresh.map(l => R.viewLog(l, i, s)), actor());
@@ -37,7 +37,7 @@
     [`<i class="lt">${FA("sun")}</i>`, "Lit by the Lantern Guild's Hall or a lantern post, here or next door. Only the Guild cares: its porters deal +1 hit in battles there."],
     [`<i class="ic" style="color:#f2c23a">${FA("circle-dot")}</i>`, "A pulsing label: you can pick it now."]
   ];
-  const CHIP = { sq: "", dot: " cat", dia: " myc", tri: " tel" };
+  const CHIP = { sq: "", dot: " cat", dia: " myc", tri: " tel", hex: " tram" };
   function legend(v) {
     const col = (h, c, items) => `<div><h4 style="color:${c}">${h}</h4><ul>${items.map(([a, b]) => `<li>${a}<span>${b}</span></li>`).join("")}</ul></div>`;
     return col("Clearing labels", "#fff2b0", LEG0.concat(v.facs.map(f => [`<i class="w${CHIP[ART(f).chip] || ""}" style="--k:${ART(f).css}">2</i>`, `${esc(FN(f))}: ${esc((ART(f).warrior || {}).plural || "warriors")} here.`])))
@@ -82,9 +82,20 @@
     const has = (f, i) => v.cl[i].w[f] || 0;
     const piecesOf = (f, i) => has(f, i) + v.cl[i].b.filter(b => b.f === f).length;
     /* who you can attack here: anyone with pieces, or a token that can be attacked (a crate) */
-    const foesAt = (f, i) => v.facs.filter(x => x !== f && (piecesOf(x, i) || (v.cl[i].tk[x] && R.F[x].rules.onRaid)));
+    const foesAt = (f, i) => v.facs.filter(x => x !== f && (piecesOf(x, i) || (R.F[x].rules.onRaid && R.F[x].rules.raidable && R.F[x].rules.raidable(v, i))));
     const fx = e => v.fs[me()].fx.includes(e);
     const canLeaveOrEnter = (a, b) => fx("ropes") || v.rule[a] === me() || v.rule[b] === me();
+    /* rides: longer moves along another faction's routes (rails...), up to its limit; shortest path to each clearing */
+    function rides(from) {
+      const out = {};
+      for (const x of v.facs) {
+        const rt = R.F[x].rules.routes && R.F[x].rules.routes(v, me()); if (!rt) continue;
+        const prev = { [from]: null }, q = [[from, 0]];
+        while (q.length) { const [c, d] = q.shift(); if (d >= rt.max) continue; for (const j of R.ADJ[c]) if (!(j in prev) && rt.alleys.has(R.alleyKey(c, j))) { prev[j] = c; q.push([j, d + 1]) } }
+        for (const k in prev) { const t = +k; if (t === from || out[t]) continue; const p = []; for (let c = t; c != null; c = prev[c]) p.unshift(c); if (p.length > 2 && canLeaveOrEnter(from, t)) out[t] = { path: p, owner: x } }
+      }
+      return out;
+    }
     const fits = (card, suit) => card.s === suit || card.s === "N";
     const C = i => `${SUITN[R.CL[i].s]} clearing ${i + 1}`;
     const bname = (f, t) => (R.F[f] && R.F[f].rules.buildings[t] && R.F[f].rules.buildings[t].n) || t;
@@ -118,7 +129,7 @@
       if (!v || !myTurn() || !mode) return T;
       if (mode === "move") {
         if (sel.from == null) all.forEach(i => { if (has(f, i) && R.ADJ[i].some(j => canLeaveOrEnter(i, j))) T.add(i) });
-        else R.ADJ[sel.from].forEach(j => { if (canLeaveOrEnter(sel.from, j)) T.add(j) });
+        else { R.ADJ[sel.from].forEach(j => { if (canLeaveOrEnter(sel.from, j)) T.add(j) }); for (const t in rides(sel.from)) T.add(+t) }
       } else if (mode === "battle") all.forEach(i => { if (has(f, i) && foesAt(f, i).length) T.add(i) });
       else if (mode === "stamp") all.forEach(i => { if (has(f, i) && pests(i).length) T.add(i) });
       else if (UI(f).targets) UI(f).targets(mode, X(), T);
@@ -150,6 +161,9 @@
         case "pts": return `${FN(l[1])} +${l[2]} (${esc(l[3])})`;
         case "end": return `${FN(l[1])} ended their turn`;
         case "home": return `${FN(l[1])} start in ${C(l[2])}`;
+        case "ride": return `${FN(l[1])} rode ${l[2]} from ${C(l[3])} to ${C(l[4])} on the ${FN(l[5])}'s line (${l[6]} alleys)`;
+        case "rideAsk": return `${FN(l[1])} asked to ride the ${FN(l[2])}'s line from ${C(l[3])} to ${C(l[4])}`;
+        case "refused": return `The ${FN(l[1])} refused the ${FN(l[2])}'s ride`;
         case "win": return `${FN(l[1])} win!`;
       }
       const x = { C, esc, FN, bname, wname };
@@ -197,6 +211,7 @@
       let st;
       if (v.phase === "over") st = `${FN(v.winner)} win! ${v.winner === f ? "Well played." : ""}`;
       else if (v.phase === "setup") st = turnF === f ? `Setup: choose where the ${FN(f)} start<small>${esc((R.F[f].card || {}).setup || "")} Click a highlighted clearing.</small>` : `Setup: the ${FN(turnF)} are choosing where to start…<small>Setup order: ${(v.setupOrder || []).map(x => FN(x)).join(", then ")}.</small>`;
+      else if (v.phase === "ride") st = v.ride.owner === f ? `A ride request on your line` : `Waiting: will the ${FN(v.ride.owner)} let the ${FN(v.ride.f)} ride?`;
       else if (v.phase === "ambush") st = v.battle.def === f ? `Ambush? The ${FN(v.battle.att)} attack you in ${C(v.battle.c)}` : "Waiting: will they spring an ambush?";
       else if (v.phase === "discard") st = turnF === f ? `Too many cards: keep ${R.HAND}` : `${pname(turnF)} is discarding…`;
       else st = turnF === f ? `Your turn (${FN(f)}): ${v.acts} action${v.acts === 1 ? "" : "s"} left${u.status ? u.status(X()) : ""}` : `${pname(turnF)}'s turn (${FN(turnF)})`;
@@ -232,11 +247,21 @@
         const amb = v.hand.filter(c => c.t === "ambush" && fits(c, R.CL[v.battle.c].s));
         return `<div class="pick"><h3>Spring an ambush? It deals 2 hits before the dice.</h3>${amb.map(c => `<button class="btn sm red" data-amb="${c.id}">Play ${SUITN[c.s]} ambush</button>`).join(" ")} <button class="btn sm ghost" data-x="noamb">Let it go</button></div>`;
       }
+      if (v.phase === "ride" && v.ride && v.ride.owner === f) {
+        const q = v.ride, canNo = !R.F[f].rules.canRefuse || R.F[f].rules.canRefuse(v);
+        return `<div class="pick"><h3>The ${esc(FN(q.f))} want to ride ${q.n} from ${C(q.from)} to ${C(q.to)}</h3><button class="btn sm" data-rideok="1">Let them ride (take the fare)</button> <button class="btn sm red" data-rideok="0" ${canNo ? "" : "disabled"}>Refuse${canNo ? "" : " (used this round)"}</button></div>`;
+      }
       if (v.phase === "discard" && v.turn === f) {
         const need = v.hand.length - R.HAND;
         return `<div class="pick"><h3>Discard ${need} (${picks.length} picked)</h3><div class="row">${v.hand.map(c => `<button class="btn sm${picks.includes(c.id) ? "" : " ghost"}" data-pk="${c.id}">${esc(c.n)} <small>${SUITN[c.s]}</small></button>`).join("")}</div><button class="btn sm" data-x="discard" ${picks.length === need ? "" : "disabled"}>Discard</button></div>`;
       }
       if (!myTurn() || !mode) return "";
+      if (mode === "move" && sel.from != null && sel.to != null && !R.ADJ[sel.from].includes(sel.to)) {
+        const r = rides(sel.from)[sel.to], max = has(f, sel.from); if (!r) return "";
+        const free = r.owner === f, pay = free ? "" : `<p class="note" style="margin:6px 0 2px">Fare for the ${esc(FN(r.owner))}: pick one card to hand over${R.F[r.owner].rules.refusable ? " (they may refuse the ride once a round)" : ""}.</p><div class="row">${v.hand.map(c => `<button class="btn sm${sel.fare === c.id ? "" : " ghost"}" data-fare="${c.id}">${esc(c.n)} <small>${SUITN[c.s]}</small></button>`).join("")}</div>`;
+        return `<div class="pick"><h3>Ride from clearing ${sel.from + 1} to ${sel.to + 1} (${r.path.length - 1} alleys)</h3><span class="step"><button data-n="-1">−</button><b>${sel.n}</b><button data-n="1" ${sel.n >= max ? "disabled" : ""}>+</button></span> of ${max}${pay}
+          <button class="btn sm" data-x="doride" ${free || sel.fare != null ? "" : "disabled"}>Ride</button> <button class="btn sm ghost" data-x="cancel">Cancel</button></div>`;
+      }
       if (mode === "move" && sel.from != null && sel.to != null) {
         const max = has(f, sel.from);
         return `<div class="pick"><h3>Move from clearing ${sel.from + 1} to ${sel.to + 1}</h3><span class="step"><button data-n="-1">−</button><b>${sel.n}</b><button data-n="1" ${sel.n >= max ? "disabled" : ""}>+</button></span> of ${max} <button class="btn sm" data-x="domove">Move</button> <button class="btn sm ghost" data-x="cancel">Cancel</button></div>`;
@@ -256,6 +281,8 @@
       if (d.amb) { act({ k: "ambush", card: +d.amb }); return }
       if (d.pk) { const id = +d.pk, max = v.phase === "discard" ? 99 : (u.maxPicks ? u.maxPicks(mode) || 99 : 99); picks = picks.includes(id) ? picks.filter(x => x !== id) : picks.concat(id); if (picks.length > max) picks.shift(); render(); return }
       if (d.n) { sel.n = Math.max(1, Math.min(has(f, sel.from), sel.n + +d.n)); render(); return }
+      if (d.fare) { sel.fare = +d.fare; render(); return }
+      if (d.rideok) { act({ k: "ride", ok: d.rideok === "1" }); return }
       if (d.vs && (mode === "battle" || mode === "stamp")) { act({ k: mode, c: sel.c, vs: d.vs }); return }
       if (u.click && u.click(d, X())) return;
       switch (d.x) {
@@ -263,6 +290,7 @@
         case "noamb": act({ k: "noambush" }); break;
         case "discard": act({ k: "discard", cards: picks }); break;
         case "domove": act({ k: "move", from: sel.from, to: sel.to, n: sel.n }); break;
+        case "doride": { const r = rides(sel.from)[sel.to]; if (r) act({ k: "move", from: sel.from, to: sel.to, n: sel.n, via: r.path, fare: r.owner === f ? null : sel.fare }); break }
         case "cancel": mode = null; sel = {}; picks = []; render(); break;
         case "back": o.onBack(); break;
         case "leave": o.onLeave(); break;

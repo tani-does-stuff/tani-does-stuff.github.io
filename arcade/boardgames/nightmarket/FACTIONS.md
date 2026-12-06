@@ -41,6 +41,9 @@ NM.register({
 | `raidable` / `onRaid` | its tokens can be attacked in battle, even when nothing guards them (the Cats' crates) |
 | `pests` / `trample` | its tokens can be stamped out by other factions |
 | `bot(s, K, rnd)` | a list of actions worth trying, for the simulation |
+| `gate(s, a, K)` | hold its own turn until something is done first: return an error for any other action (the Tram's timetable) |
+| `routes(s, mover)` | extra ways to move: `{ alleys: Set of NM.alleyKey(a, b), max }`; a move with `via: [path]` may follow them (works on views too) |
+| `onRide(s, mover, card)` / `canRefuse(s)` / `onRefuse(s)` | collect a fare card; whether a ride can be refused now (the core then asks the owner in a `"ride"` phase) |
 
 Shared rules every faction gets for free: ruling, moving (rule where you leave or go), battles against a chosen enemy,
 ambushes, crafting (items, lasting effects), stamping pests, discarding, the 40-card deck, 30 points to win.
@@ -53,7 +56,7 @@ and optional `moveLabel`, `canMove(x)`, `maxPicks(mode)`.
 ## art (board3d.js passes `A`: three.js and small material helpers)
 `col`, `css`, `chip` (label shape: `sq`, `dot` or `dia`), `warrior: { kind, name, plural, make(trim, A) }`,
 `buildings: { type(col, trim, A) }`, `tokens(i, token, plaza, A, add)`, `tokenChip(token)`, `tokenAria(token)`,
-`tokenNames`, `info: { kind(d, view) }` (hover text), `litNote: { lit, dark }`, `overview(i, clearing, view)` (rows),
+`tokenNames`, `extras(view, A, add)` (anything else it draws: rails, a tram car), `labelChip(i, view)` and `svg(view)` (the TV guide's flat board), `info: { kind(d, view) }` (hover text), `litNote: { lit, dark }`, `overview(i, clearing, view)` (rows),
 `legend` (rows), `miniExtra(trim, A)`, `miniLight`.
 
 ## card (the lobby)

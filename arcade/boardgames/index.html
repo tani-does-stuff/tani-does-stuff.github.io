@@ -143,6 +143,8 @@ input[type=text]:focus{outline:3px solid var(--blu);outline-offset:1px}
 :is(.nmc,.nmi) .w.cat::before{border-radius:50%}
 :is(.nmc,.nmi) .w.myc::before{transform:rotate(45deg) scale(.85);border-radius:1px}
 :is(.nmc,.nmi) .w.tel::before{clip-path:polygon(50% 0,100% 100%,0 100%);border:0;width:.85em;height:.8em}
+:is(.nmc,.nmi) .w.tram::before{clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%);border:0;width:.9em;height:.8em}
+:is(.nmc,.nmi) .trc{font-style:normal;color:#7affc8;display:inline-flex;align-items:center}:is(.nmc,.nmi) .trc.bk{color:#8a8a8a;text-decoration:line-through}
 :is(.nmc,.nmi) .om{font-style:normal;color:#c8a0d8;display:inline-flex;align-items:center;gap:2px}:is(.nmc,.nmi) .om.known{color:#ff8fc8}
 :is(.nmc,.nmi) .spo{font-style:normal;color:#8affd6;display:inline-flex;align-items:center;gap:2px}
 :is(.nmc,.nmi) .cb{font-style:normal;color:#e8c08a}:is(.nmc,.nmi) .cb.real{color:#7aff9a}:is(.nmc,.nmi) .cb.decoy{color:#ff9a8a}
@@ -544,6 +546,7 @@ footer{max-width:1680px;margin:0 auto 30px;padding:0 max(2vw,12px);font-size:13p
 <script src="nightmarket/factions/cats.js"></script>
 <script src="nightmarket/factions/myco.js"></script>
 <script src="nightmarket/factions/tellers.js"></script>
+<script src="nightmarket/factions/tram.js"></script>
 <script src="nightmarket/board3d.js"></script>
 <script src="nightmarket/tv.js"></script>
 <script src="nightmarket/game.js"></script>

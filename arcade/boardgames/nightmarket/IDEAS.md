@@ -137,7 +137,21 @@ clearing as slowly turning eye sigils, closed until revealed.
 (a protest that turns tyrannical at 10 and 20 points). **New:** Pigeon Post (deliveries, sells what it overhears),
 Noodle Guild (feeds others, scores when they depend on it).
 
-## Draft 2: the Night Tram Company
+## Built: the Night Tram Company (`factions/tram.js`)
+Draft 2 below became the real faction, with these changes after the bot simulation:
+- **Depots** only need your conductors or the car there and 1 card of the clearing's suit (ruling plus 2 cards was too
+  hard: the Tram rarely got past its first depot). One per clearing.
+- **Lines** score 3 (4 if 4+ alleys apart) at every table size; rails are 14 at every table size; fares bank at 2 cards a point.
+- **Timetable** stops: 1 each, up to 3 a run with one rival; 2 each with more factions (at most 2 stops with three).
+- **Actions:** 2 (3 with four factions), +1 with 3 or more depots.
+- Core additions: `routes`/`onRide`/`canRefuse` (riding, with a `"ride"` phase for refusals), `gate` (hold the turn until
+  the timetable runs), `extras`/`labelChip`/`svg` (drawing rails and the car), raidable checks that work on views.
+
+Simulation (300 games per line-up): the Tram averages 45% of two-player games (36% vs the Guild, 41% vs the Cats,
+59% vs the Tellers), 30% of three-player games and 26% of four-player games. Bots rarely ride, so fares are
+under-tested: watch them with real players.
+
+## Draft 2: the Night Tram Company (as designed before building)
 
 **Who they are.** Conductors in brass-buttoned coats who lay copper rails along the alleys and run one rattling tram
 car through the market after dark. They build a network, keep a timetable, and sell rides to anyone who'll pay. They
