@@ -117,7 +117,12 @@
   const feltM = M(0x1d5a3a);
   /* round table (Hexfield and the lobby default) */
   const roundT = new T.Group(); scene.add(roundT);
-  const top = new T.Mesh(new T.CylinderGeometry(TB.r + .08, TB.r + .08, .08, 18), wood); top.position.set(TB.x, TB.y - .02, TB.z); roundT.add(top);
+  /* the wooden top is a rim around the felt (side, top ring, bottom ring) with no wood under the felt: a full wooden
+     disc just under the felt fought it from low angles (z-fighting). Rings start at -90 degrees so their corners
+     line up with the 18-sided cylinders. */
+  const top = new T.Group(); top.position.set(TB.x, TB.y - .02, TB.z); roundT.add(top);
+  top.add(new T.Mesh(new T.CylinderGeometry(TB.r + .08, TB.r + .08, .08, 18, 1, true), wood));
+  for (const s of [1, -1]) { const ring = new T.Mesh(new T.RingGeometry(TB.r, TB.r + .08, 18, 1, -Math.PI / 2, Math.PI * 2), wood); ring.rotation.x = -s * Math.PI / 2; ring.position.y = s * .04; top.add(ring) }
   const felt = new T.Mesh(new T.CylinderGeometry(TB.r, TB.r, .085, 18), feltM); felt.position.set(TB.x, TB.y - .015, TB.z); roundT.add(felt);
   const leg = new T.Mesh(new T.CylinderGeometry(.08, .12, TB.y - .05, 8), woodD); leg.position.set(TB.x, (TB.y - .05) / 2, TB.z); roundT.add(leg);
   const foot = new T.Mesh(new T.CylinderGeometry(.4, .45, .06, 10), woodD); foot.position.set(TB.x, .03, TB.z); roundT.add(foot);
