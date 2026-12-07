@@ -183,7 +183,7 @@
     const t = HexThemes[HX.theme] || HexThemes.sky;
     const keys = EXP_KEYS.filter(k => (hxExpTab === "full") === !!FULL[k]);
     const on = full => EXP_KEYS.filter(k => !!FULL[k] === full && HX.exp[k]).length;
-    $("hxExpTabs").innerHTML = [["small", "Small additions", false], ["full", "Full expansions", true]].map(([id, label, full]) => `<button type="button" role="tab" data-xtab="${id}" aria-pressed="${hxExpTab === id}" aria-selected="${hxExpTab === id}">${label}${on(full) ? `<small>${on(full)} on</small>` : ""}</button>`).join("");
+    $("hxExpTabs").innerHTML = [["small", "Small additions", false], ["full", "Full expansions", true]].map(([id, label, full]) => `<button type="button" role="tab" data-xtab="${id}" aria-pressed="${hxExpTab === id}" aria-selected="${hxExpTab === id}">${label}${on(full) ? `<small aria-label="${on(full)} on">${on(full)}</small>` : ""}</button>`).join("");
     $("hxExp").innerHTML = keys.map(k => `<label><input type="checkbox" data-exp="${k}" ${HX.exp[k] ? "checked" : ""}><b>${esc(HexExp.expName(t, k))}${FULL[k] ? `<span class="xtag">${FULL[k]}</span>` : ""}</b><small>${esc(HexExp.words(HexExp.BLURB[k], t))}</small></label>`).join("");
   }
 
