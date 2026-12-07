@@ -376,7 +376,13 @@
       const d = BC.dist + backOff() * .7, c = Math.cos(BC.pitch) * d;
       look = V.l.clone().add(new T.Vector3(BC.px, 0, BC.pz));
       want = look.clone().add(new T.Vector3(Math.sin(BC.yaw) * c, Math.sin(BC.pitch) * d, Math.cos(BC.yaw) * c));
-    } else { const bo = backOff(); want = V.p.clone().add(V.p.clone().sub(V.l).normalize().multiplyScalar(bo)) }
+    } else {
+      /* narrow screens step back level (not up), so the camera never rises into the beams */
+      const bo = backOff(), dir = V.p.clone().sub(V.l); dir.y = 0;
+      want = V.p.clone().add(dir.lengthSq() ? dir.normalize().multiplyScalar(bo * 1.3) : dir);
+    }
+    /* stay inside the room: below the beams (3.5 m), inside the side walls, in front of the back wall */
+    want.y = Math.min(want.y, 3.3); want.x = Math.max(-4.2, Math.min(4.2, want.x)); want.z = Math.max(-3.7, Math.min(7, want.z));
     camP.lerp(want, reduce ? 1 : k); camL.lerp(look, reduce ? 1 : k);
     cam.position.copy(camP); cam.lookAt(camL);
     /* the picked box slides out of the shelf and turns to you; hovering nudges a box */
@@ -398,7 +404,10 @@
   window.BAR = {
     setGames, setChalk,
     pick(id) { picked = id },
-    view(v) { if (!VIEWS[v]) return; if (v === "board" && view !== "board") { recentre(); setTimeout(showHint, 1200) } view = v; if (camctl) camctl.hidden = v !== "board"; canvas.style.touchAction = v === "board" ? "none" : "" },
+    view(v) {
+      if (!VIEWS[v]) return;
+      /* full screen is for the board and its panel: leaving the board (a game ends) leaves full screen too */
+      if (v !== "board" && document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {}); if (v === "board" && view !== "board") { recentre(); setTimeout(showHint, 1200) } view = v; if (camctl) camctl.hidden = v !== "board"; canvas.style.touchAction = v === "board" ? "none" : "" },
     table,
     onPick(f) { onPick = f },
     /* for game boards built on top of the bar (hexfield/board3d.js) */
