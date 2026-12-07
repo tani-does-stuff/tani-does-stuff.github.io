@@ -68,6 +68,9 @@ conveyors to the buildings; Gunsmoke: a revolver-cylinder dice window and a stan
 6. **Sky Expeditions** (like Explorers & Pirates; builds on Far Reaches): transports carry settlers and crews
    to undiscovered islands; three mission tracks (fish, spice, pirate lairs); glory from missions.
 
+Our own smaller expansions with new mechanics (commissions, secret ambitions, omens, seasons, a shared wonder,
+a council…) are drafted in `CUSTOM-EXPANSIONS.md`.
+
 ### What each theme calls the expansion pieces
 
 | | Sky Islands | Neon Sprawl | Planet Foundry | Gunsmoke Gulch |
