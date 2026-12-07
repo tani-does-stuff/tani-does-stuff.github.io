@@ -94,7 +94,7 @@
   });
 
   /* ---------- the pieces (rebuilt on every update) ---------- */
-  const LITC = new T.MeshBasicMaterial({ color: 0xffc85a, transparent: true, opacity: .22, depthWrite: false });
+  const LITC = new T.MeshBasicMaterial({ color: 0xffc85a, transparent: true, opacity: .22, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
   /* warriors stand in tidy groups at the front of each plaza, one group per faction */
   const SOLO = [], DUO = [], TRIO = [], QUAD = [];
   for (let r = 0; r < 2; r++) for (let k = 0; k < 3; k++) SOLO.push({ x: -.3 + k * .3, z: .24 + r * .3 });

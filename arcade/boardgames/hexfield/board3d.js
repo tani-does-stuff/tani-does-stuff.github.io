@@ -144,7 +144,7 @@
         }, 48, 48);
         const tok = new T.Group(); tok.position.y = .16; isl.add(tok);
         const rim = new T.Mesh(new T.CylinderGeometry(.34, .34, .05, 14), M(0xb8a888)); tok.add(rim);
-        const face = new T.Mesh(new T.CircleGeometry(.32, 16), basic(0xf6ecd0)); face.rotation.x = -Math.PI / 2; face.position.y = .027; tok.add(face);
+        const face = new T.Mesh(new T.CircleGeometry(.32, 16), basic(0xf6ecd0, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 })); face.rotation.x = -Math.PI / 2; face.position.y = .04; tok.add(face);
         const pips = 6 - Math.abs(7 - h.num);
         const el = label("tok" + (hot ? " hot" : ""), `${h.num}<i>${"•".repeat(pips)}</i>`, tok, .05);
         tokens.push({ m: tok, num: h.num, t: 0, el, hex: i });

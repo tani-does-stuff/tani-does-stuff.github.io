@@ -39,10 +39,10 @@
   /* neon sign */
   const neonTex = X.tex([128, 32], (x, w, h) => { x.fillStyle = "#1a0d10"; x.fillRect(0, 0, w, h); x.font = "bold 17px Arial Black, Arial, sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.shadowColor = "#ff5fa2"; x.shadowBlur = 6; x.fillStyle = "#ffd6ea"; x.fillText("BOARD GAMES", 64, 14); x.font = "9px monospace"; x.shadowColor = "#5fe3ff"; x.fillStyle = "#d6fbff"; x.fillText("★ TABLES OPEN LATE ★", 64, 27) });
   const neonM = new T.MeshBasicMaterial({ map: neonTex });
-  const neon = new T.Mesh(new T.PlaneGeometry(1.6, .4), neonM); neon.position.set(.95, 2.75, -3.97); scene.add(neon);
+  const neon = new T.Mesh(new T.PlaneGeometry(1.6, .4), neonM); neon.position.set(.95, 2.75, -3.93); scene.add(neon);
 
   /* ---------- the bookcase ---------- */
-  const SH = { x: -1.25, z: -3.72, w: 1.7, h: 2.3, d: .4 };
+  const SH = { x: -1.25, z: -3.8, w: 1.7, h: 2.3, d: .4 };   /* its back flat against the wall */
   const wood = M(0x5a371c), woodD = M(0x3b2414);
   const shelfG = new T.Group(); shelfG.position.set(SH.x, 0, SH.z); scene.add(shelfG);
   box(SH.w, SH.h, .04, woodD, 0, SH.h / 2, -SH.d / 2 + .02, shelfG);
@@ -88,8 +88,8 @@
   /* ---------- chalkboard ---------- */
   const chalkC = document.createElement("canvas"); chalkC.width = 160; chalkC.height = 120;
   const chalkT = new T.CanvasTexture(chalkC); chalkT.magFilter = chalkT.minFilter = T.NearestFilter; chalkT.generateMipmaps = false;
-  box(1.22, .92, .05, wood, .95, 1.65, -3.96);
-  const chalk = new T.Mesh(new T.PlaneGeometry(1.12, .84), new T.MeshBasicMaterial({ map: chalkT, color: 0xd8d8d8 })); chalk.position.set(.95, 1.65, -3.93); scene.add(chalk);
+  box(1.22, .92, .05, wood, .95, 1.65, -3.975);
+  const chalk = new T.Mesh(new T.PlaneGeometry(1.12, .84), new T.MeshBasicMaterial({ map: chalkT, color: 0xd8d8d8, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 })); chalk.position.set(.95, 1.65, -3.89); scene.add(chalk);
   function setChalk(lines) {
     const x = chalkC.getContext("2d");
     x.fillStyle = "#26302b"; x.fillRect(0, 0, 160, 120);

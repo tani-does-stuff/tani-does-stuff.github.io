@@ -175,7 +175,7 @@
         for (const [lw, ld, lx, lz] of [[w, .2, cx, b.z0 + .1], [w, .2, cx, b.z1 - .1], [.2, d, b.x0 + .1, cz], [.2, d, b.x1 - .1, cz]]) { const l = new T.Mesh(new T.BoxGeometry(lw, .18, ld), lip); l.position.set(lx, b.y1 + .09, lz); world.add(l) }
       } else if (b.k === "plank") m = sizedBox(w, h, d, X.mat({ map: woodT }), 1);
       else if (b.k === "chim") m = sizedBox(w, h, d, X.mat({ map: brickT }), 1);
-      else if (b.k === "ac") { m = new T.Mesh(new T.BoxGeometry(w, h, d), X.mat({ color: 0x7d8494 })); const fan = new T.Mesh(new T.CircleGeometry(Math.min(w, d) * .35, 10), X.basic({ color: 0x2a2e38 })); fan.rotation.x = -Math.PI / 2; fan.position.set(cx, b.y1 + .01, cz); world.add(fan) }
+      else if (b.k === "ac") { m = new T.Mesh(new T.BoxGeometry(w, h, d), X.mat({ color: 0x7d8494 })); const fan = new T.Mesh(new T.CircleGeometry(Math.min(w, d) * .35, 10), X.basic({ color: 0x2a2e38, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 })); fan.rotation.x = -Math.PI / 2; fan.position.set(cx, b.y1 + .03, cz); world.add(fan) }
       else if (b.k === "tank") { m = new T.Mesh(new T.CylinderGeometry(w / 2, w / 2, h * .7, 10), X.mat({ color: 0x5a3a22 })); m.position.set(cx, b.y0 + h * .3 + h * .35, cz); world.add(m); const cone = new T.Mesh(new T.ConeGeometry(w / 2 + .05, h * .3, 10), X.mat({ color: 0x3a2414 })); cone.position.set(cx, b.y1 - h * .15 + .1, cz); world.add(cone); continue }
       else if (b.k === "shrine") { m = new T.Mesh(new T.BoxGeometry(w, h, d), X.mat({ color: 0xa8261a })); const top = new T.Mesh(new T.ConeGeometry(w * .9, .9, 4), X.mat({ color: 0xc9a24a })); top.rotation.y = Math.PI / 4; top.position.set(cx, b.y1 + .4, cz); world.add(top) }
       else if (b.k === "line") {
@@ -202,14 +202,14 @@
     /* neon signs and their glow */
     for (const nz of M.neon) {
       const r = roofAt(M, nz.x, nz.z), y = r ? r.y1 : 5, col = new T.Color(nz.col);
-      const pool = new T.Mesh(new T.CircleGeometry(nz.r, 24), new T.MeshBasicMaterial({ color: col, transparent: true, opacity: .32, depthWrite: false, blending: T.AdditiveBlending })); pool.rotation.x = -Math.PI / 2; pool.position.set(nz.x, y + .03, nz.z); world.add(pool);
+      const pool = new T.Mesh(new T.CircleGeometry(nz.r, 24), new T.MeshBasicMaterial({ color: col, transparent: true, opacity: .32, depthWrite: false, blending: T.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 })); pool.rotation.x = -Math.PI / 2; pool.position.set(nz.x, y + .03, nz.z); world.add(pool);
       const sign = new T.Mesh(new T.BoxGeometry(1.8, .9, .12), X.basic({ color: col })); sign.position.set(nz.x, y + 2.4, nz.z - .2); world.add(sign);
       const pole = new T.Mesh(new T.BoxGeometry(.1, 2, .1), X.mat({ color: 0x2a2238 })); pole.position.set(nz.x, y + 1, nz.z - .2); world.add(pole);
       const lt = new T.PointLight(col, 1.1, nz.r * 2.4); lt.position.set(nz.x, y + 2.2, nz.z); world.add(lt);
       neonMs.push({ nz, pool, sign, lt });
     }
     /* skylights, ziplines, crates */
-    for (const s of M.sky) for (const a of [s.a, s.b]) { const r = roofAt(M, a.x, a.z); const m = new T.Mesh(new T.PlaneGeometry(1.2, 1.2), X.basic({ color: 0x2fd0ff })); m.rotation.x = -Math.PI / 2; m.position.set(a.x, (r ? r.y1 : 5) + .03, a.z); world.add(m); skyMs.push(m) }
+    for (const s of M.sky) for (const a of [s.a, s.b]) { const r = roofAt(M, a.x, a.z); const m = new T.Mesh(new T.PlaneGeometry(1.2, 1.2), X.basic({ color: 0x2fd0ff, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 })); m.rotation.x = -Math.PI / 2; m.position.set(a.x, (r ? r.y1 : 5) + .05, a.z); world.add(m); skyMs.push(m) }
     for (const zp of M.zips) {
       const dx = zp.b.x - zp.a.x, dy = zp.b.y - zp.a.y, dz = zp.b.z - zp.a.z, L = Math.hypot(dx, dy, dz);
       const rope = new T.Mesh(new T.BoxGeometry(L, .04, .04), X.basic({ color: 0xf6ecd0 }));
@@ -234,7 +234,7 @@
     const t = new T.CanvasTexture(c); t.magFilter = t.minFilter = T.NearestFilter;
     const s = new T.Sprite(new T.SpriteMaterial({ map: t, depthTest: false, transparent: true, fog: false })); s.scale.set(1.9, .38, 1); s.renderOrder = 5; return s;
   }
-  const beamM = new T.MeshBasicMaterial({ color: 0xfff2b0, transparent: true, opacity: .3, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide });
+  const beamM = new T.MeshBasicMaterial({ color: 0xfff2b0, transparent: true, opacity: .3, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
   const beamShaft = new T.MeshBasicMaterial({ color: 0xfff2b0, transparent: true, opacity: .07, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide });
   function makeFig(seat, info, you) {
     const c = info.ch, g = new T.Group(), body = new T.Group(), m = col => X.mat({ color: col });
@@ -264,7 +264,7 @@
     const pool = new T.Mesh(new T.CircleGeometry(C.CONE, 18, -C.CONEA, 2 * C.CONEA), beamM); pool.rotation.x = -Math.PI / 2; pool.position.y = .06;
     const shaft = new T.Mesh(new T.ConeGeometry(.9, C.CONE * .55, 10, 1, true), beamShaft); shaft.rotation.z = Math.PI / 2; shaft.position.set(C.CONE * .275 + .3, .9, 0);
     const beamG = new T.Group(); beamG.add(pool, shaft); g.add(beamG);
-    const ring = new T.Mesh(new T.RingGeometry(.45, .6, 16), X.basic({ color: 0xf2c23a, transparent: true, opacity: .85, side: T.DoubleSide })); ring.rotation.x = -Math.PI / 2; ring.position.y = .04; g.add(ring);
+    const ring = new T.Mesh(new T.RingGeometry(.45, .6, 16), X.basic({ color: 0xf2c23a, transparent: true, opacity: .85, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 })); ring.rotation.x = -Math.PI / 2; ring.position.y = .04; g.add(ring);
     const tag = nameTag(info.name, you, info.col); tag.scale.set(1.4, .28, 1); tag.position.y = 2.4; g.add(tag);
     const itTag = nameTag("IT", false, "#f2c23a"); itTag.scale.set(.9, .36, 1); itTag.position.y = 2.9; g.add(itTag);
     world.add(g);

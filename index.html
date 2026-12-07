@@ -528,13 +528,13 @@ const cabinet=(cb,x0,z,d)=>{const k=new T.Color(cb.col);d=d||-1;const ry=d<0?-Ma
  const body=new T.Mesh(new T.BoxGeometry(1,2.3,1.1),X.mat({color:new T.Color(0x1d140c)}));body.position.set(x0,1.15,z);S.add(body);
  const side=X.mat({color:k.clone().multiplyScalar(.75)});
  [-1,1].forEach(sg=>{const p=new T.Mesh(new T.BoxGeometry(1.05,2.35,.06),side);p.position.set(x0,1.17,z+sg*.57);S.add(p)});
- const mq=new T.Mesh(new T.PlaneGeometry(1,.34),X.basic({color:k}));mq.position.set(x0+d*.51,2.1,z);mq.rotation.y=ry;S.add(mq);
- const scr=new T.Mesh(new T.PlaneGeometry(.8,.62),X.basic({map:screenTex(cb)}));scr.position.set(x0+d*.51,1.55,z);scr.rotation.y=ry;S.add(scr);
+ const mq=new T.Mesh(new T.PlaneGeometry(1,.34),X.basic({color:k,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4}));mq.position.set(x0+d*.54,2.1,z);mq.rotation.y=ry;S.add(mq);
+ const scr=new T.Mesh(new T.PlaneGeometry(.8,.62),X.basic({map:screenTex(cb),polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4}));scr.position.set(x0+d*.54,1.55,z);scr.rotation.y=ry;S.add(scr);
  const deck=new T.Mesh(new T.BoxGeometry(.4,.12,1),X.mat({color:0x2a1d12}));deck.position.set(x0+d*.6,1.08,z);deck.rotation.z=-d*.25;S.add(deck);
  const btn=new T.Mesh(new T.CylinderGeometry(.06,.06,.06,8),X.basic({color:0xd8321f}));btn.position.set(x0+d*.66,1.16,z-d*.2);S.add(btn);
 };
 STALLS.forEach((s,i)=>{const z=-i*9-2,c=new T.Color(s.col);
- if(s.id==="arcade"){CABINETS.forEach((cb,k)=>k<3?cabinet(cb,2.55,z+1.5-k*1.5,-1):cabinet(cb,-2.45,z-.5-(k-3)*1.5,1));
+ if(s.id==="arcade"){CABINETS.forEach((cb,k)=>k<3?cabinet(cb,2.55,z+1.5-k*1.5,-1):cabinet(cb,-2.35,z-.5-(k-3)*1.5,1));
   const sm=X.basic({map:sign(s)}),dk=X.basic({color:new T.Color(s.col).multiplyScalar(.55)});
   const sg=new T.Mesh(new T.BoxGeometry(.3,1,5),[sm,sm,dk,dk,dk,dk]);sg.position.set(2.6,2.85,z);sg.rotation.y=Math.PI;S.add(sg);signs.push(sg);
   const l2=new T.PointLight(0x7d5fe0,1.4,6);l2.position.set(-1.4,2.4,z);S.add(l2);
@@ -572,7 +572,7 @@ const P3={
  late:{bg:0x05060a,fog:0x05060a,near:5,far:30,amb:0x3a4a6a,ai:.5,lamp:.7,tube:3,sky:0x0a0e18,neon:1.4},
  closing:{bg:0x030405,fog:0x030405,near:4,far:24,amb:0x2a3040,ai:.4,lamp:0,tube:0,sky:0x080a10,neon:.5}};
 /* skylights in the roof: they carry the time of day */
-const skyM=X.basic({color:P3.evening.sky});
+const skyM=X.basic({color:P3.evening.sky,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4});
 for(let z=-1;z>-LEN;z-=9){const w=new T.Mesh(new T.PlaneGeometry(1.8,2.6),skyM);w.rotation.x=Math.PI/2;w.position.set(0,3.44,z);S.add(w);
  const f=new T.Mesh(new T.BoxGeometry(2.1,.06,2.9),X.mat({color:0x1a1e1c}));f.position.set(0,3.5,z);S.add(f)}
 /* props for each phase and each holiday, shown only then */
@@ -587,7 +587,7 @@ box(PG.morning,.06,1.1,.06,0x555555,-.9,.55,-1.4);box(PG.morning,.5,.06,.4,0x555
 box(PG.morning,.2,.18,.2,0x9aa0a8,2.3,1.2,-3.3);
 const steam=[0,1,2].map(k=>glowB(PG.morning,.07,0xffffff,2.3,1.4+k*.18,-3.3));anims.push((t)=>{if(!PG.morning.visible)return;steam.forEach((m,k)=>{const u=(t*.6+k/3)%1;m.position.y=1.35+u*.6;m.position.x=2.3-u*.15;m.scale.setScalar(.6+u*1.2)})});
 /* lunch rush: stools at every counter and a chalkboard menu */
-STALLS.forEach((s,i)=>{if(s.id==="arcade")return;const z=-i*9-2;[-1.2,.8].forEach(dz=>{box(PG.lunch,.5,.08,.5,0xd8b84a,1.55,.9,z+dz);box(PG.lunch,.08,.85,.08,0x555555,1.55,.45,z+dz)})});
+STALLS.forEach((s,i)=>{if(s.id==="arcade")return;const z=-i*9-2;[-1.2,.8].forEach(dz=>{box(PG.lunch,.5,.08,.5,0xd8b84a,1.55,.9,z+dz);box(PG.lunch,.08,.86,.08,0x555555,1.55,.43,z+dz)})});
 const chalk=new T.Mesh(new T.PlaneGeometry(.7,.9),X.mat({map:textTex("LUNCH","soup · bao",'#1d2a22','#fff6dc')}));chalk.position.set(.9,.6,-6.2);chalk.rotation.y=-.4;PG.lunch.add(chalk);
 /* lights on: a string of bulbs down the corridor */
 for(let z=2;z>-LEN;z-=1.4)glowB(PG.dusk,.06,0xffe08a,Math.sin(z*.9)*.3,3.3+Math.cos(z*1.3)*.06,z);

@@ -319,7 +319,7 @@
       const st = v.fs.tram; if (!st) return;
       const { T, M, own, glow, place } = A, rail = own(0xff9a4a, .55), tie = M(0x2a180c);
       /* a warm glow under the track so the line reads from across the table */
-      const under = new T.MeshBasicMaterial({ color: 0xff7a2a, transparent: true, opacity: .28, depthWrite: false });
+      const under = new T.MeshBasicMaterial({ color: 0xff7a2a, transparent: true, opacity: .28, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
       for (const r of st.rails) {
         const [a, b] = ends(r), P = NM.CL[a], Q = NM.CL[b], len = Math.hypot(Q.x - P.x, Q.z - P.z), ang = -Math.atan2(Q.z - P.z, Q.x - P.x), L = len - 1.4;
         const g = new T.Group(); g.position.set((P.x + Q.x) / 2, .07, (P.z + Q.z) / 2); g.rotation.y = ang;

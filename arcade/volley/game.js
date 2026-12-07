@@ -142,7 +142,7 @@
   const line = (w, d, x, z) => { const m = new T.Mesh(new T.BoxGeometry(w, .02, d), lineM); m.position.set(x, .01, z); scene.add(m) };
   line(16.1, .1, 0, C.HW); line(16.1, .1, 0, -C.HW); line(.1, 8.1, -C.HL, 0); line(.1, 8.1, C.HL, 0);
   /* sea, sky, stalls, lanterns */
-  const sea = new T.Mesh(new T.PlaneGeometry(90, 30), X.basic({ color: 0x0d2a3a })); sea.rotation.x = -Math.PI / 2; sea.position.set(0, -.02, -36); scene.add(sea);
+  const sea = new T.Mesh(new T.PlaneGeometry(90, 30), X.basic({ color: 0x0d2a3a })); sea.rotation.x = -Math.PI / 2; sea.position.set(0, -.12, -36); scene.add(sea);
   const starG = new T.BufferGeometry(), sp = [];
   for (let i = 0; i < 200; i++) sp.push((rnd() - .5) * 90, 8 + rnd() * 18, -40 - rnd() * 6);
   starG.setAttribute("position", new T.Float32BufferAttribute(sp, 3));
