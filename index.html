@@ -143,6 +143,26 @@ footer{font-size:13px;color:#cfc7ad;padding:16px max(3vw,16px)}
  .walk{position:fixed;z-index:4;left:max(3vw,16px);bottom:max(18px,env(safe-area-inset-bottom))}
  footer{position:fixed;z-index:4;left:max(3vw,16px);bottom:76px;padding:0;text-shadow:0 1px 3px #000}
 }
+/* time of day: a clock in the top bar and its panel */
+.todb{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 12px;margin-right:auto;margin-left:14px;border:2px solid var(--txt);background:rgba(0,0,0,.55);color:var(--txt);font:600 13px Archivo,sans-serif;cursor:pointer;white-space:nowrap}
+.todb b{font:400 20px/1 VT323,monospace;color:var(--mus)}
+.todb:hover,.todb[aria-expanded=true]{border-color:var(--mus)}
+.todb:focus-visible{outline:3px solid var(--mus);outline-offset:2px}
+@media(max-width:560px){.todb span{display:none}.todb{padding:0 10px}}
+.todp{position:fixed;z-index:8;top:70px;left:max(3vw,16px);width:min(340px,calc(100vw - 32px));background:var(--board);color:var(--ink);border:4px solid #2a1d12;box-shadow:0 0 0 2px var(--mus),6px 6px 0 #000;padding:14px 16px 16px;font-size:14px}
+.todh{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.todh b{display:block;font:400 40px/1 VT323,monospace}
+.todh span{font:400 15px "Archivo Black",sans-serif}
+.todh button{width:40px;height:40px;border:2px solid var(--ink);background:none;color:var(--ink);font:400 22px "Archivo Black",sans-serif;cursor:pointer}
+.todn{margin:6px 0 12px;color:#5b4a35}
+.todl{display:block;font-weight:600;margin:0 0 4px}
+.todp input[type=range]{width:100%;accent-color:var(--ink);margin:0;height:28px}
+.todbar{height:10px;border:2px solid var(--ink);margin:2px 0 2px}
+.todk{display:flex;justify-content:space-between;font:400 14px VT323,monospace;color:#5b4a35;margin-bottom:10px}
+.todc{display:flex;align-items:center;gap:10px;min-height:40px;font-weight:600}
+.todc input{width:20px;height:20px;accent-color:var(--grn)}
+.todp select{width:100%;min-height:42px;border:2px solid var(--ink);background:#fff;color:var(--ink);font:600 14px Archivo,sans-serif;padding:0 8px}
+.greet{display:block;font-weight:600;color:var(--mus);margin-top:2px}
 /* phone dock: walk back and forth with your thumb; the middle opens a directory of every stall */
 .dock{display:none}
 .dir{border:0;padding:0;margin:auto 0 0;width:100%;max-width:100%;max-height:85svh;background:var(--board);color:var(--ink);border-top:6px solid #2a1d12;box-shadow:0 -4px 0 var(--mus)}
@@ -164,6 +184,8 @@ footer{font-size:13px;color:#cfc7ad;padding:16px max(3vw,16px)}
 @media(max-width:899px){
  .bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:2px solid #22302a}
  .tabs{display:none}
+ .todb{margin-left:auto;margin-right:0}
+ .todp{top:62px;left:16px}
  .dock{display:grid;grid-template-columns:56px minmax(0,1fr) 56px;gap:8px;position:fixed;z-index:6;left:0;right:0;bottom:0;background:#0b100d;border-top:2px solid #2a3a32;padding:8px 10px max(8px,env(safe-area-inset-bottom))}
  .dk-step{min-height:54px;background:var(--mus);color:var(--ink);border:3px solid var(--ink);box-shadow:3px 3px 0 #000;font:400 18px "Archivo Black",sans-serif;cursor:pointer}
  .dk-step:disabled{opacity:.35;box-shadow:none}
@@ -186,6 +208,7 @@ footer{font-size:13px;color:#cfc7ad;padding:16px max(3vw,16px)}
 <body>
 <header class="bar">
   <a class="brand" href="#about">TANI DOES STUFF</a>
+  <button class="todb" id="todB" type="button" aria-haspopup="dialog" aria-controls="todP" aria-expanded="false"><b id="todBT">--:--</b><span id="todBN"></span></button>
   <nav class="tabs" id="tabs" aria-label="Sections"></nav>
 </header>
 <div class="scene" id="scene"><canvas id="c" aria-hidden="true"></canvas><div class="dither" id="dith"></div>
@@ -199,6 +222,19 @@ footer{font-size:13px;color:#cfc7ad;padding:16px max(3vw,16px)}
   <button class="dk-here" id="dMenu" aria-haspopup="dialog" aria-controls="dir"><i id="dDot"></i><span><b id="dName"></b><small id="dNum"></small></span><em aria-hidden="true">▴</em></button>
   <button class="dk-step" id="dNext" aria-label="Next stall">▶︎</button>
 </nav>
+<div class="todp" id="todP" role="dialog" aria-labelledby="todPT" hidden>
+  <div class="todh"><div><b id="todT">--:--</b><span id="todPT">Time of day</span></div><button type="button" id="todX" aria-label="Close">×</button></div>
+  <p class="todn" id="todN"></p>
+  <label class="todl" for="todR">Preview a time</label>
+  <input type="range" id="todR" min="0" max="1430" step="10">
+  <div class="todbar" id="todBar" aria-hidden="true"></div>
+  <div class="todk" aria-hidden="true"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div>
+  <label class="todc"><input type="checkbox" id="todF"> Follow my clock</label>
+  <label class="todc"><input type="checkbox" id="todNight"> Keep it night</label>
+  <label class="todc"><input type="checkbox" id="todH"> Holiday decorations</label>
+  <label class="todl" for="todHs">Which holiday</label>
+  <select id="todHs"></select>
+</div>
 <dialog class="dir" id="dir" aria-labelledby="dirT">
   <div class="dir-h"><h2 id="dirT">Market directory</h2><button id="dClose" aria-label="Close directory">×</button></div>
   <ol class="dir-l" id="dirList"></ol>
@@ -264,6 +300,7 @@ const CABICON={
 };
 /* the notice board: release notes for the site and the arcade, newest first (also shown as a count of unread notes) */
 const NEWS=[
+ {d:"2026-12-07",a:"Site",t:"The market keeps time",x:"The corridor follows your clock: morning deliveries, a bright lunch rush, lamps switching on at dusk, last orders and closing time, plus holiday decorations. Tap the clock in the top bar to preview any time or turn the decorations off.",h:"#about"},
  {d:"2026-12-07",a:"Arcade",t:"Doodle Dash opens",x:"A new cabinet: draw the word on a 32 by 32 pixel canvas while your friends guess, 2 to 8 online, with English or Dutch words.",h:"arcade/doodle/"},
  {d:"2026-12-07",a:"Site",t:"The notice board goes up",x:"What's new on the site and in the arcade, pinned here with a date. Notes you haven't seen yet get a NEW sticker.",h:"#news"},
  {d:"2026-12-06",a:"Night Market",t:"The Night Tram Company joins the market",x:"A fifth faction: lay copper rails, run the tram on a timetable, and let anyone ride your line for a fare (or refuse them, once a round).",h:"arcade/boardgames/"},
@@ -318,7 +355,7 @@ function project(p,i){return `<header><h2>${p.title}</h2><p>${p.role} · ${p.sta
  <p>${p.desc}</p><ul class="menu">${p.details.map((d,k)=>`<li><b>${String(k+1).padStart(2,"0")}</b><span>${d}</span></li>`).join("")}</ul>
  ${p.repo?`<a class="btn" href="${p.repo}">View the code</a>`:`<span class="chip l">Private repository</span>`}${nextLink(i)}</div>`}
 const VIEWS={
- about:i=>`<header><h1>Tani</h1><p>${ME.name} · ${ME.role}</p></header><div class="in">
+ about:i=>`<header><h1>Tani</h1><p>${ME.name} · ${ME.role}<span class="greet" id="greet">${TOD.greet()}</span></p></header><div class="in">
   <div class="me"><img src="${ME.avatar}" alt="Tani's avatar: a round orange sprout creature with a clover on its head"><p>Software developer from Zwolle, focused on .NET and React. I like software that keeps running: a cross-platform checkout for small shops, and a tray app that keeps building data flowing to Azure when the network drops. Currently a software engineer at <b>Stadsbeheer BV</b>.</p></div>
   ${SKILLS.map(k=>`<p style="margin:0 0 4px;font-weight:600">${k.g}</p><div class="chips">${k.items.map(t=>`<span class="chip">${t}</span>`).join("")}</div>`).join("")}
   <ul class="menu">${PROJECTS.map((p,k)=>`<li><b>${String(k+1).padStart(2,"0")}</b><span><a href="#${p.id}">${p.title}</a>, ${p.role.toLowerCase()}</span></li>`).join("")}</ul>
@@ -360,6 +397,65 @@ function bindForm(){
   catch(_){o.className="out err";o.textContent="That didn't go through. Try again in a moment.";}
   finally{b.disabled=false}});
 }
+/* ---------- time of day: the corridor follows the visitor's clock (plan: ideas/TIME-OF-DAY.md) ---------- */
+const TOD=(()=>{
+ const PH={morning:{n:"Deliveries",d:"Morning deliveries: cool light through the roof windows.",c:"#9fb4c0",g:"Good morning."},
+  lunch:{n:"Lunch rush",d:"Daylight through the skylights, stools out.",c:"#f5dd78",g:""},
+  dusk:{n:"Lights on",d:"Dusk: the stall lamps come on.",c:"#ff9a6a",g:""},
+  evening:{n:"Evening",d:"The night market at its busiest.",c:"#2f6a4a",g:""},
+  late:{n:"Last orders",d:"Late night: lights low, the cat's asleep.",c:"#3a4a8a",g:"Still up?"},
+  closing:{n:"Closing time",d:"Closing up, but every stall is still open to you.",c:"#2a2a34",g:"We're closing, but stay as long as you like."}};
+ const HOL={winter:"Winter lights",newyear:"New Year's Eve",kingsday:"King's Day",halloween:"Halloween"};
+ /* dusk moves with the year: about 16:30 at midwinter, 21:30 at midsummer (around 52°N; the date only, no location) */
+ const doy=d=>Math.round((new Date(d.getFullYear(),d.getMonth(),d.getDate())-new Date(d.getFullYear(),0,0))/864e5);
+ const dusk=d=>Math.round(1140+150*Math.cos(2*Math.PI*(doy(d)-172)/365));
+ const phaseAt=(m,d)=>{const k=dusk(d);return m<180?"late":m<360?"closing":m<660?"morning":m<k?"lunch":m<Math.max(1200,k+60)?"dusk":"evening"};
+ const holidayAt=d=>{const M=d.getMonth()+1,D=d.getDate();
+  if((M===12&&D===31)||(M===1&&D===1))return"newyear";
+  if(M===12||(M===1&&D<=6))return"winter";
+  if(M===4&&(D===26||D===27))return"kingsday";
+  if(M===10&&D>=24)return"halloween";return null};
+ const KEY="tds-tod";let S={follow:true,night:false,t:1260,hol:true,pick:"auto"};
+ try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||"{}"))}catch(_){}
+ let save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(_){}};
+ /* ?time=0130 in a link previews that time (not saved) */
+ const q=/[?&]time=(\d{2}):?(\d{2})/.exec(location.search);
+ if(q){const m=Math.min(1439,+q[1]*60+ +q[2]);S=Object.assign({},S,{follow:false,night:false,t:m});save=()=>{}}
+ const fmt=m=>`${String(Math.floor(m/60)).padStart(2,"0")}:${String(m%60).padStart(2,"0")}`;
+ let now={},subs=[];
+ function compute(){const d=new Date(),m=S.follow?d.getHours()*60+d.getMinutes():S.t;
+  const phase=S.night?"evening":phaseAt(m,d),hol=!S.hol?null:S.pick==="auto"?holidayAt(d):S.pick;
+  const changed=phase!==now.phase||hol!==now.hol;now={m,phase,hol,d};return changed}
+ function ui(){
+  const P=PH[now.phase];$("todBT").textContent=fmt(now.m);$("todBN").textContent=P.n+(now.hol?" · "+HOL[now.hol]:"");$("todB").setAttribute("aria-label",`Time of day: ${fmt(now.m)}, ${P.n}. Change it`);
+  $("todT").textContent=fmt(now.m);$("todPT").textContent=P.n;
+  $("todN").textContent=(S.night?"Keep it night is on: always the evening look. ":"")+P.d+(now.hol?` Decorated for ${HOL[now.hol]}.`:"");
+  const r=$("todR");if(document.activeElement!==r)r.value=now.m;
+  $("todF").checked=S.follow;$("todNight").checked=S.night;$("todH").checked=S.hol;$("todHs").value=S.pick;$("todHs").disabled=!S.hol;
+  const g=$("greet");if(g)g.textContent=P.g;
+ }
+ function update(force){const ch=compute();ui();if(ch||force)subs.forEach(f=>f(now))}
+ /* today's phases as a coloured bar under the slider */
+ function bar(){const d=new Date(),k=dusk(d),e=Math.max(1200,k+60),seg=[[0,180,"late"],[180,360,"closing"],[360,660,"morning"],[660,k,"lunch"],[k,e,"dusk"],[e,1440,"evening"]];
+  $("todBar").style.background=`linear-gradient(90deg,${seg.map(([a,b,p])=>`${PH[p].c} ${(a/14.4).toFixed(2)}% ${(b/14.4).toFixed(2)}%`).join(",")})`}
+ function init(){
+  const today=holidayAt(new Date());
+  $("todHs").innerHTML=`<option value="auto">Today's${today?` (${HOL[today]})`:" (none right now)"}</option>`+Object.entries(HOL).map(([k,n])=>`<option value="${k}">${n}</option>`).join("");
+  bar();update(true);
+  const P=$("todP"),B=$("todB"),open=o=>{P.hidden=!o;B.setAttribute("aria-expanded",o);if(o)$("todR").focus()};
+  B.onclick=()=>open(P.hidden);$("todX").onclick=()=>{open(false);B.focus()};
+  addEventListener("keydown",e=>{if(e.key==="Escape"&&!P.hidden){open(false);B.focus()}});
+  addEventListener("pointerdown",e=>{if(!P.hidden&&!P.contains(e.target)&&!B.contains(e.target))open(false)});
+  $("todR").oninput=e=>{S.t=+e.target.value;S.follow=false;S.night=false;save();update()};
+  $("todF").onchange=e=>{S.follow=e.target.checked;if(S.follow)S.night=false;save();update()};
+  $("todNight").onchange=e=>{S.night=e.target.checked;save();update()};
+  $("todH").onchange=e=>{S.hol=e.target.checked;save();update()};
+  $("todHs").onchange=e=>{S.pick=e.target.value;save();update()};
+  setInterval(()=>{bar();update()},30000);
+ }
+ return {init,on:f=>{subs.push(f);if(now.phase)f(now)},get now(){return now},greet:()=>now.phase?PH[now.phase].g:"",PH,HOL,phaseAt,holidayAt,dusk};
+})();
+TOD.init();
 let cur=-1,targetZ=0,camZ=0;
 function go(id,fromNav){
  const i=Math.max(0,STALLS.findIndex(s=>s.id===id));if(i===cur)return;cur=i;const s=STALLS[i];
@@ -392,6 +488,7 @@ new IntersectionObserver(es=>{visible=es[0].isIntersecting}).observe(sc);
 try{
 const X=PSX,T=X.T,R=X.rng(21);
 X.bayer($("dith"),.4);
+let todTick=()=>{};const lamps=[],neons=[];
 const st=X.stage({canvas:$("c"),height:isPhone()?192:224,fov:62,paused:()=>!visible||document.hidden,onFrame:(t,dt)=>{
  camZ+=(targetZ-camZ)*Math.min(1,dt*2.6);
  const moving=Math.abs(targetZ-camZ)>.2,bob=moving?Math.sin(t*9)*.05:0,a=st.camera.aspect;
@@ -399,10 +496,10 @@ const st=X.stage({canvas:$("c"),height:isPhone()?192:224,fov:62,paused:()=>!visi
  st.camera.fov=narrow?74:62;st.camera.updateProjectionMatrix();
  st.camera.position.set(narrow?-1.3:-.6,1.6+bob,camZ+(narrow?2.6:4));
  st.camera.lookAt(narrow?2.9:1.6,1.5,camZ-(narrow?2:4));
- flick.intensity=R()<.06?.2:1.2;
+ todTick(t,dt);
 }});
 const S=st.scene;S.background=new T.Color(0x050806);S.fog=new T.Fog(0x0a120d,6,40);
-S.add(new T.AmbientLight(0x4d6a58,.65));
+const amb=new T.AmbientLight(0x4d6a58,.65);S.add(amb);
 const tiles=X.tex([64,64],(x,w,h)=>{x.fillStyle="#7d8c84";x.fillRect(0,0,w,h);for(let i=0;i<4;i++)for(let j=0;j<4;j++){x.fillStyle=`hsl(150,${6+R()*6}%,${44+R()*10}%)`;x.fillRect(i*16+1,j*16+1,15,15)}for(let k=0;k<14;k++){x.fillStyle=`rgba(${70+R()*30|0},40,20,${.2+R()*.35})`;x.beginPath();x.ellipse(R()*w,R()*h,2+R()*9,1+R()*5,R()*3,0,7);x.fill()}},[3,30]);
 const shutter=X.tex([32,32],(x,w,h)=>{x.fillStyle="#5d6366";x.fillRect(0,0,w,h);for(let y=0;y<h;y+=3){x.fillStyle="#3d4244";x.fillRect(0,y,w,1)}x.fillStyle="rgba(120,40,20,.45)";x.fillRect(4,22,10,8)});
 const ceil=X.tex([32,32],(x,w,h)=>{x.fillStyle="#1e2422";x.fillRect(0,0,w,h);x.fillStyle="#141816";x.fillRect(0,15,w,2);x.fillRect(15,0,2,h)},[4,30]);
@@ -429,7 +526,7 @@ STALLS.forEach((s,i)=>{const z=-i*9-2,c=new T.Color(s.col);
   const sm=X.basic({map:sign(s)}),dk=X.mat({color:0x222222});
   const sg=new T.Mesh(new T.BoxGeometry(.3,1,5),[sm,sm,dk,dk,dk,dk]);sg.position.set(2.6,3.05,z);sg.rotation.y=Math.PI;S.add(sg);
   const l2=new T.PointLight(0x7d5fe0,1.4,6);l2.position.set(-1.4,2.4,z);S.add(l2);
-  const l=new T.PointLight(0xff5ab0,1.9,7);l.position.set(1.4,2.4,z);S.add(l);return}
+  const l=new T.PointLight(0xff5ab0,1.9,7);l.position.set(1.4,2.4,z);S.add(l);neons.push({l:l2,b:1.4,i},{l,b:1.9,i});return}
  const counter=new T.Mesh(new T.BoxGeometry(1.4,1.1,5),X.mat({color:c.clone().multiplyScalar(.7)}));counter.position.set(2.5,.55,z);S.add(counter);
  if(s.id==="news"){
   /* a cork board full of pinned notes behind the counter */
@@ -440,18 +537,101 @@ STALLS.forEach((s,i)=>{const z=-i*9-2,c=new T.Color(s.col);
    const pin=new T.Mesh(new T.SphereGeometry(.035,6,4),X.basic({color:0xc0392b}));pin.position.set(2.86,n.position.y+.2,n.position.z);S.add(pin)}
   const sm=X.basic({map:sign(s)}),dk=X.mat({color:0x222222});
   const sg=new T.Mesh(new T.BoxGeometry(.3,1,5),[sm,sm,dk,dk,dk,dk]);sg.position.set(2.6,3.05,z);sg.rotation.y=Math.PI;S.add(sg);
-  const l=new T.PointLight(0xffe0a0,1.7,7);l.position.set(1.6,2.4,z);S.add(l);return}
+  const l=new T.PointLight(0xffe0a0,1.7,7);l.position.set(1.6,2.4,z);S.add(l);lamps.push({l,i});return}
  const shelf=new T.Mesh(new T.BoxGeometry(.3,2,5),X.mat({color:0x3a2a1e}));shelf.position.set(2.95,2,z);S.add(shelf);
  for(let k=0;k<8;k++){const b=new T.Mesh(new T.BoxGeometry(.35,.45,.35),X.mat({color:new T.Color().setHSL(R(),.6,.55)}));b.position.set(2.6,1.32,z-2+k*.55);S.add(b)}
  const sm=X.basic({map:sign(s)}),dk=X.mat({color:0x222222});
  const sg=new T.Mesh(new T.BoxGeometry(.3,1,5),[sm,sm,dk,dk,dk,dk]);sg.position.set(2.6,3.05,z);sg.rotation.y=Math.PI;S.add(sg);
- const l=new T.PointLight(c.clone().lerp(new T.Color(0xffe0a0),.5),1.7,7);l.position.set(1.6,2.4,z);S.add(l);
+ const l=new T.PointLight(c.clone().lerp(new T.Color(0xffe0a0),.5),1.7,7);l.position.set(1.6,2.4,z);S.add(l);lamps.push({l,i});
 });
 /* the avatar as a poster on the first stall */
 new T.TextureLoader().load("assets/avatar.png",tx=>{tx.magFilter=tx.minFilter=T.NearestFilter;tx.generateMipmaps=false;
  const p=new T.Mesh(new T.PlaneGeometry(1.3,1.3),X.mat({map:tx}));p.position.set(2.79,2.05,-3.4);p.rotation.y=-Math.PI/2;S.add(p)});
 const stool=(x,z)=>{const t=new T.Mesh(new T.CylinderGeometry(.45,.45,.1,10),X.mat({color:0xd8b84a}));t.position.set(x,1,z);S.add(t);const p=new T.Mesh(new T.CylinderGeometry(.06,.06,1,6),X.mat({color:0x555555}));p.position.set(x,.5,z);S.add(p)};
 stool(-1.8,-6);stool(-1.6,-7.4);stool(-1.9,-24);
+
+/* ---------- time of day in the corridor: light, fog, skylights, props; holidays on top ---------- */
+const LEN=STALLS.length*9+6;
+const P3={
+ morning:{bg:0x9fb4c0,fog:0x9fb4c0,near:10,far:50,amb:0xc8d4e0,ai:1.3,lamp:.3,tube:0,sky:0xd8eef8,neon:.4},
+ lunch:{bg:0xd8d0b8,fog:0xd8d0b8,near:14,far:70,amb:0xfff0d0,ai:1.5,lamp:.6,tube:0,sky:0xfff4d8,neon:.4},
+ dusk:{bg:0x4a2a3a,fog:0x4a2a3a,near:8,far:45,amb:0xd08a7a,ai:.7,lamp:1,tube:1,sky:0xff9a6a,neon:1},
+ evening:{bg:0x050806,fog:0x0a120d,near:6,far:40,amb:0x4d6a58,ai:.65,lamp:1,tube:2,sky:0x121a22,neon:1},
+ late:{bg:0x05060a,fog:0x05060a,near:5,far:30,amb:0x3a4a6a,ai:.5,lamp:.7,tube:3,sky:0x0a0e18,neon:1.4},
+ closing:{bg:0x030405,fog:0x030405,near:4,far:24,amb:0x2a3040,ai:.4,lamp:0,tube:0,sky:0x080a10,neon:.5}};
+/* skylights in the roof: they carry the time of day */
+const skyM=X.basic({color:P3.evening.sky});
+for(let z=-1;z>-LEN;z-=9){const w=new T.Mesh(new T.PlaneGeometry(1.8,2.6),skyM);w.rotation.x=Math.PI/2;w.position.set(0,3.58,z);S.add(w);
+ const f=new T.Mesh(new T.BoxGeometry(2,.06,2.8),X.mat({color:0x1a1e1c}));f.position.set(0,3.62,z);S.add(f)}
+/* props for each phase and each holiday, shown only then */
+const grp=()=>{const g=new T.Group();g.visible=false;S.add(g);return g};
+const box=(g,w,h,d,c,x,y,z,o)=>{const m=new T.Mesh(new T.BoxGeometry(w,h,d),X.mat(Object.assign({color:c},o||{})));m.position.set(x,y,z);g.add(m);return m};
+const glowB=(g,r,c,x,y,z)=>{const m=new T.Mesh(new T.SphereGeometry(r,6,4),X.basic({color:c}));m.position.set(x,y,z);g.add(m);return m};
+const textTex=(t1,t2,bg,fg)=>X.tex([128,64],(x,w,h)=>{x.fillStyle=bg;x.fillRect(0,0,w,h);x.fillStyle=fg;x.font="900 17px Arial Black,Arial,sans-serif";x.fillText(t1,8,26);x.font="bold 13px Arial";x.fillText(t2,8,48)});
+const PG={morning:grp(),lunch:grp(),dusk:grp(),late:grp(),closing:grp()},anims=[];
+/* deliveries: crates, a sack trolley and a steaming kettle */
+box(PG.morning,.6,.5,.6,0xb07a3a,-1.9,.25,-1.2);box(PG.morning,.5,.4,.5,0x9a6a30,-1.85,.7,-1.15);box(PG.morning,.55,.45,.55,0xc08a4a,-1.3,.22,-2.1);
+box(PG.morning,.06,1.1,.06,0x555555,-.9,.55,-1.4);box(PG.morning,.5,.06,.4,0x555555,-.9,.05,-1.4);
+box(PG.morning,.2,.18,.2,0x9aa0a8,2.3,1.2,-3.3);
+const steam=[0,1,2].map(k=>glowB(PG.morning,.07,0xffffff,2.3,1.4+k*.18,-3.3));anims.push((t)=>{if(!PG.morning.visible)return;steam.forEach((m,k)=>{const u=(t*.6+k/3)%1;m.position.y=1.35+u*.6;m.position.x=2.3-u*.15;m.scale.setScalar(.6+u*1.2)})});
+/* lunch rush: stools at every counter and a chalkboard menu */
+STALLS.forEach((s,i)=>{if(s.id==="arcade")return;const z=-i*9-2;[-1.2,.8].forEach(dz=>{box(PG.lunch,.5,.08,.5,0xd8b84a,1.55,.9,z+dz);box(PG.lunch,.08,.85,.08,0x555555,1.55,.45,z+dz)})});
+const chalk=new T.Mesh(new T.PlaneGeometry(.7,.9),X.mat({map:textTex("LUNCH","soup · bao",'#1d2a22','#fff6dc')}));chalk.position.set(.9,.6,-6.2);chalk.rotation.y=-.4;PG.lunch.add(chalk);
+/* lights on: a string of bulbs down the corridor */
+for(let z=2;z>-LEN;z-=1.4)glowB(PG.dusk,.06,0xffe08a,Math.sin(z*.9)*.3,3.3+Math.cos(z*1.3)*.06,z);
+/* last orders: the bar cat asleep on the first counter */
+{const g=PG.late,c=0x1d140c;box(g,.5,.18,.26,c,2.4,1.2,-3.4);box(g,.2,.18,.2,c,2.4,1.24,-3.15);box(g,.05,.08,.05,c,2.34,1.37,-3.08);box(g,.05,.08,.05,c,2.46,1.37,-3.08);box(g,.06,.06,.4,c,2.3,1.14,-3.7);
+ const zz=new T.Mesh(new T.PlaneGeometry(.3,.3),X.basic({map:textTex("z z","","rgba(0,0,0,0)",'#fff6dc'),transparent:true}));zz.position.set(2.2,1.6,-3.2);zz.rotation.y=-Math.PI/2;g.add(zz);anims.push(t=>{zz.position.y=1.55+Math.sin(t*1.5)*.05})}
+/* closing time: mop, bucket, chairs up, and a sign */
+box(PG.closing,.4,.4,.4,0x2a6aa0,-1.6,.2,-4.6);box(PG.closing,.04,1.5,.04,0xc8a46a,-1.35,.75,-4.3).rotation.z=.25;
+const csign=new T.Mesh(new T.PlaneGeometry(1.2,.6),X.basic({map:textTex("CLOSING UP","but come on in",'#fff6dc','#1d140c')}));csign.position.set(-2.95,1.7,-3.5);csign.rotation.y=Math.PI/2;PG.closing.add(csign);
+/* ---------- holidays ---------- */
+const HG={winter:grp(),newyear:grp(),kingsday:grp(),halloween:grp()};
+/* winter lights: coloured bulbs zigzagging across the roof, a tree, and snow under the skylights */
+{const cols=[0xe3241b,0x00b894,0xf2c23a,0x5ce1f5],bulbs=[];for(let z=2,k=0;z>-LEN;z-=.7,k++)bulbs.push(glowB(HG.winter,.055,cols[k%4],((k%8)<4?(k%4):(4-k%4))*.9-1.8,3.15-Math.abs(Math.sin(k))*.1,z));
+ const tz=-.5;[[.7,.9],[.55,1.35],[.38,1.75]].forEach(([r,y])=>{const c=new T.Mesh(new T.ConeGeometry(r,.7,7),X.mat({color:0x1f6a3a}));c.position.set(-2.2,y,tz);HG.winter.add(c)});
+ box(HG.winter,.14,.5,.14,0x5a3a1e,-2.2,.25,tz);glowB(HG.winter,.09,0xf2c23a,-2.2,2.15,tz);
+ const N=220,pos=new Float32Array(N*3);for(let k=0;k<N;k++){pos[k*3]=(R()-.5)*2.4;pos[k*3+1]=R()*3.4;pos[k*3+2]=-R()*LEN}
+ const sg=new T.BufferGeometry();sg.setAttribute("position",new T.BufferAttribute(pos,3));const snow=new T.Points(sg,new T.PointsMaterial({color:0xffffff,size:.05}));HG.winter.add(snow);
+ anims.push((t,dt)=>{if(!HG.winter.visible)return;for(let k=0;k<N;k++){pos[k*3+1]-=dt*(.35+(k%5)*.06);pos[k*3]+=Math.sin(t+k)*dt*.05;if(pos[k*3+1]<0)pos[k*3+1]=3.4}sg.attributes.position.needsUpdate=true;
+  bulbs.forEach((b,k)=>{b.visible=((t*2+k*.37)%3)>.4})})}
+/* New Year's Eve: gold and silver streamers and bursts of fireworks in the skylights */
+{const st=[0xf2c23a,0xd8d8e0];for(let z=1;z>-LEN;z-=1.1){const m=new T.Mesh(new T.BoxGeometry(.04,.7,.04),X.basic({color:st[Math.round(-z*3)%2]}));m.position.set((R()-.5)*2.6,3.2,z);m.rotation.z=(R()-.5)*.4;HG.newyear.add(m)}
+ const bursts=[];[0,1,2,3].forEach(k=>{const n=40,p=new Float32Array(n*3),dirs=[];for(let j=0;j<n;j++){const a=R()*6.28,b=R()*3.14;dirs.push([Math.cos(a)*Math.sin(b),Math.cos(b)*.6,Math.sin(a)*Math.sin(b)])}
+  const g=new T.BufferGeometry();g.setAttribute("position",new T.BufferAttribute(p,3));const m=new T.PointsMaterial({color:[0xff3fb4,0xf2c23a,0x5ce1f5,0x00b894][k],size:.14,transparent:true});const pts=new T.Points(g,m);pts.position.set((k%2?.7:-.7),2.7,-4-k*6);HG.newyear.add(pts);bursts.push({p,g,m,dirs,off:k*.7})});
+ anims.push(t=>{if(!HG.newyear.visible)return;bursts.forEach(b=>{const u=((t*.5+b.off)%1.6)/1.6;b.dirs.forEach((d,j)=>{b.p[j*3]=d[0]*u*1.4;b.p[j*3+1]=d[1]*u*1.4-u*u*.4;b.p[j*3+2]=d[2]*u*1.4});b.g.attributes.position.needsUpdate=true;b.m.opacity=1-u})})}
+/* King's Day: orange, red, white and blue bunting */
+{const cols=[0xff7a1a,0xd8321f,0xffffff,0x1b4dff];[-.9,.9].forEach((x,row)=>{for(let z=2,k=0;z>-LEN;z-=.45,k++){const f=new T.Mesh(new T.CircleGeometry(.17,3),X.basic({color:cols[(k+row)%4],side:T.DoubleSide}));f.rotation.set(0,0,-Math.PI/2);f.position.set(x,3.25-Math.abs(Math.sin(k*.5))*.12,z);HG.kingsday.add(f)}})}
+/* Halloween: glowing pumpkins on the counters and a purple haze */
+STALLS.forEach((s,i)=>{if(s.id==="arcade")return;const z=-i*9-2;[-.8,1.1].forEach(dz=>{const p=new T.Mesh(new T.SphereGeometry(.2,7,5),X.basic({color:0xff7a1a}));p.scale.y=.8;p.position.set(2.2,1.27,z+dz);HG.halloween.add(p);
+ box(HG.halloween,.05,.06,.02,0x1d140c,2.0,1.3,z+dz-.06);box(HG.halloween,.05,.06,.02,0x1d140c,2.0,1.3,z+dz+.06);box(HG.halloween,.04,.08,.04,0x2a6a2a,2.2,1.46,z+dz)})});
+const HTINT={halloween:{amb:0x6a3a8a,fog:0x1a0a22}};
+/* ---------- applying a phase: everything fades over about 2 seconds ---------- */
+const C=c=>new T.Color(c);
+const now3={bg:C(P3.evening.bg),fog:C(P3.evening.fog),amb:C(P3.evening.amb),sky:C(P3.evening.sky),near:6,far:40,ai:.65,lamp:1,neon:1,tube:2};
+let want={...P3.evening},phase3="evening",hol3=null,dawn=0,lampOn=null;
+const allLamps=()=>lamps.map(x=>x.i);
+TOD.on(n=>{
+ const first=!lampOn;phase3=n.phase;hol3=n.hol;want=Object.assign({},P3[n.phase]);
+ const tint=hol3&&HTINT[hol3];if(tint&&!["morning","lunch"].includes(n.phase)){want.amb=tint.amb;want.fog=tint.fog;want.bg=tint.fog}
+ Object.entries(PG).forEach(([k,g])=>{g.visible=k===n.phase});
+ Object.entries(HG).forEach(([k,g])=>{g.visible=k===n.hol});
+ /* lights on at dusk: the stall lamps switch on one by one down the corridor, once per visit */
+ lampOn=lamps.map((_,k)=>n.phase==="dusk"&&first&&!PSX.reduce?performance.now()/1000+.6+k*.45:0);
+ if(first||PSX.reduce){for(const k of ["bg","fog","amb","sky"])now3[k].set(want[k]);for(const k of ["near","far","ai","lamp","neon"])now3[k]=want[k];if(first&&n.phase==="dusk")now3.lamp=0;paint3(0);st.render()}
+});
+function paint3(t){
+ S.background.copy(now3.bg);S.fog.color.copy(now3.fog);S.fog.near=now3.near;S.fog.far=now3.far;
+ amb.color.copy(now3.amb);amb.intensity=now3.ai;skyM.color.copy(now3.sky);
+ const T0=performance.now()/1000;
+ lamps.forEach((x,k)=>{let f=now3.lamp;if(phase3==="closing")f=x.i===cur?1:0;if(lampOn&&lampOn[k]&&T0<lampOn[k])f=0;x.l.intensity=1.7*f});
+ neons.forEach(x=>{x.l.intensity=x.b*(phase3==="closing"&&x.i===cur?1:now3.neon)});
+ const tb=want.tube;flick.intensity=tb===0?0:tb===1||PSX.reduce?1.2:R()<(tb===3?.15:.06)?.2:1.2;
+}
+todTick=(t,dt)=>{const k=Math.min(1,dt*1.6);
+ for(const c of ["bg","fog","amb","sky"])now3[c].lerp(C(want[c]),k);
+ for(const c of ["near","far","ai","lamp","neon"])now3[c]+=(want[c]-now3[c])*k;
+ paint3(t);anims.forEach(f=>f(t,dt))};
 }catch(err){sc.classList.add("nogl")}
 }
 </script>

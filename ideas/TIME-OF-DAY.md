@@ -1,9 +1,17 @@
-# Time of day: the corridor follows the clock (draft 2, not built)
+# Time of day: the corridor follows the clock (built December 2026)
 
 The site's corridor (the 3D night-market walkway on the main page) changes with the visitor's local time:
 morning deliveries, a bright lunch rush, lanterns coming on at dusk, the busy night it has now, last orders,
 and closing time. Visual mock-ups of every phase are in the sketchbook (`ideas/sketchbook.html`, section
 "Time of day").
+
+## Built
+
+All six phases, the skylights, the props, the lamps switching on at dusk, "your stall stays lit" at closing,
+greetings on the About board, `?time=0130`, and a clock in the top bar with a panel: a time slider, Follow my
+clock, Keep it night, and holiday decorations (on/off, plus a picker to preview each). Holidays, on top of any
+phase: Winter lights (1 Dec – 6 Jan: bulbs, a tree, snow), New Year's Eve (31 Dec – 1 Jan: streamers and
+fireworks), King's Day (26–27 Apr: bunting), Halloween (24–31 Oct: pumpkins, purple haze).
 
 ## Ground rules
 
