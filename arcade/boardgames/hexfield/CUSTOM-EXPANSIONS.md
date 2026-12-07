@@ -235,6 +235,10 @@ decide the final number with the bot simulation.
 
 ## What each theme calls them
 
+*Changed after launch:* the expansions themselves now have one name in every theme (Commissions, Omens, The
+Council, Guild Masters, Far Reaches). Their contents still use the theme's words, and the characters keep their
+themed names. The table below is the original idea, kept for reference.
+
 | | Sky Islands | Neon Sprawl | Planet Foundry | Gunsmoke Gulch |
 |---|---|---|---|---|
 | Commissions | Sky charters | Gigs | Work orders | Wanted posters |

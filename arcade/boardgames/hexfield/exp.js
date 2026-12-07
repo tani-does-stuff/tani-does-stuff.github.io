@@ -75,13 +75,6 @@
     foundry: { quartermaster: ["Logistics Officer", "balances every manifest"], surveyor: ["Pathfinder", "plots the belts first"], shepherd: ["Xenobiologist", "talks the crabs down"], scholar: ["Research Lead", "unlocks the next tier"], gambler: ["Statistician", "trusts the averages"], smith: ["Factory Engineer", "builds it bigger"], navigator: ["Barge Captain", "knows every acid lake"], marshal: ["Security Chief", "enforces the quota"] },
     gunsmoke: { quartermaster: ["Store Owner", "trades anything over the counter"], surveyor: ["Trail Scout", "finds the fastest trail"], shepherd: ["Rancher", "keeps the herd together"], scholar: ["Schoolmarm", "reads the telegraph first"], gambler: ["Card Sharp", "always has an ace"], smith: ["Blacksmith", "forges a boomtown"], navigator: ["Stagecoach Driver", "runs the coast road"], marshal: ["Sheriff", "collects what's owed"] }
   };
-  /* what each theme calls the four expansions */
-  const NAMES = {
-    sky: { orders: "Sky charters", omens: "Winds", council: "Wind Council", guilds: "Sky guilds", reaches: "Far Reaches" },
-    neon: { orders: "Gigs", omens: "News feed", council: "The Board", guilds: "Fixers", reaches: "Undercity Runs" },
-    foundry: { orders: "Work orders", omens: "Ticker tape", council: "Shareholders' vote", guilds: "Specialists", reaches: "Survey Missions" },
-    gunsmoke: { orders: "Wanted posters", omens: "Telegraph", council: "Town meeting", guilds: "Gunslingers", reaches: "Frontier Trails" }
-  };
   const BLURB = {
     orders: "Three public orders: pay the cards shown for {vp}, a free build, resources or a {card}. One per turn; at most 2 {vp} each from orders, and the game goes to one more {vp}.",
     omens: "Every round has an omen (cheap trades, a bumper crop, a shortage…) and you always see the next one coming.",
@@ -104,7 +97,9 @@
   }
   const themeKey = th => Object.keys(root.HexThemes || {}).find(k => root.HexThemes[k] === th) || "sky";
   const charName = (th, role) => ((CHAR[themeKey(th)] || CHAR.sky)[role] || [role, ""]);
-  const expName = (th, k) => (NAMES[themeKey(th)] || NAMES.sky)[k];
+  /* the expansions carry the same name in every theme (what's inside them still takes the theme's words) */
+  const EXP_NAME = { orders: "Commissions", omens: "Omens", council: "The Council", guilds: "Guild Masters", reaches: "Far Reaches" };
+  const expName = (th, k) => EXP_NAME[k] || k;
 
-  root.HexExp = { orderDeck, ORDER_RW, ORDER_COND, OMENS, omenDeck, LAWS, ROLES, ROSTER, CHAR, NAMES, BLURB, words, charName, expName };
+  root.HexExp = { orderDeck, ORDER_RW, ORDER_COND, OMENS, omenDeck, LAWS, ROLES, ROSTER, CHAR, BLURB, words, charName, expName };
 })(typeof window !== "undefined" ? window : globalThis);
