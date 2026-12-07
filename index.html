@@ -288,7 +288,8 @@ const CABINETS=[
   desc:"Tag across the night-market rooftops. IT has the flashlight, everyone else hides in the shadows, jumps the alleys and zips across the washing lines."},
  {id:"doodle",short:"Draw it in 32 by 32 pixels while your friends guess. 2 to 8 online.",title:"Doodle Dash",game:"Original game · 2 to 8 online",col:"#ff7a45",href:"arcade/doodle/",
   desc:"Draw-and-guess on a tiny 32 by 32 pixel canvas. Pick a word, draw it in 60 seconds, and score for every friend who gets it. English or Dutch words."},
- {id:"soon2",soon:true,col:"#3a2a1a"}
+ {id:"brew",short:"Build Commander decks with live checks and EDHREC tips. Auto-brew if you like.",title:"Brew Stall",game:"Deck builder · Magic: The Gathering",col:"#3aa86a",href:"arcade/brew/",
+  desc:"A Commander deck builder: search every card, see your curve, roles and colour checks as you build, take suggestions from what real decks play on EDHREC, or let Auto-brew draft a deck from a few of your cards."}
 ];
 /* little screen pictures for the cabinet tiles */
 const CABICON={
@@ -296,10 +297,12 @@ const CABICON={
  volley:`<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="12" fill="none" stroke="currentColor" stroke-width="3"/><path d="M16 4c-3 6-3 14 0 24M5 12c7 2 15 0 22-6M6 22c6-5 15-6 22-2" fill="none" stroke="currentColor" stroke-width="2"/></svg>`,
  backroom:`<svg viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="9" width="14" height="14" rx="2" fill="currentColor" transform="rotate(-12 11 16)"/><rect x="15" y="7" width="13" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="2.5" transform="rotate(10 21 13)"/><circle cx="9" cy="14" r="1.6" fill="#07110b"/><circle cx="13" cy="19" r="1.6" fill="#07110b"/></svg>`,
  doodle:`<svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M4 4h4v4H4zM8 8h4v4H8zM12 12h4v4h-4zM4 20h4v4H4zM8 24h8v4H8z"/><path d="M20 26l2-8 8-8 2 2-8 8z" fill="currentColor"/></svg>`,
+ brew:`<svg viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="9" width="13" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="2.5" transform="rotate(-10 11 18)"/><rect x="13" y="6" width="13" height="18" rx="2" fill="currentColor" transform="rotate(8 19 15)"/><path d="M19 10l2 3-2 3-2-3z" fill="#07110b" transform="rotate(8 19 15)"/></svg>`,
  rooftop:`<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="24" cy="8" r="4" fill="currentColor"/><path d="M2 30V18h8v-4h8v6h5v-3h7v13z" fill="currentColor"/><path d="M12 13l-8-9" stroke="currentColor" stroke-width="1.5" opacity=".6"/></svg>`
 };
 /* the notice board: release notes for the site and the arcade, newest first (also shown as a count of unread notes) */
 const NEWS=[
+ {d:"2026-12-07",a:"Arcade",t:"Brew Stall opens",x:"A Commander deck builder for Magic: The Gathering. Search every card, watch your curve, roles and colour checks as you build, take tips from what real decks play on EDHREC, and export or share your list. Auto-brew can draft a deck from a few of your cards, or finish yours, if you want it to.",h:"arcade/brew/"},
  {d:"2026-12-07",a:"Site",t:"The market keeps time",x:"The corridor follows your clock: morning deliveries, a bright lunch rush, lamps switching on at dusk, last orders and closing time, plus decorations for holidays from Lunar New Year to Diwali. Tap the clock in the top bar to preview any time or turn the decorations off.",h:"#about"},
  {d:"2026-12-07",a:"Arcade",t:"Doodle Dash opens",x:"A new cabinet: draw the word on a 32 by 32 pixel canvas while your friends guess, 2 to 8 online, with English or Dutch words.",h:"arcade/doodle/"},
  {d:"2026-12-07",a:"Site",t:"The notice board goes up",x:"What's new on the site and in the arcade, pinned here with a date. Notes you haven't seen yet get a NEW sticker.",h:"#news"},

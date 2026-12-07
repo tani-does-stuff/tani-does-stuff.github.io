@@ -1,4 +1,4 @@
-# Brew Stall: a Commander deck builder (draft, not built)
+# Brew Stall: a Commander deck builder (built: `arcade/brew/`)
 
 Visual draft: `ideas/brew-stall-mockup.html`.
 
@@ -142,6 +142,7 @@ their synergy), theme matches in its text, and EDHREC tag pages for your theme.
 | Step | What | Size |
 |---|---|---|
 | 1 | ~~Check Scryfall and EDHREC from a real browser~~ done: both work | — |
+| 2–8 | ~~All built~~ (7 Dec 2026): data.js, brew.js, app.js; real Scryfall images in CRT frames | — |
 | 2 | Data layer: request queue, caching, card lookup, EDHREC pages, role patterns | M |
 | 3 | The builder: start screen, commander pick, search with filters, deck list, insights and checks, save/undo | L |
 | 4 | Import and export, share links | S |
