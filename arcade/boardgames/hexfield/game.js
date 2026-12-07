@@ -393,7 +393,7 @@
         ${row("city", cap(th.piece.city) + ` <small>(upgrades ${esc(an(th.piece.stall))})</small>`, C.city, me.left.city, R.SUPPLY.city, mainOk && L.city.length > 0, 'data-mode="city"')}
         ${v.sea ? row("ship", cap(SHIP) + ` <small>(on the ${esc((th.exp && th.exp.sea) || "sea")})</small>`, C.ship, me.left.ship, R.SUPPLY.ship, mainOk && (L.ship || []).length > 0, 'data-mode="ship"') : ""}
         ${row("dev", cap(th.card), C.dev, v.deck, 0, mainOk && has(me.res, C.dev) && v.deck > 0, 'data-x="buy"')}
-        ${v.sea ? `<div class="bm"><button class="btn sm${mode === "move" ? "" : " ghost"}" data-mode="move" aria-pressed="${mode === "move"}" ${myTurn && v.phase === "main" && L.moves && Object.keys(L.moves).length ? "" : "disabled"}>Move ${esc(an(SHIP))}</button><span class="bc"><small>${v.shipMoved ? "moved this turn" : mode === "move" ? (moveFrom == null ? "click the one at the open end of a line" : "now click where it goes") : "once a turn: the one at the open end of a line"}</small></span><span class="bl"></span></div>` : ""}`);
+        ${v.sea ? `<div class="bm"><button class="btn sm${mode === "move" ? "" : " ghost"}" data-mode="move" aria-pressed="${mode === "move"}" ${myTurn && v.phase === "main" && L.moves && Object.keys(L.moves).length ? "" : "disabled"}>Move ${esc(an(SHIP))}</button><span class="bc"></span><span class="bl">${v.shipMoved ? "moved this turn" : mode === "move" ? (moveFrom == null ? "click the one at the open end of a line" : "now click where it goes") : "free, once a turn: the one at the open end of a line"}</span></div>` : ""}`);
       renderExp(me, myTurn);
       /* prompts */
       const P = prompt(me, myTurn);
