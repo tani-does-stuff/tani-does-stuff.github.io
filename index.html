@@ -71,6 +71,18 @@ video.media{background:#000;aspect-ratio:auto;height:auto}
 .tl b{font:400 17px "Archivo Black",sans-serif}
 .tl p{margin:2px 0 0}
 @media(max-width:420px){.tl li{grid-template-columns:minmax(0,1fr);gap:2px}}
+.cork{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:16px;padding:16px;margin:0 0 14px;background:#c8955a radial-gradient(#a8743a 1px,transparent 1.5px) 0 0/9px 9px;border:5px solid #5a3a1e;box-shadow:inset 0 0 0 2px #8a5a2b}
+.note{position:relative;background:var(--p);color:var(--ink);padding:16px 12px 12px;box-shadow:3px 4px 0 rgba(0,0,0,.35);transform:rotate(var(--r))}
+.note .pin{position:absolute;left:50%;top:-6px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ff8a7a,#c0392b);box-shadow:1px 2px 0 rgba(0,0,0,.4)}
+.note .meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 6px;font-size:13px;font-weight:600}
+.note .tag{color:#fff;padding:1px 7px;white-space:nowrap}
+.note time{color:#5b4a35;white-space:nowrap}
+.note h3{margin:0 0 6px;font:400 17px/1.2 "Archivo Black",sans-serif}
+.note p{margin:0 0 8px;font-size:14.5px;line-height:1.45}
+.note a{font-weight:700;color:var(--ink)}
+.note .new{position:absolute;right:-6px;top:-8px;background:var(--red);color:#fff;font:400 12px "Archivo Black",sans-serif;padding:3px 7px;transform:rotate(8deg);box-shadow:2px 2px 0 #000}
+@media(prefers-reduced-motion:reduce){.note{transform:none}}
+.nb{font:400 11px/1 "Archivo Black",sans-serif;font-style:normal;background:var(--red);color:#fff;border-radius:9px;padding:3px 6px;margin-left:2px}
 .next{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:10px;padding-top:14px;border-top:3px solid var(--ink);font-weight:600}
 .next a{font:400 16px "Archivo Black",sans-serif;color:var(--red);text-decoration:none;min-height:44px;display:flex;align-items:center}
 .next a:hover{text-decoration:underline}
@@ -247,6 +259,32 @@ const CABICON={
  backroom:`<svg viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="9" width="14" height="14" rx="2" fill="currentColor" transform="rotate(-12 11 16)"/><rect x="15" y="7" width="13" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="2.5" transform="rotate(10 21 13)"/><circle cx="9" cy="14" r="1.6" fill="#07110b"/><circle cx="13" cy="19" r="1.6" fill="#07110b"/></svg>`,
  rooftop:`<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="24" cy="8" r="4" fill="currentColor"/><path d="M2 30V18h8v-4h8v6h5v-3h7v13z" fill="currentColor"/><path d="M12 13l-8-9" stroke="currentColor" stroke-width="1.5" opacity=".6"/></svg>`
 };
+/* the notice board: release notes for the site and the arcade, newest first (also shown as a count of unread notes) */
+const NEWS=[
+ {d:"2026-12-07",a:"Site",t:"The notice board goes up",x:"What's new on the site and in the arcade, pinned here with a date. Notes you haven't seen yet get a NEW sticker.",h:"#news"},
+ {d:"2026-12-06",a:"Night Market",t:"The Night Tram Company joins the market",x:"A fifth faction: lay copper rails, run the tram on a timetable, and let anyone ride your line for a fare (or refuse them, once a round).",h:"arcade/boardgames/"},
+ {d:"2026-12-06",a:"Hexfield",t:"Three new themes",x:"Neon Sprawl, Planet Foundry and Gunsmoke Gulch, each with its own 3D look, pieces and names, next to Sky Islands.",h:"arcade/boardgames/"},
+ {d:"2026-12-06",a:"Hexfield",t:"Room for five and six",x:"Bigger islands, a bigger card deck and a building phase between turns. The lobby table now shows a preview of the island while everyone sits down.",h:"arcade/boardgames/"},
+ {d:"2026-12-06",a:"Board games",t:"Look around the table",x:"Turn, pan and zoom the camera freely, a sharper full screen, and Jade instead of White as a player colour.",h:"arcade/boardgames/"},
+ {d:"2026-12-06",a:"Board games",t:"Choices pop up over the board",x:"Moves, trades and interruptions open in a window over the board, big moments get a card, and Hexfield has a new card-based trade window.",h:"arcade/boardgames/"},
+ {d:"2026-12-06",a:"Night Market",t:"The Fortune Tellers and a TV guide",x:"A fourth faction that places secret omens, a TV guide with nine channels of playable examples, and choosing your own starting spot.",h:"arcade/boardgames/"},
+ {d:"2026-12-04",a:"Arcade",t:"Rooftop Tag opens",x:"A new cabinet: tag across the rooftops at night. IT has the flashlight, everyone else has the shadows. The arcade stall is now a wall of CRT tiles.",h:"arcade/rooftop/"},
+ {d:"2026-12-04",a:"Night Spike",t:"Six friends, six play styles",x:"Pick a character with their own stats and quirks, on every screen including the invite link. Blocks got much harder (except for The Wall).",h:"arcade/volley/"},
+ {d:"2026-12-04",a:"Hexfield",t:"Ten new island layouts",x:"Atoll, Twin Isles, Starfall, Serpent and more, a random option, and a map picker with a silhouette of each.",h:"arcade/boardgames/"},
+ {d:"2026-12-04",a:"Night Market",t:"The Mycelium, and any line-up",x:"A third faction that spreads spores and takes over warriors, and factions that work in any mix for 2 to 4 players.",h:"arcade/boardgames/"},
+ {d:"2026-12-04",a:"Production Line",t:"Terrain and waypoints on the node map",x:"Vector terrain traced from the in-game map, your factory at real size, in-game waypoints, and saved factories that no longer vanish with two tabs open.",h:"arcade/satisfactory/"},
+ {d:"2026-12-04",a:"Arcade",t:"Buckeroo and Baldy in the credits",x:"Thanks for playtesting. Insert a coin at the arcade to see the credits.",h:"#arcade"},
+ {d:"2026-12-03",a:"Arcade",t:"The Back Room opens",x:"A board game bar in PSX 3D with private online tables, starting with Hexfield.",h:"arcade/boardgames/"},
+ {d:"2026-12-03",a:"Night Spike",t:"Night Spike opens",x:"An original beach volleyball game under the market lanterns: play the CPU, or 1v1 and 2v2 online with friends.",h:"arcade/volley/"},
+ {d:"2026-12-03",a:"Production Line",t:"A planner for Satisfactory",x:"Machines, power and raw resources for any target, a flow diagram, and a node map that reads your save.",h:"arcade/satisfactory/"},
+ {d:"2026-12-03",a:"Site",t:"The night market opens",x:"The portfolio as a corridor of food stalls: work history, OpenPOS, Q-PID, pyramid, and the arcade.",h:"#about"}
+];
+const NEWSCOL={Site:"#8a5a2b","Night Market":"#2a2440",Hexfield:"#c0392b","Board games":"#c9a24a",Arcade:"#b8206a","Night Spike":"#b8206a","Production Line":"#b8860b"};
+/* what's unread: notes newer than the last time the board was opened on this device (first visit: the latest day's notes) */
+const NEWS_KEY="tds-news-seen";
+const newsSeen=()=>{try{return localStorage.getItem(NEWS_KEY)}catch(_){return null}};
+const newsCut=()=>{const s=newsSeen();if(s)return s;const t=new Date(NEWS[0].d+"T12:00:00");t.setDate(t.getDate()-1);return t.toISOString().slice(0,10)};
+const newsUnread=()=>{const c=newsCut();return NEWS.filter(n=>n.d>c).length};
 const STALLS=[
  {id:"about",tab:"About",sign:"TANI'S",sub:"open since 2023",col:"#d8321f"},
  {id:"work",tab:"Work",sign:"SHIFTS",sub:"work history",col:"#7a3aa8"},
@@ -254,15 +292,17 @@ const STALLS=[
  {id:"qpid",tab:"Q-PID",sign:"Q-PID",sub:"live IoT · production",col:"#2a4fa8"},
  {id:"pyramid",tab:"pyramid",sign:"PYRAMID",sub:"home server panel",col:"#0f6e6a"},
  {id:"arcade",tab:"Arcade",sign:"ARCADE",sub:"insert coin · tools",col:"#b8206a"},
+ {id:"news",tab:"News",sign:"NOTICES",sub:"what's new",col:"#8a5a2b"},
  {id:"contact",tab:"Contact",sign:"ORDERS",sub:"leave a note",col:"#b06a12"}
 ];
 
 /* ---------- board ---------- */
 const $=id=>document.getElementById(id);
 const board=$("board"),tabs=$("tabs"),isPhone=()=>matchMedia("(max-width:899px)").matches;
-tabs.innerHTML=STALLS.map(s=>`<a href="#${s.id}" style="--c:${s.col}"><i></i>${s.tab}</a>`).join("");
+const badge=id=>{if(id!=="news")return"";const n=newsUnread();return n?`<em class="nb" aria-label="${n} new">${n}</em>`:""};
+const drawTabs=()=>{tabs.innerHTML=STALLS.map(s=>`<a href="#${s.id}" style="--c:${s.col}"><i></i>${s.tab}${badge(s.id)}</a>`).join("")};drawTabs();
 const dir=$("dir");
-$("dirList").innerHTML=STALLS.map((s,k)=>`<li><a href="#${s.id}" style="--c:${s.col}"><span>${String(k+1).padStart(2,"0")}</span><b>${s.tab}</b><small>${s.sub}</small></a></li>`).join("");
+$("dirList").innerHTML=STALLS.map((s,k)=>`<li><a href="#${s.id}" style="--c:${s.col}"><span>${String(k+1).padStart(2,"0")}</span><b>${s.tab}${badge(s.id)}</b><small>${s.sub}</small></a></li>`).join("");
 $("dMenu").onclick=()=>{dir.showModal?dir.showModal():dir.setAttribute("open","");const a=dir.querySelector("[aria-current]");if(a)a.focus()};
 $("dClose").onclick=()=>dir.close();
 dir.addEventListener("click",e=>{if(e.target===dir||e.target.closest("a"))dir.close()});
@@ -292,6 +332,12 @@ const VIEWS={
    <span class="cp" aria-hidden="true"><i class="stick"></i><i class="b1"></i><i class="b2"></i>${c.soon?"":`<em>PLAY ▶︎</em>`}</span></${c.soon?"div":"a"}>`).join("")}</div>
   <div class="credits" id="credits" hidden><b>CREDITS</b><span>1 COIN INSERTED · THANK YOU FOR PLAYTESTING</span><ul><li class="rb">BUCKEROO</li><li>AIDOR</li><li>REVAGE</li><li>MORT</li><li>BALDY</li></ul></div>
   ${nextLink(i)}</div>`,
+ news:i=>{const cut=newsCut(),fmt=d=>new Date(d+"T12:00:00").toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"});
+  return `<header><h2>Notice board</h2><p>What's new on the site and in the arcade, newest first.</p></header><div class="in">
+  <div class="cork">${NEWS.map((n,k)=>`<article class="note" style="--r:${[-1.6,1.2,-.6,1.8,-1.2,.8][k%6]}deg;--p:${["#fff6dc","#fbe6a2","#d8ecf6","#fbd8e6","#dcefd2"][k%5]}">
+   <i class="pin" aria-hidden="true"></i>${n.d>cut?`<span class="new">NEW</span>`:""}
+   <p class="meta"><span class="tag" style="background:${NEWSCOL[n.a]||"#1d140c"}">${n.a}</span><time datetime="${n.d}">${fmt(n.d)}</time></p>
+   <h3>${n.t}</h3><p>${n.x}</p>${n.h&&n.h!=="#news"?`<a href="${n.h}">${n.h.startsWith("#")?"Go to the stall":"Open it"} →</a>`:""}</article>`).join("")}</div>${nextLink(i)}</div>`},
  contact:i=>`<header><h2>Place an order</h2><p>Work, questions or just a hello.</p></header><div class="in"><form id="f" novalidate>
   <label for="n">Name</label><input id="n" name="name" autocomplete="name" required>
   <label for="e">Email</label><input id="e" type="email" name="email" autocomplete="email" required>
@@ -316,6 +362,7 @@ function go(id,fromNav){
  board.style.setProperty("--c",s.col);
  board.innerHTML=VIEWS[s.id]?VIEWS[s.id](i):project(PROJECTS.find(p=>p.id===s.id),i);
  board.scrollTop=0;bindForm();
+ if(s.id==="news"&&NEWS.length){try{localStorage.setItem(NEWS_KEY,NEWS[0].d)}catch(_){}setTimeout(()=>{const a=tabs.querySelector('a[href="#news"] .nb');if(a)a.remove();$("dirList").querySelectorAll('a[href="#news"] .nb').forEach(x=>x.remove())},1500)}
  tabs.querySelectorAll("a").forEach((a,j)=>j===i?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"));
  $("hereName").textContent=s.sign;
  $("dName").textContent=s.tab;$("dNum").textContent=`Stall ${i+1} of ${STALLS.length} · all stalls`;$("dMenu").style.setProperty("--c",s.col);
@@ -380,6 +427,16 @@ STALLS.forEach((s,i)=>{const z=-i*9-2,c=new T.Color(s.col);
   const l2=new T.PointLight(0x7d5fe0,1.4,6);l2.position.set(-1.4,2.4,z);S.add(l2);
   const l=new T.PointLight(0xff5ab0,1.9,7);l.position.set(1.4,2.4,z);S.add(l);return}
  const counter=new T.Mesh(new T.BoxGeometry(1.4,1.1,5),X.mat({color:c.clone().multiplyScalar(.7)}));counter.position.set(2.5,.55,z);S.add(counter);
+ if(s.id==="news"){
+  /* a cork board full of pinned notes behind the counter */
+  const cork=new T.Mesh(new T.BoxGeometry(.12,1.7,4.4),X.mat({color:0xc8955a}));cork.position.set(2.95,2.1,z);S.add(cork);
+  const frame=new T.Mesh(new T.BoxGeometry(.1,1.86,4.56),X.mat({color:0x5a3a1e}));frame.position.set(3.0,2.1,z);S.add(frame);
+  const paper=[0xfff6dc,0xfbe6a2,0xd8ecf6,0xfbd8e6,0xdcefd2];
+  for(let k=0;k<9;k++){const n=new T.Mesh(new T.PlaneGeometry(.62,.5),X.mat({color:paper[k%5]}));n.position.set(2.88,1.55+(k%3)*.5+(R()-.5)*.08,z-1.65+Math.floor(k/3)*1.15+(R()-.5)*.2);n.rotation.y=-Math.PI/2;n.rotation.x=(R()-.5)*.15;S.add(n);
+   const pin=new T.Mesh(new T.SphereGeometry(.035,6,4),X.basic({color:0xc0392b}));pin.position.set(2.86,n.position.y+.2,n.position.z);S.add(pin)}
+  const sm=X.basic({map:sign(s)}),dk=X.mat({color:0x222222});
+  const sg=new T.Mesh(new T.BoxGeometry(.3,1,5),[sm,sm,dk,dk,dk,dk]);sg.position.set(2.6,3.05,z);sg.rotation.y=Math.PI;S.add(sg);
+  const l=new T.PointLight(0xffe0a0,1.7,7);l.position.set(1.6,2.4,z);S.add(l);return}
  const shelf=new T.Mesh(new T.BoxGeometry(.3,2,5),X.mat({color:0x3a2a1e}));shelf.position.set(2.95,2,z);S.add(shelf);
  for(let k=0;k<8;k++){const b=new T.Mesh(new T.BoxGeometry(.35,.45,.35),X.mat({color:new T.Color().setHSL(R(),.6,.55)}));b.position.set(2.6,1.32,z-2+k*.55);S.add(b)}
  const sm=X.basic({map:sign(s)}),dk=X.mat({color:0x222222});
