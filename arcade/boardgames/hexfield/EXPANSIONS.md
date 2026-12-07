@@ -49,7 +49,16 @@ conveyors to the buildings; Gunsmoke: a revolver-cylinder dice window and a stan
    win on your own turn (points built in the special phase count once your turn starts).
 2. **Event deck** (small, from the variant pack below, but useful early): a deck instead of dice that evens
    out the numbers, plus small events.
-3. **Far Reaches** (like Seafarers; medium–large): sea hexes around and between islands; a transport piece
+3. **Far Reaches** (like Seafarers) **— built (7 Dec 2026), a lobby switch.** As built: six scenarios of our own
+   (New Horizons, Into the Fog, Scattered Isles, each for 3–4 and for 5–6 players), drawn as land in `rules.js`
+   with a ring of sea added round every island; ships (wood + wool) on sea edges, the ship at the open end of a
+   line moves once a turn; the pirate (a sea robber, chosen instead of the robber on a 7 or rider) blocks and
+   steals from ships; gold fields pay any resource; fog hides land or sea until a road or ship reaches it (land
+   pays its finder 1); +1 or +2 glory for each island settled beyond your starting ones; roads and ships make one
+   route only through your own building; targets 12–13. Each theme has its own sea, ship and pirate in its kit
+   (cloud sea + airships + Sky Pirates; the undercity + drones + Rogue AI; acid lakes + freight barges + the
+   Swarm; open prairie + stagecoaches + Bandit Riders). The original plan:
+   (medium–large): sea hexes around and between islands; a transport piece
    (airship / drone / freight barge / stagecoach) built like a road over sea, and the open end of a chain can
    move once per turn; transport chains count for the longest-route title; fog hexes turned over when reached;
    a gold tile that pays any resource; bonus glory for the first settlement on each new island; a sea robber

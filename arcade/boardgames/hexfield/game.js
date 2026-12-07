@@ -35,6 +35,7 @@
         if (s.phase === "discard" && s.discard[p]) { const res = [0, 0, 0, 0, 0]; let n = s.discard[p]; for (let r = 0; n; r = (r + 1) % 5) if (me.res[r] > res[r]) { res[r]++; n-- } a = { k: "discard", res } }
         else if (s.trade && s.trade.from !== p && s.trade.resp[p] == null) a = { k: "decline", id: s.trade.id };
         else if (s.phase === "vote" && s.vote && !s.vote.votes[p]) a = { k: "vote", id: s.vote.id, side: "no", res: [0, 0, 0, 0, 0] };
+        else if (s.phase === "gold" && s.gold && s.gold[p]) { const res = [0, 0, 0, 0, 0]; let n = Math.min(s.gold[p], total(s.bank)); while (n--) { const r = s.bank.map((b, i) => b - res[i]).reduce((bi, b, i, arr) => b > arr[bi] ? i : bi, 0); res[r]++ } a = { k: "gold", res } }
         else if (s.turn === p) {
           if (s.phase === "draft") a = { k: "pick", c: s.draft.offer[0] };
           else if (s.phase === "propose") a = { k: "propose", i: 0 };
@@ -83,6 +84,10 @@
     const charN = c => X.charName(th, c)[0], charF = c => X.charName(th, c)[1];
     const expN = k => X.expName(th, k);
     const rwN = o => W(X.ORDER_RW[o.rw]);
+    const SHIP = (th.exp && th.exp.ship) || "ship", PIRATE = (th.exp && th.exp.pirate) || "the pirate";
+    const pieceN = k => k === "ship" ? SHIP : th.piece[k];
+    const an = w => (/^[aeiou]/i.test(w) ? "an " : "a ") + w;
+    let moveFrom = null;     /* moving a ship: the one picked up */
 
     HexBoard.onPick(p => {
       if (!v) return;
@@ -92,7 +97,12 @@
         if (v.phase === "setup") act({ k: "place", v: p.i });
         else if (mode === "city") act({ k: "city", v: p.i });
         else act({ k: "stall", v: p.i });
-      } else if (p.kind === "edge") act({ k: "road", e: p.i });
+      } else if (p.kind === "edge") {
+        const L = v.legal;
+        if (mode === "move") { if (moveFrom == null) { if (L.moves && L.moves[p.i]) { moveFrom = p.i; render() } return } act({ k: "moveship", from: moveFrom, to: p.i }); moveFrom = null }
+        else if (mode === "ship" || (v.phase === "roads" && (L.ship || []).includes(p.i) && !(L.road || []).includes(p.i))) act({ k: "ship", e: p.i });
+        else act({ k: "road", e: p.i });
+      }
       else if (p.kind === "hex") act({ k: "robber", h: p.i });
       mode = null;
     });
@@ -102,9 +112,11 @@
       const L = v.legal, col = v.players[o.seat].color;
       if (v.phase === "setup") return v.setup.need === "stall" ? { verts: L.stall, color: col } : { edges: L.road, color: col };
       if (v.phase === "robber") return { hexes: L.robber };
-      if (v.phase === "roads") return { edges: L.road, color: col };
+      if (v.phase === "roads") return { edges: L.road.concat(L.ship || []), color: col };
       const bld = v.phase === "main" || v.phase === "sbp";
       if (bld && mode === "road") return { edges: L.road, color: col };
+      if (bld && mode === "ship") return { edges: L.ship || [], color: col };
+      if (v.phase === "main" && mode === "move" && L.moves) return { edges: moveFrom == null ? Object.keys(L.moves).map(Number) : L.moves[moveFrom] || [], color: col };
       if (bld && mode === "stall") return { verts: L.stall, color: col };
       if (bld && mode === "city") return { verts: L.city, color: col };
       return null;
@@ -116,7 +128,13 @@
       switch (l[0]) {
         case "roll": return `${P(l[1])} rolled ${l[2]} + ${l[3]} = ${l[2] + l[3]}`;
         case "prod": return `${P(l[1])} got ${l[3]} ${RN(l[2])}`;
-        case "build": return `${P(l[1])} built a ${th.piece[l[2]]}`;
+        case "build": return `${P(l[1])} built ${esc(an(pieceN(l[2])))}`;
+        case "moveship": return `${P(l[1])} moved ${esc(an(SHIP))}`;
+        case "pirate": return `${P(l[1])} sent ${esc(PIRATE)} out to the ${esc(tileName(l[2]))}`;
+        case "reveal": return `${P(l[1])} explored: ${esc((th.tile[l[3]] || { n: l[3] }).n)}${l[4] >= 0 ? ` (and found 1 ${RN(l[4])})` : ""}`;
+        case "isle": return `${P(l[1])} settled a new island: +${l[3]} ${th.vp}`;
+        case "goldfind": return `${P(l[1])} may take ${l[2]} from the ${esc((th.tile.gold || { n: "gold field" }).n)}`;
+        case "gold": return `${P(l[1])} took ${esc(resList(l[2]))} from the ${esc((th.tile.gold || { n: "gold field" }).n)}`;
         case "discard": return `${P(l[1])} dropped ${l[2]} cards in the wind`;
         case "robber": return l[1] < 0 ? `${cap(th.robber)} flew home to ${esc(tileName(l[2]))}` : `${P(l[1])} sent ${th.robber} to ${esc(tileName(l[2]))}`;
         case "omen": { const om = { id: l[1], r: l[2] }; return `${esc(expN("omens"))}: ${esc(omenN(om))}. ${esc(omenD(om))}` }
@@ -258,6 +276,9 @@
         case "trade": return ["handshake", "Trade done", l[1]];
         case "short": return ["triangle-exclamation", "The bank ran short", -1];
         case "omen": return ["cloud-sun", omenN({ id: l[1], r: l[2] }), -1];
+        case "reveal": return ["binoculars", "Land ho!", l[1]];
+        case "isle": return ["flag", "A new island!", l[1]];
+        case "pirate": return ["skull-crossbones", `${cap(PIRATE)} moves`, l[1]];
         case "law": return ["landmark", l[4] ? "A new law" : "The law fails", -1];
         case "order": return ["scroll", "Order filled", l[1]];
         case "sig": return [X.ROLES[l[2]].icon, charN(l[2]) + "!", l[1]];
@@ -292,6 +313,8 @@
       if (v.phase !== "discard" || !v.discard[o.seat]) pickRes = pickRes && pickRes.kind === "discard" ? null : pickRes;
       if (pickRes && pickRes.kind === "vote" && (!v.vote || v.vote.mine || v.vote.id !== pickRes.id)) pickRes = null;
       if (pickRes && pickRes.kind === "pick3" && (v.turn !== o.seat || v.phase !== "main" || v.ordered)) pickRes = null;
+      if (pickRes && pickRes.kind === "gold" && (v.phase !== "gold" || !v.gold || !v.gold[o.seat])) pickRes = null;
+      if (v.turn !== o.seat || v.phase !== "main") moveFrom = null;
       if (v.turn !== o.seat || (v.phase !== "main" && v.phase !== "sbp")) mode = null;
       render();
       if (rolled) showRoll(rolled, got);
@@ -312,7 +335,8 @@
       else if (v.phase === "setup") st = myTurn ? (v.setup.need === "stall" ? `Place a ${th.piece.stall} (round ${v.setup.round})` : `Place a ${th.piece.road} next to it`) : `${esc(cur.name)} is placing a ${th.piece[v.setup.need]}…`, sub = myTurn ? "Click a glowing spot on the board." + (v.setup.round === 2 && v.setup.need === "stall" ? " This one pays out its islands straight away." : "") : "";
       else if (v.phase === "roll") st = myTurn ? "Your turn: roll the dice" : `${esc(cur.name)}'s turn`;
       else if (v.phase === "discard") st = v.discard[o.seat] ? `${th.robber} is coming! Drop ${v.discard[o.seat]} cards` : "Waiting for players to drop cards…";
-      else if (v.phase === "robber") st = myTurn ? `Move ${th.robber}: click an island` : `${esc(cur.name)} is moving ${th.robber}…`;
+      else if (v.phase === "robber") st = myTurn ? (v.sea ? `Move ${th.robber} (on land) or ${esc(PIRATE)} (at sea): click a tile` : `Move ${th.robber}: click an island`) : `${esc(cur.name)} is moving ${th.robber}${v.sea ? " or " + esc(PIRATE) : ""}…`;
+      else if (v.phase === "gold") st = v.gold && v.gold[o.seat] ? `Pick ${v.gold[o.seat]} from the ${esc((th.tile.gold || { n: "gold field" }).n)}` : "Waiting for gold to be picked…";
       else if (v.phase === "steal") st = myTurn ? "Take a card from…" : `${esc(cur.name)} is picking who to take a card from…`;
       else if (v.phase === "roads") st = myTurn ? `Place ${v.freeRoads} free ${v.freeRoads === 1 ? th.piece.road : th.pieces.road}` : `${esc(cur.name)} is building bridges…`;
       else if (v.phase === "sbp") { const fromN = esc(v.players[v.sbp.from].name), nextN = esc(v.players[(v.sbp.from + 1) % v.n].name); st = myTurn ? (mode ? `Click a glowing spot to build a ${th.piece[mode]}` : "Your building phase: build or buy, then press Done") : `${esc(cur.name)} is building between turns…`; sub = `Special building phase: after ${fromN}'s turn, everyone else may build in turn before ${nextN} plays (no trading or cards).` }
@@ -326,7 +350,7 @@
       /* players */
       setHTML($("gPlayers"), v.players.map((p, i) => `<div class="gp${i === v.turn && v.phase !== "over" ? " turn" : ""}"><span class="dot" style="background:${esc(p.color)}"></span>
         <span><b>${esc(p.name)}</b>${i === o.seat ? " (you)" : ""}<br><span class="st">${p.vp} ${th.vp} · ${p.cards} cards · ${p.devs} ${th.cards_}${p.knights ? ` · ${p.knights} ${th.cards.knight.n}s` : ""}</span>
-        ${p.ch ? ` <span class="badge" title="${esc(W(X.ROLES[p.ch].p))}">${esc(charN(p.ch))}${p.sig ? "" : " ★"}</span>` : ""}${p.ovp ? ` <span class="badge">${p.ovp} from orders</span>` : ""}${v.longest.p === i ? ` <span class="badge">${th.longest}</span>` : ""}${v.army.p === i ? ` <span class="badge">${th.army}</span>` : ""}${awayList.includes(i) ? ' <span class="badge">away</span>' : ""}</span></div>`).join(""));
+        ${p.ch ? ` <span class="badge" title="${esc(W(X.ROLES[p.ch].p))}">${esc(charN(p.ch))}${p.sig ? "" : " ★"}</span>` : ""}${p.ovp ? ` <span class="badge">${p.ovp} from orders</span>` : ""}${p.ivp ? ` <span class="badge">+${p.ivp} islands</span>` : ""}${v.longest.p === i ? ` <span class="badge">${th.longest}</span>` : ""}${v.army.p === i ? ` <span class="badge">${th.army}</span>` : ""}${awayList.includes(i) ? ' <span class="badge">away</span>' : ""}</span></div>`).join(""));
       /* hand */
       setHTML($("gHand"), me.res.map((n, r) => `<div class="rc" style="background:${th.res[r].c}" title="${esc(RN(r))}: ${esc(th.res[r].d)}"><b>${n}</b>${esc(RN(r))}</div>`).join(""));
       /* wind cards */
@@ -364,7 +388,9 @@
         ${row("road", cap(th.piece.road), C.road, me.left.road, R.SUPPLY.road, mainOk && L.road.length > 0, 'data-mode="road"')}
         ${row("stall", cap(th.piece.stall), C.stall, me.left.stall, R.SUPPLY.stall, mainOk && L.stall.length > 0, 'data-mode="stall"')}
         ${row("city", cap(th.piece.city) + ` <small>(upgrades a ${esc(th.piece.stall)})</small>`, C.city, me.left.city, R.SUPPLY.city, mainOk && L.city.length > 0, 'data-mode="city"')}
-        ${row("dev", cap(th.card), C.dev, v.deck, 0, mainOk && has(me.res, C.dev) && v.deck > 0, 'data-x="buy"')}`);
+        ${v.sea ? row("ship", cap(SHIP) + ` <small>(on the ${esc((th.exp && th.exp.sea) || "sea")})</small>`, C.ship, me.left.ship, R.SUPPLY.ship, mainOk && (L.ship || []).length > 0, 'data-mode="ship"') : ""}
+        ${row("dev", cap(th.card), C.dev, v.deck, 0, mainOk && has(me.res, C.dev) && v.deck > 0, 'data-x="buy"')}
+        ${v.sea ? `<div class="bm"><button class="btn sm${mode === "move" ? "" : " ghost"}" data-mode="move" aria-pressed="${mode === "move"}" ${myTurn && v.phase === "main" && L.moves && Object.keys(L.moves).length ? "" : "disabled"}>Move ${esc(an(SHIP))}</button><span class="bc"><small>${v.shipMoved ? "moved this turn" : mode === "move" ? (moveFrom == null ? "click the one at the open end of a line" : "now click where it goes") : "once a turn: the one at the open end of a line"}</small></span><span class="bl"></span></div>` : ""}`);
       renderExp(me, myTurn);
       /* prompts */
       const P = prompt(me, myTurn);
@@ -411,6 +437,13 @@
     /* each choice: { title (the window's bar), html, urgent (dims the board), close (what × does) } */
     function prompt(me, myTurn) {
       const dot = i => `<span class="hxpd" style="background:${esc(v.players[i].color)}"></span>`;
+      /* Far Reaches: a gold field pays what you pick */
+      if (v.phase === "gold" && v.gold && v.gold[o.seat]) {
+        const n = Math.min(v.gold[o.seat], total(v.bank));
+        if (!pickRes || pickRes.kind !== "gold") pickRes = { kind: "gold", a: [0, 0, 0, 0, 0], n };
+        const got = total(pickRes.a);
+        return { title: (th.tile.gold || { n: "Gold field" }).n, urgent: true, html: `<div class="pick"><h3>Pick ${n} resource${n === 1 ? "" : "s"}</h3><p class="note">Your building by the ${esc((th.tile.gold || { n: "gold field" }).n)} pays anything you like.</p>${step(1, `Pick ${n} (${got}/${n})`)}${steppers("a", pickRes.a, v.bank)}<p style="margin:8px 0 0"><button class="btn sm" data-x="gold" ${got === n ? "" : "disabled"}>Take them</button></p></div>` };
+      }
       /* Guild Masters: the draft (everyone sees the offer; the player whose pick it is clicks one) */
       if (v.phase === "draft" && v.draft) {
         const picked = v.players.filter(p => p.ch).map(p => `${dot(p.seat)}${esc(p.name)}: <b>${esc(charN(p.ch))}</b>`).join(" · ");
@@ -480,8 +513,8 @@
       const b = e.target.closest("button"); if (!b || b.disabled || !v) return;
       unlock();
       const d = b.dataset;
-      if (d.mode) { mode = mode === d.mode ? null : d.mode; render(); return }
-      if (d.st) { const arr = pickRes[d.st], r = +d.r; if (pickRes.kind === "pick3" && +d.d > 0 && total(arr) >= 3) return; arr[r] = Math.max(0, arr[r] + +d.d); render(); return }
+      if (d.mode) { mode = mode === d.mode ? null : d.mode; moveFrom = null; render(); return }
+      if (d.st) { const arr = pickRes[d.st], r = +d.r; if (pickRes.kind === "pick3" && +d.d > 0 && total(arr) >= 3) return; if (pickRes.kind === "gold" && +d.d > 0 && total(arr) >= pickRes.n) return; arr[r] = Math.max(0, arr[r] + +d.d); render(); return }
       if (d.play) {
         if (d.play === "plenty") pickRes = { kind: "plenty", a: [0, 0, 0, 0, 0] };
         else if (d.play === "monopoly") pickRes = { kind: "monopoly" };
@@ -521,6 +554,7 @@
         case "decline": act({ k: "decline", id: v.trade.id }); break;
         case "discard": act({ k: "discard", res: pickRes.a }); break;
         case "vote": act({ k: "vote", id: pickRes.id, side: pickRes.side, res: pickRes.a }); pickRes = null; break;
+        case "gold": act({ k: "gold", res: pickRes.a }); pickRes = null; break;
         case "pick3": act({ k: "fulfil", i: pickRes.i, pick: pickRes.a }); pickRes = null; break;
         case "sig": act({ k: "sig" }); mode = null; break;
         case "plenty": { const rs = pickRes.a.flatMap((n, r) => Array(n).fill(r)); act({ k: "play", card: "plenty", r1: rs[0], r2: rs[1] }); pickRes = null; break }

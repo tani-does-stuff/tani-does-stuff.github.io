@@ -77,15 +77,16 @@
   };
   /* what each theme calls the four expansions */
   const NAMES = {
-    sky: { orders: "Sky charters", omens: "Winds", council: "Wind Council", guilds: "Sky guilds" },
-    neon: { orders: "Gigs", omens: "News feed", council: "The Board", guilds: "Fixers" },
-    foundry: { orders: "Work orders", omens: "Ticker tape", council: "Shareholders' vote", guilds: "Specialists" },
-    gunsmoke: { orders: "Wanted posters", omens: "Telegraph", council: "Town meeting", guilds: "Gunslingers" }
+    sky: { orders: "Sky charters", omens: "Winds", council: "Wind Council", guilds: "Sky guilds", reaches: "Far Reaches" },
+    neon: { orders: "Gigs", omens: "News feed", council: "The Board", guilds: "Fixers", reaches: "Undercity Runs" },
+    foundry: { orders: "Work orders", omens: "Ticker tape", council: "Shareholders' vote", guilds: "Specialists", reaches: "Survey Missions" },
+    gunsmoke: { orders: "Wanted posters", omens: "Telegraph", council: "Town meeting", guilds: "Gunslingers", reaches: "Frontier Trails" }
   };
   const BLURB = {
     orders: "Three public orders: pay the cards shown for {vp}, a free build, resources or a {card}. One per turn; at most 2 {vp} each from orders, and the game goes to one more {vp}.",
     omens: "Every round has an omen (cheap trades, a bumper crop, a shortage…) and you always see the next one coming.",
     council: "After every 7, the roller puts a law to the vote. Everyone votes in secret by spending cards; at most 2 laws at a time.",
+    reaches: "Sail to new islands: {ships} cross the {sea} (wood + wool each), {pirate} roams it, gold fields pay anything, fog hides new land, and every new island you settle earns {vp}. Plays on its own scenario maps.",
     guilds: "Before placing, everyone drafts a character with a passive power and a once-per-game move (last seat picks first)."
   };
 
@@ -96,7 +97,8 @@
       r: r != null ? RN(r) : "", r0: RN(0), r1: RN(1), r2: RN(2), r3: RN(3), r4: RN(4),
       road: th.piece.road, roads: th.pieces.road, stall: th.piece.stall, stalls: th.pieces.stall, city: th.piece.city, cities: th.pieces.city,
       robber: th.robber, card: th.card.toLowerCase(), cards: th.cards_, vp: th.vp, port: th.port, ports: th.port + "s",
-      knights: th.cards.knight.n + "s", army: th.army, desert: th.tile.desert.n.toLowerCase()
+      knights: th.cards.knight.n + "s", army: th.army, desert: th.tile.desert.n.toLowerCase(),
+      ship: (th.exp && th.exp.ship) || "ship", ships: ((th.exp && th.exp.ship) || "ship") + "s", sea: (th.exp && th.exp.sea) || "sea", pirate: (th.exp && th.exp.pirate) || "the pirate", gold: (th.exp && th.exp.gold) || "gold field"
     };
     return t.replace(/\{(\w+)\}/g, (m, k) => { const lk = k.toLowerCase(), v = map[lk] != null ? map[lk] : m; return k[0] !== lk[0] ? cap(v) : v });
   }

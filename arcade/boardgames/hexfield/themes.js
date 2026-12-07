@@ -21,7 +21,8 @@
       ],
       tile: {
         wood: { n: "Cloudwood forest", c: 0x2f8a3a }, brick: { n: "Stone quarry", c: 0xf25a14 }, wool: { n: "Feather nests", c: 0x3d9ccc },
-        grain: { n: "Sky wheat fields", c: 0xd6a21e }, ore: { n: "Crystal peaks", c: 0x7d9be0 }, desert: { n: "Cloud bank", c: 0xf4f6fa }
+        grain: { n: "Sky wheat fields", c: 0xd6a21e }, ore: { n: "Crystal peaks", c: 0x7d9be0 }, desert: { n: "Cloud bank", c: 0xf4f6fa },
+        sea: { n: "Cloud sea", c: 0x4f7ab8 }, gold: { n: "Sun-gold isle", c: 0xe8b830 }, fog: { n: "Unexplored clouds", c: 0xb8bcc4 }
       },
       piece: { road: "rope bridge", stall: "cottage", city: "airship dock" },
       pieces: { road: "rope bridges", stall: "cottages", city: "airship docks" },
@@ -55,7 +56,8 @@
       ],
       tile: {
         wood: { n: "Scrapyard", c: 0x8a4a22 }, brick: { n: "Rubble blocks", c: 0x5c5c6a }, wool: { n: "Server farm", c: 0x1f5a78 },
-        grain: { n: "Vat farm", c: 0x4a6a22 }, ore: { n: "Fab plant", c: 0x5a2a6a }, desert: { n: "Dead zone", c: 0x2a2630 }
+        grain: { n: "Vat farm", c: 0x4a6a22 }, ore: { n: "Fab plant", c: 0x5a2a6a }, desert: { n: "Dead zone", c: 0x2a2630 },
+        sea: { n: "Undercity", c: 0x0c0a1a }, gold: { n: "Crypto vault", c: 0xd6a21e }, fog: { n: "Dead signal", c: 0x2a2a3a }
       },
       piece: { road: "cable run", stall: "safehouse", city: "arcology" },
       pieces: { road: "cable runs", stall: "safehouses", city: "arcologies" },
@@ -73,7 +75,7 @@
       longest: "Longest Network", army: "Runner Crew", vp: "rep",
       port: "fence", bank: "the Exchange",
       ui: { hd: "linear-gradient(90deg,#2a1240,#12304a)", acc: "#c042e0" },
-      exp: { sea: "the undercity", ship: "drone route", gold: "crypto vault", pirate: "Rogue AI", goods: ["Code", "Implants", "Crypto"], attack: "the Corp Sweep", guard: "Netrunners", deck: "News Feed" },
+      exp: { sea: "the undercity", ship: "drone", gold: "crypto vault", pirate: "Rogue AI", goods: ["Code", "Implants", "Crypto"], attack: "the Corp Sweep", guard: "Netrunners", deck: "News Feed" },
       kit: H => {
         const { T, M, own, basic, add, at } = H, rnd = H.rnd;
         const glow = c => basic(c);
@@ -139,6 +141,29 @@
             g.tick = (now, dt) => { g.position.y = g.y + Math.sin(now / 300) * .04; g.rotation.y = Math.sin(now / 900) * .6; rot.forEach(r => { r.rotation.y += dt * 40 }); beam.material.opacity = .13 + Math.sin(now / 200) * .04 };
             return g;
           },
+          /* Far Reaches: the undercity (sea), drones (ships), the Rogue AI (the sea robber) */
+          sea(isl) {
+            add(isl, new T.CylinderGeometry(.97, .97, .04, 6), own(0x0c0a1a, .3), 0, -.14, 0);
+            add(isl, new T.CylinderGeometry(.9, .9, .02, 6), glow(0x1a3a6a), 0, -.11, 0);
+            for (const a of [0, Math.PI / 3, -Math.PI / 3]) add(isl, new T.BoxGeometry(1.5, .015, .03), glow(0x2a6aa0), 0, -.09, 0).rotation.y = a;
+          },
+          ship(c) {
+            const g = new T.Group();
+            add(g, new T.BoxGeometry(.16, .07, .16), M(0x1c1830), 0, .26, 0);
+            add(g, new T.BoxGeometry(.17, .02, .17), glow(c), 0, .3, 0);
+            const rot = [[-1, -1], [-1, 1], [1, -1], [1, 1]].map(([a, b]) => add(g, new T.BoxGeometry(.14, .01, .03), glow(c), a * .13, .31, b * .13));
+            add(g, new T.BoxGeometry(.03, .1, .03), glow(0xfff3a0), 0, .18, 0);
+            const ph = rnd() * 6; g.tick = (now, dt) => { g.position.y = g.y0 + Math.sin(now / 350 + ph) * .03; rot.forEach(r => { r.rotation.y += dt * 30 }) };
+            return g;
+          },
+          pirate() {
+            const g = new T.Group();
+            const core = add(g, new T.OctahedronGeometry(.3, 0), glow(0xff2a3a), 0, .5, 0);
+            const ring = add(g, new T.TorusGeometry(.42, .03, 4, 12), glow(0xff8a3a), 0, .5, 0); ring.rotation.x = Math.PI / 2;
+            g.y = .3; g.tick = (now, dt) => { g.position.y = g.y + Math.sin(now / 300) * .05; core.rotation.y += dt * 1.6; ring.rotation.z += dt * .8 };
+            return g;
+          },
+          fog(isl) { add(isl, new T.CylinderGeometry(.97, .97, .1, 6), own(0x2a2a3a, .3), 0, -.06, 0); for (let k = 0; k < 6; k++) add(isl, new T.BoxGeometry(.08, .02, .5), glow(k % 2 ? 0x3a3a5a : 0x5a5a7a), (k - 2.5) * .22, .01, 0) },
           port(dock, col, nx, nz) {
             add(dock, new T.BoxGeometry(.75, .04, .18), M(0x22202a), -nx * .38, .05, -nz * .38).rotation.y = -Math.atan2(nz, nx);
             add(dock, new T.CylinderGeometry(.025, .025, .7, 4), M(0x555566), 0, .4, 0);
@@ -162,7 +187,8 @@
       ],
       tile: {
         wood: { n: "Iron node", c: 0x4a5a7a }, brick: { n: "Limestone quarry", c: 0xb8ae90 }, wool: { n: "Copper node", c: 0x8a4a2a },
-        grain: { n: "Alien jungle", c: 0x3a7a3a }, ore: { n: "Quartz cave", c: 0x7a4a7a }, desert: { n: "Crash site", c: 0x5a5048 }
+        grain: { n: "Alien jungle", c: 0x3a7a3a }, ore: { n: "Quartz cave", c: 0x7a4a7a }, desert: { n: "Crash site", c: 0x5a5048 },
+        sea: { n: "Acid lake", c: 0x1fa889 }, gold: { n: "Anomaly", c: 0xc8a8ff }, fog: { n: "Uncharted", c: 0xb8bcc4 }
       },
       piece: { road: "conveyor belt", stall: "outpost", city: "factory" },
       pieces: { road: "conveyor belts", stall: "outposts", city: "factories" },
@@ -266,6 +292,27 @@
             g.tick = now => { g.position.y = g.y + Math.abs(Math.sin(now / 160)) * .02; g.rotation.y = Math.sin(now / 700) * .5; legs.forEach((l, i) => { l.rotation.y = Math.sin(now / 90 + i) * .35 }) };
             return g;
           },
+          /* Far Reaches: acid lakes (sea), freight barges (ships), the Swarm (the sea robber) */
+          sea(isl) {
+            add(isl, new T.CylinderGeometry(.97, .97, .06, 6), own(0x3a6a2a, .2), 0, -.16, 0);
+            add(isl, new T.CylinderGeometry(.88, .88, .04, 6), own(0x1fa889, .55), 0, -.12, 0);
+            for (let k = 0; k < 3; k++) { const [x, z] = H.at(k); add(isl, new T.SphereGeometry(.05 + rnd() * .04, 5, 4), own(0xc8ff7a, .8), x * .7, -.08, z * .7) }
+          },
+          ship(c) {
+            const g = new T.Group();
+            add(g, new T.BoxGeometry(.46, .08, .2), own(c, .35), 0, .06, 0);
+            add(g, new T.BoxGeometry(.48, .03, .22), M(0x2a2a30), 0, .02, 0);
+            add(g, new T.BoxGeometry(.12, .1, .12), M(0xd6a21e), -.1, .15, 0); add(g, new T.BoxGeometry(.12, .1, .12), M(0x8a8a90), .06, .15, 0);
+            add(g, new T.BoxGeometry(.06, .14, .1), own(H.dark(c), .3), .18, .17, 0);
+            return g;
+          },
+          pirate() {
+            const g = new T.Group(), bugs = [];
+            for (let k = 0; k < 6; k++) bugs.push(add(g, new T.SphereGeometry(.09, 5, 4), M(0x3a1a4a), 0, 0, 0));
+            add(g, new T.SphereGeometry(.14, 6, 5), own(0x8a2ac0, .6), 0, .45, 0);
+            g.y = .1; g.tick = (now) => { g.position.y = g.y; bugs.forEach((b, i) => { const a = now / 500 + i * Math.PI / 3; b.position.set(Math.cos(a) * .4, .35 + Math.sin(now / 200 + i) * .08, Math.sin(a) * .4) }) };
+            return g;
+          },
           port(dock, col, nx, nz) {
             const a = -Math.atan2(nz, nx);
             add(dock, new T.BoxGeometry(.75, .05, .26), M(0x8a8478), -nx * .38, .05, -nz * .38).rotation.y = a;
@@ -291,7 +338,8 @@
       ],
       tile: {
         wood: { n: "Walnut grove", c: 0x3f7a3a }, brick: { n: "Clay flats", c: 0xc0502a }, wool: { n: "Cattle ranch", c: 0xd8b84a },
-        grain: { n: "Saltpetre flats", c: 0xf0ece0 }, ore: { n: "Mountain mine", c: 0x56607e }, desert: { n: "Badlands", c: 0x7a5440 }
+        grain: { n: "Saltpetre flats", c: 0xf0ece0 }, ore: { n: "Mountain mine", c: 0x56607e }, desert: { n: "Badlands", c: 0x7a5440 },
+        sea: { n: "Open prairie", c: 0x7d8f4e }, gold: { n: "Gold seam", c: 0xe8b830 }, fog: { n: "Uncharted territory", c: 0xc8bca0 }
       },
       piece: { road: "trail", stall: "homestead", city: "boomtown" },
       pieces: { road: "trails", stall: "homesteads", city: "boomtowns" },
@@ -381,6 +429,30 @@
             add(g, new T.CylinderGeometry(.06, .07, .07, 8), M(0x2a1e16), 0, .5, 0);
             g.y = .15;
             g.tick = now => { g.rotation.y = Math.sin(now / 1100) * 1.2; g.rotation.z = Math.sin(now / 500) * .04 };
+            return g;
+          },
+          /* Far Reaches: open prairie (sea), stagecoaches (ships), the Bandit Riders (the sea robber) */
+          sea(isl) {
+            add(isl, new T.CylinderGeometry(.97, .97, .06, 6), M(0x7d8f4e), 0, -.12, 0);
+            for (let k = 0; k < 5; k++) { const a = rnd() * 6.28, r = rnd() * .7; add(isl, new T.ConeGeometry(.05, .14, 4), M(0x7a8a3a), Math.cos(a) * r, -.03, Math.sin(a) * r) }
+          },
+          ship(c) {
+            const g = new T.Group();
+            add(g, new T.BoxGeometry(.3, .16, .17), own(c, .35), 0, .17, 0);
+            add(g, new T.BoxGeometry(.34, .03, .2), M(0x3a2414), 0, .27, 0);
+            for (const [x, z] of [[-.1, -.1], [-.1, .1], [.1, -.1], [.1, .1]]) { const w = add(g, new T.CylinderGeometry(.06, .06, .02, 8), M(0x2a1a10), x, .07, z); w.rotation.x = Math.PI / 2 }
+            add(g, new T.BoxGeometry(.14, .1, .06), M(0x6a4a2a), .25, .1, 0);
+            return g;
+          },
+          pirate() {
+            const g = new T.Group();
+            for (const z of [-.15, .15]) {
+              add(g, new T.BoxGeometry(.3, .12, .1), M(0x2a1a10), 0, .2, z);
+              add(g, new T.BoxGeometry(.07, .16, .07), M(0x1a1410), 0, .34, z);
+              add(g, new T.BoxGeometry(.08, .04, .08), H.basic(0xc0392b), 0, .38, z);
+              add(g, new T.BoxGeometry(.16, .03, .16), M(0x1a1410), 0, .44, z);
+            }
+            g.y = .05; g.tick = (now, dt) => { g.position.y = g.y + Math.abs(Math.sin(now / 160)) * .03; g.rotation.y += dt * .25 };
             return g;
           },
           port(dock, col, nx, nz) {

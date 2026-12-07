@@ -4,8 +4,8 @@
 (function (root) {
   "use strict";
   const RES = 5, HAND_LIMIT = 7;
-  const COST = { road: [1, 1, 0, 0, 0], stall: [1, 1, 1, 1, 0], city: [0, 0, 0, 2, 3], dev: [0, 0, 1, 1, 1] };
-  const SUPPLY = { road: 15, stall: 5, city: 4 };
+  const COST = { road: [1, 1, 0, 0, 0], stall: [1, 1, 1, 1, 0], city: [0, 0, 0, 2, 3], dev: [0, 0, 1, 1, 1], ship: [1, 0, 1, 0, 0] };
+  const SUPPLY = { road: 15, stall: 5, city: 4, ship: 15 };
   const DECK = { knight: 14, vp: 5, roads: 2, plenty: 2, monopoly: 2 };
   /* 5-6 players: more riders and one more of each other action card */
   const DECK6 = { knight: 20, vp: 5, roads: 3, plenty: 3, monopoly: 3 };
@@ -22,6 +22,21 @@
   const crow = ws => { const o = [], r0 = -(ws.length - 1) / 2; ws.forEach((w, i) => { const r = r0 + i, q0 = Math.round(-(w - 1) / 2 - r / 2); for (let k = 0; k < w; k++) o.push([q0 + k, r]) }); return o };
   /* rows drawn as text, odd rows shifted half a hex right; x = island */
   const rows = ls => { const o = []; ls.forEach((l, r) => [...l].forEach((ch, c) => { if (ch === "x") o.push([c - (r - (r & 1)) / 2, r]) })); return o };
+  /* Far Reaches scenarios: land drawn as text (h home island, l another island, g gold, f fog), with a ring of sea
+     added around every island and enclosed gaps filled, so the sea is one body ships can cross */
+  const kinds = ls => { const o = []; ls.forEach((l, r) => [...l].forEach((ch, c) => { if (ch !== "." && ch !== " ") o.push([c - (r - (r & 1)) / 2, r, ch]) })); return o };
+  function seaMap(ls) {
+    const h = kinds(ls), has = new Set(h.map(x => x[0] + "," + x[1]));
+    for (const x of h.slice()) { if (x[2] === "~") continue; for (const d of DIRS) { const q = x[0] + d[0], r = x[1] + d[1], k = q + "," + r; if (!has.has(k)) { has.add(k); h.push([q, r, "~"]) } } }
+    for (let added = true; added;) {
+      added = false; const qs = h.map(x => x[0]), rs = h.map(x => x[1]);
+      for (let r = Math.min(...rs); r <= Math.max(...rs); r++) for (let q = Math.min(...qs) - 2; q <= Math.max(...qs) + 2; q++) {
+        const k = q + "," + r; if (has.has(k)) continue;
+        if (DIRS.filter(d => has.has((q + d[0]) + "," + (r + d[1]))).length >= 4) { has.add(k); h.push([q, r, "~"]); added = true }
+      }
+    }
+    return h;
+  }
   const LAYOUTS = {
     classic: { n: "Classic", d: "The round island.", h: disc([0, 0], 2) },
     atoll: { n: "Atoll", d: "A ring around a calm lagoon. No centre to fight over.", h: disc([0, 0], 2).filter(h => hdist(h, [0, 0]) > 0) },
@@ -47,18 +62,25 @@
     chain: { n: "Island Chain", d: "Four islands linked by narrow land bridges, for 5 or 6 players.", h: uniq([...disc([0, 0], 1), ...disc([4, -1], 1), ...disc([-1, 4], 1), ...disc([3, 3], 1), [2, 0], [0, 2], [2, 2], [1, 2], [2, 1]]), big: true },
     gcrescent: { n: "Great Crescent", d: "A huge moon of land around a deep bay, for 5 or 6 players.", h: disc([0, 0], 4).filter(h => hdist(h, [-2, 1]) > 2 && h[1] <= 3 && h[1] >= -3), big: true },
     banks: { n: "Two Banks", d: "Two long banks of land with a river between, joined by two fords. For 5 or 6 players.", h: uniq(rows(["xxxxxxxx", "xxxxxxx.", "........", "xxxxxxxx", ".xxxxxxx"]).concat([[3, 2], [0, 2]])), big: true },
+    /* Far Reaches (sea) scenarios: target = glory to win, bonus = glory for a settlement on a new island */
+    horizons: { n: "New Horizons", d: "Start on the big home island; three islands and two gold fields wait across the sea.", sea: true, target: 13, bonus: 2, h: seaMap(["..hhh...ll.", ".hhhh..lgl.", ".hhhhh..ll.", ".hhhh......", "..hhh..~...", "......l....", "...ll.lg..."]) },
+    fog: { n: "Into the Fog", d: "East of the home island lies unexplored fog: sail in to find land (and a resource for whoever finds it).", sea: true, target: 12, bonus: 1, h: seaMap(["..hhh.ffff.", ".hhhh~fffff", ".hhhhh~ffff", ".hhhh~fffff", "..hhh.ffff."]) },
+    isles: { n: "Scattered Isles", d: "Four islands and a gold rock: start on any of them, earn glory for each island you reach later.", sea: true, target: 13, bonus: 2, h: seaMap([".hhh...hhh.", "hhhh...hhhh", ".hh..g..hh.", "...........", ".hh.....hh.", "hhhh...hhhh", ".hhh...hhh."]) },
+    horizons56: { n: "New Horizons (5–6)", d: "New Horizons with a bigger home island and five islands, for 5 or 6 players.", sea: true, big: true, target: 13, bonus: 2, h: seaMap(["...hhhh....ll..", "..hhhhh...lgl..", "..hhhhhh...ll..", ".hhhhhhh.......", "..hhhhhh...l...", "..hhhhh...lll..", "...hhh.....g...", ".......l.......", "......llg..ll..", "...........l..."]) },
+    fog56: { n: "Into the Fog (5–6)", d: "Into the Fog with a bigger home island and fog bank, for 5 or 6 players.", sea: true, big: true, target: 12, bonus: 1, h: seaMap(["...hhhh.fffff.", "..hhhhh~ffffff", "..hhhhhh~fffff", ".hhhhhhh~ffffff", "..hhhhhh~fffff", "..hhhhh~ffffff", "...hhhh.fffff."]) },
+    isles56: { n: "Scattered Isles (5–6)", d: "Six islands and a gold rock, for 5 or 6 players.", sea: true, big: true, target: 13, bonus: 2, h: seaMap([".hhh...hhh...hhh.", "hhhh...hhhh..hhhh", ".hh..~..hh....hh.", ".....~~.g........", ".hh..~..hh....hh.", "hhhh...hhhh..hhhh", ".hhh...hhh...hhh."]) },
     gbutterfly: { n: "Great Butterfly", d: "Two broad wings joined by a narrow body, for 5 or 6 players.", h: rows(["x.....x", "xx...xx", "xxx.xxx", "xxxxxxx", "xxx.xxx", "xx...xx", "x.....x"]), big: true }
   };
   /* which maps suit a number of players: the big ones need 5 or 6 */
-  const mapsFor = n => Object.keys(LAYOUTS).filter(id => !!LAYOUTS[id].big === (n >= 5));
+  const mapsFor = (n, sea) => Object.keys(LAYOUTS).filter(id => !!LAYOUTS[id].big === (n >= 5) && !!LAYOUTS[id].sea === !!sea);
 
   /* ---------- geometry: the hexes, their corners (vertices) and sides (edges) ---------- */
   function geometry(axial) {
     /* turn the island (in steps of 60 degrees) so its long side runs across the table */
     const span = a => { const x = a.map(([q, r]) => Math.sqrt(3) * (q + r / 2)), z = a.map(([, r]) => 1.5 * r); return (Math.max(...z) - Math.min(...z)) - .5 * (Math.max(...x) - Math.min(...x)) };
     let best = axial;
-    for (let k = 1, a = axial; k < 3; k++) { a = a.map(([q, r]) => [-r, q + r]); if (span(a) < span(best) - .01) best = a }
-    let hexes = best.map(([q, r]) => ({ q, r, x: Math.sqrt(3) * (q + r / 2), z: 1.5 * r }));
+    for (let k = 1, a = axial; k < 3; k++) { a = a.map(([q, r, ...x]) => [-r, q + r, ...x]); if (span(a) < span(best) - .01) best = a }
+    let hexes = best.map(([q, r, k]) => ({ q, r, k: k || "h", x: Math.sqrt(3) * (q + r / 2), z: 1.5 * r }));
     hexes.sort((a, b) => a.r - b.r || a.q - b.q);
     /* centre the island on its bounding box */
     const xs = hexes.map(h => h.x), zs = hexes.map(h => h.z), cx = (Math.min(...xs) + Math.max(...xs)) / 2, cz = (Math.min(...zs) + Math.max(...zs)) / 2;
@@ -87,10 +109,18 @@
       if (e.hexes.length === 1) { const h = hexes[e.hexes[0]], dx = e.mx - h.x, dz = e.mz - h.z, l = Math.hypot(dx, dz); e.out = [dx / l, dz / l] }
     });
     /* coastal edges in order around the island (for the classic dock spacing) */
-    const coast = edges.map((e, i) => ({ i, e })).filter(o => o.e.hexes.length === 1)
+    let coast = edges.map((e, i) => ({ i, e })).filter(o => o.e.hexes.length === 1)
       .map(o => ({ i: o.i, ang: Math.atan2(o.e.mz, o.e.mx) })).sort((a, b) => a.ang - b.ang).map(o => o.i);
+    const sea = hexes.some(h => h.k !== "h");
+    if (sea) {
+      /* a sea map: docks go on the home islands' shore (between home land and sea), facing the sea */
+      const home = hexes.filter(h => h.k === "h"), cx = home.reduce((a, h) => a + h.x, 0) / home.length, cz = home.reduce((a, h) => a + h.z, 0) / home.length;
+      coast = edges.map((e, i) => ({ i, e })).filter(o => o.e.hexes.length === 2 && o.e.hexes.some(h => hexes[h].k === "h") && o.e.hexes.some(h => hexes[h].k === "~"))
+        .map(o => { const sh = hexes[o.e.hexes.find(h => hexes[h].k === "~")], lh = hexes[o.e.hexes.find(h => hexes[h].k === "h")], dx = sh.x - lh.x, dz = sh.z - lh.z, l = Math.hypot(dx, dz); o.e.out = [dx / l, dz / l]; return { i: o.i, ang: Math.atan2(o.e.mz - cz, o.e.mx - cx) } })
+        .sort((a, b) => a.ang - b.ang).map(o => o.i);
+    }
     const size = Math.max(...verts.map(v => Math.hypot(v.x, v.z))), w = Math.max(...verts.map(v => Math.abs(v.x))), d = Math.max(...verts.map(v => Math.abs(v.z)));
-    return { hexes, verts, edges, coast, size, w, d };
+    return { hexes, verts, edges, coast, size, w, d, sea };
   }
   const GEO = {};
   const geoOf = id => GEO[id] || (GEO[id] = geometry((LAYOUTS[id] || LAYOUTS.classic).h));
@@ -104,8 +134,8 @@
 
   /* ---------- the island ---------- */
   /* the tile mix and numbers scale with the size of the layout */
-  function tileMix(n) {
-    const des = n >= 22 ? 2 : 1, land = n - des, base = [["wood", 4], ["brick", 3], ["wool", 4], ["grain", 4], ["ore", 3]];
+  function tileMix(n, desK) {
+    const des = desK || (n >= 22 ? 2 : 1), land = n - des, base = [["wood", 4], ["brick", 3], ["wool", 4], ["grain", 4], ["ore", 3]];
     const cnt = base.map(([t, c]) => [t, Math.floor(c * land / 18)]);
     let left = land - cnt.reduce((a, c) => a + c[1], 0);
     /* hand out the rest, biggest remainders first */
@@ -145,7 +175,7 @@
      has at least one tile on a 5, 6, 8 or 9 (about a third of random boards pass) */
   function fairBoard(hexes) {
     const p = [0, 0, 0, 0, 0], c = [0, 0, 0, 0, 0], best = [0, 0, 0, 0, 0]; let tp = 0, tc = 0;
-    for (const h of hexes) { if (h.t === "desert") continue; const r = TRES[h.t], k = PIPS[h.num]; p[r] += k; c[r]++; tp += k; tc++; best[r] = Math.max(best[r], k) }
+    for (const h of hexes) { if (!(h.t in TRES)) continue; const r = TRES[h.t], k = PIPS[h.num]; p[r] += k; c[r]++; tp += k; tc++; best[r] = Math.max(best[r], k) }
     return p.every((v, r) => Math.abs(v / tp - c[r] / tc) <= .25 * c[r] / tc) && best.every(b => b >= 4);
   }
   function makeBoard(rnd, g, fair) {
@@ -163,6 +193,39 @@
     throw new Error("no board");
   }
 
+  /* a Far Reaches board: fog hides land (2 in 3) or sea; deserts go on a home island; gold fields get mid numbers */
+  function makeSeaBoard(rnd, g) {
+    const H = g.hexes, fogLand = H.map(h => h.k === "f" && rnd() < .65);
+    const isLandK = i => H[i].k === "h" || H[i].k === "l" || fogLand[i];
+    const land = H.map((_, i) => i).filter(i => isLandK(i)), gold = H.map((_, i) => i).filter(i => H[i].k === "g");
+    const mix = tileMix(land.length, H.filter(h => h.k === "h").length >= 30 ? 2 : 1);
+    for (let tries = 0; tries < 4000; tries++) {
+      const tiles = shuffle(mix.tiles.slice(), rnd), nums = shuffle(mix.nums.slice(), rnd);
+      const hexes = H.map((h, i) => ({ t: "sea", num: 0, fog: h.k === "f" }));
+      /* deserts on the home island, the rest shuffled over all land */
+      const homes = shuffle(land.filter(i => H[i].k === "h"), rnd), rest = [];
+      for (const t of tiles) { if (t === "desert" && homes.length) hexes[homes.pop()].t = "desert"; else rest.push(t) }
+      const free = shuffle(land.filter(i => hexes[i].t === "sea"), rnd);
+      free.forEach((i, k) => { hexes[i].t = rest[k]; hexes[i].num = nums.pop() });
+      const gn = shuffle([4, 5, 9, 10, 3, 11], rnd); gold.forEach((i, k) => { hexes[i].t = "gold"; hexes[i].num = gn[k % gn.length] });
+      const hot = i => hexes[i].num === 6 || hexes[i].num === 8;
+      if (tries < 3000 && H.some((h, i) => hot(i) && h.n.some(hot))) continue;
+      return { hexes, ports: placeDocks(g, rnd) };
+    }
+    throw new Error("no board");
+  }
+  /* which island each hex belongs to (land hexes joined by land; -1 for sea) */
+  function islands(s) {
+    const g = Gs(s), id = s.hexes.map(() => -1); let n = 0;
+    s.hexes.forEach((h, i) => {
+      if (h.t === "sea" || id[i] >= 0) return;
+      const st = [i]; id[i] = n;
+      while (st.length) { const c = st.pop(); for (const m of g.hexes[c].n) if (id[m] < 0 && s.hexes[m].t !== "sea") { id[m] = n; st.push(m) } }
+      n++;
+    });
+    return id;
+  }
+
   /* ---------- a new game ---------- */
   /* players: [{name, color}], opts: {board:'random'|'balanced', layout: id|'random', target, friendly, fair,
      exp: {orders, omens, council, guilds}} (our own expansions, see exp.js) */
@@ -171,32 +234,47 @@
     rand = rand || cryptoRand;
     opts = Object.assign({ board: "random", layout: "classic", target: 10, friendly: false, fair: false }, opts || {});
     const ex = opts.exp || {};
-    opts.exp = { orders: !!ex.orders, omens: !!ex.omens, council: !!ex.council, guilds: !!ex.guilds };
+    opts.exp = { orders: !!ex.orders, omens: !!ex.omens, council: !!ex.council, guilds: !!ex.guilds, reaches: !!ex.reaches };
     /* commissions add glory, so the game goes one further */
     if (opts.exp.orders && !opts.targetSet) { opts.target = (opts.target | 0) + 1; opts.targetSet = true }
-    const ids = Object.keys(LAYOUTS), n = players.length, big = n >= 5, fit = mapsFor(n);
-    /* 5 or 6 players need a big island: a small map (or "random") becomes one of the big ones, and the other way round */
-    const layout = fit.includes(opts.layout) ? opts.layout : LAYOUTS[opts.layout] ? (big ? "grand" : "classic") : fit[Math.floor(rand() * fit.length)];
-    const g = geoOf(layout);
-    const board = makeBoard(opts.board === "balanced" ? rngFrom(20261203 + ids.indexOf(layout)) : rand, g, !!opts.fair);
+    const ids = Object.keys(LAYOUTS), n = players.length, big = n >= 5, sea = opts.exp.reaches, fit = mapsFor(n, sea);
+    /* 5 or 6 players need a big island: a small map (or "random") becomes one of the big ones, and the other way round;
+       Far Reaches plays on its sea scenarios (a scenario picked for the wrong number of players becomes its other size) */
+    const twin = id => id && LAYOUTS[id] && LAYOUTS[id].sea ? (big ? id.replace(/56$/, "") + "56" : id.replace(/56$/, "")) : null;
+    const layout = fit.includes(opts.layout) ? opts.layout : sea ? (fit.includes(twin(opts.layout)) ? twin(opts.layout) : fit[0])
+      : LAYOUTS[opts.layout] && !LAYOUTS[opts.layout].sea ? (big ? "grand" : "classic") : opts.layout === "random" ? fit[Math.floor(rand() * fit.length)] : (big ? "grand" : "classic");
+    const g = geoOf(layout), L = LAYOUTS[layout];
+    const brand = opts.board === "balanced" ? rngFrom(20261203 + ids.indexOf(layout)) : rand;
+    const board = L.sea ? makeSeaBoard(brand, g) : makeBoard(brand, g, !!opts.fair);
+    /* a scenario sets its own glory to win (the lobby's choice moves it up or down from 10) */
+    if (L.sea && !opts.seaSet) { opts.target = L.target + ((opts.target | 0) - 10) + (opts.exp.orders ? 1 : 0); opts.seaSet = true }
     const s = {
       v: 1, opts, n, layout, big,
-      players: players.map((p, i) => ({ seat: i, name: p.name, color: p.color, res: [0, 0, 0, 0, 0], dev: [], knights: 0, left: { road: SUPPLY.road, stall: SUPPLY.stall, city: SUPPLY.city },
-        ovp: 0, ch: null, sig: false, free: { stall: 0, city: 0, coast: 0, ore: 0 }, rt: -1, gr: -1 })),
+      players: players.map((p, i) => ({ seat: i, name: p.name, color: p.color, res: [0, 0, 0, 0, 0], dev: [], knights: 0, left: { road: SUPPLY.road, stall: SUPPLY.stall, city: SUPPLY.city, ship: L.sea ? SUPPLY.ship : 0 },
+        ivp: 0, isl: [], home: [], ovp: 0, ch: null, sig: false, free: { stall: 0, city: 0, coast: 0, ore: 0 }, rt: -1, gr: -1 })),
       hexes: board.hexes, ports: board.ports,
       robber: board.hexes.findIndex(h => h.t === "desert"),
       vert: g.verts.map(() => null),          /* {p, city} */
       edge: g.edges.map(() => -1),            /* owner seat */
-      bank: Array(5).fill(Math.max(19, Math.round(g.hexes.length))),
+      bank: Array(5).fill(Math.max(19, Math.round(board.hexes.filter(h => h.t !== "sea").length))),
       deck: shuffle(Object.entries(big ? DECK6 : DECK).flatMap(([k, c]) => Array(c).fill(k)), rand),
       sbp: null,                              /* 5-6 players: the special building phase between turns */
       phase: "setup", turn: 0, turnNo: 0, setup: { step: 0, order: [...Array(n).keys(), ...[...Array(n).keys()].reverse()], need: "stall", last: -1 },
       dice: null, discard: {}, steal: [], devPlayed: false, freeRoads: 0, afterRobber: "main",
       longest: { p: -1, len: 0 }, army: { p: -1, n: 0 }, trade: null, tradeId: 0, winner: -1, log: [["map", layout]],
       /* expansions */
+      /* Far Reaches */
+      ship: L.sea ? g.edges.map(() => -1) : null, pirate: -1, shipMoved: false, shipBuilt: [], gold: null, bonus: L.bonus || 0, isle: null,
       orders: null, ordered: false, omen: null, laws: [], lawDeck: null, propose: null, vote: null, voteId: 0, seven: false, draft: null, reroll: null
     };
     s.turn = s.setup.order[0];
+    if (L.sea) {
+      s.isle = islands(s);
+      /* the pirate starts on the open sea, as far from the home islands as it gets */
+      const homes = g.hexes.filter(h => h.k === "h");
+      let best = -1, bd = -1; s.hexes.forEach((h, i) => { if (h.t !== "sea" || h.fog) return; const d = Math.min(...homes.map(o => Math.hypot(o.x - g.hexes[i].x, o.z - g.hexes[i].z))) + rand() * .5; if (d > bd) { bd = d; best = i } });
+      s.pirate = best;
+    }
     const E = opts.exp;
     if (E.orders) { const d = shuffle(X().orderDeck(), rand); s.orders = { deck: d, row: d.splice(0, 3) } }
     if (E.omens) s.omen = { deck: shuffle(X().omenDeck(), rand), cur: null, next: null, round: 0 };
@@ -215,7 +293,7 @@
   const has = (r, c) => c.every((v, i) => r[i] >= v);
   const pay = (s, p, c) => { for (let i = 0; i < RES; i++) { s.players[p].res[i] -= c[i]; s.bank[i] += c[i] } };
   const vpPublic = (s, p) => {
-    let v = s.players[p].ovp || 0;
+    let v = (s.players[p].ovp || 0) + (s.players[p].ivp || 0);
     s.vert.forEach(b => { if (b && b.p === p) v += b.city ? 2 : 1 });
     if (s.longest.p === p) v += 2; if (s.army.p === p) v += 2;
     return v;
@@ -237,15 +315,59 @@
     if (kind === "dev") { if (omenIs(s, "fair")) less(2, 1); if (lawOn(s, "luxury")) c[4]++; if (isCh(s, p, "scholar")) less(2, 1) }
     return c;
   }
-  const costs = (s, p) => ({ road: costOf(s, p, "road"), stall: costOf(s, p, "stall"), city: costOf(s, p, "city"), dev: costOf(s, p, "dev") });
+  const costs = (s, p) => ({ road: costOf(s, p, "road"), stall: costOf(s, p, "stall"), city: costOf(s, p, "city"), dev: costOf(s, p, "dev"), ship: costOf(s, p, "ship") });
   const handLimit = s => lawOn(s, "harvest") ? 9 : HAND_LIMIT;
   const round = s => Math.floor(Math.max(0, s.turnNo - 1) / s.n);
   const vpTotal = (s, p) => vpPublic(s, p) + s.players[p].dev.filter(d => d.k === "vp").length;
   /* a corner is free for a building: empty, and no building on any neighbouring corner */
-  const vertFree = (s, v) => !s.vert[v] && Gs(s).verts[v].adj.every(a => !s.vert[a]);
-  const touchesOwnRoad = (s, p, v) => Gs(s).verts[v].edges.some(e => s.edge[e] === p);
+  /* Far Reaches: what each hex is right now (fog hides land or sea until someone reaches it) */
+  const hexLand = (s, h) => !s.hexes[h].fog && s.hexes[h].t !== "sea";
+  const hexWet = (s, h) => s.hexes[h].fog || s.hexes[h].t === "sea";
+  const vertLand = (s, v) => Gs(s).verts[v].hexes.some(h => hexLand(s, h));
+  const edgeFree = (s, e) => s.edge[e] === -1 && (!s.ship || s.ship[e] === -1);
+  const roadable = (s, e) => !s.ship || Gs(s).edges[e].hexes.some(h => hexLand(s, h));
+  const pirateEdge = (s, e) => s.pirate >= 0 && Gs(s).edges[e].hexes.includes(s.pirate);
+  const shippable = (s, e) => !!s.ship && Gs(s).edges[e].hexes.some(h => hexWet(s, h)) && !pirateEdge(s, e);
+  const vertFree = (s, v) => !s.vert[v] && Gs(s).verts[v].adj.every(a => !s.vert[a]) && (!s.ship || vertLand(s, v));
+  /* setup on a sea map: only on the home islands */
+  const setupSpot = (s, v) => vertFree(s, v) && (!s.ship || Gs(s).verts[v].hexes.some(h => Gs(s).hexes[h].k === "h" && hexLand(s, h)));
+  const touchesOwnRoad = (s, p, v) => Gs(s).verts[v].edges.some(e => s.edge[e] === p || (s.ship && s.ship[e] === p));
+  /* a ship goes on a sea edge next to your building, or next to your ship (not through someone else's building) */
+  function shipOk(s, p, e) {
+    if (!s.ship || !edgeFree(s, e) || !shippable(s, e)) return false;
+    const ed = Gs(s).edges[e];
+    return [ed.a, ed.b].some(v => { const b = s.vert[v]; if (b) return b.p === p; return Gs(s).verts[v].edges.some(x => x !== e && s.ship[x] === p) });
+  }
+  /* the ship at the open end of a line (nothing of yours on one of its ends) may move once per turn */
+  function shipMovable(s, p, e) {
+    if (!s.ship || s.ship[e] !== p || s.shipBuilt.includes(e) || pirateEdge(s, e)) return false;
+    const ed = Gs(s).edges[e];
+    return [ed.a, ed.b].some(v => !(s.vert[v] && s.vert[v].p === p) && !Gs(s).verts[v].edges.some(x => x !== e && s.ship[x] === p));
+  }
+  function shipTargets(s, p, from) {
+    s.ship[from] = -1; const out = Gs(s).edges.map((_, e) => e).filter(e => e !== from && shipOk(s, p, e)); s.ship[from] = p;
+    return out;
+  }
+  /* a road or ship next to fog turns it over; land found pays its finder one of its resource */
+  function reveal(s, p, e) {
+    for (const h of Gs(s).edges[e].hexes) {
+      const x = s.hexes[h]; if (!x.fog) continue;
+      x.fog = false; s.revealed = true;
+      let got = -1; if (x.t in TRES && s.bank[TRES[x.t]]) { got = TRES[x.t]; s.bank[got]--; s.players[p].res[got]++ }
+      s.log.push(["reveal", p, h, x.t, got]);
+    }
+  }
+  /* glory for a settlement on an island you didn't start on (once per island) */
+  function isleBonus(s, p, v) {
+    if (!s.isle || !s.bonus) return;
+    const me = s.players[p];
+    for (const h of Gs(s).verts[v].hexes) {
+      const id = s.isle[h]; if (id < 0 || !hexLand(s, h) || me.home.includes(id) || me.isl.includes(id)) continue;
+      me.isl.push(id); me.ivp += s.bonus; s.log.push(["isle", p, id, s.bonus]); return;
+    }
+  }
   function roadOk(s, p, e, setupFrom) {
-    if (s.edge[e] !== -1) return false;
+    if (!edgeFree(s, e) || !roadable(s, e)) return false;
     const ed = Gs(s).edges[e];
     if (setupFrom != null) return ed.a === setupFrom || ed.b === setupFrom;
     return [ed.a, ed.b].some(v => {
@@ -272,15 +394,21 @@
     return r;
   }
   /* the longest continuous road for a player (opponent buildings break it) */
+  /* roads and ships count together, but a route only changes between road and ship at your own building */
   function longestRoad(s, p) {
     let best = 0;
-    const mine = Gs(s).edges.map((e, i) => s.edge[i] === p);
-    const walk = (v, used, len) => {
+    const kind = Gs(s).edges.map((e, i) => s.edge[i] === p ? 1 : s.ship && s.ship[i] === p ? 2 : 0);
+    const walk = (v, used, len, last) => {
       best = Math.max(best, len);
-      if (len > 0 && s.vert[v] && s.vert[v].p !== p) return;
-      for (const e of Gs(s).verts[v].edges) if (mine[e] && !used.has(e)) { used.add(e); const ed = Gs(s).edges[e]; walk(ed.a === v ? ed.b : ed.a, used, len + 1); used.delete(e) }
+      const b = s.vert[v];
+      if (len > 0 && b && b.p !== p) return;
+      for (const e of Gs(s).verts[v].edges) {
+        const k = kind[e]; if (!k || used.has(e)) continue;
+        if (len > 0 && k !== last && !(b && b.p === p)) continue;
+        used.add(e); const ed = Gs(s).edges[e]; walk(ed.a === v ? ed.b : ed.a, used, len + 1, k); used.delete(e);
+      }
     };
-    Gs(s).edges.forEach((e, i) => { if (mine[i]) { walk(e.a, new Set(), 0); walk(e.b, new Set(), 0) } });
+    Gs(s).edges.forEach((e, i) => { if (kind[i]) { walk(e.a, new Set(), 0, 0); walk(e.b, new Set(), 0, 0) } });
     return best;
   }
   function updateLongest(s) {
@@ -304,8 +432,15 @@
   }
   function produce(s, roll, roller) {
     const want = s.players.map(() => [0, 0, 0, 0, 0]);
+    const gold = {};
     s.hexes.forEach((h, hi) => {
-      if (h.num !== roll) return;
+      if (h.num !== roll || h.fog) return;
+      if (h.t === "gold") {
+        /* a gold field pays any resource: each building's owner picks */
+        if (hi === s.robber) return;
+        for (const v of Gs(s).hexes[hi].v) { const b = s.vert[v]; if (b) gold[b.p] = (gold[b.p] || 0) + (b.city ? 2 : 1) }
+        return;
+      }
       const r = TRES[h.t];
       if (hi === s.robber) {
         /* the shepherd still gets 1 from a blocked tile */
@@ -324,15 +459,16 @@
       if (need > s.bank[r] && takers.length > 1) { s.log.push(["short", r]); continue }
       for (const p of takers) { const got = Math.min(want[p][r], s.bank[r]); s.bank[r] -= got; s.players[p].res[r] += got; if (got) s.log.push(["prod", p, r, got]) }
     }
+    if (Object.keys(gold).length) { s.gold = gold; for (const p of Object.keys(gold)) s.log.push(["goldfind", +p, gold[p]]) }
     /* the gambler: once per round, a roll that gives them nothing gives them 1 card (what the bank has most of) */
     s.players.forEach((q, p) => {
-      if (q.ch !== "gambler" || p !== roller || total(q.res) > before[p]) return;
+      if (q.ch !== "gambler" || p !== roller || total(q.res) > before[p] || (s.gold && s.gold[p])) return;
       const r = s.bank.indexOf(Math.max(...s.bank)); if (!s.bank[r]) return;
       s.bank[r]--; q.res[r]++; q.gr = round(s); s.log.push(["luck", p, r]);
     });
   }
   function nextTurn(s, rand) {
-    s.turn = (s.turn + 1) % s.n; s.turnNo++; s.phase = "roll"; s.dice = null; s.devPlayed = false; s.trade = null; s.freeRoads = 0; s.sbp = null; s.ordered = false; s.reroll = null;
+    s.turn = (s.turn + 1) % s.n; s.turnNo++; s.phase = "roll"; s.dice = null; s.devPlayed = false; s.trade = null; s.freeRoads = 0; s.sbp = null; s.ordered = false; s.reroll = null; s.shipMoved = false; s.shipBuilt = [];
     if (s.turn === 0) omenStep(s, rand);   /* a new round: the forecast comes true */
     checkWin(s);   /* points built in the special building phase count from your own turn */
   }
@@ -390,7 +526,11 @@
   /* 5-6 players: after a turn ends, everyone else in turn may build (roads, buildings, cards) but not trade or play cards */
   const building = s => s.phase === "main" || s.phase === "sbp";
   function robberTargets(s) {
-    let opts = s.hexes.map((_, i) => i).filter(i => i !== s.robber);
+    const pirate = s.ship ? s.hexes.map((_, i) => i).filter(i => i !== s.pirate && s.hexes[i].t === "sea" && !s.hexes[i].fog) : [];
+    return landTargets(s).concat(pirate);
+  }
+  function landTargets(s) {
+    let opts = s.hexes.map((_, i) => i).filter(i => i !== s.robber && (!s.ship || hexLand(s, i)));
     if (lawOn(s, "farmland")) { const ok = opts.filter(i => s.hexes[i].num !== 6 && s.hexes[i].num !== 8); if (ok.length) opts = ok }
     if (s.opts.friendly) {
       const ok = opts.filter(i => !Gs(s).hexes[i].v.some(v => s.vert[v] && s.vert[v].p !== s.turn && vpPublic(s, s.vert[v].p) <= 2));
@@ -401,6 +541,7 @@
   function victims(s, h) {
     const set = new Set();
     if (lawOn(s, "amnesty")) return [];
+    if (s.ship && s.hexes[h].t === "sea") { for (const e of Gs(s).hexes[h].e) { const o = s.ship[e]; if (o >= 0 && o !== s.turn && total(s.players[o].res) > 0 && !isCh(s, o, "shepherd")) set.add(o) } return [...set] }
     for (const v of Gs(s).hexes[h].v) { const b = s.vert[v]; if (b && b.p !== s.turn && total(s.players[b.p].res) > 0 && !isCh(s, b.p, "shepherd")) set.add(b.p) }
     if (s.opts.friendly) for (const p of [...set]) if (vpPublic(s, p) <= 2) set.delete(p);
     return [...set];
@@ -412,13 +553,13 @@
     r[got]--; s.players[s.turn].res[got]++;
     s.log.push(["steal", s.turn, victim, got]);
   }
-  const resArr = a => Array.isArray(a) && a.length === RES && a.every(x => Number.isInteger(x) && x >= 0 && x <= 19);
+  const resArr = a => Array.isArray(a) && a.length === RES && a.every(x => Number.isInteger(x) && x >= 0 && x <= 99);
 
   /* ---------- actions ---------- */
   /* apply(state, seat, action, rand) -> error string, or "" when done. Mutates state; new log lines are appended. */
   /* undo: the last building you placed can be taken back, as long as nothing else has happened since
      (no roll, trade, card, or the next player's turn) and it didn't win the game */
-  const UNDOABLE = { place: 1, road: 1, stall: 1, city: 1 };
+  const UNDOABLE = { place: 1, road: 1, stall: 1, city: 1, ship: 1, moveship: 1 };
   function apply(s, p, a, rand) {
     if (a && a.k === "undo") {
       const u = s.undo;
@@ -431,7 +572,9 @@
     }
     const turnNo = s.turnNo, setupRoad = s.phase === "setup" && a && a.k === "road";
     const snap = a && UNDOABLE[a.k] && s.turn === p && !setupRoad ? JSON.stringify(Object.assign({}, s, { log: [], undo: null })) : null;
+    s.revealed = false;
     const err = apply0(s, p, a, rand);
+    if (!err && s.revealed) { s.undo = null; return "" }    /* fog turned over: no taking that back */
     if (!err && a.k !== "roll" && a.k !== "sig" && a.k !== "vote" && a.k !== "accept" && a.k !== "decline") s.reroll = null;
     if (!err) {
       if (snap && s.phase !== "over" && s.turn === p && s.turnNo === turnNo) { const stack = s.undo && s.undo.p === p ? s.undo.stack : []; stack.push(snap); if (stack.length > 20) stack.shift(); s.undo = { p, stack } }
@@ -447,6 +590,17 @@
     if (a.k === "closevote") { if (p !== -1 || s.phase !== "vote" || !s.vote || a.id !== s.vote.id) return "No vote."; resolveVote(s); return "" }
     if (!s.players[p]) return "Unknown player.";
     const me = s.players[p], mine = p === s.turn;
+    /* Far Reaches: a gold field's owners pick their resources */
+    if (a.k === "gold") {
+      const need = s.gold && s.gold[p];
+      if (s.phase !== "gold" || !need) return "Nothing to pick.";
+      const n = Math.min(need, total(s.bank));
+      if (!resArr(a.res) || total(a.res) !== n || !has(s.bank, a.res)) return `Pick ${n} resources the bank has.`;
+      for (let r = 0; r < RES; r++) { s.bank[r] -= a.res[r]; me.res[r] += a.res[r] }
+      delete s.gold[p]; s.log.push(["gold", p, a.res]);
+      if (!Object.keys(s.gold).length) { s.gold = null; s.phase = "main" }
+      return "";
+    }
     /* the Council: everyone votes at once, in secret, by spending cards (none is allowed) */
     if (a.k === "vote") {
       const V = s.vote;
@@ -543,10 +697,34 @@
         me.sig = true; s.log.push(["sig", p, c]); checkWin(s);
         return "";
       }
+      case "ship": {                                      /* Far Reaches: a ship (free in the free-roads phase) */
+        const free = s.phase === "roads" && s.freeRoads > 0, sc = costOf(s, p, "ship");
+        if (!s.ship) return "There's no sea in this game.";
+        if (!building(s) && !free) return "Not now.";
+        if (!me.left.ship) return "You're out of those.";
+        if (!free && !has(me.res, sc)) return "You need more resources.";
+        if (!Number.isInteger(a.e) || !Gs(s).edges[a.e] || !shipOk(s, p, a.e)) return "You can't sail there.";
+        if (!free) pay(s, p, sc);
+        s.ship[a.e] = p; me.left.ship--; s.shipBuilt.push(a.e); s.log.push(["build", p, "ship", a.e]);
+        reveal(s, p, a.e);
+        if (free && (--s.freeRoads === 0 || (!Gs(s).edges.some((_, x) => roadOk(s, p, x)) && !Gs(s).edges.some((_, x) => shipOk(s, p, x))))) { s.freeRoads = 0; s.phase = "main" }
+        updateLongest(s); checkWin(s);
+        return "";
+      }
+      case "moveship": {
+        if (!s.ship || s.phase !== "main") return "Not now.";
+        if (s.shipMoved) return "You've already moved a ship this turn.";
+        if (!Number.isInteger(a.from) || !shipMovable(s, p, a.from)) return "Only the ship at the open end of a line can move (not one built this turn, or next to the pirate).";
+        if (!Number.isInteger(a.to) || !shipTargets(s, p, a.from).includes(a.to)) return "It can't go there.";
+        s.ship[a.from] = -1; s.ship[a.to] = p; s.shipMoved = true; s.log.push(["moveship", p, a.from, a.to]);
+        reveal(s, p, a.to); updateLongest(s); checkWin(s);
+        return "";
+      }
       case "place": {                                     /* setup: a building then a road */
         if (s.phase !== "setup" || s.setup.need !== "stall") return "Not now.";
-        if (!Number.isInteger(a.v) || !Gs(s).verts[a.v] || !vertFree(s, a.v)) return "You can't build there.";
+        if (!Number.isInteger(a.v) || !Gs(s).verts[a.v] || !setupSpot(s, a.v)) return "You can't build there.";
         s.vert[a.v] = { p, city: false }; me.left.stall--; s.setup.need = "road"; s.setup.last = a.v;
+        if (s.isle) for (const h of Gs(s).verts[a.v].hexes) if (s.isle[h] >= 0 && !me.home.includes(s.isle[h])) me.home.push(s.isle[h]);
         s.log.push(["build", p, "stall", a.v]);
         if (s.setup.step >= s.n) {                         /* second building: collect from its tiles */
           for (const h of Gs(s).verts[a.v].hexes) { const t = s.hexes[h].t; if (t !== "desert") { const r = TRES[t]; if (s.bank[r]) { s.bank[r]--; me.res[r]++ } } }
@@ -558,7 +736,7 @@
         if (s.phase === "setup") {
           if (s.setup.need !== "road") return "Not now.";
           if (!Number.isInteger(a.e) || !Gs(s).edges[a.e] || !roadOk(s, p, a.e, s.setup.last)) return "The bridge has to touch the building you just placed.";
-          s.edge[a.e] = p; me.left.road--; s.log.push(["build", p, "road", a.e]);
+          s.edge[a.e] = p; me.left.road--; s.log.push(["build", p, "road", a.e]); if (s.ship) reveal(s, p, a.e);
           s.setup.step++; s.setup.need = "stall";
           if (s.setup.step >= s.setup.order.length) { s.phase = "roll"; s.turn = 0; s.turnNo = 1; omenStep(s, rand) }
           else s.turn = s.setup.order[s.setup.step];
@@ -571,6 +749,7 @@
         if (!Number.isInteger(a.e) || !Gs(s).edges[a.e] || !roadOk(s, p, a.e)) return "You can't build there.";
         if (!free) { pay(s, p, rc); me.rt = s.turnNo }
         s.edge[a.e] = p; me.left.road--; s.log.push(["build", p, "road", a.e]);
+        if (s.ship) reveal(s, p, a.e);
         if (free && (--s.freeRoads === 0 || !me.left.road || !Gs(s).edges.some((_, x) => roadOk(s, p, x)))) { s.freeRoads = 0; s.phase = "main" }
         updateLongest(s); checkWin(s);
         return "";
@@ -586,7 +765,7 @@
         else if (!has(me.res, sc)) return "You need more resources.";
         else { pay(s, p, sc); if (!normal) me.free.coast-- }
         s.vert[a.v] = { p, city: false }; me.left.stall--;
-        s.log.push(["build", p, "stall", a.v]); updateLongest(s); checkWin(s);
+        s.log.push(["build", p, "stall", a.v]); isleBonus(s, p, a.v); updateLongest(s); checkWin(s);
         return "";
       }
       case "city": {
@@ -624,14 +803,15 @@
         } else {
           /* the gambler may roll again: remember the hands from before the payout */
           if (isCh(s, p, "gambler") && !me.sig) s.reroll = { p, res: s.players.map(q => q.res.slice()), bank: s.bank.slice() };
-          produce(s, sum, p); s.phase = "main";
+          produce(s, sum, p); s.phase = s.gold ? "gold" : "main";
         }
         return "";
       }
       case "robber": {
         if (s.phase !== "robber") return "Not now.";
         if (!robberTargets(s).includes(a.h)) return "Pick another tile.";
-        s.robber = a.h; s.log.push(["robber", p, a.h]);
+        if (s.ship && s.hexes[a.h].t === "sea") { s.pirate = a.h; s.log.push(["pirate", p, a.h]) }
+        else { s.robber = a.h; s.log.push(["robber", p, a.h]) }
         const vs = victims(s, a.h);
         if (vs.length === 1) { stealFrom(s, vs[0], rand); if (isCh(s, p, "marshal")) stealFrom(s, vs[0], rand); robberDone(s, rand) }
         else if (vs.length > 1) { s.steal = vs; s.phase = "steal" }
@@ -717,15 +897,17 @@
 
   /* ---------- what a player can do right now (for highlighting) ---------- */
   function legal(s, p) {
-    const me = s.players[p], out = { stall: [], road: [], city: [], robber: [] };
+    const me = s.players[p], out = { stall: [], road: [], city: [], robber: [], ship: [], moves: null };
     if (s.phase === "over") return out;
     if (p !== s.turn) return out;
     if (s.phase === "setup") {
-      if (s.setup.need === "stall") out.stall = Gs(s).verts.map((_, v) => v).filter(v => vertFree(s, v));
+      if (s.setup.need === "stall") out.stall = Gs(s).verts.map((_, v) => v).filter(v => setupSpot(s, v));
       else out.road = Gs(s).edges.map((_, e) => e).filter(e => roadOk(s, p, e, s.setup.last));
       return out;
     }
     if (s.phase === "robber") { out.robber = robberTargets(s); return out }
+    if (s.ship && (s.phase === "roads" || (building(s) && has(me.res, costOf(s, p, "ship")) && me.left.ship))) out.ship = me.left.ship ? Gs(s).edges.map((_, e) => e).filter(e => shipOk(s, p, e)) : [];
+    if (s.ship && s.phase === "main" && !s.shipMoved) { out.moves = {}; s.ship.forEach((o, e) => { if (o === p && shipMovable(s, p, e)) { const t = shipTargets(s, p, e); if (t.length) out.moves[e] = t } }) }
     if (s.phase === "roads" || (building(s) && has(me.res, costOf(s, p, "road")) && me.left.road)) out.road = Gs(s).edges.map((_, e) => e).filter(e => roadOk(s, p, e));
     if (building(s)) {
       if (me.left.stall && (me.free.stall || has(me.res, costOf(s, p, "stall")))) out.stall = Gs(s).verts.map((_, v) => v).filter(v => stallOk(s, p, v));
@@ -743,9 +925,10 @@
         seat: i, name: q.name, color: q.color, knights: q.knights, left: q.left,
         cards: total(q.res), devs: q.dev.length, vp: i === p || s.phase === "over" ? vpTotal(s, i) : vpPublic(s, i),
         res: i === p ? q.res.slice() : null, dev: i === p || s.phase === "over" ? q.dev.map(d => ({ k: d.k, fresh: d.t >= s.turnNo && !(d.k === "knight" && q.ch === "marshal") })) : null,
-        ovp: q.ovp || 0, ch: q.ch, sig: !!q.sig, free: i === p ? Object.assign({}, q.free) : null
+        ovp: q.ovp || 0, ivp: q.ivp || 0, ch: q.ch, sig: !!q.sig, free: i === p ? Object.assign({}, q.free) : null
       })),
-      hexes: s.hexes, ports: s.ports, robber: s.robber, vert: s.vert, edge: s.edge, bank: s.bank, deck: s.deck.length,
+      hexes: s.ship ? s.hexes.map(h => h.fog ? { t: "fog", num: 0 } : h) : s.hexes, ports: s.ports, robber: s.robber,
+      sea: !!s.ship, ship: s.ship, pirate: s.pirate, gold: s.gold, shipMoved: s.shipMoved, bonus: s.bonus, vert: s.vert, edge: s.edge, bank: s.bank, deck: s.deck.length,
       phase: s.phase, turn: s.turn, turnNo: s.turnNo, setup: s.phase === "setup" ? { need: s.setup.need, last: s.setup.last, round: s.setup.step < s.n ? 1 : 2 } : null,
       big: !!s.big, sbp: s.sbp ? { from: s.sbp.from, left: s.sbp.order.length - s.sbp.i - 1 } : null,
       dice: s.dice, discard: s.discard, steal: s.steal, devPlayed: s.devPlayed, freeRoads: s.freeRoads,
@@ -769,5 +952,5 @@
     return line;
   }
 
-  root.HexRules = { G, LAYOUTS, mapsFor, geo: geoOf, RES, COST, SUPPLY, DECK, DECK6, TRES, PIPS, newGame, apply, view, viewLog, legal, vpTotal, vpPublic, longestRoad, rates, fairBoard, costOf, coastal };
+  root.HexRules = { G, LAYOUTS, mapsFor, shipOk, shipMovable, geo: geoOf, RES, COST, SUPPLY, DECK, DECK6, TRES, PIPS, newGame, apply, view, viewLog, legal, vpTotal, vpPublic, longestRoad, rates, fairBoard, costOf, coastal };
 })(typeof window !== "undefined" ? window : globalThis);

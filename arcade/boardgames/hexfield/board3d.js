@@ -10,7 +10,7 @@
   const root = new T.Group(); root.position.set(TB.x, TB.y + .25, TB.z);   /* floats above the felt */ root.scale.setScalar(S); root.visible = false; scene.add(root);
   const statics = new T.Group(), pieces = new T.Group(), marks = new T.Group(); root.add(statics, pieces, marks);
   const rnd = X.rng(9);
-  let theme = null, picks = [], onPick = noop, spin = [], tokens = [], gull = null, built = "", robberHex = -1;
+  let theme = null, picks = [], onPick = noop, spin = [], tokens = [], gull = null, pirate = null, built = "", robberHex = -1;
   /* sharp labels over the low-res scene: numbers and docks must be readable */
   const layer = document.createElement("div"); layer.className = "hxl"; layer.setAttribute("aria-hidden", "true"); canvas.parentElement.append(layer);
   let labels = [];   /* {el, obj (Object3D to follow), dy} */
@@ -47,6 +47,7 @@
     /* where the 3 props on a tile go */
     at: k => { const a = Math.PI / 6 + k * 2 * Math.PI / 3; return [Math.cos(a) * .55, Math.sin(a) * .55] }
   };
+  const add0 = (parent, geo, mat, x, y, z) => H.add(parent, geo, mat, x, y, z);
   const SKY = {
     backdrop(g, sw, sd) {
       /* clouds underneath */
@@ -111,6 +112,36 @@
       g.tick = (now, dt) => { g.position.y = g.y + Math.sin(now / 400) * .05; g.rotation.y += dt * .6; wings.forEach((w, i) => { w.rotation.x = Math.sin(now / 120) * .5 * (i ? 1 : -1) }) };
       return g;
     },
+    /* Far Reaches: a sea tile (the cloud sea), a ship (an airship) and the sea robber (the Sky Pirates) */
+    sea(isl) {
+      add0(isl, new T.CylinderGeometry(.97, .97, .06, 6), own(0x4f7ab8, .3), 0, -.12, 0);
+      for (let k = 0; k < 2; k++) { const [x, z] = H.at(k * 1.5); add0(isl, new T.IcosahedronGeometry(.18 + rnd() * .1, 0), own(0xf2f6fc, .5), x * .8, -.02, z * .8).scale.set(1.6, .5, 1.1) }
+    },
+    ship(c) {
+      const g = new T.Group();
+      add0(g, new T.SphereGeometry(.2, 8, 6), own(c, .35), 0, .32, 0).scale.set(1.9, .9, .9);
+      add0(g, new T.BoxGeometry(.24, .07, .1), M(0x6b4220), 0, .1, 0);
+      for (const s of [-1, 1]) add0(g, new T.CylinderGeometry(.006, .006, .16, 3), M(0x3a2a1a), s * .1, .2, 0);
+      add0(g, new T.BoxGeometry(.06, .12, .02), own(dark(c), .3), -.4, .34, 0);
+      const ph = rnd() * 6; g.tick = now => { g.position.y = g.y0 + Math.sin(now / 500 + ph) * .03 };
+      return g;
+    },
+    pirate() {
+      const g = new T.Group();
+      add0(g, new T.SphereGeometry(.28, 8, 6), M(0x2a2630), 0, .5, 0).scale.set(1.9, .85, .9);
+      add0(g, new T.BoxGeometry(.34, .1, .14), M(0x3a2a1a), 0, .16, 0);
+      add0(g, new T.BoxGeometry(.18, .12, .01), basic(0xc0392b), -.55, .5, 0);
+      add0(g, new T.BoxGeometry(.05, .05, .02), basic(0xf6ecd0), -.55, .5, .01);
+      g.y = .45; g.tick = (now, dt) => { g.position.y = g.y + Math.sin(now / 420) * .05; g.rotation.y += dt * .35 };
+      return g;
+    },
+    /* a gold field's props: glowing nuggets */
+    gold(isl) { for (let k = 0; k < 3; k++) { const [x, z] = H.at(k); const n = add0(isl, new T.IcosahedronGeometry(.13, 0), own(0xf2c23a, .7), x, .24, z); n.rotation.set(rnd() * 3, rnd() * 3, 0) } },
+    /* an unexplored hex: a bank of fog */
+    fog(isl) {
+      add0(isl, new T.CylinderGeometry(.97, .97, .08, 6), own(0xb8bcc4, .4), 0, -.08, 0);
+      for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + rnd(), r = rnd() * .45; add0(isl, new T.IcosahedronGeometry(.3 + rnd() * .15, 0), basic(0xe6e8ee, { transparent: true, opacity: .8 }), Math.cos(a) * r, .12 + rnd() * .15, Math.sin(a) * r).scale.set(1.3, .6, 1.1) }
+    },
     /* a dock: a pier toward the board and a marker in the trade's colour; returns the label's height */
     port(dock, col, nx, nz) {
       const plank = H.add(dock, new T.BoxGeometry(.75, .05, .22), M(0x8a5a2b), -nx * .38, .05, -nz * .38); plank.rotation.y = -Math.atan2(nz, nx);
@@ -133,8 +164,10 @@
     kit.backdrop(statics, sw, sd);
     v.hexes.forEach((h, i) => {
       const g = G.hexes[i], isl = new T.Group(); isl.position.set(g.x, 0, g.z); statics.add(isl);
-      kit.island(isl, tile[h.t].c, h.t);
-      kit.props(isl, h.t);
+      if (h.t === "sea") { kit.sea(isl); return }
+      if (h.t === "fog") { kit.fog(isl); const q = new T.Object3D(); q.position.y = .45; isl.add(q); label("fogq", "?", q, 0); return }
+      if (h.t === "gold") { kit.island(isl, (tile.gold && tile.gold.c) || 0xd6a21e, "gold"); kit.gold(isl) }
+      else { kit.island(isl, tile[h.t].c, h.t); kit.props(isl, h.t) }
       if (h.num) {
         const hot = h.num === 6 || h.num === 8;
         const tex = textTex((x, W, H) => {
@@ -163,6 +196,7 @@
     /* the robber (the Storm Gull in Sky Islands) */
     gull = kit.robber();
     statics.add(gull);
+    pirate = v.sea ? kit.pirate() : null; if (pirate) statics.add(pirate);
   }
   /* ---------- pieces (rebuilt on every update; cheap) ---------- */
   const colOf = (v, p) => new T.Color(v.players[p].color).getHex();
@@ -178,6 +212,12 @@
       const w = G.verts[vi], c = colOf(v, b.p), g = new T.Group(); g.position.set(w.x, .13, w.z); pieces.add(g);
       const m = b.city ? kit.city(c) : kit.stall(c); g.add(m); if (m.tick) pieceTicks.push(m.tick);
     });
+    if (v.ship) v.ship.forEach((p, e) => {
+      if (p < 0) return;
+      const ed = G.edges[e], a = G.verts[ed.a], b = G.verts[ed.b];
+      const m = kit.ship(colOf(v, p)); m.y0 = .12; m.position.set((a.x + b.x) / 2, m.y0, (a.z + b.z) / 2); m.rotation.y = -Math.atan2(b.z - a.z, b.x - a.x); pieces.add(m); if (m.tick) pieceTicks.push(m.tick);
+    });
+    if (pirate && v.pirate >= 0) { const ph = G.hexes[v.pirate]; pirate.position.set(ph.x, pirate.y || .45, ph.z) }
     const gh = G.hexes[v.robber]; gull.position.set(gh.x, gull.y || .9, gh.z);
     robberHex = v.robber; for (const t of tokens) t.el.classList.toggle("gull", t.hex === robberHex);
   }
@@ -228,6 +268,7 @@
     if (!root.visible) return;
 
     if (gull && gull.tick) gull.tick(now, dt);
+    if (pirate && pirate.tick) pirate.tick(now, dt);
     for (const f of animFns) f(now, dt);
     if (!reduce) for (const f of pieceTicks) f(now, dt);
     const pulse = 1 + Math.sin(now / 160) * .12; marks.children.forEach(m => { if (m.material === markM) m.scale.setScalar(pulse) });
@@ -243,7 +284,7 @@
 
   window.HexBoard = {
     /* v: a HexRules view; th: a theme; hl: {verts, edges, hexes, color} to light up */
-    show(v, th) { theme = th; const key = JSON.stringify([th && th.name, v.layout, v.hexes, v.ports]); if (key !== built) { G = R.geo(v.layout || "classic"); root.scale.setScalar(S * Math.min(1, 5.8 / G.w, 4.4 / G.d)); buildStatic(v); built = key } root.visible = true; layer.hidden = false },
+    show(v, th) { theme = th; const key = JSON.stringify([th && th.name, v.layout, v.hexes, v.ports]); if (key !== built) { G = R.geo(v.layout || "classic"); root.scale.setScalar(S * (G.sea ? Math.min(1, 4.7 / G.w, 3.4 / G.d) : Math.min(1, 5.8 / G.w, 4.4 / G.d))); buildStatic(v); built = key } root.visible = true; layer.hidden = false },
     /* a preview of the island on the lobby table: no dice, no pieces, nothing to click */
     preview(v, th) { this.show(v, th); layer.hidden = true; buildPieces(v); buildMarks(null) },
     hide() { root.visible = false; layer.hidden = true; picks = []; marks.clear() },
