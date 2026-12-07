@@ -98,7 +98,7 @@ multiplayer win), or *Spot the Diff* if you want something daily.
 **Theming**
 1. **Time of day:** the corridor changes with your local time: dusk lights at 18:00, closing time after midnight (shutters half down, one stall still open), morning delivery crates at 7:00.
 2. **Weather:** light rain on the corridor (puddles reflecting stall signs) on a random night, or the real local weather.
-3. **Seasonal dressing:** Sinterklaas and Christmas lights in December, oliebollen stall on New Year's Eve, King's Day orange bunting.
+3. **Seasonal dressing:** winter lights in December, New Year's fireworks, Lunar New Year lanterns, Diwali lamps (built: see `ideas/TIME-OF-DAY.md`).
 4. **Site-wide palettes:** the four Hexfield themes as whole-site skins (Neon Sprawl site, Gunsmoke site...), picked from a jukebox.
 5. **CRT mode toggle:** scanlines and curvature over everything, for fun.
 

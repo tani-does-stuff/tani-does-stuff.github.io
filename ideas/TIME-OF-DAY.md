@@ -10,8 +10,24 @@ and closing time. Visual mock-ups of every phase are in the sketchbook (`ideas/s
 All six phases, the skylights, the props, the lamps switching on at dusk, "your stall stays lit" at closing,
 greetings on the About board, `?time=0130`, and a clock in the top bar with a panel: a time slider, Follow my
 clock, Keep it night, and holiday decorations (on/off, plus a picker to preview each). Holidays, on top of any
-phase: Winter lights (1 Dec – 6 Jan: bulbs, a tree, snow), New Year's Eve (31 Dec – 1 Jan: streamers and
-fireworks), King's Day (26–27 Apr: bunting), Halloween (24–31 Oct: pumpkins, purple haze).
+phase (when two overlap, the first in this list wins):
+
+| Holiday | When | Decorations |
+|---|---|---|
+| New Year's Eve | 31 Dec – 1 Jan | gold and silver streamers, fireworks bursting under the skylights |
+| April Fools' Day | 1 Apr | every stall sign hangs upside down |
+| Valentine's Day | 13–14 Feb | pink and red hearts turning under the roof |
+| Carnaval | the Saturday to Tuesday before Ash Wednesday (from the Easter date) | confetti and red-yellow-green streamers |
+| Lunar New Year | the first 8 days (dates table 2026–2032) | swaying red paper lanterns, a red haze |
+| Easter | Good Friday to Easter Monday (computed) | pastel eggs on the counters and from the roof |
+| Diwali | 2 days either side (dates table 2026–2032) | flickering oil lamps on the counters, marigold strings, a warm haze |
+| Sint-Maarten | 10–11 Nov | children's paper lanterns on sticks, bobbing |
+| Pride Month | June | rainbow bunting |
+| Halloween | 24–31 Oct | glowing pumpkins, a purple haze |
+| Winter lights | 1 Dec – 6 Jan | coloured bulbs, a tree, snow |
+
+No royal or national-pride holidays (King's Day was removed). The Lunar New Year and Diwali tables need
+extending after 2032; without a row, those two simply don't show.
 
 ## Ground rules
 
@@ -78,7 +94,7 @@ they're just dark glass. Props are a few small meshes per phase, added and remov
 - **Boards (2D):** only the small greetings above change. Colours, sizes and contrast stay the same.
 - **Arcade cabinets:** optional and later: each cabinet page could tint its marquee glow by phase (dawn blue,
   dusk pink). The games themselves don't change (Rooftop Tag is always night).
-- **Seasons** (December lights, King's Day bunting, New Year's oliebollen) are a separate layer on top of any
+- **Seasons** (December lights, New Year's fireworks, Lunar New Year lanterns, Diwali lamps) are a separate layer on top of any
   phase, planned after this.
 
 ## Performance and accessibility
