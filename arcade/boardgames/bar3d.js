@@ -168,7 +168,8 @@
     /* hair: a cap over the top and back of the head; none of its faces line up with the head's (no z-fighting) */
     const hair = new T.Mesh(new T.BoxGeometry(.21, .09, .26), m(HAIR[i % HAIR.length])); hair.position.set(-.035, .865, 0); b.add(hair);
     const eyeM = X.basic({ color: 0x1d140c }); eyeM.polygonOffset = true; eyeM.polygonOffsetFactor = -2; eyeM.polygonOffsetUnits = -4;
-    const eye = new T.Mesh(new T.BoxGeometry(.03, .04, .1), eyeM); eye.position.set(.11, .78, 0); b.add(eye);
+    /* two eyes, apart, standing just proud of the face */
+    for (const z of [-.045, .045]) { const eye = new T.Mesh(new T.BoxGeometry(.03, .045, .035), eyeM); eye.position.set(.11, .785, z); b.add(eye) }
     const arms = [-1, 1].map(s => { const p = new T.Group(); p.position.set(0, .62, s * .15); const a = new T.Mesh(new T.BoxGeometry(.07, .26, .07), m(skin)); a.position.y = -.12; p.add(a); p.rotation.z = .9; b.add(p); return p });
     b.scale.setScalar(1.15); g.add(b);
     const tag = nameTag(label, you, col); tag.position.y = 1.2; g.add(tag);
