@@ -450,6 +450,33 @@ body.tvopen{overflow:hidden}
 .gp .st{color:#5b4a35;font-weight:600}
 .badge{display:inline-block;border:2px solid #000;background:var(--ink);color:var(--mus);font:600 11px Archivo,sans-serif;padding:0 5px}
 .gh{margin:0 0 6px;font:400 15px "Archivo Black",sans-serif}
+/* Hexfield expansions: the lobby switches and the strip above the hand (omens, orders, laws, your character) */
+.hxexp{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
+.hxexp label{display:grid;grid-template-columns:auto 1fr;gap:4px 8px;align-items:start;border:3px solid #000;background:#fff6dc;padding:8px;cursor:pointer;box-shadow:2px 2px 0 #000}
+.hxexp label:has(input:checked){background:#fbe6a2}
+.hxexp input{width:18px;height:18px;margin:2px 0 0;accent-color:#c0392b}
+.hxexp b{font:400 14px "Archivo Black",sans-serif}.hxexp small{grid-column:2;font-size:12.5px;color:#5b4a35;line-height:1.35}
+.gexp{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;margin-top:10px}
+.xcard{border:3px solid #000;background:#fff6dc;box-shadow:3px 3px 0 #000;font-size:13.5px;min-width:0}
+.xcard>h4{margin:0;padding:4px 8px;background:#1d140c;color:#f2c23a;font:400 13px "Archivo Black",sans-serif;display:flex;justify-content:space-between;gap:6px}
+.xcard>h4 small{font:600 11px Archivo,sans-serif;color:#e8dcc0}
+.xcard .xb{padding:6px 8px}
+.xcard p{margin:0 0 4px}.xcard .xn{font-weight:700}.xcard .xsm{font-size:12px;color:#5b4a35}
+.xorder{display:grid;grid-template-columns:1fr auto;gap:4px 8px;align-items:center;padding:5px 0;border-bottom:1px dotted #c8b48a}
+.xorder:last-child{border:0}.xorder .cc{font-size:11px}
+.xorder .xrw{grid-column:1/-1;font-size:12.5px}
+.xorder.no{opacity:.72}
+.xchar{display:grid;grid-template-columns:38px 1fr;gap:8px;align-items:start}
+.xchar .xi{width:38px;height:38px;border:3px solid #000;display:grid;place-items:center;background:var(--pc,#f2c23a);color:#000;font-size:17px}
+.xchips{display:flex;flex-wrap:wrap;gap:4px}.xchips span{border:2px solid #000;background:#fff;padding:0 6px;font-size:11.5px;font-weight:700}
+.xvote{display:flex;gap:6px;margin:6px 0}.xvote button[aria-pressed=true]{background:#1d140c;color:#f2c23a}
+.xlaw{border:2px solid #000;background:#fff;padding:4px 6px;margin-bottom:4px}
+.xdraft{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}
+.xdraft button{display:grid;grid-template-columns:34px 1fr;gap:8px;text-align:left;border:3px solid #000;background:#fff6dc;padding:8px;cursor:pointer;box-shadow:2px 2px 0 #000;font:13px/1.35 Archivo,sans-serif;color:#1d140c}
+.xdraft button:hover:not([disabled]){background:#fbe6a2}.xdraft button[disabled]{cursor:default;opacity:.8}
+.xdraft .xi{width:34px;height:34px;border:3px solid #000;display:grid;place-items:center;background:#f2c23a;font-size:15px}
+.xdraft b{font:400 14px "Archivo Black",sans-serif;display:block}
+
 .hand{display:flex;flex-wrap:wrap;gap:8px}
 .rc{min-width:84px;flex:0 0 auto;border:3px solid #000;box-shadow:2px 2px 0 #000;padding:5px 8px 7px;white-space:nowrap;text-align:center;font:600 13px/1.2 Archivo,sans-serif;color:var(--ink)}
 .rc b{display:block;font:400 28px/1.1 "Archivo Black",sans-serif}
@@ -578,6 +605,9 @@ footer{max-width:1680px;margin:0 auto 30px;padding:0 max(2vw,12px);font-size:13p
           <div class="lpick" id="hxLayout" role="radiogroup" aria-label="Map"></div>
           <p class="note" id="hxLayoutD" style="margin:6px 0 0"></p>
           <label class="chk"><input type="checkbox" id="hxFriendly"> <span id="hxFriendlyL">Friendly gull: it can't target anyone with 2 glory or less</span></label>
+          <label class="chk"><input type="checkbox" id="hxFair" checked> <span>Fair resources: every resource gets its share of good numbers (no starved or flooded resource)</span></label>
+          <p class="note" style="margin:12px 0 4px">Expansions <small>(our own, mix any of them)</small></p>
+          <div class="hxexp" id="hxExp"></div>
         </div>
         <div id="nmOpts" hidden>
           <h2 style="margin-top:6px">Pick your factions</h2>
@@ -619,6 +649,7 @@ footer{max-width:1680px;margin:0 auto 30px;padding:0 max(2vw,12px);font-size:13p
       <section class="panel" id="pGame" hidden>
         <p class="gstatus" id="gStatus" role="status"></p>
         <div class="gplayers" id="gPlayers"></div>
+        <div class="gexp" id="gExp" hidden></div>
         <div class="grid2" style="margin-top:10px">
           <div>
             <h3 class="gh">Your hand</h3>
@@ -689,6 +720,7 @@ footer{max-width:1680px;margin:0 auto 30px;padding:0 max(2vw,12px);font-size:13p
 <script>NSNet.config({ prefix: "tds-backroom-", proto: 1 })</script>
 <script src="bar3d.js"></script>
 <script src="hexfield/themes.js"></script>
+<script src="hexfield/exp.js"></script>
 <script src="hexfield/rules.js"></script>
 <script src="hexfield/board3d.js"></script>
 <script src="hexfield/game.js"></script>

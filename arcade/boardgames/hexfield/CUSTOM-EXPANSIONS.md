@@ -1,4 +1,7 @@
-# Hexfield: our own expansions (draft, not built)
+# Hexfield: our own expansions
+
+**Built (7 Dec 2026):** the fair-board rule, Commissions, Omens, The Council and Guild Masters, as lobby
+switches (`exp.js` for the data and words, `rules.js` for the hooks). The other six below are still ideas.
 
 Ten small-to-medium rule modules with mechanics of our own, not modelled on any official expansion. Each is a
 **lobby switch** like the 5–6 player rules (any theme, mostly combinable), adds one idea, and keeps a turn
@@ -185,6 +188,26 @@ Most of these need the same handful of rule hooks, so building one makes the nex
 - **Big game for 5–6:** The Wonder + Guild Masters.
 - Don't combine: Omens with The Council beyond 2 active rule changes at once (too much to track); cap the
   total of omen + laws shown at 3.
+
+## As built: Guild Masters after balancing
+
+A bot simulation (800 four-player games with all four expansions, seats rotated) tuned the characters until
+each wins 21–30% of games (25% is fair; a simple bot can't measure finer than a few points). Changes from the
+draft: the Diplomat was dropped (trading outside your turn doesn't fit the table), and:
+
+| Role | Passive | ★ once per game |
+|---|---|---|
+| Quartermaster | bank trades 3:1, 3:1 docks are 2:1, and whatever the bank has most of is 2:1 | 2:1 bank trades for the rest of the turn |
+| Surveyor | first road each turn costs no wood | 2 free roads |
+| Shepherd | the robber can't take your cards; a blocked tile still pays you 1 | send the robber home |
+| Scholar | wind cards cost no wool | a free wind card |
+| Gambler | when your own roll (not a 7) gives you nothing, take 1 card | roll your own dice again |
+| Smith | cities cost one grain less | your next city costs no grain |
+| Navigator | first bank trade each turn is 3:1 | build (and pay for) a settlement on any free coastal corner, no road needed |
+| Marshal | take 2 cards when you move the robber; riders playable the turn you buy them; 2 riders win the title | take a card from everyone with more glory |
+
+Each theme names them (`CHAR` in `exp.js`): e.g. Gunsmoke's Sheriff, Card Sharp and Trail Scout; Neon's Fence,
+Bookie and Street Samurai. Commissions: games at 11 glory run as long as a base game at 10 (bots: 107 vs 103 turns).
 
 ## Maps and balance (for the chosen four: Guild Masters, The Council, Commissions, Omens)
 

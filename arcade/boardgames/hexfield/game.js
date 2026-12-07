@@ -2,7 +2,8 @@
    and the player screen (status, hand, cards, building, trading, the log, clicks on the 3D board). */
 (function () {
   "use strict";
-  const R = HexRules, $ = id => document.getElementById(id);
+  const R = HexRules, X = HexExp, $ = id => document.getElementById(id);
+  const VOTE_MS = 45000;
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const total = r => r.reduce((a, b) => a + b, 0);
   const has = (r, c) => c.every((v, i) => r[i] >= v);
@@ -15,11 +16,16 @@
   function Host(players, opts, deliver) {
     const s = R.newGame(players, opts);
     const away = new Set();
-    let sent = 0, autoT = 0;
+    let sent = 0, autoT = 0, voteT = 0, voteId = 0;
     function publish() {
       const fresh = s.log.slice(sent); sent = s.log.length;
       for (let i = 0; i < s.n; i++) deliver(i, R.view(s, i), fresh.map(l => R.viewLog(l, i)), [...away]);
       clearTimeout(autoT); autoT = setTimeout(autopilot, 700);
+      /* the Council: a vote closes after 45 seconds; anyone who hasn't voted spends nothing */
+      if (s.phase === "vote" && s.vote && s.vote.id !== voteId) {
+        voteId = s.vote.id; clearTimeout(voteT);
+        voteT = setTimeout(() => { if (s.phase === "vote" && s.vote && s.vote.id === voteId && !R.apply(s, -1, { k: "closevote", id: voteId })) publish() }, VOTE_MS);
+      }
     }
     /* someone left: their turns play themselves (roll, nothing fancy, end) so the game can go on */
     function autopilot() {
@@ -28,8 +34,11 @@
         let a = null;
         if (s.phase === "discard" && s.discard[p]) { const res = [0, 0, 0, 0, 0]; let n = s.discard[p]; for (let r = 0; n; r = (r + 1) % 5) if (me.res[r] > res[r]) { res[r]++; n-- } a = { k: "discard", res } }
         else if (s.trade && s.trade.from !== p && s.trade.resp[p] == null) a = { k: "decline", id: s.trade.id };
+        else if (s.phase === "vote" && s.vote && !s.vote.votes[p]) a = { k: "vote", id: s.vote.id, side: "no", res: [0, 0, 0, 0, 0] };
         else if (s.turn === p) {
-          if (s.phase === "setup") a = s.setup.need === "stall" ? { k: "place", v: L.stall[0] } : { k: "road", e: L.road[0] };
+          if (s.phase === "draft") a = { k: "pick", c: s.draft.offer[0] };
+          else if (s.phase === "propose") a = { k: "propose", i: 0 };
+          else if (s.phase === "setup") a = s.setup.need === "stall" ? { k: "place", v: L.stall[0] } : { k: "road", e: L.road[0] };
           else if (s.phase === "roll") a = { k: "roll" };
           else if (s.phase === "robber") a = { k: "robber", h: L.robber[0] };
           else if (s.phase === "steal") a = { k: "steal", p: s.steal[0] };
@@ -67,6 +76,13 @@
     const resList = arr => arr.map((n, r) => n ? `${n} ${RN(r)}` : "").filter(Boolean).join(", ");
     const tileName = h => th.tile[v.hexes[h].t].n + (v.hexes[h].num ? ` (${v.hexes[h].num})` : "");
     const act = a => { err = ""; o.send(a) };
+    /* expansion words, with the theme's names filled in */
+    const W = (t, r) => X.words(t, th, r);
+    const omenN = om => om ? W(X.OMENS[om.id].n, om.r) : "", omenD = om => om ? W(X.OMENS[om.id].d, om.r) : "";
+    const lawN = id => W(X.LAWS[id].n), lawD = id => W(X.LAWS[id].d);
+    const charN = c => X.charName(th, c)[0], charF = c => X.charName(th, c)[1];
+    const expN = k => X.expName(th, k);
+    const rwN = o => W(X.ORDER_RW[o.rw]);
 
     HexBoard.onPick(p => {
       if (!v) return;
@@ -102,7 +118,17 @@
         case "prod": return `${P(l[1])} got ${l[3]} ${RN(l[2])}`;
         case "build": return `${P(l[1])} built a ${th.piece[l[2]]}`;
         case "discard": return `${P(l[1])} dropped ${l[2]} cards in the wind`;
-        case "robber": return `${P(l[1])} sent ${th.robber} to ${esc(tileName(l[2]))}`;
+        case "robber": return l[1] < 0 ? `${cap(th.robber)} flew home to ${esc(tileName(l[2]))}` : `${P(l[1])} sent ${th.robber} to ${esc(tileName(l[2]))}`;
+        case "omen": { const om = { id: l[1], r: l[2] }; return `${esc(expN("omens"))}: ${esc(omenN(om))}. ${esc(omenD(om))}` }
+        case "tax": return `${P(l[1])} paid a card in tax to ${P(l[2])}`;
+        case "tithe": return `${P(l[1])} paid the tithe`;
+        case "luck": return `${P(l[1])} got lucky: 1 ${RN(l[2])}`;
+        case "order": return `${P(l[1])} filled an order (${esc(resList(l[3]))}) for ${esc(rwN({ rw: l[2] }))}`;
+        case "propose": return `${P(l[1])} puts “${esc(lawN(l[2]))}” to the vote`;
+        case "voted": return `${P(l[1])} has voted`;
+        case "law": return `“${esc(lawN(l[1]))}” ${l[4] ? "passes" : "fails"}, ${l[2]} to ${l[3]}${l[5] ? ` (it replaces “${esc(lawN(l[5]))}”)` : ""}`;
+        case "pick": return `${P(l[1])} is the ${esc(charN(l[2]))}`;
+        case "sig": return `${P(l[1])} used the ${esc(charN(l[2]))}'s move`;
         case "steal": return `${P(l[1])} took ${l[3] >= 0 ? "a " + RN(l[3]) : "a card"} from ${P(l[2])}`;
         case "buy": return `${P(l[1])} bought a ${th.card.toLowerCase()}${l[2] ? `: ${th.cards[l[2]].n}` : ""}`;
         case "play": return `${P(l[1])} played ${th.cards[l[2]].n}`;
@@ -156,7 +182,7 @@
       const scr = $("screen"); if (!scr) return;
       if (!turnEl) { turnEl = document.createElement("div"); turnEl.className = "yturn"; turnEl.setAttribute("role", "status"); scr.append(turnEl) }
       const c = v.players[o.seat].color;
-      turnEl.innerHTML = v.phase === "sbp" ? `<b>BUILD NOW</b><small>Special building phase: build or buy, then press Done</small>` : `<b>YOUR TURN</b><small>${v.phase === "setup" ? `Place a ${esc(th.piece.stall)}` : "Roll the dice"}</small>`;
+      turnEl.innerHTML = v.phase === "sbp" ? `<b>BUILD NOW</b><small>Special building phase: build or buy, then press Done</small>` : v.phase === "draft" ? `<b>YOUR PICK</b><small>Choose your character</small>` : `<b>YOUR TURN</b><small>${v.phase === "setup" ? `Place a ${esc(th.piece.stall)}` : "Roll the dice"}</small>`;
       turnEl.style.setProperty("--c", c);
       turnEl.classList.remove("show"); void turnEl.offsetWidth; turnEl.classList.add("show");
       clearTimeout(turnT); turnT = setTimeout(() => turnEl.classList.remove("show"), 2200);
@@ -231,6 +257,10 @@
         case "build": return l[2] === "city" ? ["tower-observation", `New ${th.piece.city}`, l[1]] : null;
         case "trade": return ["handshake", "Trade done", l[1]];
         case "short": return ["triangle-exclamation", "The bank ran short", -1];
+        case "omen": return ["cloud-sun", omenN({ id: l[1], r: l[2] }), -1];
+        case "law": return ["landmark", l[4] ? "A new law" : "The law fails", -1];
+        case "order": return ["scroll", "Order filled", l[1]];
+        case "sig": return [X.ROLES[l[2]].icon, charN(l[2]) + "!", l[1]];
       }
       return null;
     }
@@ -260,6 +290,8 @@
       }
       if (log.length > 120) log = log.slice(-120);
       if (v.phase !== "discard" || !v.discard[o.seat]) pickRes = pickRes && pickRes.kind === "discard" ? null : pickRes;
+      if (pickRes && pickRes.kind === "vote" && (!v.vote || v.vote.mine || v.vote.id !== pickRes.id)) pickRes = null;
+      if (pickRes && pickRes.kind === "pick3" && (v.turn !== o.seat || v.phase !== "main" || v.ordered)) pickRes = null;
       if (v.turn !== o.seat || (v.phase !== "main" && v.phase !== "sbp")) mode = null;
       render();
       if (rolled) showRoll(rolled, got);
@@ -284,6 +316,9 @@
       else if (v.phase === "steal") st = myTurn ? "Take a card from…" : `${esc(cur.name)} is picking who to take a card from…`;
       else if (v.phase === "roads") st = myTurn ? `Place ${v.freeRoads} free ${v.freeRoads === 1 ? th.piece.road : th.pieces.road}` : `${esc(cur.name)} is building bridges…`;
       else if (v.phase === "sbp") { const fromN = esc(v.players[v.sbp.from].name), nextN = esc(v.players[(v.sbp.from + 1) % v.n].name); st = myTurn ? (mode ? `Click a glowing spot to build a ${th.piece[mode]}` : "Your building phase: build or buy, then press Done") : `${esc(cur.name)} is building between turns…`; sub = `Special building phase: after ${fromN}'s turn, everyone else may build in turn before ${nextN} plays (no trading or cards).` }
+      else if (v.phase === "draft") st = myTurn ? `${esc(expN("guilds"))}: pick your character` : `${esc(cur.name)} is picking a character…`, sub = "Last seat picks first. Everyone's character is public.";
+      else if (v.phase === "propose") st = myTurn ? `${esc(expN("council"))}: put a law to the vote` : `${esc(cur.name)} is choosing a law to put to the vote…`;
+      else if (v.phase === "vote") st = v.vote && v.vote.mine ? `You voted. Waiting for ${v.n - v.vote.voted.length} more…` : `${esc(expN("council"))}: vote on “${esc(lawN(v.vote.law))}”`, sub = "Spend cards to vote (1 card = 1 vote, they go to the bank). Votes are secret until everyone has voted.";
       else if (v.phase === "main") st = myTurn ? (mode ? `Click a glowing spot to build a ${th.piece[mode]}` : "Build, trade, or end your turn") : `${esc(cur.name)}'s turn`;
       if (v.dice && v.phase !== "setup") sub = sub || `Last roll: ${v.dice[0]} + ${v.dice[1]} = ${v.dice[0] + v.dice[1]}`;
       if (awayList.length) sub += ` · ${awayList.map(i => esc(v.players[i].name)).join(", ")} left; their turns play themselves.`;
@@ -291,7 +326,7 @@
       /* players */
       setHTML($("gPlayers"), v.players.map((p, i) => `<div class="gp${i === v.turn && v.phase !== "over" ? " turn" : ""}"><span class="dot" style="background:${esc(p.color)}"></span>
         <span><b>${esc(p.name)}</b>${i === o.seat ? " (you)" : ""}<br><span class="st">${p.vp} ${th.vp} · ${p.cards} cards · ${p.devs} ${th.cards_}${p.knights ? ` · ${p.knights} ${th.cards.knight.n}s` : ""}</span>
-        ${v.longest.p === i ? ` <span class="badge">${th.longest}</span>` : ""}${v.army.p === i ? ` <span class="badge">${th.army}</span>` : ""}${awayList.includes(i) ? ' <span class="badge">away</span>' : ""}</span></div>`).join(""));
+        ${p.ch ? ` <span class="badge" title="${esc(W(X.ROLES[p.ch].p))}">${esc(charN(p.ch))}${p.sig ? "" : " ★"}</span>` : ""}${p.ovp ? ` <span class="badge">${p.ovp} from orders</span>` : ""}${v.longest.p === i ? ` <span class="badge">${th.longest}</span>` : ""}${v.army.p === i ? ` <span class="badge">${th.army}</span>` : ""}${awayList.includes(i) ? ' <span class="badge">away</span>' : ""}</span></div>`).join(""));
       /* hand */
       setHTML($("gHand"), me.res.map((n, r) => `<div class="rc" style="background:${th.res[r].c}" title="${esc(RN(r))}: ${esc(th.res[r].d)}"><b>${n}</b>${esc(RN(r))}</div>`).join(""));
       /* wind cards */
@@ -322,11 +357,15 @@
         return `<div class="bm${afford ? " ok" : ""}"><button class="btn sm${mode === key ? "" : " ghost"}" ${data} aria-pressed="${mode === key}" ${can ? "" : "disabled"}>${label}</button>
           <span class="bc">${chips(cost)}</span><span class="bl">${left}${total ? ` of ${total}` : ""} left</span></div>`;
       };
+      const C = v.cost || R.COST, fr = me.free || {};
+      const freeNote = [fr.stall ? `${fr.stall} free ${esc(th.piece.stall)}` : "", fr.city ? `${fr.city} free ${esc(th.piece.city)} upgrade` : "", fr.ore ? `next ${esc(th.piece.city)}: no ${esc(RN(3))}` : "", fr.coast ? `a ${esc(th.piece.stall)} by the coast, no ${esc(th.piece.road)} needed` : ""].filter(Boolean).join(" · ");
       setHTML($("gBuild"), `<h3 class="gh">Build <small>${mainOk ? "pick one, then click a glowing spot" : myTurn ? "" : "on your turn"}</small></h3>
-        ${row("road", cap(th.piece.road), R.COST.road, me.left.road, R.SUPPLY.road, mainOk && L.road.length > 0, 'data-mode="road"')}
-        ${row("stall", cap(th.piece.stall), R.COST.stall, me.left.stall, R.SUPPLY.stall, mainOk && L.stall.length > 0, 'data-mode="stall"')}
-        ${row("city", cap(th.piece.city) + ` <small>(upgrades a ${esc(th.piece.stall)})</small>`, R.COST.city, me.left.city, R.SUPPLY.city, mainOk && L.city.length > 0, 'data-mode="city"')}
-        ${row("dev", cap(th.card), R.COST.dev, v.deck, 0, mainOk && has(me.res, R.COST.dev) && v.deck > 0, 'data-x="buy"')}`);
+        ${freeNote ? `<p class="note" style="margin:0 0 6px"><b>Ready to use:</b> ${freeNote}</p>` : ""}
+        ${row("road", cap(th.piece.road), C.road, me.left.road, R.SUPPLY.road, mainOk && L.road.length > 0, 'data-mode="road"')}
+        ${row("stall", cap(th.piece.stall), C.stall, me.left.stall, R.SUPPLY.stall, mainOk && L.stall.length > 0, 'data-mode="stall"')}
+        ${row("city", cap(th.piece.city) + ` <small>(upgrades a ${esc(th.piece.stall)})</small>`, C.city, me.left.city, R.SUPPLY.city, mainOk && L.city.length > 0, 'data-mode="city"')}
+        ${row("dev", cap(th.card), C.dev, v.deck, 0, mainOk && has(me.res, C.dev) && v.deck > 0, 'data-x="buy"')}`);
+      renderExp(me, myTurn);
       /* prompts */
       const P = prompt(me, myTurn);
       if (P && showDock(P.html, P.title, P.urgent, P.close, P.wide)) setHTML($("gPrompt"), `<p class="note"><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i> Make your choice in the window over the board.</p>`);
@@ -334,17 +373,69 @@
       setHTML($("gLog"), log.slice(-40).reverse().map(l => `<li>${l}</li>`).join(""));
     }
 
+    /* ---------- the expansions strip: this round's omen, the orders, the laws, your character ---------- */
+    function renderExp(me, myTurn) {
+      const E = v.exp || {}, el = $("gExp");
+      if (!E.orders && !E.omens && !E.council && !E.guilds) { el.hidden = true; return }
+      el.hidden = false;
+      const card = (title, sub, body) => `<div class="xcard"><h4><span>${esc(title)}</span>${sub ? `<small>${sub}</small>` : ""}</h4><div class="xb">${body}</div></div>`;
+      const out = [];
+      if (E.omens) {
+        const O = v.omen || {};
+        out.push(card(expN("omens"), "one round each", O.cur ? `<p><span class="xn">Now: ${esc(omenN(O.cur))}</span><br>${esc(omenD(O.cur))}</p><p class="xsm"><b>Next round:</b> ${esc(omenN(O.next))}. ${esc(omenD(O.next))}</p>` : `<p class="xsm">The first omen comes when the first round starts.</p>`));
+      }
+      if (E.orders && v.orders) {
+        const can = myTurn && v.phase === "main" && !v.ordered;
+        out.push(card(expN("orders"), `${v.ordered ? "done this turn" : "one per turn"} · ${v.orders.left} left`, v.orders.row.map((ord, i) => {
+          if (!ord) return "";
+          const why = v.orders.why[i], afford = has(me.res, ord.cost), ok = can && !why && afford;
+          return `<div class="xorder${why ? " no" : ""}"><span>${chipsOf(ord.cost)}</span><button class="btn sm${ok ? "" : " ghost"}" data-fulfil="${i}" ${ok ? "" : `disabled title="${esc(why || (afford ? "On your turn, after rolling" : "You don't have the cards"))}"`}>Fill</button><span class="xrw">→ <b>${esc(rwN(ord))}</b>${ord.cond ? ` <span class="xsm">(${esc(W(X.ORDER_COND[ord.cond]))})</span>` : ""}</span></div>`;
+        }).join("") + `<p class="xsm" style="margin:4px 0 0">At most 2 ${esc(th.vp)} each from orders. ${v.target} ${esc(th.vp)} to win.</p>`));
+      }
+      if (E.council) {
+        const lv = v.lastVote;
+        out.push(card(expN("council"), "laws in force (max 2)", (v.laws.length ? v.laws.map(id => `<div class="xlaw"><span class="xn">${esc(lawN(id))}</span><br><span class="xsm">${esc(lawD(id))}</span></div>`).join("") : `<p class="xsm">No laws yet. After every 7 the roller puts one to the vote.</p>`)
+          + (lv ? `<p class="xsm" style="margin:4px 0 0">Last vote: “${esc(lawN(lv.law))}” ${lv.pass ? "passed" : "failed"} ${lv.yes}–${lv.no}${Object.keys(lv.who).length ? ` (${Object.entries(lv.who).map(([p, b]) => `${esc(v.players[p].name)} ${b.n} ${b.side}`).join(", ")})` : ""}.</p>` : "")));
+      }
+      if (E.guilds) {
+        const mine = me.ch, R0 = mine && X.ROLES[mine];
+        const sigOk = mine && !me.sig && myTurn && (mine === "gambler" ? v.canReroll : v.phase === "main");
+        const others = v.players.filter((p, i) => i !== o.seat && p.ch).map(p => `<span title="${esc(W(X.ROLES[p.ch].p))}">${esc(p.name)}: ${esc(charN(p.ch))}${p.sig ? "" : " ★"}</span>`).join("");
+        out.push(card(expN("guilds"), mine ? (me.sig ? "move used" : "★ move ready") : "", mine ? `<div class="xchar" style="--pc:${esc(me.color)}"><span class="xi"><i class="fa-solid fa-${R0.icon}" aria-hidden="true"></i></span><div><p><span class="xn">${esc(charN(mine))}</span> <span class="xsm">${esc(charF(mine))}</span></p><p>${esc(W(R0.p))}</p><p class="xsm"><b>★ ${me.sig ? "Used:" : "Once per game:"}</b> ${esc(W(R0.s).replace(/^Once per game: /, ""))}</p>${me.sig ? "" : `<button class="btn sm${sigOk ? "" : " ghost"}" data-x="sig" ${sigOk ? "" : `disabled title="${mine === "gambler" ? "Straight after your own roll" : "On your turn, after rolling"}"`}>★ Use it</button>`}</div></div>${others ? `<div class="xchips" style="margin-top:6px">${others}</div>` : ""}` : `<p class="xsm">Characters are drafted before the first ${esc(th.piece.stall)} is placed.</p>`));
+      }
+      setHTML(el, out.join(""));
+    }
     function steppers(key, vals, max) {
       return `<div class="steps">${vals.map((n, r) => `<span class="step"><i style="background:${th.res[r].c}"></i>${esc(RN(r))}<button data-st="${key}" data-r="${r}" data-d="-1" aria-label="Less ${esc(RN(r))}">−</button><b>${n}</b><button data-st="${key}" data-r="${r}" data-d="1" aria-label="More ${esc(RN(r))}" ${max && n >= max[r] ? "disabled" : ""}>+</button></span>`).join("")}</div>`;
     }
     /* each choice: { title (the window's bar), html, urgent (dims the board), close (what × does) } */
     function prompt(me, myTurn) {
       const dot = i => `<span class="hxpd" style="background:${esc(v.players[i].color)}"></span>`;
+      /* Guild Masters: the draft (everyone sees the offer; the player whose pick it is clicks one) */
+      if (v.phase === "draft" && v.draft) {
+        const picked = v.players.filter(p => p.ch).map(p => `${dot(p.seat)}${esc(p.name)}: <b>${esc(charN(p.ch))}</b>`).join(" · ");
+        return { title: `${expN("guilds")}: ${myTurn ? "pick your character" : v.players[v.turn].name + " is picking"}`, urgent: myTurn, wide: true, html: `<div class="pick"><p class="note">Each has a power that's always on and a ★ move you can use once per game. Last seat picks first.</p><div class="xdraft">${v.draft.offer.map(c => { const R0 = X.ROLES[c]; return `<button type="button" data-pickc="${c}" ${myTurn ? "" : "disabled"}><span class="xi"><i class="fa-solid fa-${R0.icon}" aria-hidden="true"></i></span><span><b>${esc(charN(c))}</b><span class="xsm">${esc(charF(c))}</span><br>${esc(W(R0.p))}<br><span class="xsm">★ once per game: ${esc(W(R0.s).replace(/^Once per game: /, ""))}</span></span></button>` }).join("")}</div>${picked ? `<p class="note" style="margin-top:8px">${picked}</p>` : ""}</div>` };
+      }
+      /* the Council: the roller picks one of two laws */
+      if (v.phase === "propose" && myTurn && v.propose && v.propose.opts) return { title: expN("council"), urgent: true, html: `<div class="pick"><h3>Put a law to the vote</h3><p class="note">Everyone then votes in secret by spending cards. At most 2 laws are in force; a third replaces the oldest.</p><div class="xdraft">${v.propose.opts.map((id, i) => `<button type="button" data-law="${i}"><span class="xi"><i class="fa-solid fa-landmark" aria-hidden="true"></i></span><span><b>${esc(lawN(id))}</b>${esc(lawD(id))}</span></button>`).join("")}</div></div>` };
+      /* the vote */
+      if (v.phase === "vote" && v.vote) {
+        const V = v.vote, law = `<p><b>“${esc(lawN(V.law))}”</b>: ${esc(lawD(V.law))}</p>${v.laws.length >= 2 ? `<p class="note">If it passes it replaces “${esc(lawN(v.laws[0]))}”.</p>` : ""}`;
+        if (V.mine) return { title: expN("council"), html: `<div class="pick">${law}<p class="note">You voted <b>${V.mine.side}</b> with ${V.mine.n} card${V.mine.n === 1 ? "" : "s"}. Waiting for ${v.n - V.voted.length} more (the vote closes after 45 seconds).</p></div>` };
+        if (!pickRes || pickRes.kind !== "vote") pickRes = { kind: "vote", id: V.id, side: null, a: [0, 0, 0, 0, 0] };
+        const n = total(pickRes.a);
+        return { title: `${expN("council")}: vote`, urgent: true, html: `<div class="pick">${law}${step(1, "Yes or no?")}<div class="xvote"><button class="btn sm ghost" data-vside="yes" aria-pressed="${pickRes.side === "yes"}">Yes</button><button class="btn sm ghost" data-vside="no" aria-pressed="${pickRes.side === "no"}">No</button></div>${step(2, `Spend cards: each is 1 vote (${n})`)}${steppers("a", pickRes.a, me.res)}<p class="note">Votes stay secret until everyone has voted. Spent cards go to the bank. Ties fail.</p><p style="margin:8px 0 0"><button class="btn sm" data-x="vote" ${pickRes.side ? "" : "disabled"}>Vote ${pickRes.side || "…"} with ${n} card${n === 1 ? "" : "s"}</button></p></div>` };
+      }
+      /* Commissions: choose the 3 resources an order pays */
+      if (pickRes && pickRes.kind === "pick3") {
+        const n = total(pickRes.a), ord = v.orders.row[pickRes.i];
+        return { title: expN("orders"), close: "close", html: `<div class="pick"><h3>Pay ${esc(resList(ord.cost))}, take 3 resources</h3>${step(1, `Pick 3 (${n}/3)`)}${steppers("a", pickRes.a, v.bank)}<p style="margin:8px 0 0"><button class="btn sm" data-x="pick3" ${n === 3 ? "" : "disabled"}>Fill the order</button> <button class="btn sm ghost" data-x="close">Cancel</button></p></div>` };
+      }
       /* drop cards */
       if (v.phase === "discard" && v.discard[o.seat]) {
         if (!pickRes || pickRes.kind !== "discard") pickRes = { kind: "discard", a: [0, 0, 0, 0, 0] };
         const need = v.discard[o.seat], got = total(pickRes.a);
-        return { title: `${cap(th.robber)} is coming!`, urgent: true, html: `<div class="pick"><h3>Drop ${need} cards</h3><p class="note">A 7 was rolled: anyone holding more than 7 cards drops half of them.</p>${step(1, `Pick ${need} cards to drop (${got}/${need})`)}${steppers("a", pickRes.a, me.res)}<p style="margin:8px 0 0"><button class="btn sm" data-x="discard" ${got === need ? "" : "disabled"}>Drop ${need}</button></p></div>` };
+        return { title: `${cap(th.robber)} is coming!`, urgent: true, html: `<div class="pick"><h3>Drop ${need} cards</h3><p class="note">A 7 was rolled: anyone holding more than ${v.handLimit || 7} cards drops half of them.</p>${step(1, `Pick ${need} cards to drop (${got}/${need})`)}${steppers("a", pickRes.a, me.res)}<p style="margin:8px 0 0"><button class="btn sm" data-x="discard" ${got === need ? "" : "disabled"}>Drop ${need}</button></p></div>` };
       }
       if (myTurn && v.phase === "steal") return { title: "Take a card", urgent: true, html: `<div class="pick"><h3>Take a card from a neighbour</h3><p class="note">These players have a ${esc(th.piece.stall)} or ${esc(th.piece.city)} next to ${esc(th.robber)}'s island. You take one of their cards at random.</p>${step(1, "Who from?")}<div class="row">${v.steal.map(i => `<button class="btn sm ghost" data-steal="${i}">${dot(i)}${esc(v.players[i].name)} <small>${v.players[i].cards} cards</small></button>`).join("")}</div></div>` };
       if (pickRes && pickRes.kind === "plenty") return { title: th.cards.plenty.n, close: "close", html: `<div class="pick"><h3>${esc(th.cards.plenty.n)}: take two resources</h3><p class="note">${esc(th.cards.plenty.d)}</p>${step(1, `Pick two (${total(pickRes.a)}/2)`)}${steppers("a", pickRes.a)}<p style="margin:8px 0 0"><button class="btn sm" data-x="plenty" ${total(pickRes.a) === 2 ? "" : "disabled"}>Take them</button> <button class="btn sm ghost" data-x="close">Cancel</button></p></div>` };
@@ -375,7 +466,7 @@
             <div class="tgo"><button class="btn" data-x="bank" ${ok ? "" : "disabled"}>${g != null && T.bt != null ? `Trade ${rate} ${esc(RN(g))} for 1 ${esc(RN(T.bt))}` : "Pick what to give and get"}</button>${ok && times > 1 ? `<small>You can do this ${times} times.</small>` : ""}</div></div>` };
         }
         const can = total(T.give) && total(T.want);
-        return { title: "Trade", close: "close", wide: true, html: `<div class="pick">${tabs}<p class="note">Build an offer, then send it to the table. Everyone sees it; you choose who to trade with from those who accept.</p>
+        return { title: "Trade", close: "close", wide: true, html: `<div class="pick">${tabs}<p class="note">${(v.laws || []).includes("curfew") ? `<b>${esc(lawN("curfew"))}</b> is in force: no trading between players right now. The bank is open.` : "Build an offer, then send it to the table. Everyone sees it; you choose who to trade with from those who accept."}</p>
           ${step(1, "Tap your cards to give")}<div class="trow">${me.res.map((n, r) => tcard(r, n - T.give[r], `data-tg="${r}"`, { off: n - T.give[r] <= 0 || T.want[r] > 0 })).join("")}</div>
           ${step(2, "Tap what you want")}<div class="trow">${[0, 1, 2, 3, 4].map(r => tcard(r, null, `data-tw="${r}"`, { off: T.give[r] > 0 })).join("")}</div>
           <div class="tdeal"><div><small>You give</small><div class="tpile">${pile(T.give, "tgr")}</div></div><i class="fa-solid fa-right-left" aria-hidden="true"></i><div><small>You want</small><div class="tpile">${pile(T.want, "twr")}</div></div></div>
@@ -390,7 +481,7 @@
       unlock();
       const d = b.dataset;
       if (d.mode) { mode = mode === d.mode ? null : d.mode; render(); return }
-      if (d.st) { const arr = pickRes[d.st], r = +d.r; arr[r] = Math.max(0, arr[r] + +d.d); render(); return }
+      if (d.st) { const arr = pickRes[d.st], r = +d.r; if (pickRes.kind === "pick3" && +d.d > 0 && total(arr) >= 3) return; arr[r] = Math.max(0, arr[r] + +d.d); render(); return }
       if (d.play) {
         if (d.play === "plenty") pickRes = { kind: "plenty", a: [0, 0, 0, 0, 0] };
         else if (d.play === "monopoly") pickRes = { kind: "monopoly" };
@@ -398,6 +489,10 @@
         render(); return;
       }
       if (d.steal) { act({ k: "steal", p: +d.steal }); return }
+      if (d.pickc) { act({ k: "pick", c: d.pickc }); return }
+      if (d.law != null) { act({ k: "propose", i: +d.law }); return }
+      if (d.vside) { pickRes.side = d.vside; render(); return }
+      if (d.fulfil != null) { const ord = v.orders.row[+d.fulfil]; if (ord && ord.rw === "pick3") { pickRes = { kind: "pick3", i: +d.fulfil, a: [0, 0, 0, 0, 0] }; render() } else act({ k: "fulfil", i: +d.fulfil }); return }
       /* the trade window */
       if (pickRes && pickRes.kind === "trade") {
         const T = pickRes;
@@ -425,6 +520,9 @@
         case "accept": act({ k: "accept", id: v.trade.id }); break;
         case "decline": act({ k: "decline", id: v.trade.id }); break;
         case "discard": act({ k: "discard", res: pickRes.a }); break;
+        case "vote": act({ k: "vote", id: pickRes.id, side: pickRes.side, res: pickRes.a }); pickRes = null; break;
+        case "pick3": act({ k: "fulfil", i: pickRes.i, pick: pickRes.a }); pickRes = null; break;
+        case "sig": act({ k: "sig" }); mode = null; break;
         case "plenty": { const rs = pickRes.a.flatMap((n, r) => Array(n).fill(r)); act({ k: "play", card: "plenty", r1: rs[0], r2: rs[1] }); pickRes = null; break }
         case "close": pickRes = null; render(); break;
         case "back": o.onBack(); break;

@@ -129,7 +129,16 @@
     }
     return pick.map((e, k) => ({ e, type: types[k] }));
   }
-  function makeBoard(rnd, g) {
+  /* how often a number comes up, out of 36 rolls */
+  const PIPS = { 2: 1, 3: 2, 4: 3, 5: 4, 6: 5, 8: 5, 9: 4, 10: 3, 11: 2, 12: 1 };
+  /* fair resources: every resource's share of production within 25% of its share of tiles, and every resource
+     has at least one tile on a 5, 6, 8 or 9 (about a third of random boards pass) */
+  function fairBoard(hexes) {
+    const p = [0, 0, 0, 0, 0], c = [0, 0, 0, 0, 0], best = [0, 0, 0, 0, 0]; let tp = 0, tc = 0;
+    for (const h of hexes) { if (h.t === "desert") continue; const r = TRES[h.t], k = PIPS[h.num]; p[r] += k; c[r]++; tp += k; tc++; best[r] = Math.max(best[r], k) }
+    return p.every((v, r) => Math.abs(v / tp - c[r] / tc) <= .25 * c[r] / tc) && best.every(b => b >= 4);
+  }
+  function makeBoard(rnd, g, fair) {
     const mix = tileMix(g.hexes.length);
     for (let tries = 0; tries < 4000; tries++) {
       const tiles = shuffle(mix.tiles.slice(), rnd);
@@ -138,24 +147,32 @@
       /* the two strongest numbers (6 and 8) never sit next to each other */
       const hot = i => hexes[i].num === 6 || hexes[i].num === 8;
       if (g.hexes.some((h, i) => hot(i) && h.n.some(hot))) continue;
+      if (fair && tries < 3000 && !fairBoard(hexes)) continue;
       return { hexes, ports: placeDocks(g, rnd) };
     }
     throw new Error("no board");
   }
 
   /* ---------- a new game ---------- */
-  /* players: [{name, color}], opts: {board:'random'|'balanced', layout: id|'random', target, friendly} */
+  /* players: [{name, color}], opts: {board:'random'|'balanced', layout: id|'random', target, friendly, fair,
+     exp: {orders, omens, council, guilds}} (our own expansions, see exp.js) */
+  const X = () => root.HexExp;
   function newGame(players, opts, rand) {
     rand = rand || cryptoRand;
-    opts = Object.assign({ board: "random", layout: "classic", target: 10, friendly: false }, opts || {});
+    opts = Object.assign({ board: "random", layout: "classic", target: 10, friendly: false, fair: false }, opts || {});
+    const ex = opts.exp || {};
+    opts.exp = { orders: !!ex.orders, omens: !!ex.omens, council: !!ex.council, guilds: !!ex.guilds };
+    /* commissions add glory, so the game goes one further */
+    if (opts.exp.orders && !opts.targetSet) { opts.target = (opts.target | 0) + 1; opts.targetSet = true }
     const ids = Object.keys(LAYOUTS), n = players.length, big = n >= 5, fit = mapsFor(n);
     /* 5 or 6 players need a big island: a small map (or "random") becomes one of the big ones, and the other way round */
     const layout = fit.includes(opts.layout) ? opts.layout : LAYOUTS[opts.layout] ? (big ? "grand" : "classic") : fit[Math.floor(rand() * fit.length)];
     const g = geoOf(layout);
-    const board = makeBoard(opts.board === "balanced" ? rngFrom(20261203 + ids.indexOf(layout)) : rand, g);
+    const board = makeBoard(opts.board === "balanced" ? rngFrom(20261203 + ids.indexOf(layout)) : rand, g, !!opts.fair);
     const s = {
       v: 1, opts, n, layout, big,
-      players: players.map((p, i) => ({ seat: i, name: p.name, color: p.color, res: [0, 0, 0, 0, 0], dev: [], knights: 0, left: { road: SUPPLY.road, stall: SUPPLY.stall, city: SUPPLY.city } })),
+      players: players.map((p, i) => ({ seat: i, name: p.name, color: p.color, res: [0, 0, 0, 0, 0], dev: [], knights: 0, left: { road: SUPPLY.road, stall: SUPPLY.stall, city: SUPPLY.city },
+        ovp: 0, ch: null, sig: false, free: { stall: 0, city: 0, coast: 0, ore: 0 }, rt: -1, gr: -1 })),
       hexes: board.hexes, ports: board.ports,
       robber: board.hexes.findIndex(h => h.t === "desert"),
       vert: g.verts.map(() => null),          /* {p, city} */
@@ -165,9 +182,21 @@
       sbp: null,                              /* 5-6 players: the special building phase between turns */
       phase: "setup", turn: 0, turnNo: 0, setup: { step: 0, order: [...Array(n).keys(), ...[...Array(n).keys()].reverse()], need: "stall", last: -1 },
       dice: null, discard: {}, steal: [], devPlayed: false, freeRoads: 0, afterRobber: "main",
-      longest: { p: -1, len: 0 }, army: { p: -1, n: 0 }, trade: null, tradeId: 0, winner: -1, log: [["map", layout]]
+      longest: { p: -1, len: 0 }, army: { p: -1, n: 0 }, trade: null, tradeId: 0, winner: -1, log: [["map", layout]],
+      /* expansions */
+      orders: null, ordered: false, omen: null, laws: [], lawDeck: null, propose: null, vote: null, voteId: 0, seven: false, draft: null, reroll: null
     };
     s.turn = s.setup.order[0];
+    const E = opts.exp;
+    if (E.orders) { const d = shuffle(X().orderDeck(), rand); s.orders = { deck: d, row: d.splice(0, 3) } }
+    if (E.omens) s.omen = { deck: shuffle(X().omenDeck(), rand), cur: null, next: null, round: 0 };
+    if (E.council) s.lawDeck = shuffle(Object.keys(X().LAWS), rand);
+    if (E.guilds) {
+      /* the draft: n + 2 characters face up (at most all 8), last seat picks first; then the usual setup */
+      const offer = shuffle(X().ROSTER.slice(), rand).slice(0, Math.min(X().ROSTER.length, n + 2));
+      s.draft = { offer, order: [...Array(n).keys()].reverse(), i: 0 };
+      s.phase = "draft"; s.turn = s.draft.order[0];
+    }
     return s;
   }
 
@@ -176,11 +205,31 @@
   const has = (r, c) => c.every((v, i) => r[i] >= v);
   const pay = (s, p, c) => { for (let i = 0; i < RES; i++) { s.players[p].res[i] -= c[i]; s.bank[i] += c[i] } };
   const vpPublic = (s, p) => {
-    let v = 0;
+    let v = s.players[p].ovp || 0;
     s.vert.forEach(b => { if (b && b.p === p) v += b.city ? 2 : 1 });
     if (s.longest.p === p) v += 2; if (s.army.p === p) v += 2;
     return v;
   };
+  /* ---------- expansion hooks: one place for every rule an omen, a law or a character can change ---------- */
+  const lawOn = (s, id) => s.laws.includes(id);
+  const omenIs = (s, id, r) => !!(s.omen && s.omen.cur && s.omen.cur.id === id && (r == null || s.omen.cur.r === r));
+  const isCh = (s, p, c) => s.players[p].ch === c;
+  /* what a build costs this player right now (the first road of a turn can be cheaper) */
+  function costOf(s, p, kind) {
+    const c = COST[kind].slice(), me = s.players[p];
+    const less = (r, n) => { c[r] = Math.max(0, c[r] - n) };
+    if (kind === "road") {
+      if (lawOn(s, "code")) c[1]++;
+      if (me.rt !== s.turnNo) { if (omenIs(s, "tailwind")) less(1, 1); if (isCh(s, p, "surveyor")) less(0, 1) }
+    }
+    if (kind === "stall" && lawOn(s, "homestead")) less(2, 1);
+    if (kind === "city") { if (omenIs(s, "boom")) less(4, 1); if (isCh(s, p, "smith")) less(3, 1); if (me.free.ore) c[3] = 0 }
+    if (kind === "dev") { if (omenIs(s, "fair")) less(2, 1); if (lawOn(s, "luxury")) c[4]++; if (isCh(s, p, "scholar")) less(2, 1) }
+    return c;
+  }
+  const costs = (s, p) => ({ road: costOf(s, p, "road"), stall: costOf(s, p, "stall"), city: costOf(s, p, "city"), dev: costOf(s, p, "dev") });
+  const handLimit = s => lawOn(s, "harvest") ? 9 : HAND_LIMIT;
+  const round = s => Math.floor(Math.max(0, s.turnNo - 1) / s.n);
   const vpTotal = (s, p) => vpPublic(s, p) + s.players[p].dev.filter(d => d.k === "vp").length;
   /* a corner is free for a building: empty, and no building on any neighbouring corner */
   const vertFree = (s, v) => !s.vert[v] && Gs(s).verts[v].adj.every(a => !s.vert[a]);
@@ -199,11 +248,17 @@
   function cityOk(s, p, v) { return s.vert[v] && s.vert[v].p === p && !s.vert[v].city }
   /* trade rates from docks */
   function rates(s, p) {
-    const r = [4, 4, 4, 4, 4];
+    const base = omenIs(s, "festival") || lawOn(s, "freeports") || isCh(s, p, "quartermaster") ? 3 : 4, nav = isCh(s, p, "quartermaster");
+    const r = [base, base, base, base, base];
     for (const pt of s.ports) {
       const e = Gs(s).edges[pt.e];
-      if ([e.a, e.b].some(v => s.vert[v] && s.vert[v].p === p)) { if (pt.type === -1) for (let i = 0; i < RES; i++) r[i] = Math.min(r[i], 3); else r[pt.type] = 2 }
+      if ([e.a, e.b].some(v => s.vert[v] && s.vert[v].p === p)) { if (pt.type === -1) for (let i = 0; i < RES; i++) r[i] = Math.min(r[i], nav ? 2 : 3); else r[pt.type] = 2 }
     }
+    /* the navigator's first bank trade of a turn is at most 3:1 */
+    if (isCh(s, p, "navigator") && s.players[p].bt !== s.turnNo) for (let i = 0; i < RES; i++) r[i] = Math.min(r[i], 3);
+    /* the quartermaster: 2:1 on whatever the bank has most of; its move: 2:1 on everything for the rest of the turn */
+    if (isCh(s, p, "quartermaster")) { const m = Math.max(...s.bank); if (m > 0) s.bank.forEach((n, i) => { if (n === m) r[i] = Math.min(r[i], 2) }) }
+    if (s.players[p].qt === s.turnNo) for (let i = 0; i < RES; i++) r[i] = Math.min(r[i], 2);
     return r;
   }
   /* the longest continuous road for a player (opponent buildings break it) */
@@ -227,22 +282,31 @@
     else s.longest = { p: -1, len: max };
     if (s.longest.p !== was) s.log.push(["longest", s.longest.p, was]);
   }
+  const riders = (s, p) => s.players[p].knights * (lawOn(s, "charter") ? 2 : 1);
   function updateArmy(s, p) {
-    const k = s.players[p].knights;
-    if (k >= 3 && k > s.army.n && s.army.p !== p) { const was = s.army.p; s.army = { p, n: k }; s.log.push(["army", p, was]) }
+    const k = riders(s, p);
+    if (k >= (isCh(s, p, "marshal") ? 2 : 3) && k > s.army.n && s.army.p !== p) { const was = s.army.p; s.army = { p, n: k }; s.log.push(["army", p, was]) }
     else if (s.army.p === p) s.army.n = k;
   }
   function checkWin(s) {
     const p = s.turn;
     if (s.phase !== "over" && s.phase !== "sbp" && vpTotal(s, p) >= s.opts.target) { s.phase = "over"; s.winner = p; s.log.push(["win", p, vpTotal(s, p)]) }
   }
-  function produce(s, roll) {
+  function produce(s, roll, roller) {
     const want = s.players.map(() => [0, 0, 0, 0, 0]);
     s.hexes.forEach((h, hi) => {
-      if (h.num !== roll || hi === s.robber) return;
+      if (h.num !== roll) return;
       const r = TRES[h.t];
-      for (const v of Gs(s).hexes[hi].v) { const b = s.vert[v]; if (b) want[b.p][r] += b.city ? 2 : 1 }
+      if (hi === s.robber) {
+        /* the shepherd still gets 1 from a blocked tile */
+        const got = new Set(); for (const v of Gs(s).hexes[hi].v) { const b = s.vert[v]; if (b && isCh(s, b.p, "shepherd") && !got.has(b.p)) { got.add(b.p); want[b.p][r] += 1 } }
+        return;
+      }
+      if (omenIs(s, "short", r)) return;
+      const mul = omenIs(s, "bumper", r) ? 2 : 1;
+      for (const v of Gs(s).hexes[hi].v) { const b = s.vert[v]; if (b) want[b.p][r] += (b.city ? 2 : 1) * mul }
     });
+    const before = s.players.map(q => total(q.res));
     for (let r = 0; r < RES; r++) {
       const takers = want.map((w, p) => w[r] ? p : -1).filter(p => p >= 0), need = takers.reduce((a, p) => a + want[p][r], 0);
       if (!need) continue;
@@ -250,15 +314,74 @@
       if (need > s.bank[r] && takers.length > 1) { s.log.push(["short", r]); continue }
       for (const p of takers) { const got = Math.min(want[p][r], s.bank[r]); s.bank[r] -= got; s.players[p].res[r] += got; if (got) s.log.push(["prod", p, r, got]) }
     }
+    /* the gambler: once per round, a roll that gives them nothing gives them 1 card (what the bank has most of) */
+    s.players.forEach((q, p) => {
+      if (q.ch !== "gambler" || p !== roller || total(q.res) > before[p]) return;
+      const r = s.bank.indexOf(Math.max(...s.bank)); if (!s.bank[r]) return;
+      s.bank[r]--; q.res[r]++; q.gr = round(s); s.log.push(["luck", p, r]);
+    });
   }
-  function nextTurn(s) {
-    s.turn = (s.turn + 1) % s.n; s.turnNo++; s.phase = "roll"; s.dice = null; s.devPlayed = false; s.trade = null; s.freeRoads = 0; s.sbp = null;
+  function nextTurn(s, rand) {
+    s.turn = (s.turn + 1) % s.n; s.turnNo++; s.phase = "roll"; s.dice = null; s.devPlayed = false; s.trade = null; s.freeRoads = 0; s.sbp = null; s.ordered = false; s.reroll = null;
+    if (s.turn === 0) omenStep(s, rand);   /* a new round: the forecast comes true */
     checkWin(s);   /* points built in the special building phase count from your own turn */
+  }
+  /* ---------- Omens: the forecast becomes this round's omen, and a new forecast is drawn ---------- */
+  function omenStep(s, rand) {
+    const O = s.omen; if (!O) return;
+    rand = rand || cryptoRand;
+    const draw = () => { if (!O.deck.length) O.deck = shuffle(X().omenDeck(), rand); return O.deck.pop() };
+    O.cur = O.next || draw(); O.next = draw(); O.round++;
+    s.log.push(["omen", O.cur.id, O.cur.r == null ? -1 : O.cur.r]);
+    if (O.cur.id === "migration") { const d = s.hexes.findIndex(h => h.t === "desert"); if (d >= 0 && d !== s.robber) { s.robber = d; s.log.push(["robber", -1, d]) } }
+    if (O.cur.id === "tax") {
+      const counts = s.players.map(q => total(q.res)), poor = counts.indexOf(Math.min(...counts));
+      s.players.forEach((q, p) => { if (p !== poor && counts[p] >= 8) { const bag = q.res.flatMap((c, i) => Array(c).fill(i)), r = bag[Math.floor(rand() * bag.length)]; q.res[r]--; s.players[poor].res[r]++; s.log.push(["tax", p, poor]) } });
+    }
+  }
+  /* ---------- after the robber: back to the turn, or (the Council) the roller puts a law to the vote ---------- */
+  function robberDone(s, rand) {
+    s.phase = s.afterRobber;
+    if (!s.seven) return;
+    s.seven = false;
+    if (!s.lawDeck || s.afterRobber !== "main") return;
+    rand = rand || cryptoRand;
+    let pool = s.lawDeck.filter(l => !s.laws.includes(l));
+    if (pool.length < 2) { s.lawDeck = shuffle(Object.keys(X().LAWS), rand); pool = s.lawDeck.filter(l => !s.laws.includes(l)) }
+    s.propose = { opts: pool.slice(0, 2) }; s.phase = "propose";
+  }
+  function resolveVote(s) {
+    const V = s.vote; let yes = 0, no = 0;
+    for (const k of Object.keys(V.votes)) { const b = V.votes[k]; if (b.side === "yes") yes += b.n; else no += b.n }
+    const pass = yes > no; let out = null;
+    s.lawDeck = s.lawDeck.filter(l => l !== V.law);
+    if (pass) { s.laws.push(V.law); if (s.laws.length > 2) { out = s.laws.shift(); s.lawDeck.push(out) } }
+    else s.lawDeck.push(V.law);
+    s.lastVote = { law: V.law, yes, no, pass, out, who: Object.assign({}, V.votes) };
+    s.log.push(["law", V.law, yes, no, pass ? 1 : 0, out]);
+    s.vote = null; s.phase = "main";
+    if (pass && V.law === "curfew") s.trade = null;
+    s.players.forEach((_, p) => updateArmy(s, p));
+  }
+  const coastal = (s, v) => Gs(s).verts[v].edges.some(e => Gs(s).edges[e].hexes.length === 1);
+  /* a commission's condition */
+  function orderOk(s, p, o) {
+    const me = s.players[p];
+    if (o.cond === "fewest" && vpPublic(s, p) > Math.min(...s.players.map((_, q) => vpPublic(s, q)))) return "Only for whoever has the least glory.";
+    if (o.cond === "nocity" && s.vert.some(b => b && b.p === p && b.city)) return "Only before your first city.";
+    if (o.cond === "dock" && !s.ports.some(pt => { const e = Gs(s).edges[pt.e]; return [e.a, e.b].some(v => s.vert[v] && s.vert[v].p === p) })) return "Only with a dock.";
+    if (o.rw === "vp" && me.ovp >= 2) return "You already have 2 glory from orders.";
+    if (o.rw === "dev" && !s.deck.length) return "The deck is empty.";
+    if (o.rw === "stall" && !me.left.stall) return "You have no buildings left.";
+    if (o.rw === "city" && (!me.left.city || !s.vert.some(b => b && b.p === p && !b.city))) return "You need a building to upgrade.";
+    if (o.rw === "roads" && !me.left.road) return "You have no roads left.";
+    return "";
   }
   /* 5-6 players: after a turn ends, everyone else in turn may build (roads, buildings, cards) but not trade or play cards */
   const building = s => s.phase === "main" || s.phase === "sbp";
   function robberTargets(s) {
     let opts = s.hexes.map((_, i) => i).filter(i => i !== s.robber);
+    if (lawOn(s, "farmland")) { const ok = opts.filter(i => s.hexes[i].num !== 6 && s.hexes[i].num !== 8); if (ok.length) opts = ok }
     if (s.opts.friendly) {
       const ok = opts.filter(i => !Gs(s).hexes[i].v.some(v => s.vert[v] && s.vert[v].p !== s.turn && vpPublic(s, s.vert[v].p) <= 2));
       if (ok.length) opts = ok;
@@ -267,7 +390,8 @@
   }
   function victims(s, h) {
     const set = new Set();
-    for (const v of Gs(s).hexes[h].v) { const b = s.vert[v]; if (b && b.p !== s.turn && total(s.players[b.p].res) > 0) set.add(b.p) }
+    if (lawOn(s, "amnesty")) return [];
+    for (const v of Gs(s).hexes[h].v) { const b = s.vert[v]; if (b && b.p !== s.turn && total(s.players[b.p].res) > 0 && !isCh(s, b.p, "shepherd")) set.add(b.p) }
     if (s.opts.friendly) for (const p of [...set]) if (vpPublic(s, p) <= 2) set.delete(p);
     return [...set];
   }
@@ -298,6 +422,7 @@
     const turnNo = s.turnNo, setupRoad = s.phase === "setup" && a && a.k === "road";
     const snap = a && UNDOABLE[a.k] && s.turn === p && !setupRoad ? JSON.stringify(Object.assign({}, s, { log: [], undo: null })) : null;
     const err = apply0(s, p, a, rand);
+    if (!err && a.k !== "roll" && a.k !== "sig" && a.k !== "vote" && a.k !== "accept" && a.k !== "decline") s.reroll = null;
     if (!err) {
       if (snap && s.phase !== "over" && s.turn === p && s.turnNo === turnNo) { const stack = s.undo && s.undo.p === p ? s.undo.stack : []; stack.push(snap); if (stack.length > 20) stack.shift(); s.undo = { p, stack } }
       else if (!a || (a.k !== "accept" && a.k !== "decline" && a.k !== "discard")) s.undo = null;
@@ -308,7 +433,22 @@
     rand = rand || cryptoRand;
     if (!a || typeof a.k !== "string") return "Unknown action.";
     if (s.phase === "over") return "The game is over.";
+    /* the host closes a vote that's taking too long: missing votes count as none */
+    if (a.k === "closevote") { if (p !== -1 || s.phase !== "vote" || !s.vote || a.id !== s.vote.id) return "No vote."; resolveVote(s); return "" }
+    if (!s.players[p]) return "Unknown player.";
     const me = s.players[p], mine = p === s.turn;
+    /* the Council: everyone votes at once, in secret, by spending cards (none is allowed) */
+    if (a.k === "vote") {
+      const V = s.vote;
+      if (s.phase !== "vote" || !V || a.id !== V.id) return "There's no vote on.";
+      if (V.votes[p]) return "You've already voted.";
+      if (a.side !== "yes" && a.side !== "no") return "Vote yes or no.";
+      if (!resArr(a.res) || !has(me.res, a.res)) return "You don't have those cards.";
+      pay(s, p, a.res); V.votes[p] = { side: a.side, n: total(a.res) };
+      s.log.push(["voted", p]);
+      if (Object.keys(V.votes).length === s.n) resolveVote(s);
+      return "";
+    }
 
     /* things anyone may do at any time */
     if (a.k === "discard") {
@@ -316,7 +456,7 @@
       if (s.phase !== "discard" || !need) return "Nothing to discard.";
       if (!resArr(a.res) || total(a.res) !== need || !has(me.res, a.res)) return `Discard exactly ${need} cards you have.`;
       pay(s, p, a.res); delete s.discard[p]; s.log.push(["discard", p, need]);
-      if (!Object.keys(s.discard).length) s.phase = "robber";
+      if (!Object.keys(s.discard).length) { if (s.calm) { s.calm = false; robberDone(s, rand) } else s.phase = "robber" }
       return "";
     }
     if (a.k === "accept" || a.k === "decline") {
@@ -329,6 +469,70 @@
     if (!mine) return "It's not your turn.";
 
     switch (a.k) {
+      case "pick": {                                      /* Guild Masters: draft a character */
+        const D = s.draft;
+        if (s.phase !== "draft" || !D) return "Not now.";
+        if (!D.offer.includes(a.c)) return "Pick one of the characters on offer.";
+        me.ch = a.c; D.offer = D.offer.filter(c => c !== a.c); s.log.push(["pick", p, a.c]);
+        if (++D.i < D.order.length) s.turn = D.order[D.i];
+        else { s.phase = "setup"; s.turn = s.setup.order[0] }
+        return "";
+      }
+      case "fulfil": {                                    /* Commissions */
+        if (!s.orders || s.phase !== "main") return "Not now.";
+        if (s.ordered) return "One order per turn.";
+        const o = s.orders.row[a.i];
+        if (!o) return "That order is gone.";
+        const why = orderOk(s, p, o); if (why) return why;
+        if (!has(me.res, o.cost)) return "You don't have the cards for that order.";
+        if (o.rw === "pick3") { if (!resArr(a.pick) || total(a.pick) !== 3) return "Pick 3 resources."; if (!has(s.bank, a.pick)) return "The bank doesn't have those." }
+        pay(s, p, o.cost); s.ordered = true;
+        s.orders.row[a.i] = s.orders.deck.pop() || null;
+        s.log.push(["order", p, o.rw, o.cost]);
+        if (o.rw === "vp") me.ovp++;
+        else if (o.rw === "pick3") for (let r = 0; r < RES; r++) { s.bank[r] -= a.pick[r]; me.res[r] += a.pick[r] }
+        else if (o.rw === "dev") me.dev.push({ k: s.deck.pop(), t: s.turnNo });
+        else if (o.rw === "stall") me.free.stall++;
+        else if (o.rw === "city") me.free.city++;
+        else if (o.rw === "roads") { s.freeRoads = Math.min(2, me.left.road); s.phase = "roads"; if (!Gs(s).edges.some((_, e) => roadOk(s, p, e))) { s.freeRoads = 0; s.phase = "main" } }
+        checkWin(s);
+        return "";
+      }
+      case "propose": {                                   /* the Council: the roller picks a law to vote on */
+        if (s.phase !== "propose" || !s.propose) return "Not now.";
+        const law = s.propose.opts[a.i]; if (!law) return "Pick one of the two laws.";
+        s.vote = { law, id: ++s.voteId, from: p, votes: {} }; s.propose = null; s.phase = "vote";
+        s.log.push(["propose", p, law]);
+        return "";
+      }
+      case "sig": {                                       /* Guild Masters: the once-per-game move */
+        if (!me.ch || me.sig) return "You've used your move.";
+        const c = me.ch;
+        if (c === "gambler") {
+          const R0 = s.reroll; if (!R0 || R0.p !== p || s.phase !== "main") return "Use it straight after rolling.";
+          s.players.forEach((q, i) => { q.res = R0.res[i].slice() }); s.bank = R0.bank.slice(); s.reroll = null; me.sig = true;
+          s.log.push(["sig", p, c]); s.phase = "roll";
+          return apply0(s, p, { k: "roll" }, rand);
+        }
+        if (s.phase !== "main") return "Use it during your turn, after rolling.";
+        if (c === "quartermaster") me.qt = s.turnNo;
+        else if (c === "surveyor") {
+          if (!me.left.road || !Gs(s).edges.some((_, e) => roadOk(s, p, e))) return "There's nowhere to build.";
+          s.freeRoads = Math.min(2, me.left.road); s.phase = "roads";
+        } else if (c === "shepherd") {
+          const d = s.hexes.findIndex(h => h.t === "desert"); if (d < 0 || d === s.robber) return "It's already home.";
+          s.robber = d; s.log.push(["robber", p, d]);
+        } else if (c === "scholar") { if (!s.deck.length) return "The deck is empty."; me.dev.push({ k: s.deck.pop(), t: s.turnNo }) }
+        else if (c === "smith") { if (!me.left.city || !s.vert.some(b => b && b.p === p && !b.city)) return "You need a building to upgrade."; me.free.ore = 1 }
+        else if (c === "navigator") { if (!me.left.stall || !Gs(s).verts.some((_, v) => vertFree(s, v) && coastal(s, v))) return "There's no free spot by the coast."; me.free.coast++ }
+        else if (c === "marshal") {
+          const mine0 = vpPublic(s, p), from = s.players.map((_, i) => i).filter(i => i !== p && vpPublic(s, i) > mine0 && total(s.players[i].res));
+          if (!from.length) return "Nobody has more glory and cards than you.";
+          for (const v of from) stealFrom(s, v, rand);
+        } else return "Unknown move.";
+        me.sig = true; s.log.push(["sig", p, c]); checkWin(s);
+        return "";
+      }
       case "place": {                                     /* setup: a building then a road */
         if (s.phase !== "setup" || s.setup.need !== "stall") return "Not now.";
         if (!Number.isInteger(a.v) || !Gs(s).verts[a.v] || !vertFree(s, a.v)) return "You can't build there.";
@@ -346,16 +550,16 @@
           if (!Number.isInteger(a.e) || !Gs(s).edges[a.e] || !roadOk(s, p, a.e, s.setup.last)) return "The bridge has to touch the building you just placed.";
           s.edge[a.e] = p; me.left.road--; s.log.push(["build", p, "road", a.e]);
           s.setup.step++; s.setup.need = "stall";
-          if (s.setup.step >= s.setup.order.length) { s.phase = "roll"; s.turn = 0; s.turnNo = 1 }
+          if (s.setup.step >= s.setup.order.length) { s.phase = "roll"; s.turn = 0; s.turnNo = 1; omenStep(s, rand) }
           else s.turn = s.setup.order[s.setup.step];
           return "";
         }
-        const free = s.phase === "roads" && s.freeRoads > 0;
+        const free = s.phase === "roads" && s.freeRoads > 0, rc = costOf(s, p, "road");
         if (!building(s) && !free) return "Not now.";
         if (!me.left.road) return "You're out of bridges.";
-        if (!free && !has(me.res, COST.road)) return "You need more resources.";
+        if (!free && !has(me.res, rc)) return "You need more resources.";
         if (!Number.isInteger(a.e) || !Gs(s).edges[a.e] || !roadOk(s, p, a.e)) return "You can't build there.";
-        if (!free) pay(s, p, COST.road);
+        if (!free) { pay(s, p, rc); me.rt = s.turnNo }
         s.edge[a.e] = p; me.left.road--; s.log.push(["build", p, "road", a.e]);
         if (free && (--s.freeRoads === 0 || !me.left.road || !Gs(s).edges.some((_, x) => roadOk(s, p, x)))) { s.freeRoads = 0; s.phase = "main" }
         updateLongest(s); checkWin(s);
@@ -364,26 +568,34 @@
       case "stall": {
         if (!building(s)) return "Not now.";
         if (!me.left.stall) return "You're out of buildings of that kind.";
-        if (!has(me.res, COST.stall)) return "You need more resources.";
-        if (!Number.isInteger(a.v) || !Gs(s).verts[a.v] || !stallOk(s, p, a.v)) return "You can't build there.";
-        pay(s, p, COST.stall); s.vert[a.v] = { p, city: false }; me.left.stall--;
+        if (!Number.isInteger(a.v) || !Gs(s).verts[a.v]) return "You can't build there.";
+        const sc = costOf(s, p, "stall"), normal = stallOk(s, p, a.v), coast = me.free.coast > 0 && vertFree(s, a.v) && coastal(s, a.v);
+        if (!normal && !coast) return "You can't build there.";
+        /* a free building (an order) can go anywhere you could normally build; the navigator's coast spot is paid for */
+        if (normal && me.free.stall > 0) me.free.stall--;
+        else if (!has(me.res, sc)) return "You need more resources.";
+        else { pay(s, p, sc); if (!normal) me.free.coast-- }
+        s.vert[a.v] = { p, city: false }; me.left.stall--;
         s.log.push(["build", p, "stall", a.v]); updateLongest(s); checkWin(s);
         return "";
       }
       case "city": {
         if (!building(s)) return "Not now.";
         if (!me.left.city) return "You're out of those.";
-        if (!has(me.res, COST.city)) return "You need more resources.";
+        const cc = costOf(s, p, "city");
+        if (!me.free.city && !has(me.res, cc)) return "You need more resources.";
         if (!Number.isInteger(a.v) || !Gs(s).verts[a.v] || !cityOk(s, p, a.v)) return "Upgrade one of your own buildings.";
-        pay(s, p, COST.city); s.vert[a.v].city = true; me.left.city--; me.left.stall++;
+        if (me.free.city) me.free.city--; else { pay(s, p, cc); if (me.free.ore) me.free.ore-- }
+        s.vert[a.v].city = true; me.left.city--; me.left.stall++;
         s.log.push(["build", p, "city", a.v]); checkWin(s);
         return "";
       }
       case "buy": {
         if (!building(s)) return "Not now.";
         if (!s.deck.length) return "The deck is empty.";
-        if (!has(me.res, COST.dev)) return "You need more resources.";
-        pay(s, p, COST.dev); const k = s.deck.pop(); me.dev.push({ k, t: s.turnNo });
+        const dc = costOf(s, p, "dev");
+        if (!has(me.res, dc)) return "You need more resources.";
+        pay(s, p, dc); const k = s.deck.pop(); me.dev.push({ k, t: s.turnNo });
         s.log.push(["buy", p, k]); checkWin(s);
         return "";
       }
@@ -392,10 +604,18 @@
         const d = [1 + Math.floor(rand() * 6), 1 + Math.floor(rand() * 6)], sum = d[0] + d[1];
         s.dice = d; s.log.push(["roll", p, d[0], d[1]]);
         if (sum === 7) {
+          s.seven = true; s.afterRobber = "main"; s.calm = omenIs(s, "calm");
+          if (lawOn(s, "tithe")) s.players.forEach((q, i) => { if (total(q.res) >= 5) { const bag = q.res.flatMap((c, r) => Array(c).fill(r)), r = bag[Math.floor(rand() * bag.length)]; q.res[r]--; s.bank[r]++; s.log.push(["tithe", i]) } });
           s.discard = {};
-          s.players.forEach((q, i) => { const t = total(q.res); if (t > HAND_LIMIT) s.discard[i] = Math.floor(t / 2) });
-          s.phase = Object.keys(s.discard).length ? "discard" : "robber"; s.afterRobber = "main";
-        } else { produce(s, sum); s.phase = "main" }
+          s.players.forEach((q, i) => { const t = total(q.res); if (t > handLimit(s)) s.discard[i] = Math.floor(t / 2) });
+          if (Object.keys(s.discard).length) s.phase = "discard";
+          else if (s.calm) { s.calm = false; robberDone(s, rand) }
+          else s.phase = "robber";
+        } else {
+          /* the gambler may roll again: remember the hands from before the payout */
+          if (isCh(s, p, "gambler") && !me.sig) s.reroll = { p, res: s.players.map(q => q.res.slice()), bank: s.bank.slice() };
+          produce(s, sum, p); s.phase = "main";
+        }
         return "";
       }
       case "robber": {
@@ -403,25 +623,28 @@
         if (!robberTargets(s).includes(a.h)) return "Pick another tile.";
         s.robber = a.h; s.log.push(["robber", p, a.h]);
         const vs = victims(s, a.h);
-        if (vs.length === 1) { stealFrom(s, vs[0], rand); s.phase = s.afterRobber }
+        if (vs.length === 1) { stealFrom(s, vs[0], rand); if (isCh(s, p, "marshal")) stealFrom(s, vs[0], rand); robberDone(s, rand) }
         else if (vs.length > 1) { s.steal = vs; s.phase = "steal" }
-        else s.phase = s.afterRobber;
+        else robberDone(s, rand);
         return "";
       }
       case "steal": {
         if (s.phase !== "steal" || !s.steal.includes(a.p)) return "Pick someone next to that tile.";
-        stealFrom(s, a.p, rand); s.steal = []; s.phase = s.afterRobber;
+        stealFrom(s, a.p, rand); if (isCh(s, p, "marshal")) stealFrom(s, a.p, rand); s.steal = []; robberDone(s, rand);
         return "";
       }
       case "play": {
         if (s.devPlayed) return "You've already played a card this turn.";
         if (s.phase !== "main" && !(s.phase === "roll" && a.card === "knight")) return "Not now.";
-        const i = me.dev.findIndex(d => d.k === a.card && d.k !== "vp" && d.t < s.turnNo);
+        const i = me.dev.findIndex(d => d.k === a.card && d.k !== "vp" && (d.t < s.turnNo || (d.k === "knight" && isCh(s, p, "marshal"))));
         if (i < 0) return "You can't play that card now (cards can't be played the turn you buy them).";
         if (a.card === "plenty") { if (!Number.isInteger(a.r1) || !Number.isInteger(a.r2) || a.r1 < 0 || a.r1 > 4 || a.r2 < 0 || a.r2 > 4) return "Pick two resources."; const need = [0, 0, 0, 0, 0]; need[a.r1]++; need[a.r2]++; if (!has(s.bank, need)) return "The bank doesn't have those." }
         if (a.card === "monopoly" && (!Number.isInteger(a.r) || a.r < 0 || a.r > 4)) return "Pick a resource.";
         me.dev.splice(i, 1); s.devPlayed = true; s.log.push(["play", p, a.card]);
-        if (a.card === "knight") { me.knights++; updateArmy(s, p); s.afterRobber = s.phase === "roll" ? "roll" : "main"; s.phase = "robber" }
+        if (a.card === "knight") {
+          me.knights++; updateArmy(s, p);
+ s.afterRobber = s.phase === "roll" ? "roll" : "main"; s.phase = "robber"
+        }
         else if (a.card === "roads") {
           s.freeRoads = Math.min(2, me.left.road); s.phase = s.freeRoads ? "roads" : "main";
           if (s.phase === "roads" && !Gs(s).edges.some((_, e) => roadOk(s, p, e))) { s.freeRoads = 0; s.phase = "main" }   /* nowhere to build */
@@ -437,12 +660,13 @@
         const rate = rates(s, p)[a.give];
         if (me.res[a.give] < rate) return `You need ${rate} of those.`;
         if (!s.bank[a.get]) return "The bank is out of that.";
-        me.res[a.give] -= rate; s.bank[a.give] += rate; s.bank[a.get]--; me.res[a.get]++;
+        me.res[a.give] -= rate; s.bank[a.give] += rate; s.bank[a.get]--; me.res[a.get]++; me.bt = s.turnNo;
         s.log.push(["bank", p, a.give, rate, a.get]);
         return "";
       }
       case "offer": {
         if (s.phase !== "main") return "Not now.";
+        if (lawOn(s, "curfew")) return "Curfew: no trading between players.";
         if (!resArr(a.give) || !resArr(a.want) || !total(a.give) || !total(a.want)) return "Offer something and ask for something.";
         if (a.give.some((g, i) => g && a.want[i])) return "Don't give and ask for the same thing.";
         if (!has(me.res, a.give)) return "You don't have that.";
@@ -467,14 +691,14 @@
           const order = [...Array(s.n - 1).keys()].map(k => (p + 1 + k) % s.n);
           s.sbp = { from: p, order, i: 0 }; s.trade = null; s.phase = "sbp"; s.turn = order[0];
           s.log.push(["sbp", s.turn]);
-        } else nextTurn(s);
+        } else nextTurn(s, rand);
         return "";
       }
       case "pass": {                                      /* done with the special building phase */
         if (s.phase !== "sbp") return "Not now.";
         const b = s.sbp; b.i++;
         if (b.i < b.order.length) { s.turn = b.order[b.i]; s.log.push(["sbp", s.turn]) }
-        else { s.turn = b.from; nextTurn(s) }
+        else { s.turn = b.from; nextTurn(s, rand) }
         return "";
       }
     }
@@ -492,10 +716,11 @@
       return out;
     }
     if (s.phase === "robber") { out.robber = robberTargets(s); return out }
-    if (s.phase === "roads" || (building(s) && has(me.res, COST.road) && me.left.road)) out.road = Gs(s).edges.map((_, e) => e).filter(e => roadOk(s, p, e));
+    if (s.phase === "roads" || (building(s) && has(me.res, costOf(s, p, "road")) && me.left.road)) out.road = Gs(s).edges.map((_, e) => e).filter(e => roadOk(s, p, e));
     if (building(s)) {
-      if (has(me.res, COST.stall) && me.left.stall) out.stall = Gs(s).verts.map((_, v) => v).filter(v => stallOk(s, p, v));
-      if (has(me.res, COST.city) && me.left.city) out.city = Gs(s).verts.map((_, v) => v).filter(v => cityOk(s, p, v));
+      if (me.left.stall && (me.free.stall || has(me.res, costOf(s, p, "stall")))) out.stall = Gs(s).verts.map((_, v) => v).filter(v => stallOk(s, p, v));
+      if (me.left.stall && me.free.coast && has(me.res, costOf(s, p, "stall"))) out.stall = [...new Set(out.stall.concat(Gs(s).verts.map((_, v) => v).filter(v => vertFree(s, v) && coastal(s, v))))];
+      if (me.left.city && (me.free.city || has(me.res, costOf(s, p, "city")))) out.city = Gs(s).verts.map((_, v) => v).filter(v => cityOk(s, p, v));
     }
     return out;
   }
@@ -507,14 +732,24 @@
       players: s.players.map((q, i) => ({
         seat: i, name: q.name, color: q.color, knights: q.knights, left: q.left,
         cards: total(q.res), devs: q.dev.length, vp: i === p || s.phase === "over" ? vpTotal(s, i) : vpPublic(s, i),
-        res: i === p ? q.res.slice() : null, dev: i === p || s.phase === "over" ? q.dev.map(d => ({ k: d.k, fresh: d.t >= s.turnNo })) : null
+        res: i === p ? q.res.slice() : null, dev: i === p || s.phase === "over" ? q.dev.map(d => ({ k: d.k, fresh: d.t >= s.turnNo && !(d.k === "knight" && q.ch === "marshal") })) : null,
+        ovp: q.ovp || 0, ch: q.ch, sig: !!q.sig, free: i === p ? Object.assign({}, q.free) : null
       })),
       hexes: s.hexes, ports: s.ports, robber: s.robber, vert: s.vert, edge: s.edge, bank: s.bank, deck: s.deck.length,
       phase: s.phase, turn: s.turn, turnNo: s.turnNo, setup: s.phase === "setup" ? { need: s.setup.need, last: s.setup.last, round: s.setup.step < s.n ? 1 : 2 } : null,
       big: !!s.big, sbp: s.sbp ? { from: s.sbp.from, left: s.sbp.order.length - s.sbp.i - 1 } : null,
       dice: s.dice, discard: s.discard, steal: s.steal, devPlayed: s.devPlayed, freeRoads: s.freeRoads,
       longest: s.longest, army: s.army, trade: s.trade, winner: s.winner,
-      rates: rates(s, p), legal: legal(s, p), canUndo: !!(s.undo && s.undo.p === p && s.turn === p && s.phase !== "over")
+      rates: rates(s, p), legal: legal(s, p), canUndo: !!(s.undo && s.undo.p === p && s.turn === p && s.phase !== "over"),
+      /* expansions */
+      exp: s.opts.exp || {}, target: s.opts.target, cost: costs(s, p), handLimit: handLimit(s),
+      orders: s.orders ? { row: s.orders.row, left: s.orders.deck.length, why: s.orders.row.map(o => o ? orderOk(s, p, o) : "") } : null, ordered: s.ordered,
+      omen: s.omen ? { cur: s.omen.cur, next: s.omen.next } : null,
+      laws: s.laws, propose: s.propose ? (p === s.turn ? s.propose : { waiting: true }) : null,
+      vote: s.vote ? { law: s.vote.law, id: s.vote.id, from: s.vote.from, voted: Object.keys(s.vote.votes).map(Number), mine: s.vote.votes[p] || null } : null,
+      lastVote: s.lastVote || null,
+      draft: s.phase === "draft" && s.draft ? { offer: s.draft.offer, order: s.draft.order, i: s.draft.i } : null,
+      canReroll: !!(s.reroll && s.reroll.p === p)
     };
   }
   /* log lines one player may see (a steal shows the card only to the two people involved) */
@@ -524,5 +759,5 @@
     return line;
   }
 
-  root.HexRules = { G, LAYOUTS, mapsFor, geo: geoOf, RES, COST, SUPPLY, DECK, DECK6, TRES, newGame, apply, view, viewLog, legal, vpTotal, vpPublic, longestRoad, rates };
+  root.HexRules = { G, LAYOUTS, mapsFor, geo: geoOf, RES, COST, SUPPLY, DECK, DECK6, TRES, PIPS, newGame, apply, view, viewLog, legal, vpTotal, vpPublic, longestRoad, rates, fairBoard, costOf, coastal };
 })(typeof window !== "undefined" ? window : globalThis);
