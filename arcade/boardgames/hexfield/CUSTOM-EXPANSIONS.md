@@ -186,6 +186,30 @@ Most of these need the same handful of rule hooks, so building one makes the nex
 - Don't combine: Omens with The Council beyond 2 active rule changes at once (too much to track); cap the
   total of omen + laws shown at 3.
 
+## Maps and balance (for the chosen four: Guild Masters, The Council, Commissions, Omens)
+
+Maps today are dealt at random; the only rule is that 6s and 8s never touch. Measured over 10,000 classic boards,
+a resource's share of production (pips) swings a lot: wood's fair share is 22%, but 1 board in 20 gives it under
+15.5%, and the worst boards give ore under 7%. About 1 board in 6 starves or floods some resource
+(below 60% or above 140% of its fair share), and on 1 in 15 a resource has no tile better than a 3 or an 11.
+The base game shrugs that off with 4:1 trades; these expansions put a price on single resources, so they make
+skewed boards matter more:
+
+| Expansion | Where the map bites | Fix |
+|---|---|---|
+| Commissions | an order asking 2 ore is dead on an ore-starved board | the fair-board rule below; plus every resource appears equally often across the order deck |
+| Omens | *Gold rush (ore)* or *Drought (grain)* swing hard if one player owns that resource | the fair-board rule; resource omens come as a set of five (one per resource), so none is favoured |
+| Guild Masters | Quartermaster / Smith depend on how much of a resource the map has; Navigator on the number of docks (9 on small maps, up to 11 on big ones) | draft **after** the map is shown and before placing, so players price the map in; bot simulation per layout size, tune per size if needed |
+| The Council | mostly map-neutral (*Protected farmland* moves the robber's targets, but on every map alike) | none |
+
+**Fair-board rule** (a lobby option, on by default whenever an expansion is on): every resource's share of
+production within ±25% of its share of tiles, and every resource has at least one tile on a 5, 6, 8 or 9. About
+a third of random boards pass on every layout we measured (classic, serpent, grand, reach), so the generator
+needs ~3 tries: instant. It's worth having in the base game too.
+
+**Glory target:** Commissions add up to 2 glory each, so games get shorter. Play to 11 with Commissions on;
+decide the final number with the bot simulation.
+
 ## What each theme calls them
 
 | | Sky Islands | Neon Sprawl | Planet Foundry | Gunsmoke Gulch |
