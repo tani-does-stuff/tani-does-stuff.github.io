@@ -175,10 +175,18 @@
   const HX = { theme: "sky", layout: "classic", board: "random", target: 10, friendly: false, fair: true, exp: { reaches: false, orders: false, omens: false, council: false, guilds: false } };
   const EXP_KEYS = ["reaches", "orders", "omens", "council", "guilds"];
   /* the expansion switches, named by the theme */
+  /* the expansions, in two tabs: small additions (rule modules) and full expansions (they bring their own maps,
+     and carry the same tag as their maps in the picker) */
+  const FULL = { reaches: "SEA" };
+  let hxExpTab = "small";
   function hxExpBoxes() {
     const t = HexThemes[HX.theme] || HexThemes.sky;
-    $("hxExp").innerHTML = EXP_KEYS.map(k => `<label><input type="checkbox" data-exp="${k}" ${HX.exp[k] ? "checked" : ""}><b>${esc(HexExp.expName(t, k))}</b><small>${esc(HexExp.words(HexExp.BLURB[k], t))}</small></label>`).join("");
+    const keys = EXP_KEYS.filter(k => (hxExpTab === "full") === !!FULL[k]);
+    const on = full => EXP_KEYS.filter(k => !!FULL[k] === full && HX.exp[k]).length;
+    $("hxExpTabs").innerHTML = [["small", "Small additions", false], ["full", "Full expansions", true]].map(([id, label, full]) => `<button type="button" role="tab" data-xtab="${id}" aria-pressed="${hxExpTab === id}" aria-selected="${hxExpTab === id}">${label}${on(full) ? `<small>${on(full)} on</small>` : ""}</button>`).join("");
+    $("hxExp").innerHTML = keys.map(k => `<label><input type="checkbox" data-exp="${k}" ${HX.exp[k] ? "checked" : ""}><b>${esc(HexExp.expName(t, k))}${FULL[k] ? `<span class="xtag">${FULL[k]}</span>` : ""}</b><small>${esc(HexExp.words(HexExp.BLURB[k], t))}</small></label>`).join("");
   }
+
   /* options from the host, checked before use */
   const cleanExp = e => Object.fromEntries(EXP_KEYS.map(k => [k, !!(e && e[k])]));
   $("hxTheme").innerHTML = Object.entries(HexThemes).map(([id, t]) => `<option value="${id}">${esc(t.name)}</option>`).join("");
@@ -237,7 +245,8 @@
   for (const [id, key, num] of [["hxBoard", "board", false], ["hxTarget", "target", true]]) $(id).onclick = e => { const b = e.target.closest("button"); if (!b) return; $(id).querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); HX[key] = num ? +b.dataset.v : b.dataset.v; lobbyOut() };
   $("hxFriendly").onchange = e => { HX.friendly = e.target.checked; lobbyOut() };
   $("hxFair").onchange = e => { HX.fair = e.target.checked; lobbyOut() };
-  $("hxExp").onchange = e => { const k = e.target.dataset.exp; if (k) { HX.exp[k] = e.target.checked; if (k === "reaches") { hxMapsFor(); hxPreview(HX, hxSeats) } lobbyOut() } };
+  $("hxExp").onchange = e => { const k = e.target.dataset.exp; if (k) { HX.exp[k] = e.target.checked; hxExpBoxes(); if (k === "reaches") { hxMapsFor(); hxPreview(HX, hxSeats) } lobbyOut() } };
+  $("hxExpTabs").onclick = e => { const b = e.target.closest("[data-xtab]"); if (!b) return; hxExpTab = b.dataset.xtab; hxExpBoxes() };
   /* Night Market draft: every player picks a faction card. The host's table checks a pick is free and allowed
      for this many players; seats that haven't picked get a random free faction when the game starts. */
   const NMD = { mine: null };

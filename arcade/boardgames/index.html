@@ -458,7 +458,9 @@ body.tvopen{overflow:hidden}
 .hxexp label{display:grid;grid-template-columns:auto 1fr;gap:4px 8px;align-items:start;border:3px solid #000;background:#fff6dc;padding:8px;cursor:pointer;box-shadow:2px 2px 0 #000}
 .hxexp label:has(input:checked){background:#fbe6a2}
 .hxexp input{width:18px;height:18px;margin:2px 0 0;accent-color:#c0392b}
-.hxexp b{font:400 14px "Archivo Black",sans-serif}.hxexp small{grid-column:2;font-size:12.5px;color:#5b4a35;line-height:1.35}
+.hxexp b{font:400 14px "Archivo Black",sans-serif}
+.xtabs{margin:0 0 8px}.xtabs button small{font:600 11px Archivo,sans-serif;opacity:.8;margin-left:4px}
+.xtag{display:inline-block;margin-left:6px;font:400 9px/1 "Archivo Black",sans-serif;background:#2a8fd8;color:#fff;border:1.5px solid #000;padding:2px 3px;vertical-align:2px}.hxexp small{grid-column:2;font-size:12.5px;color:#5b4a35;line-height:1.35}
 .gexp{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;margin-top:10px}
 .xcard{border:3px solid #000;background:#fff6dc;box-shadow:3px 3px 0 #000;font-size:13.5px;min-width:0}
 .xcard>h4{margin:0;padding:4px 8px;background:#1d140c;color:#f2c23a;font:400 13px "Archivo Black",sans-serif;display:flex;justify-content:space-between;gap:6px}
@@ -615,7 +617,8 @@ footer{max-width:1680px;margin:0 auto 30px;padding:0 max(2vw,12px);font-size:13p
           <label class="chk"><input type="checkbox" id="hxFriendly"> <span id="hxFriendlyL">Friendly gull: it can't target anyone with 2 glory or less</span></label>
           <label class="chk"><input type="checkbox" id="hxFair" checked> <span>Fair resources: every resource gets its share of good numbers (no starved or flooded resource)</span></label>
           <p class="note" style="margin:12px 0 4px">Expansions <small>(our own, mix any of them)</small></p>
-          <div class="hxexp" id="hxExp"></div>
+          <div class="seg xtabs" id="hxExpTabs" role="tablist" aria-label="Expansions"></div>
+          <div class="hxexp" id="hxExp" role="tabpanel"></div>
         </div>
         <div id="nmOpts" hidden>
           <h2 style="margin-top:6px">Pick your factions</h2>
