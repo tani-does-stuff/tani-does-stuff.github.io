@@ -33,7 +33,7 @@ h2{font:400 clamp(24px,3vw,32px)/1.1 "Archivo Black",sans-serif;margin:0 0 4px;l
 .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto;padding-top:6px}
 .tags span{border:2px solid #000;padding:1px 7px;font:600 12.5px Archivo,sans-serif;background:#fff;white-space:nowrap}
 .tags .sz{background:var(--ink);color:var(--card)}
-.s-casual h2{color:var(--gold)}.s-expert h2{color:var(--pink)}.s-arcade h2{color:var(--cyan)}.s-site h2{color:var(--jade)}
+.s-casual h2{color:var(--gold)}.s-expert h2{color:var(--pink)}.s-arcade h2{color:var(--cyan)}.s-site h2{color:var(--jade)}.s-tod h2{color:#ff9a6a}
 footer{color:#b8a888;font-size:14px}
 svg text{font-family:Archivo,sans-serif}
 </style>
@@ -41,13 +41,14 @@ svg text{font-family:Archivo,sans-serif}
 <header class="band"><div class="wrap">
 <h1>Arcade ideas sketchbook</h1>
 <p>Visual drafts of the strongest ideas from IDEAS.md: new board games for The Back Room, new arcade cabinets, and new stalls and features for the site. Every game is an original game in a genre, with its own name and look. Nothing here is built yet.</p>
-<nav><a href="#casual">Casual games</a><a href="#expert">Expert games</a><a href="#arcade">Arcade cabinets</a><a href="#site">The site</a></nav>
+<nav><a href="#casual">Casual games</a><a href="#expert">Expert games</a><a href="#arcade">Arcade cabinets</a><a href="#site">The site</a><a href="#tod">Time of day</a></nav>
 </div></header>
 
 <section class="band s-casual" id="casual"><div class="wrap"><h2>Casual board games</h2><p class="lede">Quick, chatty games for The Back Room's 3D bar: 10 to 20 minutes, 2 to 8 players.</p><div class="grid" data-set="casual"></div></div></section>
 <section class="band s-expert" id="expert"><div class="wrap"><h2>Expert board games</h2><p class="lede">Long strategy games with hidden information, engines and politics: 45 to 90 minutes.</p><div class="grid" data-set="expert"></div></div></section>
 <section class="band s-arcade" id="arcade"><div class="wrap"><h2>Arcade cabinets</h2><p class="lede">Candidates for the two empty cabinet slots, and more.</p><div class="grid" data-set="arcade"></div></div></section>
 <section class="band s-site" id="site"><div class="wrap"><h2>New stalls and site features</h2><p class="lede">Theming, UX and new stalls for the corridor itself.</p><div class="grid" data-set="site"></div></div></section>
+<section class="band s-tod" id="tod"><div class="wrap"><h2>Time of day, drafted further</h2><p class="lede">The corridor follows the visitor's local clock in six phases. Every stall stays open and readable in every phase: only light, fog and a few props change. The full plan is in ideas/TIME-OF-DAY.md.</p><div class="grid" data-set="tod"></div></div></section>
 <footer class="band"><div class="wrap">Drafted December 2026 for tani-does-stuff. Sizes: S an evening or two, M a few days, L a week or more.</div></footer>
 
 <script>
@@ -272,7 +273,78 @@ site: [
      o += R(14, 14, 64, 22, "#e3241b", `rx="4"`) + C(26, 25, 5, "#fff") + T(36, 30, "LIVE", "#fff", 12, `font-weight="700"`) + T(14, 54, "3 watching", "#9ad8f5", 11);
      o += R(14, 160, 292, 28, "#000", `opacity=".7"`) + P("M26 166 L40 174 L26 182 Z", "#fff6dc") + R(52, 172, 220, 4, "#444") + R(52, 172, 130, 4, "#f2c23a") + C(182, 174, 6, "#f2c23a", `stroke="#000"`) + VT(278, 180, "T18", "#fff6dc", 15);
      return o } }
-]};
+
+],tod: (() => {
+  /* the corridor in perspective: vanishing point (220, 92); pt() walks from a near point toward it */
+  const VX = 220, VY = 92, pt = (x, y, t) => [x + (VX - x) * t, y + (VY - y) * t];
+  const quad = (a, b, c, d, f, o) => `<polygon points="${[a, b, c, d].map(p => p.map(v => v.toFixed(1)).join(",")).join(" ")}" fill="${f}" ${o || ""}/>`;
+  const STALL = ["#d8321f", "#7a3aa8", "#1f7a4a", "#b8206a"];
+  function corridor(k) {
+    let o = R(0, 0, 320, 200, k.fog);
+    o += quad([0, 0], [320, 0], pt(320, 0, .82), pt(0, 0, .82), k.ceil);                       /* ceiling */
+    o += quad([0, 200], [320, 200], pt(320, 200, .82), pt(0, 200, .82), k.floor);               /* floor */
+    o += quad([0, 0], pt(0, 0, .82), pt(0, 200, .82), [0, 200], k.wallL);                        /* left wall */
+    o += quad([320, 0], pt(320, 0, .82), pt(320, 200, .82), [320, 200], k.wallR);                /* right wall */
+    /* skylights */
+    [[.05, .2], [.32, .44], [.56, .64]].forEach(([a, b]) => { o += quad(pt(120, 0, a), pt(250, 0, a), pt(250, 0, b), pt(120, 0, b), k.sky, `stroke="#000" stroke-width="1.5"`); if (k.skyGlow) o += quad(pt(120, 0, a), pt(250, 0, a), pt(250, 200, a + .25), pt(120, 200, a + .25), k.sky, `opacity=".12"`) });
+    /* left-wall shutters: how far down they are (0 = up, 1 = down) */
+    [[.0, .22], [.27, .46], [.5, .64]].forEach(([a, b], i) => { const down = (k.shut || [0, 0, 0])[i]; o += quad(pt(0, 30, a), pt(0, 30, b), pt(0, 190, b), pt(0, 190, a), "#2a2018");
+      if (down > 0) { o += quad(pt(0, 30, a), pt(0, 30, b), pt(0, 30 + 160 * down, b), pt(0, 30 + 160 * down, a), "#6a7074", `stroke="#000"`); for (let y = 0; y < 6 * down; y++) { const yy = 38 + y * 26; o += `<line x1="${pt(0, yy, a)[0].toFixed(1)}" y1="${pt(0, yy, a)[1].toFixed(1)}" x2="${pt(0, yy, b)[0].toFixed(1)}" y2="${pt(0, yy, b)[1].toFixed(1)}" stroke="#4a5054" stroke-width="2"/>` } } });
+    /* stalls on the right: counter, sign, and its lamp */
+    [[.0, .2], [.28, .44], [.52, .64], [.7, .78]].forEach(([a, b], i) => { const lit = Array.isArray(k.lamps) ? k.lamps[i] : k.lamps;
+      if (lit > 0) o += C(...pt(270, 110, (a + b) / 2), 46 * (1 - a) * lit, "#ffd890", `opacity="${(.28 * lit).toFixed(2)}"`);
+      o += quad(pt(320, 130, a), pt(320, 130, b), pt(320, 200, b), pt(320, 200, a), STALL[i], `stroke="#000"`);
+      o += quad(pt(250, 128, a), pt(320, 130, a), pt(320, 200, a), pt(250, 200, a), STALL[i], `stroke="#000" filter="brightness(.8)" opacity=".85"`);
+      o += quad(pt(320, 24, a), pt(320, 24, b), pt(320, 54, b), pt(320, 54, a), STALL[i], `stroke="#000" ${k.signs ? "" : `opacity=".55"`}`);
+    });
+    /* fog over everything far away */
+    o += `<defs><radialGradient id="fg${k.id}" cx="${VX / 320}" cy="${VY / 200}" r=".6"><stop offset="0" stop-color="${k.fog}" stop-opacity="${k.fogK}"/><stop offset="1" stop-color="${k.fog}" stop-opacity="0"/></radialGradient></defs>` + R(0, 0, 320, 200, `url(#fg${k.id})`);
+    return o;
+  }
+  const phase = (k, props, label, time) => corridor(k) + (props || "") + R(8, 170, 140, 24, "#000", `opacity=".6"`) + VT(14, 188, time, "#f2c23a", 18) + VT(74, 188, label, "#fff6dc", 15);
+  const crates = R(232, 160, 30, 26, "#c08a3a", `stroke="#000" stroke-width="2"`) + R(256, 150, 34, 36, "#a87830", `stroke="#000" stroke-width="2"`) + L(240, 160, 254, 186, "#6b4220", 2) + L(262, 150, 286, 186, "#6b4220", 2);
+  const steam = [0, 1, 2].map(i => P(`M${288 + i * 6} 120 q-6 -10 0 -20 q6 -10 0 -20`, "none", `stroke="#fff" stroke-width="3" opacity="${.5 - i * .12}"`)).join("");
+  const stools = [[90, 176], [130, 168]].map(([x, y]) => R(x - 2, y, 4, 22, "#555") + `<ellipse cx="${x}" cy="${y}" rx="14" ry="5" fill="#d8b84a" stroke="#000" stroke-width="1.5"/>`).join("");
+  const bulbs = [...Array(9)].map((_, i) => { const t = i * .09; const [x, y] = pt(40 + i * 30, 10, t); return C(x, y + Math.sin(i) * 3, 3.5 * (1 - t * .7), "#ffe08a") + C(x, y + Math.sin(i) * 3, 8 * (1 - t * .7), "#ffe08a", `opacity=".25"`) }).join("") + P("M10 8 Q120 20 220 70", "none", `stroke="#3a2a1a" stroke-width="1"`);
+  const cat = P("M262 132 q0 -16 14 -16 q8 0 12 6 l6 -6 l1 8 q6 8 -2 10 z", "#1d140c") + C(286, 122, 1.4, "#f2c23a") + P("M262 132 q-12 2 -10 -8", "none", `stroke="#1d140c" stroke-width="3"`) + VT(270, 108, "z", "#fff6dc", 14) + VT(280, 100, "z", "#fff6dc", 11);
+  const mop = R(70, 172, 26, 20, "#2a6aa0", `stroke="#000" stroke-width="2"`) + L(90, 110, 80, 172, "#c8a46a", 4) + P("M72 172 q8 -10 16 0", "#d8d0c0") + R(150, 120, 70, 26, "#fff6dc", `stroke="#000" stroke-width="2"`) + T(156, 132, "Closing up,", "#1d140c", 9, `font-weight="700"`) + T(156, 142, "but come on in", "#1d140c", 9);
+  const chalk = R(70, 120, 46, 56, "#1d2a22", `stroke="#6b4220" stroke-width="4"`) + T(76, 136, "LUNCH", "#fff6dc", 10, `font-weight="700"`) + L(76, 146, 108, 146, "#fff6dc", 1) + L(76, 156, 102, 156, "#fff6dc", 1);
+  const P_ = {
+    morning: { id: "m", fog: "#9fb4c0", fogK: .9, ceil: "#6a7a86", floor: "#7d8c84", wallL: "#8a96a0", wallR: "#7a8690", sky: "#d8eef8", skyGlow: 1, lamps: 0, signs: 1, shut: [.5, .4, .5] },
+    lunch: { id: "l", fog: "#d8d0b8", fogK: .7, ceil: "#8a7a62", floor: "#a8a28c", wallL: "#a89878", wallR: "#988868", sky: "#fff4d8", skyGlow: 1, lamps: .5, signs: 1, shut: [0, 0, 0] },
+    dusk: { id: "d", fog: "#4a2a3a", fogK: .85, ceil: "#3a2430", floor: "#5a4a48", wallL: "#4a3036", wallR: "#3e2a30", sky: "#ff9a6a", skyGlow: 1, lamps: [1, 1, .4, 0], signs: 1, shut: [0, 0, 0] },
+    evening: { id: "e", fog: "#0a120d", fogK: .95, ceil: "#1e2422", floor: "#3a4a42", wallL: "#2a3430", wallR: "#24302a", sky: "#101820", lamps: 1, signs: 1, shut: [.2, .1, .3] },
+    late: { id: "t", fog: "#05060a", fogK: .97, ceil: "#141820", floor: "#262e34", wallL: "#1c2228", wallR: "#181e24", sky: "#0a0e18", lamps: [.7, .5, .9, .4], signs: 1, shut: [1, .6, 1] },
+    closing: { id: "c", fog: "#030405", fogK: .98, ceil: "#0e1012", floor: "#1a1e20", wallL: "#121618", wallR: "#101416", sky: "#080a10", lamps: [1, 0, 0, 0], signs: 0, shut: [1, 1, 1] }
+  };
+  /* the 24-hour dial */
+  const dial = () => { let o = R(0, 0, 320, 200, "#120c08"); const cx = 104, cy = 104, r = 66;
+    const arc = (h1, h2, c) => { const a1 = (h1 / 24) * 2 * Math.PI - Math.PI / 2, a2 = (h2 / 24) * 2 * Math.PI - Math.PI / 2, big = (h2 - h1) > 12 ? 1 : 0; return P(`M${cx + r * Math.cos(a1)} ${cy + r * Math.sin(a1)} A${r} ${r} 0 ${big} 1 ${cx + r * Math.cos(a2)} ${cy + r * Math.sin(a2)}`, "none", `stroke="${c}" stroke-width="22"`) };
+    const ph = [[6, 11, "#9fb4c0", "Deliveries"], [11, 17, "#f5dd78", "Lunch rush"], [17, 20, "#ff9a6a", "Lights on"], [20, 24, "#2f6a4a", "Evening"], [0, 3, "#3a4a8a", "Last orders"], [3, 6, "#2a2a34", "Closing"]];
+    ph.forEach(([a, b, c]) => { o += arc(a, b, c) });
+    [0, 6, 12, 18].forEach(h => { const a = h / 24 * 2 * Math.PI - Math.PI / 2; o += VT(cx + (r + 20) * Math.cos(a) - 8, cy + (r + 20) * Math.sin(a) + 5, String(h).padStart(2, "0"), "#d8ccb0", 15) });
+    const ha = 21 / 24 * 2 * Math.PI - Math.PI / 2; o += L(cx, cy, cx + (r - 14) * Math.cos(ha), cy + (r - 14) * Math.sin(ha), "#fff6dc", 3) + C(cx, cy, 6, "#fff6dc") + VT(cx - 24, cy + 30, "21:00", "#f2c23a", 18);
+    ph.forEach(([a, b, c, n], i) => { o += R(206, 22 + i * 26, 14, 14, c, `stroke="#000"`) + T(226, 33 + i * 26, n, "#fff6dc", 11, `font-weight="600"`) });
+    return o };
+  /* the clock control in the dock */
+  const control = () => { let o = R(0, 0, 320, 200, "#0f0b08") + R(0, 150, 320, 50, "#1d140c") + R(14, 160, 44, 32, "#fff6dc", `stroke="#000" stroke-width="2"`) + T(26, 181, "◀", "#1d140c", 14) + R(64, 160, 150, 32, "#fff6dc", `stroke="#000" stroke-width="2"`) + T(74, 181, "Arcade · stall 6 of 8", "#1d140c", 11, `font-weight="700"`) + R(218, 160, 62, 32, "#f2c23a", `stroke="#000" stroke-width="3"`) + C(231, 176, 7, "none", `stroke="#1d140c" stroke-width="2"`) + L(231, 176, 231, 171, "#1d140c", 2) + VT(242, 182, "01:30", "#1d140c", 16) + R(286, 160, 28, 32, "#fff6dc", `stroke="#000" stroke-width="2"`) + T(294, 181, "▶", "#1d140c", 14);
+    o += R(118, 12, 190, 136, "#fff6dc", `stroke="#000" stroke-width="3"`) + C(170, 70, 40, "none", `stroke="#d8ccb0" stroke-width="10"`) + P("M170 30 A40 40 0 0 1 206 52", "none", `stroke="#3a4a8a" stroke-width="10"`) + C(196, 40, 7, "#f2c23a", `stroke="#000" stroke-width="2"`) + VT(152, 76, "01:30", "#1d140c", 18) + T(150, 92, "Last orders", "#5b4a35", 9);
+    o += R(218, 34, 22, 12, "#1f7a4a", `rx="6"`) + C(234, 40, 4, "#fff") + T(244, 44, "Follow clock", "#1d140c", 9, `font-weight="600"`) + R(218, 58, 22, 12, "#c8b892", `rx="6"`) + C(224, 64, 4, "#fff") + T(244, 68, "Keep it night", "#1d140c", 9, `font-weight="600"`) + T(218, 96, "Drag the dial", "#5b4a35", 9) + T(218, 108, "to preview a time.", "#5b4a35", 9) + P("M226 150 L234 140 L242 150 Z", "#fff6dc");
+    return o };
+  const xmas = () => corridor(P_.evening) + [...Array(12)].map((_, i) => { const t = i * .065, [x, y] = pt(20 + i * 24, 14, t); return C(x, y + Math.sin(i * 1.7) * 4, 3 * (1 - t * .7), ["#e3241b", "#00b894", "#f2c23a", "#5ce1f5"][i % 4]) }).join("") + [...Array(30)].map(() => C(rnd() * 320, rnd() * 160, 1.2, "#fff", `opacity=".7"`)).join("") + P("M84 186 l14 -40 l14 40 z", "#1f6a3a", `stroke="#000" stroke-width="2"`) + C(98, 144, 3, "#f2c23a") + R(8, 170, 140, 24, "#000", `opacity=".6"`) + VT(14, 188, "DEC", "#f2c23a", 18) + VT(54, 188, "+ December lights", "#fff6dc", 15);
+  return [
+    { n: "The day at a glance", d: "Six phases around the local clock. Dusk moves with the year: about 16:30 at midwinter and 21:30 at midsummer, worked out from the date alone, no location needed.", t: ["24-hour dial", "device clock only"], s: "S", pic: dial },
+    { n: "Deliveries · 06:00–11:00", d: "Cool light from new roof windows, crates and a sack trolley at the entrance, a steaming kettle, shutters halfway up. Every stall is open.", t: ["morning", "About says Good morning"], s: "S", pic: () => phase(P_.morning, crates + steam, "Deliveries", "07:30") },
+    { n: "Lunch rush · 11:00–dusk", d: "The brightest, plainest phase: warm daylight through the skylights, stools out, a chalkboard menu. What most daytime visitors will see.", t: ["daytime", "portfolio hours"], s: "S", pic: () => phase(P_.lunch, stools + chalk, "Lunch rush", "13:00") },
+    { n: "Lights on · dusk–20:00", d: "Orange-pink sky in the skylights. On arrival, the stall lamps switch on one by one down the corridor, once per visit.", t: ["dusk", "the signature moment"], s: "S", pic: () => phase(P_.dusk, bulbs, "Lights on", "17:40") },
+    { n: "Evening · 20:00–00:00", d: "Today's look, unchanged: dark green fog, warm stall lamps and the flickering tube light. Also used when the clock is unknown or Keep it night is on.", t: ["the default"], s: "S", pic: () => phase(P_.evening, "", "Evening", "21:00") },
+    { n: "Last orders · 00:00–03:00", d: "Lights lower and the fog closes in; the bar cat sleeps on a counter and the arcade stall glows brightest. About asks “Still up?”.", t: ["late night"], s: "S", pic: () => phase(P_.late, cat, "Last orders", "01:30") },
+    { n: "Closing time · 03:00–06:00", d: "Most lamps off, mop and bucket out, a “Closing up, but come on in” sign. The stall you're at always stays fully lit and follows you as you walk.", t: ["closing", "never closed to visitors"], s: "S", pic: () => phase(P_.closing, mop, "Closing time", "04:10") },
+    { n: "The clock in the dock", d: "A clock next to the stall directory shows the time and phase. Tap it for a dial to preview any time, or switch Follow my clock and Keep it night. ?time=0130 in a link does the same.", t: ["control", "saved on the device"], s: "M", pic: control },
+    { n: "Seasons on top", d: "A separate layer that works with any phase: December lights and snow, King's Day bunting, oliebollen on New Year's Eve. Planned after the phases.", t: ["later", "seasonal layer"], s: "M", pic: xmas }
+  ];
+})()
+};
 
 /* ---------- render ---------- */
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
