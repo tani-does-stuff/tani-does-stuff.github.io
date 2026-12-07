@@ -250,17 +250,21 @@ const CABINETS=[
   desc:"A board game bar in PSX 3D. Take a box off the shelf and host a private table: Hexfield (trade and build on sky islands) and Night Market (lanterns against alley cats) are ready to play."},
  {id:"rooftop",short:"Tag on the rooftops at night. IT has the flashlight; you have the shadows.",title:"Rooftop Tag",game:"Original game · 2 to 6 online",col:"#7d5fe0",href:"arcade/rooftop/",
   desc:"Tag across the night-market rooftops. IT has the flashlight, everyone else hides in the shadows, jumps the alleys and zips across the washing lines."},
- {id:"soon1",soon:true,col:"#3a2a1a"},{id:"soon2",soon:true,col:"#3a2a1a"}
+ {id:"doodle",short:"Draw it in 32 by 32 pixels while your friends guess. 2 to 8 online.",title:"Doodle Dash",game:"Original game · 2 to 8 online",col:"#ff7a45",href:"arcade/doodle/",
+  desc:"Draw-and-guess on a tiny 32 by 32 pixel canvas. Pick a word, draw it in 60 seconds, and score for every friend who gets it. English or Dutch words."},
+ {id:"soon2",soon:true,col:"#3a2a1a"}
 ];
 /* little screen pictures for the cabinet tiles */
 const CABICON={
  satisfactory:`<svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M14 3h4l1 4 3 1 3-2 3 3-2 3 1 3 4 1v4l-4 1-1 3 2 3-3 3-3-2-3 1-1 4h-4l-1-4-3-1-3 2-3-3 2-3-1-3-4-1v-4l4-1 1-3-2-3 3-3 3 2 3-1z"/><circle cx="16" cy="16" r="5" fill="#07110b"/></svg>`,
  volley:`<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="12" fill="none" stroke="currentColor" stroke-width="3"/><path d="M16 4c-3 6-3 14 0 24M5 12c7 2 15 0 22-6M6 22c6-5 15-6 22-2" fill="none" stroke="currentColor" stroke-width="2"/></svg>`,
  backroom:`<svg viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="9" width="14" height="14" rx="2" fill="currentColor" transform="rotate(-12 11 16)"/><rect x="15" y="7" width="13" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="2.5" transform="rotate(10 21 13)"/><circle cx="9" cy="14" r="1.6" fill="#07110b"/><circle cx="13" cy="19" r="1.6" fill="#07110b"/></svg>`,
+ doodle:`<svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M4 4h4v4H4zM8 8h4v4H8zM12 12h4v4h-4zM4 20h4v4H4zM8 24h8v4H8z"/><path d="M20 26l2-8 8-8 2 2-8 8z" fill="currentColor"/></svg>`,
  rooftop:`<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="24" cy="8" r="4" fill="currentColor"/><path d="M2 30V18h8v-4h8v6h5v-3h7v13z" fill="currentColor"/><path d="M12 13l-8-9" stroke="currentColor" stroke-width="1.5" opacity=".6"/></svg>`
 };
 /* the notice board: release notes for the site and the arcade, newest first (also shown as a count of unread notes) */
 const NEWS=[
+ {d:"2026-12-07",a:"Arcade",t:"Doodle Dash opens",x:"A new cabinet: draw the word on a 32 by 32 pixel canvas while your friends guess, 2 to 8 online, with English or Dutch words.",h:"arcade/doodle/"},
  {d:"2026-12-07",a:"Site",t:"The notice board goes up",x:"What's new on the site and in the arcade, pinned here with a date. Notes you haven't seen yet get a NEW sticker.",h:"#news"},
  {d:"2026-12-06",a:"Night Market",t:"The Night Tram Company joins the market",x:"A fifth faction: lay copper rails, run the tram on a timetable, and let anyone ride your line for a fare (or refuse them, once a round).",h:"arcade/boardgames/"},
  {d:"2026-12-06",a:"Hexfield",t:"Three new themes",x:"Neon Sprawl, Planet Foundry and Gunsmoke Gulch, each with its own 3D look, pieces and names, next to Sky Islands.",h:"arcade/boardgames/"},

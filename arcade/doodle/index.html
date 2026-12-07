@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Doodle Dash · tani-does-stuff arcade</title>
+<meta name="description" content="Doodle Dash: draw the word on a tiny 32 by 32 pixel canvas while your friends guess. 2 to 8 players online, English or Dutch words.">
+<link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="../../assets/favicon-32.png">
+<link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600&family=VT323&display=swap" rel="stylesheet">
+<style>
+/* The main site's night-market palette, warmed to a coral cabinet. One arcade cabinet: marquee, CRT screen, control deck. */
+:root{--bg:#0d0b0a;--ink:#1d140c;--board:#f6ecd0;--red:#d8321f;--mus:#f2c23a;--blu:#2a8fd8;--cab:#a8432a;--scr:#07110b;--ph:#d9f5c9;--dim:#a89a86;--txt:#efe9d8;--coral:#ff7a45;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg) radial-gradient(ellipse at 50% -10%,rgba(255,122,69,.18),transparent 60%);color:var(--txt);font:16px/1.5 Archivo,system-ui,sans-serif;min-height:100svh}
+a{color:inherit}
+button,input,select{font:inherit}
+[hidden]{display:none!important}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px max(3vw,16px)}
+.brand{font:400 clamp(16px,2vw,22px)/1 "Archivo Black",sans-serif;background:var(--mus);color:var(--ink);padding:8px 12px;transform:rotate(-1.5deg);text-decoration:none;white-space:nowrap;flex-shrink:0}
+.back{white-space:nowrap;flex-shrink:0;font-weight:600;text-decoration:none;border:2px solid var(--txt);padding:8px 12px;min-height:40px;display:inline-flex;align-items:center}
+.back:hover,.back:focus-visible{border-color:var(--mus);outline:none}
+@media(max-width:520px){.back .long{display:none}}
+.cab{max-width:1480px;margin:8px auto 40px;padding:0 max(2vw,12px)}
+.marquee{position:relative;background:var(--ink);border:6px solid #000;border-bottom:0;padding:16px 22px 14px;overflow:hidden;box-shadow:inset 0 0 0 3px var(--mus),0 0 50px rgba(255,122,69,.35)}
+.marquee::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(135deg,transparent 0 22px,rgba(255,122,69,.13) 22px 44px)}
+.marquee h1{position:relative;margin:0;font:400 clamp(30px,6vw,60px)/.95 "Archivo Black",sans-serif;color:var(--mus);letter-spacing:.03em;text-shadow:.05em .05em 0 var(--red),.1em .1em 0 #000}
+.marquee p{position:relative;margin:8px 0 0;font-weight:600;color:var(--board)}
+.body{background:var(--cab);border:6px solid #000;padding:14px;display:grid;gap:14px}
+@media(max-width:520px){.body{padding:8px;gap:8px}}
+@media(min-width:1100px){.body{grid-template-columns:minmax(0,1fr) clamp(340px,28vw,460px);align-items:start}.body>.screen{position:sticky;top:12px}}
+
+/* the screen: the pixel canvas and the guess feed */
+.screen{position:relative;background:var(--scr);border:12px solid #111;border-radius:16px;box-shadow:inset 0 0 40px rgba(0,0,0,.8),0 0 0 3px #000;padding:14px;display:grid;grid-template-columns:minmax(0,min(64svh,600px)) minmax(220px,1fr);gap:14px;color:var(--ph);font:400 18px/1.2 VT323,monospace}
+@media(max-width:760px){.screen{grid-template-columns:1fr;border-width:6px;border-radius:10px;padding:10px;gap:10px}}
+.top{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px}
+.word{font:400 clamp(22px,3.4vw,34px)/1 VT323,monospace;letter-spacing:.18em;color:#fff2b0;text-shadow:2px 2px 0 #000;overflow-wrap:anywhere}
+.word.draw{letter-spacing:.06em;color:var(--mus)}
+.clock{display:flex;align-items:center;gap:10px;font-size:22px}
+.clock b{font:400 clamp(22px,3vw,30px)/1 "Archivo Black",sans-serif;color:#fff2b0;min-width:2.2em;text-align:right}
+.clock b.low{color:#ff7a6a}
+.clock small{color:var(--dim)}
+.padw{position:relative;width:100%;aspect-ratio:1;margin:0 auto;align-self:start;border:4px solid #000;background:#fff6dc;box-shadow:0 0 0 3px #3a2a1a,0 0 24px rgba(255,242,176,.15);touch-action:none}
+
+.padw canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;display:block}
+.padw .gridl{position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(rgba(29,20,12,.08) 1px,transparent 1px),linear-gradient(90deg,rgba(29,20,12,.08) 1px,transparent 1px);background-size:calc(100%/32) calc(100%/32)}
+.padw.drawing{cursor:crosshair}
+.over{position:absolute;inset:0;display:grid;place-items:center;text-align:center;background:rgba(7,17,11,.86);padding:16px;color:var(--ph)}
+.over h2{margin:0 0 8px;font:400 clamp(20px,3.4vw,32px)/1.1 "Archivo Black",sans-serif;color:var(--mus);text-shadow:3px 3px 0 var(--red),5px 5px 0 #000}
+.over p{margin:0 0 10px;font-size:20px}
+.over .choices{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.over .choices button{font:400 18px "Archivo Black",sans-serif;background:var(--mus);color:var(--ink);border:3px solid #000;box-shadow:3px 3px 0 #000;padding:10px 16px;cursor:pointer}
+.over .choices button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.over table{border-collapse:collapse;margin:6px auto 0;font-size:20px}.over td{padding:2px 10px;text-align:left}.over td.p{color:#7aff9a;text-align:right}
+.side{display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:10px;min-height:0}
+.who{list-style:none;margin:0;padding:0;display:grid;gap:3px;font-size:19px}
+.who li{display:grid;grid-template-columns:14px 1fr auto;align-items:center;gap:8px;padding:2px 6px;border:2px solid transparent}
+.who li.drawer{border-color:var(--mus)}
+.who li.ok{background:rgba(122,255,154,.12)}
+.who i{width:12px;height:12px;border-radius:50%;border:2px solid #000}
+.who b{font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.who em{font-style:normal;color:#fff2b0}
+.feed{list-style:none;margin:0;padding:8px;border:2px solid #2c4a37;background:rgba(0,0,0,.25);overflow-y:auto;min-height:140px;max-height:min(46svh,420px);font-size:19px;display:flex;flex-direction:column;gap:2px}
+.feed li{overflow-wrap:anywhere}.feed .n{color:#fff2b0}.feed .ok{color:#7aff9a}.feed .sys{color:var(--dim)}.feed .close{color:#ffb070}.feed .priv{color:#9ad8f5}
+.guess{display:flex;gap:6px}
+.guess input{flex:1;border:3px solid #000;background:#fff6dc;color:var(--ink);font:600 16px Archivo,sans-serif;padding:8px 10px;min-height:46px}
+.guess input:disabled{opacity:.5}
+.guess button{border:3px solid #000;background:var(--mus);color:var(--ink);font:400 15px "Archivo Black",sans-serif;padding:0 14px;cursor:pointer;min-height:46px}
+
+/* the control deck */
+.deck{background:var(--board);color:var(--ink);border:4px solid #000;box-shadow:4px 4px 0 #000;padding:16px 18px}
+@media(max-width:520px){.deck{padding:12px}}
+.deck h2{margin:0 0 6px;font:400 20px/1.2 "Archivo Black",sans-serif}
+.deck p{margin:0 0 10px}
+.deck .note{font-size:14px;color:#5b4a35}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0}
+.btn{appearance:none;border:3px solid #000;background:var(--mus);color:var(--ink);font:400 16px "Archivo Black",sans-serif;padding:10px 16px;min-height:46px;cursor:pointer;box-shadow:3px 3px 0 #000;text-decoration:none;display:inline-flex;align-items:center;gap:8px}
+.btn.red{background:var(--red);color:#fff}.btn.blu{background:var(--blu);color:#fff}.btn.ghost{background:#fff6dc}
+.btn:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 #000}
+.btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #000}
+.btn:focus-visible{outline:3px solid var(--blu);outline-offset:2px}
+.btn[disabled]{opacity:.45;cursor:not-allowed;transform:none;box-shadow:3px 3px 0 #000}
+.big{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.big .btn{justify-content:center;min-height:60px}
+label.f{display:grid;gap:4px;font-weight:600;font-size:14px}
+input[type=text]{border:3px solid #000;background:#fff;color:var(--ink);padding:9px 10px;min-height:46px;width:100%}
+input[type=text]:focus{outline:3px solid var(--blu);outline-offset:1px}
+.seg{display:inline-flex;border:3px solid #000;box-shadow:3px 3px 0 #000;flex-wrap:wrap}
+.seg button{border:0;background:#fff6dc;color:var(--ink);font:400 15px "Archivo Black",sans-serif;padding:9px 14px;min-height:44px;cursor:pointer}
+.seg button+button{border-left:3px solid #000}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--mus)}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:8px 0}
+.opts p{margin:0 0 4px}
+.code{font:400 clamp(30px,7vw,46px)/1 VT323,monospace;letter-spacing:.12em;background:var(--scr);color:var(--ph);border:3px solid #000;padding:8px 14px;display:inline-block}
+.plist{list-style:none;margin:8px 0 0;padding:0}
+.plist li{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:2px dotted #c8b892}
+.plist .dot{width:14px;height:14px;border-radius:50%;border:2px solid #000;flex-shrink:0}
+.plist span{flex:1}.plist small{color:#5b4a35}
+.x{border:2px solid #000;background:#fff;color:var(--red);font:600 14px Archivo,sans-serif;min-height:36px;padding:0 10px;cursor:pointer}
+.msg{font-weight:600;min-height:1.5em}.msg.err{color:#a01e10}.msg.ok{color:#1f5a3a}
+.chk{display:flex;gap:8px;align-items:center;font-weight:600;min-height:40px}
+.chk input{width:20px;height:20px;accent-color:var(--red)}
+.tips{margin:10px 0 0;padding-left:20px}.tips li{margin:4px 0}
+
+/* drawing tools */
+.tools{display:grid;gap:10px}
+.screen>.tools{background:var(--board);color:var(--ink);border:3px solid #000;padding:10px}
+.pal{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px}
+.pal button{aspect-ratio:1;border:3px solid #000;cursor:pointer;min-height:34px;box-shadow:2px 2px 0 #000}
+.pal button[aria-pressed=true]{outline:4px solid var(--blu);outline-offset:1px;transform:translate(-1px,-1px)}
+.tl{display:flex;flex-wrap:wrap;gap:8px}
+.tl button{border:3px solid #000;background:#fff6dc;color:var(--ink);font:400 14px "Archivo Black",sans-serif;padding:8px 12px;min-height:44px;cursor:pointer;box-shadow:2px 2px 0 #000}
+.tl button[aria-pressed=true]{background:var(--ink);color:var(--mus)}
+.tl button:disabled{opacity:.4;cursor:not-allowed}
+kbd{display:inline-block;min-width:1.6em;text-align:center;border:2px solid #000;border-bottom-width:4px;background:#fff;padding:0 4px;font:600 12px/1.5 Archivo,sans-serif}
+dialog{border:4px solid #000;background:var(--board);color:var(--ink);box-shadow:6px 6px 0 #000;padding:18px;max-width:min(420px,92vw)}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+dialog h2{margin:0 0 8px;font:400 22px "Archivo Black",sans-serif}
+footer{max-width:1480px;margin:0 auto 30px;padding:0 max(2vw,12px);font-size:13px;color:var(--dim)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+</head>
+<body>
+<header class="bar">
+  <a class="brand" href="../../#about">TANI DOES STUFF</a>
+  <a class="back" href="../../#arcade" aria-label="Back to the arcade">←<span class="long">&nbsp;Back to the</span>&nbsp;arcade</a>
+</header>
+<div class="cab">
+  <div class="marquee"><h1>DOODLE DASH</h1><p>Draw it in 32 by 32 pixels · everyone else guesses · 2 to 8 players</p></div>
+  <div class="body">
+    <div class="screen" id="screen">
+      <div class="top">
+        <div class="word" id="word" aria-live="polite">DOODLE DASH</div>
+        <div class="clock"><small id="roundL"></small><b id="clock">--</b></div>
+      </div>
+      <div class="padw" id="padw">
+        <canvas id="pad" width="32" height="32" aria-label="The drawing"></canvas>
+        <div class="gridl" id="gridl"></div>
+        <div class="over" id="over" hidden></div>
+      </div>
+      <div class="side">
+        <ul class="who" id="who"></ul>
+        <ul class="feed" id="feed" aria-live="polite" aria-label="Guesses and chat"></ul>
+        <form class="guess" id="guessF"><label class="sr" for="guessIn">Your guess</label><input id="guessIn" maxlength="40" autocomplete="off" placeholder="Type a guess…" disabled><button type="submit" id="guessB" disabled>Guess</button></form>
+      </div>
+    </div>
+    <div class="deck" id="deck">
+      <section class="panel" id="pMenu">
+        <h2>Insert coin</h2>
+        <p>One player draws the word on a tiny 32 by 32 pixel canvas; everyone else types guesses. Guess fast for more points. The drawer scores for every player who gets it.</p>
+        <div class="row"><label class="f" style="flex:1;min-width:200px">Your name<input type="text" id="name" maxlength="14" autocomplete="nickname" placeholder="Player"></label>
+          <label class="chk" style="align-self:end"><input type="checkbox" id="mute"> Sound off</label></div>
+        <div class="big">
+          <button class="btn red" data-go="pHost">Host a game</button>
+          <button class="btn blu" data-go="pJoin">Join with a code</button>
+          <button class="btn" id="practice">Practice pad</button>
+          <button class="btn ghost" data-go="pHow">How to play</button>
+        </div>
+      </section>
+      <section class="panel" id="pHow" hidden>
+        <h2>How to play</h2>
+        <ul class="tips">
+          <li><b>Draw:</b> when it's your turn, pick one of three words, then draw it in 60 seconds. Click or drag on the canvas; on a phone, drag with your finger.</li>
+          <li><b>Tools:</b> 16 colours, pen, thick pen, eraser and fill. <kbd>Z</kbd> undo, <kbd>B</kbd> pen, <kbd>E</kbd> eraser, <kbd>F</kbd> fill.</li>
+          <li><b>Guess:</b> type in the box. A close guess shows only to you. After a while, letters of the word are revealed.</li>
+          <li><b>Points:</b> a right guess scores 50 to 150 (faster is more); the drawer scores 25 for every player who gets it.</li>
+          <li><b>Rounds:</b> everyone draws once per round. Most points after the last round wins.</li>
+          <li><b>Safe rooms:</b> nobody joins without the host pressing Allow. Names and guesses are only ever shown as plain text.</li>
+        </ul>
+        <div class="row"><button class="btn ghost" data-go="pMenu">Back</button></div>
+      </section>
+      <section class="panel" id="pHost" hidden>
+        <h2>Your room</h2>
+        <p class="note">Send this code to your friends. You allow each person who asks to join.</p>
+        <div class="row"><span class="code" id="code">····-····</span><button class="btn ghost" id="copy">Copy invite link</button></div>
+        <p class="msg" id="hostMsg" role="status"></p>
+        <div class="opts">
+          <div><p class="note">Rounds</p><div class="seg" id="oRounds"><button data-v="2" aria-pressed="false">2</button><button data-v="3" aria-pressed="true">3</button><button data-v="4" aria-pressed="false">4</button></div></div>
+          <div><p class="note">Drawing time</p><div class="seg" id="oTime"><button data-v="45" aria-pressed="false">45 s</button><button data-v="60" aria-pressed="true">60 s</button><button data-v="80" aria-pressed="false">80 s</button></div></div>
+          <div><p class="note">Words</p><div class="seg" id="oLang"><button data-v="en" aria-pressed="true">English</button><button data-v="nl" aria-pressed="false">Nederlands</button><button data-v="mix" aria-pressed="false">Both</button></div></div>
+        </div>
+        <p class="note" style="margin:10px 0 0">At the table (<span id="pCount">1</span> of 8)</p>
+        <ul class="plist" id="plist"></ul>
+        <div class="row"><button class="btn" id="start" disabled>▶︎ Start</button><button class="btn ghost" id="closeRoom">Close the room</button></div>
+        <p class="note" id="startNote">You need at least 2 players.</p>
+      </section>
+      <section class="panel" id="pJoin" hidden>
+        <h2>Join a room</h2>
+        <form class="row" id="joinF"><label class="f" style="flex:1;min-width:200px">Room code<input type="text" id="joinCode" maxlength="9" autocomplete="off" placeholder="ABCD-EFGH" style="text-transform:uppercase"></label><button class="btn blu" style="align-self:end">Join</button></form>
+        <p class="msg" id="joinMsg" role="status"></p>
+        <div class="row"><button class="btn ghost" data-go="pMenu">Back</button></div>
+      </section>
+      <section class="panel" id="pWait" hidden>
+        <h2 id="waitH">Waiting for the host</h2>
+        <p id="waitP">The host has to allow you in.</p>
+        <ul class="plist" id="wlist"></ul>
+        <div class="row"><button class="btn ghost" id="leaveW">Leave</button></div>
+      </section>
+      <section class="panel" id="pPlay" hidden>
+        <div class="tools" id="tools" hidden>
+          <div class="pal" id="pal" role="group" aria-label="Colours"></div>
+          <div class="tl" role="group" aria-label="Tools">
+            <button data-tool="pen" aria-pressed="true">Pen</button><button data-tool="thick" aria-pressed="false">Thick</button><button data-tool="erase" aria-pressed="false">Eraser</button><button data-tool="fill" aria-pressed="false">Fill</button>
+            <button id="undo">Undo</button><button id="clear">Clear</button>
+          </div>
+        </div>
+        <p id="playP" class="note" style="margin:0"></p>
+        <div class="row" style="margin-bottom:0"><button class="btn ghost" id="leave">Leave game</button><button class="btn" id="newWord" hidden>New word</button></div>
+      </section>
+      <section class="panel" id="pMsg" hidden>
+        <h2 id="msgH">Disconnected</h2>
+        <p id="msgP"></p>
+        <div class="row"><button class="btn" data-go="pMenu">Back to the menu</button></div>
+      </section>
+    </div>
+  </div>
+</div>
+<dialog id="req" aria-labelledby="reqH">
+  <h2 id="reqH">Someone wants to join</h2>
+  <p><b id="reqName"></b> is asking to join your room.</p>
+  <p class="note">Only allow people you know. This request closes in 60 s.</p>
+  <div class="row"><button class="btn" id="reqYes">Allow</button><button class="btn red" id="reqNo">Decline</button></div>
+</dialog>
+<footer>Doodle Dash is an original game made for this site. Online play is peer to peer: <a href="https://peerjs.com/">PeerJS</a> (MIT) and its free server only introduce the players, then the game goes directly between them. Nothing is stored except your name, on your own device.</footer>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="../shared/net.js"></script>
+<script>NSNet.config({ prefix: "tds-doodle-", proto: 1 })</script>
+<script src="words.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
