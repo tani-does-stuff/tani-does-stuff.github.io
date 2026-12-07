@@ -383,7 +383,7 @@ const VIEWS={
    <i class="pin" aria-hidden="true"></i>${n.d>cut?`<span class="new">NEW</span>`:""}
    <p class="meta"><span class="tag" style="background:${NEWSCOL[n.a]||"#1d140c"}">${n.a}</span><time datetime="${n.d}">${fmt(n.d)}</time></p>
    <h3>${n.t}</h3><p>${n.x}</p>${n.h&&n.h!=="#news"?`<a href="${n.h}">${n.h.startsWith("#")?"Go to the stall":"Open it"} →</a>`:""}</article>`).join("")}</div>${nextLink(i)}</div>`},
- contact:i=>`<header><h2>Place an order</h2><p>Work, questions or just a hello.</p></header><div class="in"><form id="f" novalidate>
+ contact:i=>`<header><h2>Place an order</h2><p>Work, questions or just a hello.</p></header><div class="in"><form id="f" method="POST" action="${FORM_ENDPOINT}" novalidate>
   <label for="n">Name</label><input id="n" name="name" autocomplete="name" required>
   <label for="e">Email</label><input id="e" type="email" name="email" autocomplete="email" required>
   <label for="m">Message</label><textarea id="m" name="message" rows="5" required></textarea>
@@ -397,8 +397,9 @@ function bindForm(){
   if(!FORM_ENDPOINT){o.className="out ok";o.textContent="Preview mode: the form works, but no mail service is connected yet.";return}
   b.disabled=true;o.textContent="Sending…";
   try{const r=await fetch(FORM_ENDPOINT,{method:"POST",body:new FormData(f),headers:{Accept:"application/json"}});
-   if(!r.ok)throw 0;f.reset();o.className="out ok";o.textContent="Thanks! Your message is on its way.";}
-  catch(_){o.className="out err";o.textContent="That didn't go through. Try again in a moment.";}
+   if(!r.ok){let m="";try{const j=await r.json();m=(j.errors||[]).map(x=>x.message).join(" ")||j.error||""}catch(_){}throw new Error(m||("status "+r.status))}
+   f.reset();o.className="out ok";o.textContent="Thanks! Your message is on its way.";}
+  catch(err){o.className="out err";o.textContent="That didn't go through"+(err&&err.message?" ("+err.message+")":"")+". Try again in a moment.";}
   finally{b.disabled=false}});
 }
 /* ---------- time of day: the corridor follows the visitor's clock (plan: ideas/TIME-OF-DAY.md) ---------- */
