@@ -34,10 +34,20 @@
     hourglass: { n: "Hourglass", d: "Two wide halves pinched in the middle.", h: crow([5, 4, 3, 4, 5]) },
     serpent: { n: "Serpent", d: "A long winding island, two hexes wide.", h: rows(["xxxx....", "xxxxx...", "...xx...", "...xxx..", "....xxxx", "....xxxx"]) },
     coast: { n: "Long Coast", d: "A wide strip of land, three rows deep.", h: rows(["xxxxxxx", "xxxxxx", "xxxxxxx"]) },
+    horseshoe: { n: "Horseshoe", d: "A bay closed on three sides: two long arms reach out to sea.", h: rows(["xx...xx", "xx...xx", "xxx.xxx", ".xxxxx.", "..xxx.."]) },
+    crossroads: { n: "Crossroads", d: "A long strip crossed by a short one. The middle is the place to be.", h: rows(["...xx...", "...xx...", "xxxxxxxx", "...xxx..", "...xx...", "...xx..."]) },
+    butterfly: { n: "Butterfly", d: "Two wings joined by a narrow body.", h: rows(["x.....x", "xx...xx", "xxxxxxx", "xx...xx", "x.....x"]) },
+    arrowhead: { n: "Arrowhead", d: "A sharp point of land with two wings trailing behind.", h: rows(["xx......", "xxx.....", ".xxxxx..", "..xxxxx.", "xxx.....", "xx......"]) },
+    headland: { n: "Headland", d: "A round island with a thin cape reaching out to sea.", h: uniq([...disc([0, 0], 2).filter(h => !(h[0] === 2 && h[1] === -2) && !(h[0] === -2 && h[1] === 2)), [3, 0], [4, 0], [5, -1], [6, -1]]) },
+    archipelago: { n: "Archipelago", d: "Three small islands tied together by single land bridges.", h: uniq([...disc([0, 0], 1), ...disc([4, -1], 1), ...disc([-1, 4], 1), [2, 0], [3, -1], [0, 2], [0, 3]]) },
     /* big islands for 5 and 6 players (30 hexes) */
     grand: { n: "Grand Isle", d: "The round island, grown for 5 or 6 players.", h: crow([3, 4, 5, 6, 5, 4, 3]), big: true },
     ring: { n: "Great Ring", d: "A wide ring of land around an open middle, for 5 or 6 players.", h: disc([0, 0], 3).filter(h => hdist(h, [0, 0]) > 1), big: true },
-    reach: { n: "Long Reach", d: "Four long rows of land, for 5 or 6 players.", h: rows(["xxxxxxx", "xxxxxxxx", "xxxxxxx", "xxxxxxxx"]), big: true }
+    reach: { n: "Long Reach", d: "Four long rows of land, for 5 or 6 players.", h: rows(["xxxxxxx", "xxxxxxxx", "xxxxxxx", "xxxxxxxx"]), big: true },
+    chain: { n: "Island Chain", d: "Four islands linked by narrow land bridges, for 5 or 6 players.", h: uniq([...disc([0, 0], 1), ...disc([4, -1], 1), ...disc([-1, 4], 1), ...disc([3, 3], 1), [2, 0], [0, 2], [2, 2], [1, 2], [2, 1]]), big: true },
+    gcrescent: { n: "Great Crescent", d: "A huge moon of land around a deep bay, for 5 or 6 players.", h: disc([0, 0], 4).filter(h => hdist(h, [-2, 1]) > 2 && h[1] <= 3 && h[1] >= -3), big: true },
+    banks: { n: "Two Banks", d: "Two long banks of land with a river between, joined by two fords. For 5 or 6 players.", h: uniq(rows(["xxxxxxxx", "xxxxxxx.", "........", "xxxxxxxx", ".xxxxxxx"]).concat([[3, 2], [0, 2]])), big: true },
+    gbutterfly: { n: "Great Butterfly", d: "Two broad wings joined by a narrow body, for 5 or 6 players.", h: rows(["x.....x", "xx...xx", "xxx.xxx", "xxxxxxx", "xxx.xxx", "xx...xx", "x.....x"]), big: true }
   };
   /* which maps suit a number of players: the big ones need 5 or 6 */
   const mapsFor = n => Object.keys(LAYOUTS).filter(id => !!LAYOUTS[id].big === (n >= 5));
