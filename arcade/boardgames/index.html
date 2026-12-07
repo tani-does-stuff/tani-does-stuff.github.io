@@ -508,18 +508,19 @@ body.tvopen{overflow:hidden}
 .step button:disabled{opacity:.35;cursor:default}
 .build{border:3px solid #000;background:#fff6dc;padding:8px 10px;margin:4px 0 10px;display:grid;gap:6px}
 .build .gh small{font:600 12px Archivo,sans-serif;color:#5b4a35}
-.bm{display:grid;grid-template-columns:minmax(120px,44%) minmax(0,1fr) auto;align-items:center;gap:8px}
+.bm{display:grid;grid-template-columns:minmax(110px,40%) minmax(0,1fr);grid-template-rows:auto auto;align-items:center;gap:2px 10px}
+.bm>.btn{grid-row:1/3}.bm .bl{grid-column:2;font-size:11px}
 .bm .btn{justify-content:flex-start;text-align:left}
 .bm .btn{flex-wrap:wrap;row-gap:0}.bm .btn small{display:block;width:100%;font:600 11px Archivo,sans-serif;opacity:.8}
 .bc{display:flex;flex-wrap:wrap;gap:3px}
-.cc.ci{display:inline-flex;align-items:center;justify-content:center;gap:3px;min-width:26px;height:24px;padding:0 5px;font-size:13px;vertical-align:middle}
+.cc.ci{display:inline-flex;align-items:center;justify-content:center;gap:4px;width:44px;height:24px;padding:0;font-size:13px;vertical-align:middle;box-sizing:border-box}
 .cc.ci b{font:400 14px/1 "Archivo Black",sans-serif}.cc.ci .ri{font-size:13px;opacity:.85}
 .ri{font-style:normal}.rc{position:relative}.rc .ri{position:absolute;top:5px;left:7px;font-size:14px;opacity:.7}
 .tcard .ri{position:absolute;top:6px;left:7px;font-size:12px;color:#1d140c;opacity:.7}
 .cc{flex:none;border:2px solid #000;font:600 11px/1.3 Archivo,sans-serif;color:var(--ink);padding:0 4px;white-space:nowrap}
 .bl{font:600 12px Archivo,sans-serif;color:#5b4a35;white-space:nowrap}
 .bm.ok .bl::before{content:"✓ can afford · ";color:#1f5a3a}
-@media(max-width:520px){.bm{grid-template-columns:1fr auto}.bm .bc{grid-column:1/-1;order:3}}
+@media(max-width:520px){.bm{grid-template-columns:minmax(100px,38%) minmax(0,1fr)}}
 .step b{min-width:16px;text-align:center}
 .step i{width:10px;height:10px;border:1px solid #000;display:inline-block}
 .glogd{margin-top:10px}.glogd summary{cursor:pointer;font-weight:600}

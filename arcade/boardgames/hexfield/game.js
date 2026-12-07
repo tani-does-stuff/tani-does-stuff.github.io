@@ -76,7 +76,7 @@
     const RN = r => th.res[r].n;
     /* each resource's icon in this theme; chips show the count and icon, the full name is in the tooltip */
     const ICO = r => `<em class="ri fa-solid fa-${esc(th.res[r].i || "circle")}" aria-hidden="true"></em>`;
-    const chip = (r, n) => `<span class="cc ci" style="background:${th.res[r].c}" title="${n} ${esc(RN(r))}" role="img" aria-label="${n} ${esc(RN(r))}">${n > 1 ? `<b>${n}</b>` : ""}${ICO(r)}</span>`;
+    const chip = (r, n) => `<span class="cc ci" style="background:${th.res[r].c}" title="${n} ${esc(RN(r))}" role="img" aria-label="${n} ${esc(RN(r))}"><b>${n}</b>${ICO(r)}</span>`;
     const resList = arr => arr.map((n, r) => n ? `${n} ${RN(r)}` : "").filter(Boolean).join(", ");
     const tileName = h => th.tile[v.hexes[h].t].n + (v.hexes[h].num ? ` (${v.hexes[h].num})` : "");
     const act = a => { err = ""; o.send(a) };
@@ -352,7 +352,7 @@
       setHTML($("gStatus"), `${st}${sub || err ? `<small>${err ? `<b style="color:#a01e10">${esc(err)}</b> ` : ""}${sub}</small>` : ""}`);
       /* players */
       setHTML($("gPlayers"), v.players.map((p, i) => `<div class="gp${i === v.turn && v.phase !== "over" ? " turn" : ""}"><span class="dot" style="background:${esc(p.color)}"></span>
-        <span><b>${esc(p.name)}</b>${i === o.seat ? " (you)" : ""}<br><span class="st">${p.vp} ${th.vp} · ${p.cards} cards · ${p.devs} ${th.cards_}${p.knights ? ` · ${p.knights} ${th.cards.knight.n}s` : ""}</span>
+        <span><b>${esc(p.name)}</b>${i === o.seat ? " (you)" : ""}<br><span class="st">${p.vp} ${th.vp} · ${p.cards} card${p.cards === 1 ? "" : "s"} · ${p.devs} ${th.cards_}${p.knights ? ` · ${p.knights} ${th.cards.knight.n}s` : ""}</span>
         ${p.ch ? ` <span class="badge" title="${esc(W(X.ROLES[p.ch].p))}">${esc(charN(p.ch))}${p.sig ? "" : " ★"}</span>` : ""}${p.ovp ? ` <span class="badge">${p.ovp} from orders</span>` : ""}${p.ivp ? ` <span class="badge">+${p.ivp} islands</span>` : ""}${v.longest.p === i ? ` <span class="badge">${th.longest}</span>` : ""}${v.army.p === i ? ` <span class="badge">${th.army}</span>` : ""}${awayList.includes(i) ? ' <span class="badge">away</span>' : ""}</span></div>`).join(""));
       /* hand */
       setHTML($("gHand"), me.res.map((n, r) => `<div class="rc" style="background:${th.res[r].c}" title="${esc(RN(r))}: ${esc(th.res[r].d)}">${ICO(r)}<b>${n}</b>${esc(RN(r))}</div>`).join(""));
@@ -390,7 +390,7 @@
         ${freeNote ? `<p class="note" style="margin:0 0 6px"><b>Ready to use:</b> ${freeNote}</p>` : ""}
         ${row("road", cap(th.piece.road), C.road, me.left.road, R.SUPPLY.road, mainOk && L.road.length > 0, 'data-mode="road"')}
         ${row("stall", cap(th.piece.stall), C.stall, me.left.stall, R.SUPPLY.stall, mainOk && L.stall.length > 0, 'data-mode="stall"')}
-        ${row("city", cap(th.piece.city) + ` <small>(upgrades a ${esc(th.piece.stall)})</small>`, C.city, me.left.city, R.SUPPLY.city, mainOk && L.city.length > 0, 'data-mode="city"')}
+        ${row("city", cap(th.piece.city) + ` <small>(upgrades ${esc(an(th.piece.stall))})</small>`, C.city, me.left.city, R.SUPPLY.city, mainOk && L.city.length > 0, 'data-mode="city"')}
         ${v.sea ? row("ship", cap(SHIP) + ` <small>(on the ${esc((th.exp && th.exp.sea) || "sea")})</small>`, C.ship, me.left.ship, R.SUPPLY.ship, mainOk && (L.ship || []).length > 0, 'data-mode="ship"') : ""}
         ${row("dev", cap(th.card), C.dev, v.deck, 0, mainOk && has(me.res, C.dev) && v.deck > 0, 'data-x="buy"')}
         ${v.sea ? `<div class="bm"><button class="btn sm${mode === "move" ? "" : " ghost"}" data-mode="move" aria-pressed="${mode === "move"}" ${myTurn && v.phase === "main" && L.moves && Object.keys(L.moves).length ? "" : "disabled"}>Move ${esc(an(SHIP))}</button><span class="bc"><small>${v.shipMoved ? "moved this turn" : mode === "move" ? (moveFrom == null ? "click the one at the open end of a line" : "now click where it goes") : "once a turn: the one at the open end of a line"}</small></span><span class="bl"></span></div>` : ""}`);
