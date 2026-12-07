@@ -284,7 +284,9 @@
 
   window.HexBoard = {
     /* v: a HexRules view; th: a theme; hl: {verts, edges, hexes, color} to light up */
-    show(v, th) { theme = th; const key = JSON.stringify([th && th.name, v.layout, v.hexes, v.ports]); if (key !== built) { G = R.geo(v.layout || "classic"); root.scale.setScalar(S * (G.sea ? Math.min(1, 4.7 / G.w, 3.4 / G.d) : Math.min(1, 5.8 / G.w, 4.4 / G.d))); buildStatic(v); built = key } root.visible = true; layer.hidden = false },
+    show(v, th) { theme = th; const key = JSON.stringify([th && th.name, v.layout, v.hexes, v.ports]); if (key !== built) { G = R.geo(v.layout || "classic"); const f = G.sea ? Math.min(1, 4.7 / G.w, 3.4 / G.d) : Math.min(1, 5.8 / G.w, 4.4 / G.d); root.scale.setScalar(S * f);
+        /* the sharp labels shrink with the board (numbers on a big map shouldn't cover their tiles) */
+        layer.style.setProperty("--k", Math.max(.55, f).toFixed(3)); buildStatic(v); built = key } root.visible = true; layer.hidden = false },
     /* a preview of the island on the lobby table: no dice, no pieces, nothing to click */
     preview(v, th) { this.show(v, th); layer.hidden = true; buildPieces(v); buildMarks(null) },
     hide() { root.visible = false; layer.hidden = true; picks = []; marks.clear() },
