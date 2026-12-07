@@ -515,7 +515,7 @@ const amb=new T.AmbientLight(0x4d6a58,.65);S.add(amb);
 const tiles=X.tex([64,64],(x,w,h)=>{x.fillStyle="#7d8c84";x.fillRect(0,0,w,h);for(let i=0;i<4;i++)for(let j=0;j<4;j++){x.fillStyle=`hsl(150,${6+R()*6}%,${44+R()*10}%)`;x.fillRect(i*16+1,j*16+1,15,15)}for(let k=0;k<14;k++){x.fillStyle=`rgba(${70+R()*30|0},40,20,${.2+R()*.35})`;x.beginPath();x.ellipse(R()*w,R()*h,2+R()*9,1+R()*5,R()*3,0,7);x.fill()}},[3,30]);
 const shutter=X.tex([32,32],(x,w,h)=>{x.fillStyle="#5d6366";x.fillRect(0,0,w,h);for(let y=0;y<h;y+=3){x.fillStyle="#3d4244";x.fillRect(0,y,w,1)}x.fillStyle="rgba(120,40,20,.45)";x.fillRect(4,22,10,8)});
 const ceil=X.tex([32,32],(x,w,h)=>{x.fillStyle="#1e2422";x.fillRect(0,0,w,h);x.fillStyle="#141816";x.fillRect(0,15,w,2);x.fillRect(15,0,2,h)},[4,30]);
-const sign=s=>X.tex([128,32],(x,w,h)=>{x.fillStyle=s.col;x.fillRect(0,0,w,h);x.fillStyle="#fff6dc";x.font="900 15px Arial Black,Arial,sans-serif";x.fillText(s.sign,6,17);x.font="8px Arial";x.fillText(s.sub,6,27);x.fillStyle="#f2c23a";x.beginPath();x.arc(112,16,10,0,7);x.fill()});
+const sign=s=>X.tex([128,32],(x,w,h)=>{x.fillStyle=s.col;x.fillRect(0,0,w,h);x.fillStyle="#fff6dc";x.font="900 14px Arial Black,Arial,sans-serif";x.fillText(s.sign,18,17,92);x.font="8px Arial";x.fillText(s.sub,18,27,92);x.fillStyle="#f2c23a";x.beginPath();x.arc(117,16,7,0,7);x.fill()});
 const floor=new T.Mesh(new T.PlaneGeometry(6,120,6,60),X.mat({map:tiles}));floor.rotation.x=-Math.PI/2;floor.position.z=-50;S.add(floor);
 const top=new T.Mesh(new T.PlaneGeometry(6,120,4,40),X.mat({map:ceil}));top.rotation.x=Math.PI/2;top.position.set(0,3.6,-50);S.add(top);
 for(let z=4;z>-110;z-=3){const w=new T.Mesh(new T.PlaneGeometry(3,3.6),X.mat({map:shutter}));w.position.set(-3,1.8,z);w.rotation.y=Math.PI/2;S.add(w)}
@@ -535,8 +535,8 @@ const cabinet=(cb,x0,z,d)=>{const k=new T.Color(cb.col);d=d||-1;const ry=d<0?-Ma
 };
 STALLS.forEach((s,i)=>{const z=-i*9-2,c=new T.Color(s.col);
  if(s.id==="arcade"){CABINETS.forEach((cb,k)=>k<3?cabinet(cb,2.55,z+1.5-k*1.5,-1):cabinet(cb,-2.45,z-.5-(k-3)*1.5,1));
-  const sm=X.basic({map:sign(s)}),dk=X.mat({color:0x222222});
-  const sg=new T.Mesh(new T.BoxGeometry(.3,1,5),[sm,sm,dk,dk,dk,dk]);sg.position.set(2.6,3.05,z);sg.rotation.y=Math.PI;S.add(sg);signs.push(sg);
+  const sm=X.basic({map:sign(s)}),dk=X.basic({color:new T.Color(s.col).multiplyScalar(.55)});
+  const sg=new T.Mesh(new T.BoxGeometry(.3,1,5),[sm,sm,dk,dk,dk,dk]);sg.position.set(2.6,2.85,z);sg.rotation.y=Math.PI;S.add(sg);signs.push(sg);
   const l2=new T.PointLight(0x7d5fe0,1.4,6);l2.position.set(-1.4,2.4,z);S.add(l2);
   const l=new T.PointLight(0xff5ab0,1.9,7);l.position.set(1.4,2.4,z);S.add(l);neons.push({l:l2,b:1.4,i},{l,b:1.9,i});return}
  const counter=new T.Mesh(new T.BoxGeometry(1.4,1.1,5),X.mat({color:c.clone().multiplyScalar(.7)}));counter.position.set(2.5,.55,z);S.add(counter);
@@ -545,20 +545,20 @@ STALLS.forEach((s,i)=>{const z=-i*9-2,c=new T.Color(s.col);
   const cork=new T.Mesh(new T.BoxGeometry(.12,1.7,4.4),X.mat({color:0xc8955a}));cork.position.set(2.95,2.1,z);S.add(cork);
   const frame=new T.Mesh(new T.BoxGeometry(.1,1.86,4.56),X.mat({color:0x5a3a1e}));frame.position.set(3.0,2.1,z);S.add(frame);
   const paper=[0xfff6dc,0xfbe6a2,0xd8ecf6,0xfbd8e6,0xdcefd2];
-  for(let k=0;k<9;k++){const n=new T.Mesh(new T.PlaneGeometry(.62,.5),X.mat({color:paper[k%5]}));n.position.set(2.88,1.55+(k%3)*.5+(R()-.5)*.08,z-1.65+Math.floor(k/3)*1.15+(R()-.5)*.2);n.rotation.y=-Math.PI/2;n.rotation.x=(R()-.5)*.15;S.add(n);
-   const pin=new T.Mesh(new T.SphereGeometry(.035,6,4),X.basic({color:0xc0392b}));pin.position.set(2.86,n.position.y+.2,n.position.z);S.add(pin)}
-  const sm=X.basic({map:sign(s)}),dk=X.mat({color:0x222222});
-  const sg=new T.Mesh(new T.BoxGeometry(.3,1,5),[sm,sm,dk,dk,dk,dk]);sg.position.set(2.6,3.05,z);sg.rotation.y=Math.PI;S.add(sg);signs.push(sg);
+  for(let k=0;k<9;k++){const n=new T.Mesh(new T.PlaneGeometry(.62,.5),X.mat({color:paper[k%5]}));n.position.set(2.82,1.55+(k%3)*.5+(R()-.5)*.08,z-1.65+Math.floor(k/3)*1.15+(R()-.5)*.2);n.rotation.y=-Math.PI/2;n.rotation.x=(R()-.5)*.15;S.add(n);
+   const pin=new T.Mesh(new T.SphereGeometry(.035,6,4),X.basic({color:0xc0392b}));pin.position.set(2.79,n.position.y+.2,n.position.z);S.add(pin)}
+  const sm=X.basic({map:sign(s)}),dk=X.basic({color:new T.Color(s.col).multiplyScalar(.55)});
+  const sg=new T.Mesh(new T.BoxGeometry(.3,1,5),[sm,sm,dk,dk,dk,dk]);sg.position.set(2.6,2.85,z);sg.rotation.y=Math.PI;S.add(sg);signs.push(sg);
   const l=new T.PointLight(0xffe0a0,1.7,7);l.position.set(1.6,2.4,z);S.add(l);lamps.push({l,i});return}
  const shelf=new T.Mesh(new T.BoxGeometry(.3,2,5),X.mat({color:0x3a2a1e}));shelf.position.set(2.95,2,z);S.add(shelf);
  for(let k=0;k<8;k++){const b=new T.Mesh(new T.BoxGeometry(.35,.45,.35),X.mat({color:new T.Color().setHSL(R(),.6,.55)}));b.position.set(2.6,1.32,z-2+k*.55);S.add(b)}
- const sm=X.basic({map:sign(s)}),dk=X.mat({color:0x222222});
- const sg=new T.Mesh(new T.BoxGeometry(.3,1,5),[sm,sm,dk,dk,dk,dk]);sg.position.set(2.6,3.05,z);sg.rotation.y=Math.PI;S.add(sg);signs.push(sg);
+ const sm=X.basic({map:sign(s)}),dk=X.basic({color:new T.Color(s.col).multiplyScalar(.55)});
+ const sg=new T.Mesh(new T.BoxGeometry(.3,1,5),[sm,sm,dk,dk,dk,dk]);sg.position.set(2.6,2.85,z);sg.rotation.y=Math.PI;S.add(sg);signs.push(sg);
  const l=new T.PointLight(c.clone().lerp(new T.Color(0xffe0a0),.5),1.7,7);l.position.set(1.6,2.4,z);S.add(l);lamps.push({l,i});
 });
 /* the avatar as a poster on the first stall */
 new T.TextureLoader().load("assets/avatar.png",tx=>{tx.magFilter=tx.minFilter=T.NearestFilter;tx.generateMipmaps=false;
- const p=new T.Mesh(new T.PlaneGeometry(1.3,1.3),X.mat({map:tx}));p.position.set(2.79,2.05,-3.4);p.rotation.y=-Math.PI/2;S.add(p)});
+ const p=new T.Mesh(new T.PlaneGeometry(1.3,1.3),X.mat({map:tx}));p.position.set(2.72,2.05,-3.4);p.rotation.y=-Math.PI/2;S.add(p)});
 const stool=(x,z)=>{const t=new T.Mesh(new T.CylinderGeometry(.45,.45,.1,10),X.mat({color:0xd8b84a}));t.position.set(x,1,z);S.add(t);const p=new T.Mesh(new T.CylinderGeometry(.06,.06,1,6),X.mat({color:0x555555}));p.position.set(x,.5,z);S.add(p)};
 stool(-1.8,-6);stool(-1.6,-7.4);stool(-1.9,-24);
 
@@ -573,8 +573,8 @@ const P3={
  closing:{bg:0x030405,fog:0x030405,near:4,far:24,amb:0x2a3040,ai:.4,lamp:0,tube:0,sky:0x080a10,neon:.5}};
 /* skylights in the roof: they carry the time of day */
 const skyM=X.basic({color:P3.evening.sky});
-for(let z=-1;z>-LEN;z-=9){const w=new T.Mesh(new T.PlaneGeometry(1.8,2.6),skyM);w.rotation.x=Math.PI/2;w.position.set(0,3.58,z);S.add(w);
- const f=new T.Mesh(new T.BoxGeometry(2,.06,2.8),X.mat({color:0x1a1e1c}));f.position.set(0,3.62,z);S.add(f)}
+for(let z=-1;z>-LEN;z-=9){const w=new T.Mesh(new T.PlaneGeometry(1.8,2.6),skyM);w.rotation.x=Math.PI/2;w.position.set(0,3.44,z);S.add(w);
+ const f=new T.Mesh(new T.BoxGeometry(2.1,.06,2.9),X.mat({color:0x1a1e1c}));f.position.set(0,3.5,z);S.add(f)}
 /* props for each phase and each holiday, shown only then */
 const grp=()=>{const g=new T.Group();g.visible=false;S.add(g);return g};
 const box=(g,w,h,d,c,x,y,z,o)=>{const m=new T.Mesh(new T.BoxGeometry(w,h,d),X.mat(Object.assign({color:c},o||{})));m.position.set(x,y,z);g.add(m);return m};

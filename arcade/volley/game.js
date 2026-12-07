@@ -135,7 +135,10 @@
   /* sand and court */
   const sand = X.tex([64, 64], (x, w, h) => { x.fillStyle = "#b8925a"; x.fillRect(0, 0, w, h); for (let i = 0; i < 260; i++) { x.fillStyle = rnd() < .5 ? "#a3804c" : "#c9a66c"; x.fillRect(rnd() * w | 0, rnd() * h | 0, 2, 1) } }, [14, 9]);
   const ground = new T.Mesh(new T.PlaneGeometry(56, 36, 28, 18), X.mat({ map: sand })); ground.rotation.x = -Math.PI / 2; ground.position.z = -4; scene.add(ground);
-  const lineM = X.basic({ color: 0xf6ecd0 });
+  /* markings lying on the sand: a depth bias keeps them on top of it at low camera angles (the PSX snapping
+     shifts big ground triangles by a pixel, which is centimetres of depth when the court is seen edge-on) */
+  const DECAL = { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 };
+  const lineM = X.basic(Object.assign({ color: 0xf6ecd0 }, DECAL));
   const line = (w, d, x, z) => { const m = new T.Mesh(new T.BoxGeometry(w, .02, d), lineM); m.position.set(x, .01, z); scene.add(m) };
   line(16.1, .1, 0, C.HW); line(16.1, .1, 0, -C.HW); line(.1, 8.1, -C.HL, 0); line(.1, 8.1, C.HL, 0);
   /* sea, sky, stalls, lanterns */
@@ -149,7 +152,7 @@
     const c = STALL[(i + 6) % STALL.length], x = i * 3.6, z = -12;
     const body = new T.Mesh(new T.BoxGeometry(3, 2.4, 1.8), X.mat({ color: 0x2a1d12 })); body.position.set(x, 1.2, z); scene.add(body);
     const awn = new T.Mesh(new T.BoxGeometry(3.3, .18, 2.2), X.mat({ color: c })); awn.position.set(x, 2.6, z + .3); awn.rotation.x = .25; scene.add(awn);
-    const glow = new T.Mesh(new T.PlaneGeometry(2.4, 1.3), X.basic({ color: rnd() < .7 ? 0xffd27a : 0x3a463e })); glow.position.set(x, 1.3, z + .91); scene.add(glow);
+    const glow = new T.Mesh(new T.PlaneGeometry(2.4, 1.3), X.basic({ color: rnd() < .7 ? 0xffd27a : 0x3a463e })); glow.position.set(x, 1.3, z + .97); scene.add(glow);
   }
   const LAN = [0xd8321f, 0xf2c23a, 0xff8a3a, 0xb8206a];
   for (const [z, y0] of [[-7, 5.6], [-10, 6.2]]) for (let i = 0; i <= 30; i++) {
@@ -169,13 +172,13 @@
   /* ball, shadow, landing ring */
   const ballT = X.tex([32, 16], (x, w, h) => { x.fillStyle = "#fff6dc"; x.fillRect(0, 0, w, h); x.fillStyle = "#f2c23a"; x.fillRect(0, 5, w, 3); x.fillStyle = "#2a8fd8"; x.fillRect(0, 10, w, 2) });
   const ball = new T.Mesh(new T.IcosahedronGeometry(.17, 1), X.mat({ map: ballT })); scene.add(ball);
-  const shadowM = new T.MeshBasicMaterial({ color: 0, transparent: true, opacity: .35, depthWrite: false });
+  const shadowM = new T.MeshBasicMaterial(Object.assign({ color: 0, transparent: true, opacity: .35, depthWrite: false }, DECAL));
   const mkShadow = r => { const s = new T.Mesh(new T.CircleGeometry(r, 10), shadowM); s.rotation.x = -Math.PI / 2; s.position.y = .015; scene.add(s); return s };
   const ballSh = mkShadow(.18);
   /* landing marker: a target in the colour of the side it's coming down on, a ring that closes in as the
      ball arrives, a thin post up to the ball's height, and a dotted line along the rest of its flight */
   const mk = new T.Group(); scene.add(mk);
-  const flat = (geo, c, o) => { const m = new T.Mesh(geo, new T.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false, side: T.DoubleSide })); m.rotation.x = -Math.PI / 2; mk.add(m); return m };
+  const flat = (geo, c, o) => { const m = new T.Mesh(geo, new T.MeshBasicMaterial(Object.assign({ color: c, transparent: true, opacity: o, depthWrite: false, side: T.DoubleSide }, DECAL))); m.rotation.x = -Math.PI / 2; mk.add(m); return m };
   const mkFill = flat(new T.CircleGeometry(.5, 24), 0xffffff, .22), mkRing = flat(new T.RingGeometry(.44, .56, 28), 0xffffff, .95), mkDot = flat(new T.CircleGeometry(.11, 12), 0xffffff, 1);
   const mkTime = flat(new T.RingGeometry(.92, 1, 32), 0xffffff, .85);
   mk.position.y = .03;
@@ -185,15 +188,15 @@
   const TEAMC = [new T.Color(0xff6a50), new T.Color(0x6cc0ff)];
   /* my crosshair on the other half while I attack or serve */
   const cross = new T.Group(); scene.add(cross); cross.position.y = .04;
-  const cm = new T.MeshBasicMaterial({ color: 0xf2c23a, transparent: true, opacity: .95, depthWrite: false, side: T.DoubleSide });
+  const cm = new T.MeshBasicMaterial(Object.assign({ color: 0xf2c23a, transparent: true, opacity: .95, depthWrite: false, side: T.DoubleSide }, DECAL));
   const cring = new T.Mesh(new T.RingGeometry(.42, .54, 24), cm); cring.rotation.x = -Math.PI / 2; cross.add(cring);
   for (const [w, d] of [[1.5, .09], [.09, 1.5]]) { const bar = new T.Mesh(new T.PlaneGeometry(w, d), cm); bar.rotation.x = -Math.PI / 2; cross.add(bar) }
   /* an opponent winding up: a rough zone where they're aiming */
-  const zone = new T.Mesh(new T.CircleGeometry(1.4, 24), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .16, depthWrite: false, side: T.DoubleSide }));
+  const zone = new T.Mesh(new T.CircleGeometry(1.4, 24), new T.MeshBasicMaterial(Object.assign({ color: 0xffffff, transparent: true, opacity: .16, depthWrite: false, side: T.DoubleSide }, DECAL)));
   zone.rotation.x = -Math.PI / 2; zone.position.y = .025; scene.add(zone);
   /* where my pass (J) and set (K) would go */
   const prev = ["pass", "set"].map((k, i) => { const g = new T.Group(); scene.add(g); g.position.y = .035;
-    const m = new T.MeshBasicMaterial({ color: i ? 0xf2c23a : 0xf6ecd0, transparent: true, opacity: .8, depthWrite: false, side: T.DoubleSide });
+    const m = new T.MeshBasicMaterial(Object.assign({ color: i ? 0xf2c23a : 0xf6ecd0, transparent: true, opacity: .8, depthWrite: false, side: T.DoubleSide }, DECAL));
     const r = new T.Mesh(new T.RingGeometry(.2, .28, 16), m); r.rotation.x = -Math.PI / 2; g.add(r);
     const lab = (() => { const c = document.createElement("canvas"); c.width = 32; c.height = 32; const x = c.getContext("2d"); x.fillStyle = i ? "#f2c23a" : "#f6ecd0"; x.font = "bold 26px Archivo, Arial"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(i ? "K" : "J", 16, 17);
       const t = new T.CanvasTexture(c); t.magFilter = t.minFilter = T.NearestFilter; const s = new T.Sprite(new T.SpriteMaterial({ map: t, transparent: true, depthTest: false })); s.scale.set(.42, .42, 1); s.position.y = .45; s.renderOrder = 6; return s })();
