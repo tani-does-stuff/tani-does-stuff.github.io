@@ -158,10 +158,16 @@
     statics.clear(); tokens = []; spin = []; animFns = []; layer.textContent = ""; labels = [];
     useKit(theme);
     const sc = root.scale.x, top = TB.y + .0275;   /* the felt's top (bar3d: felt at TB.y - .015, .085 thick) */
-    H.floor = (top - root.position.y) / sc; H.edge = (TB.r - .03) / sc;
     const tile = theme.tile;
     const sw = G.w + 1.2, sd = G.d + 1.2;
-    kit.backdrop(statics, sw, sd);
+    /* the scenery under the board is built at the normal board size, whatever this board's scale: its layers
+       (and their gaps over the felt) stay as thick as they were designed, so a shrunken sea map doesn't make them
+       fight each other or the felt. It also floats 1.5 cm over the felt. */
+    const f = sc / S, bd = new T.Group(); bd.scale.setScalar(1 / f); statics.add(bd);
+    H.floor = (top + .015 - root.position.y) / S; H.edge = (TB.r - .03) / S;
+    kit.backdrop(bd, sw * f, sd * f);
+    /* the islands themselves use this board's own units (pylons and legs reach down to the felt) */
+    H.floor = (top - root.position.y) / sc; H.edge = (TB.r - .03) / sc;
     v.hexes.forEach((h, i) => {
       const g = G.hexes[i], isl = new T.Group(); isl.position.set(g.x, 0, g.z); statics.add(isl);
       if (h.t === "sea") { kit.sea(isl); return }
