@@ -74,6 +74,9 @@
     let lastTab = "players";      /* the trade window's last tab */
     const NAME = i => v.players[i].name + (i === o.seat ? " (you)" : "");
     const RN = r => th.res[r].n;
+    /* each resource's icon in this theme; chips show the count and icon, the full name is in the tooltip */
+    const ICO = r => `<em class="ri fa-solid fa-${esc(th.res[r].i || "circle")}" aria-hidden="true"></em>`;
+    const chip = (r, n) => `<span class="cc ci" style="background:${th.res[r].c}" title="${n} ${esc(RN(r))}" role="img" aria-label="${n} ${esc(RN(r))}">${n > 1 ? `<b>${n}</b>` : ""}${ICO(r)}</span>`;
     const resList = arr => arr.map((n, r) => n ? `${n} ${RN(r)}` : "").filter(Boolean).join(", ");
     const tileName = h => th.tile[v.hexes[h].t].n + (v.hexes[h].num ? ` (${v.hexes[h].num})` : "");
     const act = a => { err = ""; o.send(a) };
@@ -285,10 +288,10 @@
       }
       return null;
     }
-    const chipsOf = arr => arr.map((n, r) => n ? `<span class="cc" style="background:${th.res[r].c}">${n > 1 ? n + "× " : ""}${esc(RN(r))}</span>` : "").join(" ") || "nothing";
+    const chipsOf = arr => arr.map((n, r) => n ? chip(r, n) : "").join(" ") || "nothing";
     const step = (n, t) => `<p class="lbl"><b>${n}</b> ${t}</p>`;
     /* a resource as a little card: tap it. n: the number on it; tag: a small badge (a dock rate...) */
-    const tcard = (r, n, attrs, opts) => { opts = opts || {}; return `<button type="button" class="tcard${opts.on ? " on" : ""}${opts.dim ? " dim" : ""}" style="--c:${th.res[r].c}" ${attrs || ""} ${opts.off ? "disabled" : ""} title="${esc(RN(r))}">${n != null ? `<b>${n}</b>` : ""}<span${RN(r).length > 8 ? ' class="lg"' : ""}>${esc(RN(r))}</span>${opts.tag ? `<i>${opts.tag}</i>` : ""}</button>` };
+    const tcard = (r, n, attrs, opts) => { opts = opts || {}; return `<button type="button" class="tcard${opts.on ? " on" : ""}${opts.dim ? " dim" : ""}" style="--c:${th.res[r].c}" ${attrs || ""} ${opts.off ? "disabled" : ""} title="${esc(RN(r))}">${ICO(r)}${n != null ? `<b>${n}</b>` : ""}<span${RN(r).length > 8 ? ' class="lg"' : ""}>${esc(RN(r))}</span>${opts.tag ? `<i>${opts.tag}</i>` : ""}</button>` };
     /* a pile of cards for an offer: 2 Stone + 1 Feathers */
     const pile = (arr, rm) => arr.some(Boolean) ? arr.map((n, r) => n ? tcard(r, n, rm ? `data-${rm}="${r}"` : "", { tag: rm ? "×" : "" }) : "").join("") : `<span class="tempty">nothing yet</span>`;
 
@@ -352,7 +355,7 @@
         <span><b>${esc(p.name)}</b>${i === o.seat ? " (you)" : ""}<br><span class="st">${p.vp} ${th.vp} · ${p.cards} cards · ${p.devs} ${th.cards_}${p.knights ? ` · ${p.knights} ${th.cards.knight.n}s` : ""}</span>
         ${p.ch ? ` <span class="badge" title="${esc(W(X.ROLES[p.ch].p))}">${esc(charN(p.ch))}${p.sig ? "" : " ★"}</span>` : ""}${p.ovp ? ` <span class="badge">${p.ovp} from orders</span>` : ""}${p.ivp ? ` <span class="badge">+${p.ivp} islands</span>` : ""}${v.longest.p === i ? ` <span class="badge">${th.longest}</span>` : ""}${v.army.p === i ? ` <span class="badge">${th.army}</span>` : ""}${awayList.includes(i) ? ' <span class="badge">away</span>' : ""}</span></div>`).join(""));
       /* hand */
-      setHTML($("gHand"), me.res.map((n, r) => `<div class="rc" style="background:${th.res[r].c}" title="${esc(RN(r))}: ${esc(th.res[r].d)}"><b>${n}</b>${esc(RN(r))}</div>`).join(""));
+      setHTML($("gHand"), me.res.map((n, r) => `<div class="rc" style="background:${th.res[r].c}" title="${esc(RN(r))}: ${esc(th.res[r].d)}">${ICO(r)}<b>${n}</b>${esc(RN(r))}</div>`).join(""));
       /* wind cards */
       const canPlay = d => !d.fresh && d.k !== "vp" && !v.devPlayed && myTurn && (v.phase === "main" || (v.phase === "roll" && d.k === "knight"));
       /* each wind card: what it does, and why it can't be played yet if it can't */
@@ -375,7 +378,7 @@
       setHTML($("gActs"), A.join(""));
       /* the build menu is always open, so everyone can plan: costs, what you can afford, and pieces left */
       const L = v.legal, mainOk = myTurn && (v.phase === "main" || v.phase === "sbp");
-      const chips = c => c.map((n, r) => n ? `<span class="cc" style="background:${th.res[r].c}" title="${esc(RN(r))}">${n > 1 ? n + "×" : ""}${esc(RN(r))}</span>` : "").join("");
+      const chips = c => c.map((n, r) => n ? chip(r, n) : "").join("");
       const row = (key, label, cost, left, total, can, data) => {
         const afford = has(me.res, cost);
         return `<div class="bm${afford ? " ok" : ""}"><button class="btn sm${mode === key ? "" : " ghost"}" ${data} aria-pressed="${mode === key}" ${can ? "" : "disabled"}>${label}</button>

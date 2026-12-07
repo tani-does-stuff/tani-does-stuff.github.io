@@ -13,11 +13,11 @@
       name: "Sky Islands",
       blurb: "Islands drifting above the clouds, tied together with rope bridges.",
       res: [
-        { n: "Cloudwood", c: "#4f9a62", d: "timber from the cloud forests" },
-        { n: "Stone", c: "#e8834a", d: "blocks cut from quarry islands" },
-        { n: "Feathers", c: "#9ad8f5", d: "shed by the giant sky birds" },
-        { n: "Sky wheat", c: "#f5dd78", d: "grown on the windy terraces" },
-        { n: "Crystal", c: "#9c8ee0", d: "mined from the crystal peaks" }
+        { n: "Cloudwood", i: "tree", c: "#4f9a62", d: "timber from the cloud forests" },
+        { n: "Stone", i: "cube", c: "#e8834a", d: "blocks cut from quarry islands" },
+        { n: "Feathers", i: "feather", c: "#9ad8f5", d: "shed by the giant sky birds" },
+        { n: "Sky wheat", i: "wheat-awn", c: "#f5dd78", d: "grown on the windy terraces" },
+        { n: "Crystal", i: "gem", c: "#9c8ee0", d: "mined from the crystal peaks" }
       ],
       tile: {
         wood: { n: "Cloudwood forest", c: 0x2f8a3a }, brick: { n: "Stone quarry", c: 0xf25a14 }, wool: { n: "Feather nests", c: 0x3d9ccc },
@@ -48,11 +48,11 @@
       name: "Neon Sprawl",
       blurb: "A rain-soaked megacity at night. Wire up districts on pylons above the undercity, dodge the Corp Drone, and become a street legend.",
       res: [
-        { n: "Wire", c: "#ff8a3a", d: "stripped from the scrapyards" },
-        { n: "Concrete", c: "#a9a9b6", d: "broken out of old blocks" },
-        { n: "Data", c: "#5ce1f5", d: "skimmed off the server farms" },
-        { n: "Synth", c: "#dcf77a", d: "grown in the vat farms" },
-        { n: "Chips", c: "#d46ae8", d: "printed in the fab plants" }
+        { n: "Wire", i: "plug", c: "#ff8a3a", d: "stripped from the scrapyards" },
+        { n: "Concrete", i: "cubes", c: "#a9a9b6", d: "broken out of old blocks" },
+        { n: "Data", i: "database", c: "#5ce1f5", d: "skimmed off the server farms" },
+        { n: "Synth", i: "flask", c: "#dcf77a", d: "grown in the vat farms" },
+        { n: "Chips", i: "microchip", c: "#d46ae8", d: "printed in the fab plants" }
       ],
       tile: {
         wood: { n: "Scrapyard", c: 0x8a4a22 }, brick: { n: "Rubble blocks", c: 0x5c5c6a }, wool: { n: "Server farm", c: 0x1f5a78 },
@@ -179,11 +179,11 @@
       name: "Planet Foundry",
       blurb: "You've been dropped on an alien world with a quota to hit. Put miners on the resource nodes, run conveyor belts between outposts, build factories, and keep the Nest Crab off your production line.",
       res: [
-        { n: "Iron Ore", c: "#7f9fd6", d: "drilled out of iron nodes" },
-        { n: "Limestone", c: "#efe4c0", d: "cut from the pale quarries, for concrete" },
-        { n: "Copper Ore", c: "#e07a40", d: "drilled out of copper nodes, for wire" },
-        { n: "Biomass", c: "#c9ef7a", d: "chopped from the alien flora, for fuel" },
-        { n: "Quartz", c: "#f2a2e2", d: "cracked out of crystal caves" }
+        { n: "Iron Ore", i: "mountain", c: "#7f9fd6", d: "drilled out of iron nodes" },
+        { n: "Limestone", i: "cubes-stacked", c: "#efe4c0", d: "cut from the pale quarries, for concrete" },
+        { n: "Copper Ore", i: "coins", c: "#e07a40", d: "drilled out of copper nodes, for wire" },
+        { n: "Biomass", i: "seedling", c: "#c9ef7a", d: "chopped from the alien flora, for fuel" },
+        { n: "Quartz", i: "gem", c: "#f2a2e2", d: "cracked out of crystal caves" }
       ],
       tile: {
         wood: { n: "Iron node", c: 0x4a5a7a }, brick: { n: "Limestone quarry", c: 0xb8ae90 }, wool: { n: "Copper node", c: 0x8a4a2a },
@@ -330,11 +330,11 @@
       name: "Gunsmoke Gulch",
       blurb: "A frontier boomtown on the mesas. Cut walnut for gunstocks, mix powder, forge steel, and keep the Outlaw Gang off your claim.",
       res: [
-        { n: "Walnut", c: "#5a9a70", d: "cut in the groves, for gunstocks and cabins" },
-        { n: "Adobe", c: "#e08055", d: "sun-baked bricks from the clay flats" },
-        { n: "Leather", c: "#f5d98a", d: "from the cattle ranches" },
-        { n: "Powder", c: "#f4f1ea", d: "mixed from the saltpetre flats" },
-        { n: "Steel", c: "#9ab0f0", d: "forged from the mountain mines" }
+        { n: "Walnut", i: "tree", c: "#5a9a70", d: "cut in the groves, for gunstocks and cabins" },
+        { n: "Adobe", i: "cubes", c: "#e08055", d: "sun-baked bricks from the clay flats" },
+        { n: "Leather", i: "cow", c: "#f5d98a", d: "from the cattle ranches" },
+        { n: "Powder", i: "bomb", c: "#f4f1ea", d: "mixed from the saltpetre flats" },
+        { n: "Steel", i: "hammer", c: "#9ab0f0", d: "forged from the mountain mines" }
       ],
       tile: {
         wood: { n: "Walnut grove", c: 0x3f7a3a }, brick: { n: "Clay flats", c: 0xc0502a }, wool: { n: "Cattle ranch", c: 0xd8b84a },
