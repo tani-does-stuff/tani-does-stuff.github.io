@@ -431,8 +431,13 @@
       }
       setHTML(el, out.join(""));
     }
+    /* picking cards: tap a card to add one, tap a picked card to put it back (the same cards as the trade window).
+       max: how many of each you can take (your hand or the bank); the limit on the total comes from capOf() */
+    const capOf = () => !pickRes ? null : pickRes.kind === "discard" ? (v.discard[o.seat] || 0) : pickRes.kind === "plenty" ? 2 : pickRes.kind === "pick3" ? 3 : pickRes.kind === "gold" ? pickRes.n : null;
     function steppers(key, vals, max) {
-      return `<div class="steps">${vals.map((n, r) => `<span class="step"><i style="background:${th.res[r].c}"></i>${esc(RN(r))}<button data-st="${key}" data-r="${r}" data-d="-1" aria-label="Less ${esc(RN(r))}">−</button><b>${n}</b><button data-st="${key}" data-r="${r}" data-d="1" aria-label="More ${esc(RN(r))}" ${max && n >= max[r] ? "disabled" : ""}>+</button></span>`).join("")}</div>`;
+      const cap = capOf(), full = cap != null && total(vals) >= cap, left = r => (max || v.bank)[r] - vals[r];
+      return `<div class="trow">${[0, 1, 2, 3, 4].map(r => tcard(r, left(r), `data-pa="${r}"`, { off: full || left(r) <= 0 })).join("")}</div>
+        <p class="note" style="margin:6px 0 4px">Picked${cap != null ? ` (${total(vals)}/${cap})` : ` (${total(vals)})`}: tap one to put it back.</p><div class="tpile">${pile(vals, "pr")}</div>`;
     }
     /* each choice: { title (the window's bar), html, urgent (dims the board), close (what × does) } */
     function prompt(me, myTurn) {
@@ -514,7 +519,8 @@
       unlock();
       const d = b.dataset;
       if (d.mode) { mode = mode === d.mode ? null : d.mode; moveFrom = null; render(); return }
-      if (d.st) { const arr = pickRes[d.st], r = +d.r; if (pickRes.kind === "pick3" && +d.d > 0 && total(arr) >= 3) return; if (pickRes.kind === "gold" && +d.d > 0 && total(arr) >= pickRes.n) return; arr[r] = Math.max(0, arr[r] + +d.d); render(); return }
+      if (d.pa != null && pickRes && pickRes.a) { const cap = capOf(); if (cap != null && total(pickRes.a) >= cap) return; pickRes.a[+d.pa]++; render(); return }
+      if (d.pr != null && pickRes && pickRes.a) { pickRes.a[+d.pr] = Math.max(0, pickRes.a[+d.pr] - 1); render(); return }
       if (d.play) {
         if (d.play === "plenty") pickRes = { kind: "plenty", a: [0, 0, 0, 0, 0] };
         else if (d.play === "monopoly") pickRes = { kind: "monopoly" };
