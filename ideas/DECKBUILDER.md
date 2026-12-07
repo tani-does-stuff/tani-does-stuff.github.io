@@ -1,76 +1,88 @@
-# Brew Stall: a Commander deck generator (draft, not built)
+# Brew Stall: a Commander deck builder (draft, not built)
 
 Visual draft: `ideas/brew-stall-mockup.html`.
 
-A new arcade cabinet. You bring **5–15 cards you want to play** and **a theme or idea** in your own words.
-It suggests commanders, then drafts a full 100-card Commander deck around them: your cards, the commander's
-best synergy cards, and a sound skeleton (lands, ramp, card draw, removal). Everything runs in the browser,
-like the other cabinets: no account, decks saved on your device.
+A new arcade cabinet. **First and foremost a deck builder**: you build your own Commander deck by hand, with
+search, a live deck list, stats and rule checks, and suggestions on the side that you can take or leave.
+**Auto-brew is optional**: a button that drafts a deck from 5–15 cards and an idea, or fills the empty
+slots of the deck you're building. Everything runs in the browser, like the other cabinets: no account,
+decks saved on your device.
 
-## The flow
+## The builder (the main screen)
 
-### 1. Your cards and your idea
-- **Seed cards (5–15):** a search box with autocomplete (Scryfall). Each card shows as a small card tile with
-  its art, colour pips and type. Cards not legal in Commander (banned) are marked and left out.
-- **Mark a commander (optional):** a crown button on any seed card that *can* be a commander (legendary
-  creature, or "can be your commander" text; a second crown for **Partner** / **Choose a Background** pairs).
-  If you crown one, step 2 is skipped.
-- **Theme or idea:** free text, e.g. *"landfall, go wide with tokens"*, *"pirates that steal"*, *"everything is
-  a cat"*. Optional quick chips for common themes (tokens, +1/+1 counters, aristocrats, spellslinger,
-  reanimator, voltron, landfall, artifacts, enchantress, tribal: ...).
-- **Knobs:** power level (casual · focused · high), budget (none · under €100 · under €250, using Scryfall
-  prices), and "keep my seed cards" (always in) or "seed cards are suggestions".
+### Starting a deck
+- **New deck:** pick your commander with search (Scryfall `is:commander`), with Partner / Background pairs.
+  Not sure who? **Help me pick a commander** (see below).
+- **Import:** paste a list from Moxfield, Archidekt, MTGO or plain `1 Card Name` lines; open a share link.
+- **My decks:** the decks saved on this device, with commander art, colours, card count and last change.
 
-### 2. Commander recommendations (when none is crowned)
-Shown as 5–8 commander cards to pick from, each with a **fit score** and the reasons:
+### Building
+Three columns on a laptop (search · deck · insights), tabs on a phone.
+
+- **Search** (Scryfall): name autocomplete plus filters for colour (locked to the commander's identity by
+  default), type, mana value, rules text, price and "not in my deck". Results as card tiles; click or drag
+  to add, a number badge if it's already in.
+- **The deck:** grouped by type (Creatures, Instants, …, Lands) or by role (Ramp, Draw, Removal, Wipes,
+  Theme). Per card: image on hover, quantity for basics, remove, **tag** (your own labels like "combo",
+  "maybe"), and a **maybe-board** for cards you're unsure about.
+- **Insights** (always visible, updating as you build):
+  - 100-card counter, and checks: singleton, colour identity, banned cards, commander legality.
+  - Mana curve, colour pips vs. lands, average mana value, deck price.
+  - Role counters against what most decks run: *ramp 4 / ~10, draw 6 / ~10, removal 7 / ~8, wipes 1 / 2–3,
+    lands 31 / ~37* (counts from the role patterns below; tap a counter to see the cards).
+
+### Suggestions (you stay in charge: nothing changes unless you click)
+A side panel, powered by EDHREC once a commander is set:
+- **Top picks you don't have yet:** the commander's highest-synergy cards, with *synergy 74% · in 61% of
+  decks*. Filter by role, theme (EDHREC commander+theme pages) or budget.
+- **Fills a gap:** when a role counter is low, the best cards for that role in your colours.
+- **Swap ideas:** for a selected card, 5 alternatives that do the same job (often cheaper or stronger).
+- **Cut candidates:** at 100+, the cards with the lowest synergy for this commander.
+
+### Help me pick a commander
+Add a few cards you want to play (and optionally a theme). It suggests 5–8 commanders with a **fit score**
+and the reasons (*"plays 9 of your 14 cards · landfall in its text · Simic"*), Partner and Background pairs
+included. Pick one and you're in the builder with those cards already in the deck.
 
 | Signal | Where it comes from |
 |---|---|
-| Colour identity covers your seed cards (or most of them: "covers 12 of 14") | Scryfall `color_identity` |
-| How many of your seed cards the commander's EDHREC page already lists, and their synergy scores | EDHREC commander page |
-| The commander's text matches your theme words and your seeds' keywords/types | Scryfall oracle text + type line |
-| Popularity (a tie-breaker, not the main signal) | Scryfall `edhrec_rank` |
+| Colour identity covers your cards (or most: "covers 12 of 14") | Scryfall `color_identity` |
+| How many of your cards its EDHREC page lists, and their synergy | EDHREC commander page |
+| Its text matches your theme words and your cards' keywords and types | Scryfall rules text + type line |
+| EDHREC theme pages for your theme | EDHREC `tags` pages |
+| Popularity (tie-breaker only) | Scryfall `edhrec_rank` |
 
-Candidates come from a Scryfall search like `is:commander id>=<your colours> legal:commander` plus a theme
-search over oracle text, then get scored. Each suggestion says why: *"Plays 9 of your 14 cards · tokens and
-landfall in its text · Simic + white"*. Partner and Background pairs are suggested as pairs.
+### Saving and sharing
+Saved on the device automatically, undo/redo for every change, export as text (`1 Sol Ring`: Moxfield,
+Archidekt and MTGO import it), download `.txt`, and a share link (the list compressed into the URL).
 
-### 3. The draft deck
-The 99 are filled in this order, never breaking singleton or colour identity:
+## Auto-brew (optional)
 
-1. **Your seed cards** (in the commander's colours).
-2. **The commander's best cards from EDHREC**, ranked by synergy, then inclusion, and boosted when they match
-   your theme words.
-3. **A skeleton**, topped up by role if the first two leave gaps (numbers for "focused"; casual and high shift
-   them a little):
+A button in the builder (and on the start screen) with two modes. Both show a **preview** of what they'd
+add, with the reason per card, before anything changes; one click undoes it.
 
-| Role | Count | How a card is recognised |
+- **Brew from seeds:** 5–15 cards you want to play, a theme or idea in your own words (plus quick theme
+  chips), power level and budget. Crown a card as commander, or let it suggest one (Help me pick). It
+  drafts a full 100 and opens it in the builder to keep editing.
+- **Finish my deck:** fills the empty slots of the deck you're building around your commander, your cards
+  (locked) and an optional theme, filling the weakest roles first.
+
+Cards outside the commander's colours are listed as "left out" with the reason, never dropped silently.
+
+### Role targets (used by the insights and by Auto-brew)
+
+| Role | Target | How a card is recognised |
 |---|---|---|
 | Lands | 36–38 (fewer with lots of cheap ramp) | type line |
-| Ramp | ~10 | oracle text: "add {", "search your library for a … land" |
+| Ramp | ~10 | rules text: "add {", "search your library for a … land" |
 | Card draw | ~10 | "draw", "look at the top … put … into your hand" |
 | Targeted removal | ~8 | "destroy target", "exile target", "counter target", fight / bite |
 | Board wipes | 2–3 | "destroy all", "exile all", "each creature gets -X/-X" |
 | Theme / synergy | the rest | EDHREC synergy + theme words |
 
-4. **Lands:** EDHREC's lands for that commander first (duals, utility lands), then basics split by the colour
-   pips in the deck.
-
-Then it checks the deck: exactly 100, singleton (except basics and "any number" cards), colour identity,
-Commander legality, and the budget.
-
-### 4. The deck view
-- Grouped by role (or by type), card images on hover, and per card **why it's in**: *"your card"*, *"92%
-  synergy with Kinnan"*, *"ramp (skeleton)"*.
-- **Mana curve** bars, colour pip split, average mana value, land count, ramp/draw/removal counters.
-- **Lock** a card (it stays on regenerate), **swap** (shows 5 alternatives for the same role), **remove**.
-- **Regenerate** with the same seeds and a little randomness, or tweak the theme and rebuild.
-- **Export:** copy as text (`1 Sol Ring`, the format Moxfield, Archidekt and MTGO import), download `.txt`,
-  save on the device, or share as a link (the list compressed into the URL).
-
 ## Look
-A food-stall brewery in the night market: the cabinet marquee says BREW STALL, the deck is laid out like
-ingredients on a counter, and the commander sits on a crowned tile at the top. Same PSX/arcade style as the
+A food-stall brewery in the night market: the cabinet marquee says BREW STALL, the deck list is the counter,
+the commander sits on a crowned tile at the top, and Auto-brew is the brewing kettle. Same PSX/arcade style as the
 other cabinets. Card art is shown as Scryfall provides it, with credit.
 
 ## Checked (7 Dec 2026, from a real browser)
@@ -89,7 +101,7 @@ whole tool can stay a static page with no server.
 
 Not working: `…/pages/themes/<x>.json` (that address doesn't exist; it's `tags`).
 
-## The algorithm (no AI: plain scoring)
+## Auto-brew's algorithm (no AI: plain scoring)
 
 1. **Pool:** your seeds + the commander's EDHREC cards (the commander+theme page when your theme matches an
    EDHREC tag, else the plain page; budget page under a budget) + Scryfall role searches in its colours.
@@ -115,7 +127,8 @@ their synergy), theme matches in its text, and EDHREC tag pages for your theme.
 | Seed and deck card data in bulk | Scryfall `POST /cards/collection` (75 cards per call) |
 | Commander candidates, role fillers | Scryfall `GET /cards/search?q=…` (e.g. `id<=bug f:commander o:"draw a card"`) |
 | A commander's synergy cards, top cards, lands | EDHREC `json.edhrec.com/pages/commanders/<slug>.json` |
-| Theme pages (optional boost) | EDHREC `json.edhrec.com/pages/themes/<theme>.json` |
+| A commander built around a theme | EDHREC `…/pages/commanders/<slug>/<theme>.json` |
+| A theme across all commanders | EDHREC `…/pages/tags/<theme>.json` |
 
 - **Polite:** one request queue at most ~8 per second for Scryfall, everything cached on the device
   (cards for a week, EDHREC pages for a day), so a rebuild costs almost no calls.
@@ -129,15 +142,18 @@ their synergy), theme matches in its text, and EDHREC tag pages for your theme.
 | Step | What | Size |
 |---|---|---|
 | 1 | ~~Check Scryfall and EDHREC from a real browser~~ done: both work | — |
-| 2 | Seed picker: autocomplete, card tiles, crown for commander/partner, theme box and knobs | M |
-| 3 | Commander recommendations with fit scores and reasons | M |
-| 4 | Deck builder: seeds → EDHREC synergy → skeleton → lands; validation | L |
-| 5 | Deck view: roles, curve, why-it's-in, lock/swap/remove, regenerate | M |
-| 6 | Export, save on device, share link; cabinet tile and a Notice Board note | S |
+| 2 | Data layer: request queue, caching, card lookup, EDHREC pages, role patterns | M |
+| 3 | The builder: start screen, commander pick, search with filters, deck list, insights and checks, save/undo | L |
+| 4 | Import and export, share links | S |
+| 5 | Suggestions panel: top picks, fills a gap, swap ideas, cut candidates | M |
+| 6 | Help me pick a commander | M |
+| 7 | Auto-brew: brew from seeds and finish my deck, with preview and undo | L |
+| 8 | Cabinet tile and a Notice Board note | S |
+
+Steps 2–4 are already a useful deck builder; 5–6 make it smart; 7 is the optional generator.
 
 ## Open choices (decided for now)
 - Name: **Brew Stall** (others: Deck Forge, The Spice Rack, Commander Kitchen).
-- Seeds you crown win over recommendations; seeds outside the commander's colours are listed as "left out"
-  with the reason, never silently dropped.
-- No AI text generation: the "concept" comes from your cards, your words and the data, so it stays fast,
-  free and predictable.
+- The builder is the product; Auto-brew only ever proposes, you accept.
+- No AI text generation: suggestions and Auto-brew come from your cards, your words and the data, so they
+  stay fast, free and predictable.

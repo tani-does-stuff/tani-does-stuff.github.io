@@ -5,7 +5,7 @@
 <style>
 /* VOICE occasion: an arcade cabinet in the night market that brews Commander decks
    IDEA a food-stall brewery: your cards are ingredients on the counter, the commander is the crowned pot
-   PICTURE each screen drawn as the real UI: card tiles, commander picks with fit bars, the deck with a curve
+   PICTURE the builder drawn as the real UI: search, deck list, insights; Auto-brew and commander help as optional panels
    COLOUR night #120d0a ground, cream #f6ecd0 boards, ink #1d140c, brew green #3aa86a, gold #f2c23a, MTG colour pips
    TYPE Archivo Black display + Archivo text, VT323 for screen numbers
    LAYOUT three screens stacked, each a cabinet board: laptop two columns inside, phone one column */
@@ -89,60 +89,110 @@ h3{margin:0 0 8px;font:400 16px "Archivo Black",sans-serif}
 .actions span.p{background:var(--gold)}
 .left{margin-top:12px;border:2px dashed #a89878;padding:8px 10px;font-size:13px;color:var(--mute);background:#fffaf0}
 footer{color:#8a7d68;font-size:13px}
+
+/* builder */
+.three{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) minmax(0,1fr);gap:14px}
+@media(max-width:980px){.three{grid-template-columns:1fr}}
+.tabs{display:flex;gap:0;border:3px solid #000;width:max-content;margin-bottom:10px}
+.tabs span{padding:5px 10px;font:400 13px "Archivo Black",sans-serif;background:#fff6dc}.tabs span+span{border-left:3px solid #000}.tabs span.on{background:var(--ink);color:var(--gold)}
+.filters{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.filters span{border:2px solid #000;background:#fff;padding:2px 8px;font-size:12.5px;font-weight:600;white-space:nowrap}
+.filters span.on{background:var(--green);color:#fff}
+.res{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.res .c .art{height:48px}
+.res .c .nm{min-height:2.4em;font-size:12px}
+.badge{position:absolute;bottom:4px;right:4px;background:var(--ink);color:var(--gold);font:400 11px "Archivo Black",sans-serif;padding:1px 5px}
+.plus{position:absolute;bottom:4px;right:4px;width:22px;height:22px;border:2px solid #000;background:var(--gold);display:grid;place-items:center;font:400 14px "Archivo Black",sans-serif}
+.cmdr{display:grid;grid-template-columns:62px minmax(0,1fr);gap:10px;align-items:center;margin-bottom:10px}
+.cmdr .face{height:84px;border:3px solid #000;border-radius:6px;background:linear-gradient(160deg,#2f8a4a,#3a8fd8);position:relative;box-shadow:2px 2px 0 #000}
+.cmdr .face::before{content:"♛";position:absolute;top:-13px;left:50%;transform:translateX(-50%);font-size:18px;color:var(--gold);text-shadow:2px 2px 0 #000}
+.count{font:400 34px/1 VT323,monospace}
+.count small{font-size:20px;color:var(--mute)}
+.checks{list-style:none;margin:6px 0 12px;padding:0;font-size:13.5px}
+.checks li{display:flex;gap:6px;padding:2px 0}.checks .ok{color:#1f7a4a;font-weight:700}.checks .no{color:var(--red);font-weight:700}
+.roles{display:grid;gap:6px;margin:6px 0 12px}
+.role{display:grid;grid-template-columns:76px minmax(0,1fr) 56px;gap:8px;align-items:center;font-size:13px;font-weight:600}
+.role i{height:12px;border:2px solid #000;background:#eee;position:relative}
+.role i b{position:absolute;inset:0;width:var(--f);background:var(--c,var(--green))}
+.role i em{position:absolute;top:-4px;bottom:-4px;left:var(--t);border-left:2px dashed #000}
+.role span{font:400 16px VT323,monospace;white-space:nowrap;text-align:right}
+.role.low{color:var(--red)}
+.sug{border:3px solid #000;background:#fff;margin-top:10px}
+.sug h5{margin:0;padding:6px 10px;font:400 13px "Archivo Black",sans-serif;background:var(--green);color:#fff;display:flex;justify-content:space-between}
+.sug li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;align-items:center;padding:4px 10px;font-size:13.5px;border-bottom:1px dotted #d8c8a8}
+.sug ol{list-style:none;margin:0;padding:2px 0}
+.sug .add{font:400 12px "Archivo Black",sans-serif;background:var(--gold);border:2px solid #000;padding:0 6px}
+.brewbtn{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:12px;border:3px dashed #000;background:#fffaf0;padding:10px}
+.brewbtn b{flex:none;font:400 14px "Archivo Black",sans-serif;background:var(--ink);color:var(--gold);padding:6px 10px;white-space:nowrap}
+.brewbtn small{color:var(--mute);font-size:12.5px}
+.modal{border:4px solid #000;box-shadow:0 0 0 3px var(--gold),8px 8px 0 3px #000;background:var(--board);color:var(--ink);max-width:880px}
+.modal .mh{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:linear-gradient(#2f6a4a,#1f4a32);color:#fff;border-bottom:3px solid #000;font:400 16px "Archivo Black",sans-serif}
+.modal .mh i{font-style:normal;border:2px solid #000;background:#fff6dc;color:#000;width:28px;height:28px;display:grid;place-items:center}
+.modal .mb{padding:14px}
+.prev{border:3px solid #000;background:#fff;margin-top:10px}
+.prev li{display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:8px;align-items:center;padding:4px 10px;font-size:13.5px;border-bottom:1px dotted #d8c8a8}
+.prev ol{list-style:none;margin:0;padding:2px 0}
+.prev input{width:16px;height:16px;accent-color:var(--green)}
 </style>
 
 <header class="band"><div class="wrap">
-<div class="marq"><h1>BREW STALL</h1><p>Bring 5 to 15 cards and an idea · get a Commander deck · visual draft, not built yet</p></div>
-<p class="note">Sample cards and numbers below are made up for the mock-up. Real card art would come from Scryfall.</p>
+<div class="marq"><h1>BREW STALL</h1><p>A Commander deck builder · suggestions on the side · Auto-brew if you want it · visual draft, not built yet</p></div>
+<p class="note">Sample cards and numbers are made up for the mock-up. Real card art would come from Scryfall.</p>
 </div></header>
 
 <section class="band"><div class="wrap">
-<div class="step"><b>STEP 1</b><h2>Your cards and your idea</h2></div>
-<div class="board two">
+<div class="step"><b>MAIN SCREEN</b><h2>The builder</h2></div>
+<div class="board three">
  <div>
-  <h3>Seed cards <span style="font:400 15px VT323,monospace;color:var(--mute)">8 / 15</span></h3>
-  <div class="search"><span>Tatyo<i>va, Benthic Druid</i></span><em>+ Add</em></div>
-  <div class="seeds" id="seeds"></div>
+  <h3>Search</h3>
+  <div class="search"><span>o:landfall<i> t:creature</i></span></div>
+  <div class="filters"><span class="on">In Tatyova's colours</span><span>Creature</span><span>MV ≤ 3</span><span>Under €5</span><span class="on">Not in deck</span></div>
+  <div class="res" id="res"></div>
+  <p class="note" style="color:var(--mute)">Click or drag a card into the deck. A number badge means it's already in.</p>
  </div>
  <div>
-  <h3>The idea</h3>
-  <div class="idea">Landfall, but make it go wide: every land drop makes creatures and draws cards.</div>
-  <div class="chips"><span class="on">Landfall</span><span class="on">Tokens</span><span>+1/+1 counters</span><span>Spellslinger</span><span>Aristocrats</span><span>Tribal…</span></div>
-  <span class="lbl">Power level</span><div class="seg"><span>Casual</span><span class="on">Focused</span><span>High</span></div>
-  <span class="lbl">Budget</span><div class="seg"><span>Any</span><span class="on">Under €100</span><span>Under €250</span></div>
-  <span class="lbl">Seed cards are</span><div class="seg"><span class="on">Always in</span><span>Suggestions</span></div>
-  <div><span class="go">Find commanders ▶</span></div>
-  <p class="note" style="color:var(--mute)">Tap the crown on a card to make it the commander and skip step 2.</p>
+  <div class="cmdr"><div class="face"></div><div><h3 style="margin:0">Tatyova, Benthic Druid</h3><div class="count">71<small> / 100</small></div></div></div>
+  <div class="tabs"><span>By type</span><span class="on">By role</span><span>Maybe (4)</span></div>
+  <div class="cols" id="groups" style="grid-template-columns:1fr"></div>
+ </div>
+ <div>
+  <h3>Insights</h3>
+  <ul class="checks"><li><span class="ok">✓</span>Singleton</li><li><span class="ok">✓</span>Colour identity</li><li><span class="ok">✓</span>No banned cards</li><li><span class="no">✗</span><b>29 cards short</b> of 100</li></ul>
+  <div class="roles" id="roles"></div>
+  <h3>Mana curve</h3>
+  <div class="curve" id="curve" style="height:80px"></div><div class="curvek"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7+</span></div>
+  <div class="sug"><h5><span>Fills a gap: ramp</span><span>EDHREC</span></h5><ol id="sug1"></ol></div>
+  <div class="sug"><h5><span>Top picks you don't have</span><span>synergy</span></h5><ol id="sug2"></ol></div>
+  <div class="brewbtn"><b>Auto-brew ▸</b><small>Optional: finish the 29 empty slots, or brew a new deck from seed cards.</small></div>
  </div>
 </div>
 </div></section>
 
 <section class="band"><div class="wrap">
-<div class="step"><b>STEP 2</b><h2>Commander suggestions</h2></div>
-<div class="board"><div class="picks" id="picks"></div></div>
+<div class="step"><b>OPTIONAL</b><h2>Auto-brew: finish my deck</h2></div>
+<div class="modal"><div class="mh"><span>Auto-brew</span><i>×</i></div><div class="mb two">
+ <div>
+  <div class="tabs"><span>Brew from seeds</span><span class="on">Finish my deck</span></div>
+  <span class="lbl">Theme or idea (optional)</span>
+  <div class="idea" style="min-height:52px">Landfall that goes wide with tokens.</div>
+  <div class="chips"><span class="on">Landfall</span><span class="on">Tokens</span><span>+1/+1 counters</span><span>Spellslinger</span></div>
+  <span class="lbl">Budget</span><div class="seg"><span>Any</span><span class="on">Under €100</span><span>Under €250</span></div>
+  <p class="note" style="color:var(--mute)">Your 71 cards stay locked. It fills the weakest roles first (ramp, then draw), then the theme.</p>
+ </div>
+ <div>
+  <h3>Preview: 29 cards to add</h3>
+  <div class="prev"><ol id="prev"></ol></div>
+  <div class="actions"><span class="p">Add these 29</span><span>Brew again</span><span>Cancel</span></div>
+  <p class="note" style="color:var(--mute)">Untick any card to skip it. One click undoes the whole brew afterwards.</p>
+ </div>
+</div></div>
 </div></section>
 
 <section class="band"><div class="wrap">
-<div class="step"><b>STEP 3</b><h2>The draft deck</h2></div>
+<div class="step"><b>OPTIONAL</b><h2>Help me pick a commander</h2></div>
 <div class="board">
- <div class="deckh"><div class="face"></div><div>
-  <h3>Tatyova, Benthic Druid · Lands Make Friends</h3>
-  <p style="margin:2px 0 0;color:var(--mute)">Built from 8 seeds, Tatyova's landfall page on EDHREC (1,912 decks) and the skeleton. Under €100.</p>
-  <div class="stats"><span>Lands <b>36</b></span><span>Ramp <b>12</b></span><span>Draw <b>11</b></span><span>Removal <b>7</b></span><span>Wipes <b>2</b></span><span>Avg MV <b>3.1</b></span><span>Price <b>€94</b></span></div>
- </div></div>
- <div class="two">
-  <div class="cols" id="groups"></div>
-  <div>
-   <h3>Mana curve</h3>
-   <div class="curve" id="curve"></div><div class="curvek"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7+</span></div>
-   <h3 style="margin-top:16px">Colours</h3>
-   <div style="display:flex;height:22px;border:3px solid #000"><div style="flex:58;background:var(--G)"></div><div style="flex:42;background:var(--U)"></div></div>
-   <p class="note" style="color:var(--mute)">58% green, 42% blue pips → 15 Forest, 11 Island, 10 non-basics.</p>
-   <div class="left"><b>Left out (1):</b> Smothering Tithe, white is outside Tatyova's colours.</div>
-   <div class="actions"><span class="p">Copy list</span><span>Download .txt</span><span>Share link</span><span>Regenerate</span><span>Save</span></div>
-   <p class="note" style="color:var(--mute)">Hover a card for its image. Lock 🔒 keeps it on regenerate; swap shows 5 alternatives for the same role.</p>
-  </div>
- </div>
+ <p style="margin:0 0 10px">You added 8 cards you want to play and the theme <b>landfall + tokens</b>. These commanders fit best:</p>
+ <div class="picks" id="picks"></div>
 </div>
 </div></section>
 
@@ -153,14 +203,17 @@ footer{color:#8a7d68;font-size:13px}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 const PIP={W:"var(--W)",U:"var(--U)",B:"var(--B)",R:"var(--R)",G:"var(--G)"};
 const pips=cs=>`<span class="pips">${[...cs].map(c=>`<i class="pip" style="--p:${PIP[c]}"></i>`).join("")}</span>`;
-const ART={G:"linear-gradient(160deg,#3aa86a,#1f5a3a)",U:"linear-gradient(160deg,#5ca8e8,#1f4f8a)",GU:"linear-gradient(160deg,#2f8a4a,#3a8fd8)",W:"linear-gradient(160deg,#f4efd8,#c8b890)",GW:"linear-gradient(160deg,#9ad870,#e8e0b8)",C:"linear-gradient(160deg,#b8b8c0,#6a6a74)",GUW:"linear-gradient(160deg,#2f8a4a,#3a8fd8,#e8e0b8)"};
-const SEEDS=[["Tatyova, Benthic Druid","Legendary Creature","GU",1],["Avenger of Zendikar","Creature","G"],["Lotus Cobra","Creature","G"],["Field of the Dead","Land","C"],["Scute Swarm","Creature","G"],["Aesi, Tyrant of Gyre Strait","Legendary Creature","GU"],["Smothering Tithe","Enchantment","W"],["Retreat to Coralhelm","Enchantment","U"]];
-document.getElementById("seeds").innerHTML=SEEDS.map(([n,t,c,crown])=>`<div class="c"><div class="art" style="--a:${ART[c]}"></div>${t.startsWith("Legendary")?`<span class="crown${crown?" on":""}">♛</span>`:""}${c!=="C"?pips(c):""}<div class="nm">${esc(n)}</div><div class="ty">${esc(t)}</div></div>`).join("")+`<div class="c add">+ add a card<br><small>5 to 15</small></div>`;
-const PICKS=[["Tatyova, Benthic Druid","GU",92,["Plays 7 of your 8 cards","Landfall in its text","EDHREC landfall page: 1,912 decks"],1],["Aesi, Tyrant of Gyre Strait","GU",84,["Plays 7 of 8 · extra land drops","Strong card draw on landfall"]],["Omnath, Locus of Creation","GUW",76,["Covers all 8 (adds white for Smothering Tithe)","Landfall, three colours"]],["Tana, the Bloodsower + Tymna","GW",61,["Partner pair · tokens","Covers 6 of 8"]]];
-document.getElementById("picks").innerHTML=PICKS.map(([n,c,f,why,best])=>`<div class="pk${best?" best":""}"><div class="face" style="--a:${ART[c]}"></div><div><h4>${esc(n)}</h4>${pips(c).replace('class="pips"','class="pips" style="position:static;margin:4px 0"')}<div class="fit">${f}<i style="--f:${f}%"></i></div><ul>${why.map(w=>`<li>${esc(w)}</li>`).join("")}</ul>${best?`<span class="pick">Best fit · pick ▶</span>`:""}</div></div>`).join("");
-const G=[["Seeds & theme",[["Avenger of Zendikar","seed"],["Scute Swarm","seed"],["Lotus Cobra","seed"],["Retreat to Coralhelm","seed"],["Tireless Provisioner","syn","74%"],["Rampaging Baloths","syn","61%"],["Omnath, Locus of Rage","syn","48%"]],"21"],["Ramp",[["Sol Ring","sk"],["Exploration","syn","68%"],["Azusa, Lost but Seeking","syn","59%"],["Cultivate","sk"]],"12"],["Card draw",[["Aesi, Tyrant of Gyre Strait","seed"],["Rites of Flourishing","syn","52%"],["Harmonize","sk"]],"11"],["Removal & wipes",[["Beast Within","sk"],["Pongify","sk"],["Evacuation","sk"]],"9"],["Lands",[["Field of the Dead","seed"],["Hinterland Harbor","syn","71%"],["Forest","sk","×15"],["Island","sk","×11"]],"36"]];
-const lab={seed:"your card",sk:"skeleton"};
-document.getElementById("groups").innerHTML=G.map(([h,cs,n])=>`<div class="grp"><h5><span>${h}</span><span>${n}</span></h5><ol>${cs.map(([c,k,x])=>`<li><span>${esc(c)}</span><span class="why ${k}">${k==="syn"?"synergy "+x:k==="sk"&&x?x:lab[k]}</span><span class="lk">🔒</span></li>`).join("")}<li><span class="lk">…and ${+n-cs.length} more</span><span></span><span></span></li></ol></div>`).join("");
-document.getElementById("curve").innerHTML=[2,9,14,13,10,7,4,4].map(v=>`<div style="height:${v/14*92}%"><span>${v}</span></div>`).join("");
+const ART={G:"linear-gradient(160deg,#3aa86a,#1f5a3a)",U:"linear-gradient(160deg,#5ca8e8,#1f4f8a)",GU:"linear-gradient(160deg,#2f8a4a,#3a8fd8)",GW:"linear-gradient(160deg,#9ad870,#e8e0b8)",GUW:"linear-gradient(160deg,#2f8a4a,#3a8fd8,#e8e0b8)"};
+const $=id=>document.getElementById(id);
+$("res").innerHTML=[["Lotus Cobra","G",1],["Tireless Provisioner","G"],["Rampaging Baloths","G"],["Avenger of Zendikar","G",1],["Hydroid Krasis","GU"],["Roil Elemental","U"]].map(([n,c,inD])=>`<div class="c"><div class="art" style="--a:${ART[c]}"></div>${pips(c)}<div class="nm">${esc(n)}</div>${inD?`<span class="badge">IN</span>`:`<span class="plus">+</span>`}</div>`).join("");
+const G=[["Theme",[["Avenger of Zendikar","seed","your card"],["Scute Swarm","seed","your card"],["Lotus Cobra","seed","your card"],["Retreat to Coralhelm","seed","combo"]],"24"],["Ramp",[["Sol Ring"],["Exploration"],["Cultivate"]],"4"],["Card draw",[["Aesi, Tyrant of Gyre Strait"],["Harmonize"]],"6"],["Lands",[["Field of the Dead"],["Hinterland Harbor"],["Forest","sk","×12"],["Island","sk","×8"]],"31"]];
+$("groups").innerHTML=G.map(([h,cs,n])=>`<div class="grp"><h5><span>${h}</span><span>${n}</span></h5><ol>${cs.map(([c,k,x])=>`<li><span>${esc(c)}</span>${x?`<span class="why ${k==="seed"?"seed":"sk"}">${esc(x)}</span>`:"<span></span>"}<span class="lk">✕</span></li>`).join("")}<li><span class="lk">…and ${+n-cs.length} more</span><span></span><span></span></li></ol></div>`).join("");
+$("roles").innerHTML=[["Lands",31,37],["Ramp",4,10],["Card draw",6,10],["Removal",7,8],["Wipes",1,2.5]].map(([n,v,t])=>{const mx=Math.max(t*1.3,v),low=v<t*.75;return `<div class="role${low?" low":""}"><span style="text-align:left;font:600 13px Archivo,sans-serif">${n}</span><i style="--f:${v/mx*100}%;--t:${t/mx*100}%;--c:${low?"var(--red)":"var(--green)"}"><b></b><em></em></i><span>${v} / ~${t}</span></div>`}).join("");
+$("curve").innerHTML=[1,6,10,9,7,5,2,3].map(v=>`<div style="height:${v/10*88}%"><span>${v}</span></div>`).join("");
+$("sug1").innerHTML=[["Three Visits","62%"],["Nature's Lore","58%"],["Arcane Signet","51%"]].map(([n,s])=>`<li><span>${esc(n)}</span><span class="why syn">in ${s}</span><span class="add">+</span></li>`).join("");
+$("sug2").innerHTML=[["Tireless Provisioner","74%"],["Rampaging Baloths","61%"],["Mina and Denn","55%"]].map(([n,s])=>`<li><span>${esc(n)}</span><span class="why syn">synergy ${s}</span><span class="add">+</span></li>`).join("");
+$("prev").innerHTML=[["Three Visits","ramp · fills a gap"],["Nature's Lore","ramp · fills a gap"],["Rites of Flourishing","draw · synergy 52%"],["Tireless Provisioner","landfall · synergy 74%"],["Rampaging Baloths","landfall + tokens · 61%"],["Beast Within","removal · skeleton"],["Evacuation","wipe · skeleton"],["Breeding Pool","land · EDHREC lands"]].map(([n,w])=>`<li><input type="checkbox" checked aria-label="${esc(n)}"><span>${esc(n)}</span><span class="why syn">${esc(w)}</span></li>`).join("")+`<li><span></span><span class="lk">…and 21 more</span><span></span></li>`;
+const PICKS=[["Tatyova, Benthic Druid","GU",92,["Plays 7 of your 8 cards","Landfall in its text","EDHREC landfall page: 1,912 decks"],1],["Aesi, Tyrant of Gyre Strait","GU",84,["Plays 7 of 8 · extra land drops","Strong card draw on landfall"]],["Omnath, Locus of Creation","GUW",76,["Covers all 8","Landfall, three colours"]],["Tana, the Bloodsower + Tymna","GW",61,["Partner pair · tokens","Covers 6 of 8"]]];
+$("picks").innerHTML=PICKS.map(([n,c,f,why,best])=>`<div class="pk${best?" best":""}"><div class="face" style="--a:${ART[c]}"></div><div><h4>${esc(n)}</h4>${pips(c).replace('class="pips"','class="pips" style="position:static;margin:4px 0"')}<div class="fit">${f}<i style="--f:${f}%"></i></div><ul>${why.map(w=>`<li>${esc(w)}</li>`).join("")}</ul>${best?`<span class="pick">Best fit · build with it ▶</span>`:""}</div></div>`).join("");
 }
 </script>
