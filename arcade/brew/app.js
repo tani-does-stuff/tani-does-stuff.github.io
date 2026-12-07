@@ -111,7 +111,7 @@
         <p><b>Auto-brew</b> (optional): from 5–15 of your cards and an idea it drafts a full 100 you can then edit. Nothing is added until you say so.</p>
         <div class="row"><button class="btn" data-act="seeds">Help me pick a commander</button><button class="btn grn" data-act="seeds" data-brew="1">Auto-brew from my cards</button></div>
         <h2 style="margin-top:18px">My decks</h2>
-        ${decks.length ? `<div class="decks">${decks.map(d => { const c = d.cmdrs[0] && B.cached(d.cmdrs[0]); const n = d.cmdrs.length + d.cards.filter(x => !x.maybe).reduce((a, x) => a + x.q, 0); return `<button class="dk" data-open="${h(d.id)}">${c && c.art ? `<img src="${h(c.art)}" alt="" loading="lazy">` : '<span class="noimg"></span>'}<span><b>${h(d.name)}</b><small>${d.cmdrs.map(h).join(" & ") || "no commander"}<br>${n} cards · ${new Date(d.t).toLocaleDateString()}</small></span></button>` }).join("")}</div>` : `<p class="note">Decks you build are saved on this device and show up here.</p>`}
+        ${decks.length ? `<div class="decks">${decks.map(d => { const c = d.cmdrs[0] && B.cached(d.cmdrs[0]); const n = d.cmdrs.length + d.cards.filter(x => !x.maybe).reduce((a, x) => a + x.q, 0); return `<div class="dkw"><button class="dk" data-open="${h(d.id)}">${c && c.art ? `<img src="${h(c.art)}" alt="" loading="lazy">` : '<span class="noimg"></span>'}<span><b>${h(d.name)}</b><small>${d.cmdrs.map(h).join(" & ") || "no commander"}<br>${n} cards · ${new Date(d.t).toLocaleDateString()}</small></span></button><button class="dkx" data-del="${h(d.id)}" title="Delete deck" aria-label="Delete ${h(d.name)}">×</button></div>` }).join("")}</div>` : `<p class="note">Decks you build are saved on this device and show up here.</p>`}
       </section></div>`;
     const inp = $("#cmdQ");
     autocomplete(inp, n => { inp.value = n; pickCmd() });
@@ -250,7 +250,8 @@
           <button class="btn sm ghost" data-act="redo" ${S.redo.length ? "" : "disabled"} title="Redo (Ctrl+Y)">↷ Redo</button>
           <button class="btn sm ghost" data-act="export">Export / share</button>
           <button class="btn sm grn" data-act="finish" ${cs.length ? "" : "disabled"}>⚗ Auto-brew</button>
-          <button class="btn sm ghost" data-act="home">My decks</button></div>
+          <button class="btn sm ghost" data-act="home">My decks</button>
+          <button class="btn sm ghost" data-act="delete" title="Delete this deck">Delete</button></div>
       <div class="count ${n === 100 ? "ok" : n > 100 ? "over" : ""}" aria-live="polite">${n}<small>/100</small></div>`;
     $("#dn").addEventListener("change", e => { S.d.name = e.target.value.trim() || "Untitled deck"; save(S.d) });
   }
@@ -435,6 +436,21 @@
     openDlg(c.name, `${acts}<div class="two"><div>${c.img ? `<img src="${h(c.img)}" alt="${h(c.name)}" style="width:100%;max-width:340px;border:3px solid #000;border-radius:14px">` : ""}</div><div><p><b>${h(c.type)}</b></p><p style="white-space:pre-line">${h(c.text)}</p><p class="note">${c.eur ? "€" + c.eur.toFixed(2) : c.usd ? "$" + c.usd.toFixed(2) : ""} · <a href="https://scryfall.com/search?q=${encodeURIComponent('!"' + c.name + '"')}" target="_blank" rel="noopener">Scryfall</a> · <a href="https://edhrec.com/cards/${B.slug(c.name)}" target="_blank" rel="noopener">EDHREC</a></p></div></div>`);
   }
 
+  /* delete a deck: asks first, and offers to bring it back for a moment after */
+  function delDlg(id) {
+    const dk = all()[id]; if (!dk) return;
+    const n = dk.cmdrs.length + dk.cards.filter(x => !x.maybe).reduce((a, x) => a + x.q, 0);
+    const b = openDlg("Delete this deck?", `<p>Delete <b>${h(dk.name)}</b> (${n} cards) from this device? Tip: Export / share first if you might want it back later.</p><div class="row"><button class="btn red" id="dy">Delete</button><button class="btn ghost" id="dn2">Keep it</button></div>`);
+    b.querySelector("#dn2").onclick = () => dlg.close();
+    b.querySelector("#dy").onclick = () => {
+      drop(id); dlg.close(); if (S.d && S.d.id === id) start(); else if (!S.d) start();
+      let t = $(".toast"); toast("Deleted " + dk.name + ". "); t = $(".toast");
+      const u = document.createElement("button"); u.className = "btn sm"; u.textContent = "Undo"; u.style.marginLeft = "8px";
+      u.onclick = () => { const a = all(); a[dk.id] = dk; try { localStorage.setItem(DK, JSON.stringify(a)) } catch (_) {} t.remove(); if (!S.d) start(); };
+      t.append(u); clearTimeout(tt); tt = setTimeout(() => t.remove(), 6000);
+    };
+  }
+
   /* ================= seeds: Help me pick + Auto-brew from your cards ================= */
   const SD = { seeds: [], crown: [], words: "", budget: 0 };
   function seedsDlg(brew) {
@@ -479,6 +495,8 @@
     const say = t => sm.innerHTML = '<span class="spin"></span> ' + h(t);
     let res; try { res = await W.pick({ seeds: SD.seeds.map(cd).filter(Boolean), words: SD.words }, say) } catch (e) { sm.textContent = "Something went wrong: " + e.message; sm.className = "msg err"; return }
     sm.textContent = res.length ? (brew ? "No commander crowned, so pick one to brew with:" : res.length + " commanders that fit:") : "No commanders found for all of those colours. Try fewer cards.";
+    if (res.niche) sm.insertAdjacentHTML("afterend", `<p class="note" id="nn" style="font-size:13px">Your cards have in common: ${h(res.niche)}</p>`);
+    const old = b.querySelectorAll("#nn"); if (old.length > 1) old[1].remove();
     pr.innerHTML = `<div class="picks">${res.map((x, i) => `<div class="pk${i ? "" : " best"}"><span class="cimg" data-peek="${h(x.c.name)}" style="cursor:default">${x.c.img ? `<img src="${h(x.c.img)}" alt="${h(x.c.name)}" loading="lazy">` : ""}</span><div><h4>${h(x.c.name)} ${pips(x.c.ci)}</h4>${x.c.partner ? '<span class="rtag">Partner / Background</span>' : ""}<div class="fit"><i style="--f:${x.fit}%"></i>${x.fit}</div><ul>${x.why.map(w => `<li>${h(w)}</li>`).join("")}</ul><div class="row"><button class="btn sm" data-build="${h(x.c.name)}">Build</button><button class="btn sm grn" data-brewc="${h(x.c.name)}">⚗ Brew</button></div></div></div>`).join("")}</div>`;
     pr.onclick = e => {
       const bu = e.target.closest("[data-build]"), br = e.target.closest("[data-brewc]");
@@ -488,7 +506,7 @@
   }
 
   /* ---------- Auto-brew: preview with checkboxes ---------- */
-  const GROUPS = ["Ramp", "Draw", "Removal", "Wipes", "Theme & synergy", "Lands"];
+  const GROUPS = ["Your cards' niche", "Ramp", "Draw", "Removal", "Wipes", "Theme & synergy", "Lands"];
   async function brewNew(cmdrNames) { await ensure(cmdrNames); runBrew({ mode: "new", cmdrs: cmdrNames.map(cd), seeds: SD.seeds.filter(n => !cmdrNames.includes(n)).map(cd).filter(Boolean), words: SD.words, budget: SD.budget }) }
   function finishDlg() {
     const b = openDlg("Auto-brew: finish my deck", `<p>Proposes cards for the ${Math.max(0, 100 - count())} empty slots of <b>${h(S.d.name)}</b>, around your commander and the cards you already have (they all stay), filling the weakest roles first. You'll see every card and why before anything is added.</p>
@@ -497,13 +515,15 @@
       <div class="row" style="margin-top:12px"><button class="btn grn" id="fgo" ${count() >= 100 ? "disabled" : ""}>⚗ Brew</button>${count() >= 100 ? '<span class="note">Your deck is already full.</span>' : ""}</div>`);
     b.querySelector("#fgo").addEventListener("click", () => {
       const basics = main().filter(l => cd(l.n) && cd(l.n).basic);
-      runBrew({ mode: "finish", cmdrs: S.d.cmdrs.map(cd), locked: main().filter(l => cd(l.n) && !cd(l.n).basic).map(l => cd(l.n)), fixedLands: basics.reduce((a, l) => a + l.q, 0), words: b.querySelector("#fw").value, budget: +b.querySelector("#fb").value });
+      const mine = main().filter(l => cd(l.n) && !cd(l.n).basic).map(l => cd(l.n)), tagged = main().filter(l => l.tag === "seed" && cd(l.n)).map(l => cd(l.n));
+      const seeds = tagged.length >= 2 ? tagged : mine.filter(c => B.roles(c)[0] !== "land").slice(0, 40);
+      runBrew({ mode: "finish", cmdrs: S.d.cmdrs.map(cd), locked: mine, seeds, fixedLands: basics.reduce((a, l) => a + l.q, 0), words: b.querySelector("#fw").value, budget: +b.querySelector("#fb").value });
     });
   }
   async function runBrew(o, jitter) {
     const b = openDlg(o.mode === "new" ? "Auto-brew: " + o.cmdrs.map(c => short(c.name)).join(" & ") : "Auto-brew: finish my deck", `<p class="msg" id="bm"><span class="spin"></span> Brewing…</p>`);
     const bm = b.querySelector("#bm");
-    let r; try { r = await W.autobrew({ cmdrs: o.cmdrs, locked: o.mode === "new" ? o.seeds : o.locked, seeds: o.mode === "new" ? o.seeds : [], fixedLands: o.fixedLands || 0, words: o.words, budget: o.budget, jitter }, t => bm.innerHTML = '<span class="spin"></span> ' + h(t)) }
+    let r; try { r = await W.autobrew({ cmdrs: o.cmdrs, locked: o.mode === "new" ? o.seeds : o.locked, seeds: o.seeds || [], fixedLands: o.fixedLands || 0, words: o.words, budget: o.budget, jitter }, t => bm.innerHTML = '<span class="spin"></span> ' + h(t)) }
     catch (e) { bm.textContent = "Something went wrong: " + e.message; bm.className = "msg err"; return }
     const by = g => r.picks.map((p, i) => [p, i]).filter(([p]) => p.group === g);
     const nAdd = r.picks.reduce((a, p) => a + (p.q || 1), 0);
@@ -512,7 +532,7 @@
       ${r.out.length ? `<div class="mode" style="margin:0 0 10px"><b>Left out:</b> ${r.out.map(x => h(x.name) + " (" + h(x.why) + ")").join(", ")}</div>` : ""}
       <div class="prev">${GROUPS.map(g => { const ps = by(g); return ps.length ? `<h4 style="margin:0;padding:4px 10px;background:var(--ink);color:var(--mus);font:400 13px 'Archivo Black'">${g} · ${ps.reduce((a, [p]) => a + (p.q || 1), 0)}</h4><ol>${ps.map(([p, i]) => `<li><input type="checkbox" checked data-i="${i}" aria-label="Keep ${h(p.c.name)}">${p.c.art ? `<img src="${h(p.c.art)}" alt="" loading="lazy">` : "<span></span>"}<span data-peek="${h(p.c.name)}" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><b>${p.q > 1 ? p.q + "× " : ""}${h(p.c.name)}</b> <small class="note">${h(p.why)}</small></span><span>${costHTML(p.c.cost)}</span></li>`).join("")}</ol>` : "" }).join("")}</div>
       <div class="row" style="margin-top:12px"><button class="btn grn" id="bok">${o.mode === "new" ? "Open in the builder" : "Add the ticked cards"}</button><button class="btn ghost" id="bre">↻ Brew again</button><button class="btn ghost" id="bal">Untick all</button></div>
-      <p class="note" style="margin-top:8px">Scores: 3·synergy + 1.5·inclusion (EDHREC) + 2·theme match + your cards' link + popularity − price. Then roles first (ramp ~10, draw ~10, removal ~8, wipes 2), lands by curve and colours.</p>`;
+      <p class="note" style="margin-top:8px">Scores: 3·synergy + 1.5·inclusion (EDHREC) + 3.5·your cards' niche (rare mechanics they share) + 2.5·played with your cards (EDHREC lift) + 2·theme + popularity − price. Then roles first (ramp ~10, draw ~10, removal ~8, wipes 2), lands by curve and colours.</p>`;
     let allOn = true;
     b.querySelector("#bal").addEventListener("click", e => { allOn = !allOn; b.querySelectorAll(".prev input").forEach(x => x.checked = allOn); e.target.textContent = allOn ? "Untick all" : "Tick all" });
     b.querySelector("#bre").addEventListener("click", () => runBrew(o, true));
@@ -539,12 +559,14 @@
     if (d.act === "seeds") return seedsDlg(!!d.brew);
     if (d.act === "import") return (async () => { const m = $("#impMsg"); m.innerHTML = '<span class="spin"></span> Looking up cards…'; m.className = "msg"; const r = await importText($("#imp").value); if (r.err) { m.textContent = r.err; m.className = "msg err"; return } await openDeck(r.d); if (r.miss.length) toast("Couldn't find: " + r.miss.slice(0, 5).join(", ") + (r.miss.length > 5 ? "…" : "")) })();
     if (d.open) { const dk = all()[d.open]; if (dk) openDeck(dk); return }
+    if (d.del) return delDlg(d.del);
     if (!S.d) return;
     if (d.act === "undo") return undo();
     if (d.act === "redo") return redo();
     if (d.act === "export") return exportDlg();
     if (d.act === "finish") return finishDlg();
     if (d.act === "home") return start();
+    if (d.act === "delete") return delDlg(S.d.id);
     if (d.add) return add(d.add);
     if (d.crown) return crown(d.crown);
     if (d.uncrown) return uncrown(d.uncrown);

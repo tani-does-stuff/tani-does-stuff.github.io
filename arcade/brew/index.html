@@ -58,6 +58,9 @@ input:focus,textarea:focus,select:focus{outline:3px solid var(--blu);outline-off
 .decks{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
 .dk{display:grid;grid-template-columns:64px minmax(0,1fr);gap:10px;border:3px solid #000;background:#fff;padding:6px;cursor:pointer;box-shadow:2px 2px 0 #000;text-align:left;color:var(--ink)}
 .dk:hover{background:#fffaf0}
+.dkw{position:relative}.dkw .dk{width:100%;padding-right:40px}
+.dkx{position:absolute;top:6px;right:6px;width:30px;height:30px;border:2px solid #000;background:#fff6dc;color:#000;font:400 16px/1 "Archivo Black",sans-serif;cursor:pointer}
+.dkx:hover,.dkx:focus-visible{background:var(--red);color:#fff;outline:none}
 .dk img,.dk .noimg{width:64px;height:48px;object-fit:cover;border:2px solid #000;background:#ccc}
 .dk b{display:block;font:400 14px/1.15 "Archivo Black",sans-serif}.dk small{color:var(--mute)}
 .mode{border:3px dashed #000;background:#fffaf0;padding:12px;margin-top:12px}

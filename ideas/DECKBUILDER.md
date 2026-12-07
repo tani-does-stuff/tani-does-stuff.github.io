@@ -116,6 +116,12 @@ Not working: `…/pages/themes/<x>.json` (that address doesn't exist; it's `tags
    best card for that role.
 7. **Regenerate:** small random jitter on scores; locked cards stay.
 
+**Your cards' niche (added after the first test):** the seeds are studied first. Named tokens, mechanics, types
+and phrases that at least a quarter of them share are checked against Scryfall's count for all of Magic
+(shared and rare = niche, e.g. Powerstone tokens: 6 of 6 cards, 34 in all of Magic). EDHREC's page for each
+seed adds the cards decks with it play unusually often (`lift`) and its top commanders. Score adds
+`3.5·niche + 2.5·played with your cards`, and up to 38 slots go to niche cards right after the roles.
+
 Commander suggestions use the same idea: colour coverage of your seeds, how many seeds its page lists (and
 their synergy), theme matches in its text, and EDHREC tag pages for your theme.
 

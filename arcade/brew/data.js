@@ -38,10 +38,10 @@
       eur: +(c.prices && (c.prices.eur || c.prices.eur_foil)) || 0, usd: +(c.prices && (c.prices.usd || c.prices.usd_foil)) || 0,
       legal: c.legalities ? c.legalities.commander : "legal", rank: c.edhrec_rank || 99999,
       cmdr: isCmdr, partner: /\bPartner\b|Friends forever|Choose a Background|Doctor's companion/i.test(text), bg: /Background/.test(type),
-      any: /A deck can have any number of cards named/i.test(text), basic: /Basic/.test(type) && /Land/.test(type)
+      kw: (c.keywords || []).map(k => k.toLowerCase()), any: /A deck can have any number of cards named/i.test(text), basic: /Basic/.test(type) && /Land/.test(type)
     };
   }
-  const ck = n => "c:" + n.toLowerCase();
+  const ck = n => "c2:" + n.toLowerCase();
   function remember(c) { store.set(ck(c.name), c, 24 * 7); if (c.name.includes(" // ")) store.set(ck(c.name.split(" // ")[0]), c, 24 * 7); return c }
   const cached = n => store.get(ck(n));
 
@@ -61,14 +61,16 @@
   const card = async n => (await cards([n]))[0];
   async function named(n) { const c = cached(n); if (c) return c; const r = await get(qSF, SF + "/cards/named?fuzzy=" + encodeURIComponent(n)); return r ? remember(trim(r)) : null }
 
-  /* a Scryfall search (one page, up to 175 cards), only Commander-legal cards */
-  async function search(q, order) {
-    const k = "s:" + q + "|" + (order || ""), hit = store.get(k); if (hit) return hit.map(n => cached(n)).filter(Boolean);
+  /* a Scryfall search (one page, up to 175 cards), only Commander-legal cards; searchT also says how many match in all */
+  async function searchT(q, order) {
+    const k = "s2:" + q + "|" + (order || ""), hit = store.get(k);
+    if (hit) { const list = hit.n.map(n => cached(n)).filter(Boolean); if (list.length >= hit.n.length * 0.9) return { list, total: hit.t } }
     const r = await get(qSF, SF + "/cards/search?" + new URLSearchParams({ q: q + " legal:commander", order: order || "edhrec", unique: "cards" }));
     const list = ((r && r.data) || []).map(c => remember(trim(c)));
-    store.set(k, list.map(c => c.name), 12);
-    return list;
+    store.set(k, { n: list.map(c => c.name), t: (r && r.total_cards) || 0 }, 12);
+    return { list, total: (r && r.total_cards) || 0 };
   }
+  const search = async (q, order) => (await searchT(q, order)).list;
   async function autocomplete(q) { if (q.length < 2) return []; const r = await get(qSF, SF + "/cards/autocomplete?q=" + encodeURIComponent(q)); return (r && r.data) || [] }
 
   /* ---------- EDHREC ---------- */
@@ -90,6 +92,20 @@
     let j; try { j = await get(qED, ED + "/tags/" + t + ".json") } catch (e) { return null }
     if (!j || !j.container) return null;
     const out = (j.container.json_dict.cardlists || []).filter(l => /commanders/i.test(l.header)).flatMap(l => (l.cardviews || []).map(c => c.name));
+    store.set(k, out, 24);
+    return out;
+  }
+  /* a card's own page: what decks with it also play (lift = how much more often than usual) and its top commanders */
+  async function cardPage(name) {
+    const k = "p:" + slug(name), hit = store.get(k); if (hit) return hit;
+    let j; try { j = await get(qED, ED + "/cards/" + slug(name) + ".json") } catch (e) { return null }
+    if (!j || !j.container) return null;
+    const ls = j.container.json_dict.cardlists || [], out = { cmdrs: [], cards: [] }, seen = new Set();
+    for (const l of ls) {
+      if (/^new /i.test(l.header)) continue;
+      if (/commanders/i.test(l.header)) { out.cmdrs.push(...(l.cardviews || []).map(c => c.name)); continue }
+      for (const c of l.cardviews || []) if (!seen.has(c.name)) { seen.add(c.name); out.cards.push({ name: c.name, inc: c.potential_decks ? c.num_decks / c.potential_decks : 0, lift: +c.lift || 1 }) }
+    }
     store.set(k, out, 24);
     return out;
   }
@@ -137,5 +153,5 @@
   }
   const themeScore = (c, th) => (th.themes.some(t => t.re.test(c.text) || t.re.test(c.type)) ? 1 : 0) + Math.min(1, th.words.filter(x => c.text.toLowerCase().includes(x) || c.type.toLowerCase().includes(x)).length * .5);
 
-  window.BS = { tag, key, cards, card, named, search, autocomplete, edhrec, pool, roles, TARGET, THEMES, themeOf, themeScore, slug, cached };
+  window.BS = { tag, key, cardPage, searchT, cards, card, named, search, autocomplete, edhrec, pool, roles, TARGET, THEMES, themeOf, themeScore, slug, cached };
 })();
