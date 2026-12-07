@@ -1,5 +1,7 @@
 # Brew Stall: a Commander deck generator (draft, not built)
 
+Visual draft: `ideas/brew-stall-mockup.html`.
+
 A new arcade cabinet. You bring **5–15 cards you want to play** and **a theme or idea** in your own words.
 It suggests commanders, then drafts a full 100-card Commander deck around them: your cards, the commander's
 best synergy cards, and a sound skeleton (lands, ramp, card draw, removal). Everything runs in the browser,
@@ -71,6 +73,40 @@ A food-stall brewery in the night market: the cabinet marquee says BREW STALL, t
 ingredients on a counter, and the commander sits on a crowned tile at the top. Same PSX/arcade style as the
 other cabinets. Card art is shown as Scryfall provides it, with credit.
 
+## Checked (7 Dec 2026, from a real browser)
+
+Every call below works from a web page on another site (both send `access-control-allow-origin: *`), so the
+whole tool can stay a static page with no server.
+
+| Call | Result |
+|---|---|
+| EDHREC `json.edhrec.com/pages/commanders/<slug>.json` | works: ~130 KB; lists *Top Cards, Creatures, Instants, Sorceries, Utility/Mana Artifacts, Enchantments, Planeswalkers, Utility Lands, Lands*; each card has `synergy`, `num_decks`, `potential_decks` (inclusion = num/potential) |
+| EDHREC `…/commanders/<slug>/<theme>.json` (e.g. `tatyova-benthic-druid/landfall`) | works: the same lists for **that commander built around that theme** |
+| EDHREC `…/commanders/<slug>/budget.json` | works: the budget version |
+| EDHREC `…/pages/tags/<theme>.json` | works: a theme across all commanders (commander suggestions) |
+| EDHREC `…/pages/cards/<slug>.json` | works |
+| Scryfall search, autocomplete, `POST /cards/collection` | all work |
+
+Not working: `…/pages/themes/<x>.json` (that address doesn't exist; it's `tags`).
+
+## The algorithm (no AI: plain scoring)
+
+1. **Pool:** your seeds + the commander's EDHREC cards (the commander+theme page when your theme matches an
+   EDHREC tag, else the plain page; budget page under a budget) + Scryfall role searches in its colours.
+2. **Score each card:** `3·synergy + 1.5·inclusion + 2·theme match + 1·seed link + 0.5·popularity − cost
+   penalty`. Theme match = your words (expanded by a small dictionary: "landfall" → "land enters", "lands you
+   control") found in rules text and type line.
+3. **Roles** from rules-text patterns: land, ramp, draw, removal, wipe, theme (a card can have several).
+4. **Greedy fill:** seeds first, then the best cards per role until each quota is met, then the best overall.
+5. **Lands:** 37, −1 per ~3 cheap ramp, +1 for a high average mana value; EDHREC lands first, basics split by
+   colour pips.
+6. **Check and repair:** 100, singleton, colour identity, legality, budget; a broken rule swaps in the next
+   best card for that role.
+7. **Regenerate:** small random jitter on scores; locked cards stay.
+
+Commander suggestions use the same idea: colour coverage of your seeds, how many seeds its page lists (and
+their synergy), theme matches in its text, and EDHREC tag pages for your theme.
+
 ## How it talks to Scryfall and EDHREC
 
 | Need | Call |
@@ -83,11 +119,8 @@ other cabinets. Card art is shown as Scryfall provides it, with credit.
 
 - **Polite:** one request queue at most ~8 per second for Scryfall, everything cached on the device
   (cards for a week, EDHREC pages for a day), so a rebuild costs almost no calls.
-- **EDHREC has no official API.** The JSON its own site uses is unofficial and may change or refuse requests
-  from other sites (CORS). The first build step is to check that from a real browser. If it's refused, the
-  generator still works on Scryfall alone (theme words + roles + `edhrec_rank`), and the EDHREC part is marked
-  as unavailable. A tiny proxy (e.g. a free Cloudflare Worker) could fix that later, but it means running a
-  server, which the site currently avoids.
+- **EDHREC has no official API.** Its JSON is unofficial and could change; it works from other sites today.
+  If it ever fails, the generator falls back to Scryfall alone (theme words + roles + `edhrec_rank`) and says so.
 - **Wizards' Fan Content Policy:** free, not paid, card images and text credited to Scryfall/Wizards, with the
   standard "not approved/endorsed by Wizards" line in the footer.
 
@@ -95,7 +128,7 @@ other cabinets. Card art is shown as Scryfall provides it, with credit.
 
 | Step | What | Size |
 |---|---|---|
-| 1 | Check Scryfall and EDHREC from a real browser on the live site (CORS, response shape); allow both hosts in this cloud environment for testing | S |
+| 1 | ~~Check Scryfall and EDHREC from a real browser~~ done: both work | — |
 | 2 | Seed picker: autocomplete, card tiles, crown for commander/partner, theme box and knobs | M |
 | 3 | Commander recommendations with fit scores and reasons | M |
 | 4 | Deck builder: seeds → EDHREC synergy → skeleton → lands; validation | L |
