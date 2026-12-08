@@ -374,6 +374,18 @@ body.tvopen{overflow:hidden}
 .tvknob span{font:400 20px/1 VT323,monospace;color:#7aff9a;background:#07110b;padding:0 4px;border:1px solid #000}
 .tvctl{display:flex;gap:6px}.tvctl button{width:36px;height:32px;font-size:15px}
 .tvspk{flex:1;width:70px;min-height:60px;background:repeating-linear-gradient(0deg,#1d140c 0 3px,#4a3020 3px 6px);border:2px solid #000;border-radius:6px}
+/* Hexfield's TV board: tokens, docks, buildings and the robber on top of the hex drawing */
+.hxtvhex{position:absolute;transform:translate(-50%,-50%);border-radius:50%;background:transparent;border:0;padding:0;cursor:help;z-index:1}
+.hxtvhex:focus-visible{outline:3px solid #f2c23a}
+.hxtvtok{position:absolute;transform:translate(-50%,-50%);z-index:2;pointer-events:none;width:1.9em;height:1.9em;border-radius:50%;background:#f6ecd0;border:2px solid #1d140c;display:grid;place-content:center;justify-items:center;font:400 .95em/1 "Archivo Black",sans-serif;color:#1d140c}
+.hxtvtok i{font:400 .5em/1 Archivo,sans-serif;letter-spacing:-.5px}.hxtvtok.hot{color:#c0392b}.hxtvtok.robbed{opacity:.5;text-decoration:line-through}
+.hxtvq{position:absolute;transform:translate(-50%,-50%);z-index:2;pointer-events:none;font:400 1.5em/1 "Archivo Black",sans-serif;color:#fff;text-shadow:2px 2px 0 #1d140c}
+.hxtvdock{position:absolute;transform:translate(-50%,-50%);z-index:2;pointer-events:none;background:rgba(29,20,12,.88);color:#f6ecd0;border:2px solid #f6ecd0;font:600 .72em/1.2 Archivo,sans-serif;padding:0 .35em;white-space:nowrap}
+.hxtvdock.on{outline:2px solid #f2c23a;outline-offset:1px}
+.hxtvb{position:absolute;transform:translate(-50%,-50%);z-index:3;display:grid;place-items:center;width:1.45em;height:1.45em;background:var(--k);color:#fff;border:2px solid #0e0c10;border-radius:3px;font-size:.85em;box-shadow:1px 1px 0 #000}
+.hxtvb.city{width:1.8em;height:1.8em;font-size:.95em}.hxtvb.on{outline:3px solid #f2c23a;outline-offset:1px;animation:tvhl 1s infinite alternate}
+.hxtvrob{position:absolute;transform:translate(-50%,-50%);z-index:4;display:grid;place-items:center;width:1.7em;height:1.7em;border-radius:50%;background:#1d140c;color:#f6ecd0;border:2px solid #f6ecd0;font-size:.9em;pointer-events:none}
+.hxtvrob.pir{background:#0e0c10;color:#ff6a5a;border-color:#ff6a5a}
 .tvguide{margin-top:12px;background:#f6ecd0;color:#1d140c;border:3px solid #000;padding:10px 14px}
 .tvchans{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
 .tvchans button{border:2px solid #000;background:#fff6dc;color:#1d140c;font:600 12px Archivo,sans-serif;padding:4px 8px;min-height:32px;cursor:pointer}
@@ -605,6 +617,7 @@ footer{max-width:1680px;margin:0 auto 30px;padding:0 max(2vw,12px);font-size:13p
         </div>
         <div id="hxOpts" hidden>
           <h2 style="margin-top:6px">Game options</h2>
+          <div class="row" style="margin:4px 0 10px"><button class="tvbtn" type="button" data-hxtv title="Open the Hexfield TV guide"><span class="tvmini"><span>TV ▶</span></span><span>How to play: the TV guide<small>every rule shown step by step, Far Reaches included</small></span></button></div>
           <div class="row">
             <label class="f">Theme<select id="hxTheme" class="sel"></select></label>
             <div><p class="note" style="margin:0 0 4px">Tiles</p><div class="seg" id="hxBoard"><button data-v="random" aria-pressed="true">Random</button><button data-v="balanced" aria-pressed="false">Balanced</button></div></div>
@@ -644,6 +657,7 @@ footer{max-width:1680px;margin:0 auto 30px;padding:0 max(2vw,12px);font-size:13p
           <p class="note" style="margin:8px 0 4px">Your colour</p>
           <div class="swatches" id="guestSw"></div>
           <div id="nmWhoG" hidden><p class="note" style="margin:8px 0 6px">Pick your faction (click it again to put it back):</p><div class="fpick" id="nmWho"></div><div class="row" style="margin:10px 0 0"><button class="tvbtn" type="button" data-tvopen title="Open the TV guide"><span class="tvmini"><span>TV ▶</span></span><span>Watch the TV guide<small>every rule shown step by step, on a board you can click</small></span></button></div></div>
+          <div id="hxTvG" class="row" style="margin:10px 0 0" hidden><button class="tvbtn" type="button" data-hxtv title="Open the Hexfield TV guide"><span class="tvmini"><span>TV ▶</span></span><span>How to play: the TV guide<small>every rule shown step by step, Far Reaches included</small></span></button></div>
           <label class="chk" style="margin-top:8px"><input type="checkbox" id="ready"> I'm ready</label>
         </div>
         <div class="row"><button class="btn ghost" id="leaveRoom">Leave</button></div>
@@ -673,6 +687,7 @@ footer{max-width:1680px;margin:0 auto 30px;padding:0 max(2vw,12px);font-size:13p
             <div id="gPrompt"></div>
           </div>
         </div>
+        <div class="row" style="margin:12px 0 4px"><button class="tvbtn" type="button" data-hxtv title="Open the Hexfield TV guide"><span class="tvmini"><span>TV ▶</span></span><span>How to play: the TV guide<small>every rule shown step by step, Far Reaches included</small></span></button></div>
         <details class="glogd"><summary>Game log</summary><ol class="glog" id="gLog"></ol></details>
       </section>
 
@@ -743,6 +758,7 @@ footer{max-width:1680px;margin:0 auto 30px;padding:0 max(2vw,12px);font-size:13p
 <script src="nightmarket/factions/tram.js"></script>
 <script src="nightmarket/board3d.js"></script>
 <script src="nightmarket/tv.js"></script>
+<script src="hexfield/tv.js"></script>
 <script src="nightmarket/game.js"></script>
 <script src="bg.js"></script>
 </body>

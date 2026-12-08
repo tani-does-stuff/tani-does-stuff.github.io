@@ -192,7 +192,7 @@
   $("hxTheme").innerHTML = Object.entries(HexThemes).map(([id, t]) => `<option value="${id}">${esc(t.name)}</option>`).join("");
   /* what the picked theme is: its blurb and its five resources, and its names in the other options */
   function hxThemeInfo() {
-    const t = HexThemes[HX.theme] || HexThemes.sky;
+    const t = HexThemes[HX.theme] || HexThemes.sky; window.__hxThemeKey = HX.theme;   /* the TV guide speaks this theme */
     $("hxThemeD").innerHTML = `<p>${esc(t.blurb)}</p><div class="sw">${t.res.map(r => `<span style="background:${r.c}">${esc(r.n)}</span>`).join("")}</div>`;
     $("hxTargetL").textContent = `${t.vp.charAt(0).toUpperCase() + t.vp.slice(1)} to win`;
     hxExpBoxes();
@@ -377,7 +377,7 @@
   }
   /* ---------- Hexfield ---------- */
   function startHex(ps, me, opts, host) {
-    const theme = HexThemes[opts && opts.theme] || HexThemes.sky;
+    const theme = HexThemes[opts && opts.theme] || HexThemes.sky; if (HexThemes[opts && opts.theme]) window.__hxThemeKey = String(opts.theme);
     table3d(ps, ps.length, me, "hexfield", true, true);
     room.ctrl = HexGame.Client({
       seat: me, host, theme,
@@ -460,6 +460,8 @@
       swatches($("guestSw"), mine, ps.map(p => p.c), c => room.G.send({ t: "col", c }));
       $("ready").checked = !!(ps[you] && ps[you].r);
       show("pWait");
+      $("hxTvG").hidden = d.game !== "hexfield";
+      if (d.game === "hexfield" && d.opts && HexThemes[d.opts.theme]) window.__hxThemeKey = String(d.opts.theme);
       if (d.game === "hexfield" && d.opts) hxPreview({ theme: HexThemes[d.opts.theme] ? String(d.opts.theme) : "sky", layout: HexRules.LAYOUTS[d.opts.layout] ? String(d.opts.layout) : "random", board: d.opts.board === "balanced" ? "balanced" : "random", exp: cleanExp(d.opts.exp) }, ps.length);
     }
   }
