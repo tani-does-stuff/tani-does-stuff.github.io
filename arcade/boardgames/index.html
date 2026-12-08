@@ -111,6 +111,12 @@
             <p class="note" style="margin:4px 0 0">Choose: before the first turn each faction picks where it starts, one after another, by its own rule (the Cats first, the Guild last).</p></div>
           <p class="note" id="nmPracticeP">No one else yet? <span id="nmPracticeBtns"></span></p>
         </div>
+        <div id="covOpts" hidden>
+          <h2 style="margin-top:6px">Set the supper</h2>
+          <p class="note" style="margin:0 0 4px">Fill empty seats with bots</p><div class="seg" id="covBots" role="group" aria-label="Bots"></div>
+          <p class="note" style="margin:10px 0 4px">Familiars <small>(each witch gets a small always-on power)</small></p><div class="seg" id="covFam" role="group" aria-label="Familiars"></div>
+          <p class="note" style="margin:10px 0 4px">Length <small>(short: 9 herbs per witch, normal: 12)</small></p><div class="seg" id="covLen" role="group" aria-label="Length"></div>
+        </div>
         <p class="note" id="startNote"></p>
         <div class="row"><button class="btn" id="startGo"><i class="fa-solid fa-play" aria-hidden="true"></i> Start the game</button><button class="btn ghost" id="roomClose">Close the table</button></div>
         <p class="note">Keep this tab open while you host: your browser runs the table. Players you let in connect straight to you, so like any peer-to-peer game they can see your network address. Only share the code with people you know.</p>
@@ -187,6 +193,29 @@
         <details class="glogd"><summary>Game log</summary><ol class="glog" id="nmLog"></ol></details>
       </section>
 
+      <!-- Coven Supper -->
+      <section class="panel" id="pCov" hidden>
+        <p class="gstatus" id="cvStatus" role="status"></p>
+        <div class="cvseats" id="cvSeats"></div>
+        <div id="cvEnd"></div>
+        <div id="cvPick"></div>
+        <h3 class="gh">Your hand</h3>
+        <div class="cvrow" id="cvHand" data-zone="hand"></div>
+        <div class="row" id="cvActs"></div>
+        <h3 class="gh">The Herb Rack <small class="note" id="cvRackN"></small></h3>
+        <div class="cvrow" id="cvRack" data-zone="rack"></div>
+        <h3 class="gh">The Coven Mother asks</h3>
+        <div class="cvasks" id="cvAsks"></div>
+        <details class="glogd"><summary>How to play</summary><div class="cvhow">
+          <p class="hh">Goal</p><ul><li>Have the most <b>renown</b> when the herbs run out.</li></ul>
+          <p class="hh">The shared Cauldron</p><ul><li>The coven shares one deck, the <b>Cauldron</b>. Every brew has its brewer's colour on the band at the top.</li><li>Brews you drink go to the <b>Dregs</b>. When the Cauldron is empty, the Dregs are stirred back in.</li></ul>
+          <p class="hh">Your turn</p><ul><li>Draw up to 5 (your Pocket and anything a crow brought count).</li><li><b>Drink</b> brews one at a time. Yours: the <b>Brewer</b> line. A rival's: the <b>Guest</b> line, and its brewer gets <b>praise</b> (+1 renown; 2 for a heart brew). You praise each rival at most once a turn (a heart brew still gives 2). Plain brews earn no praise.</li><li><b>Buy</b> one brew from the Herb Rack with silver (tap it here or on the table). It brews until the end of the round, then joins the Dregs.</li><li><b>Hold back one brew</b>: keep it in your <b>Pocket</b>, or <b>send it by crow</b> to the witch on your left. Everything else is drunk when you end your turn (skull brews hurt guests: −2 renown).</li><li>Claim one of the Coven Mother's <b>asks</b> if you met it.</li></ul>
+          <p class="hh">End of each round</p><ul><li>Brewing brews join the Dregs; the oldest herb on the rack wilts and a new one comes out.</li></ul>
+          <p class="hh">The end</p><ul><li>When the herbs run out, finish the round. Each <b>full circle</b> you own (an Earth, Water, Fire and Air brew in your colour) is worth 4 renown. Most renown wins.</li><li>Later seats start with a little renown, because the first witch picks first.</li></ul>
+        </div></details>
+        <details class="glogd"><summary>Game log</summary><ol class="glog" id="cvLog"></ol></details>
+      </section>
+
       <section class="panel" id="pMsg" hidden>
         <h2 id="msgH">Couldn't join</h2>
         <p id="msgP"></p>
@@ -204,7 +233,7 @@
 </dialog>
 <div class="sr" aria-live="polite" id="live"></div>
 
-<footer>The Back Room is a cabinet in tani's arcade. Hexfield is playable (Sky Islands theme, an original take on the classic hex trading game); more games are on the way. Online tables are peer to peer: <a href="https://peerjs.com/">PeerJS</a> (MIT) and its free server only introduce the players, then everything goes directly between them. Nothing is stored except your name, in this browser.</footer>
+<footer>The Back Room is a cabinet in tani's arcade. Hexfield (an original take on the classic hex trading game), Night Market and Coven Supper (a shared-deck deckbuilder, with bots to fill empty seats) are playable. Online tables are peer to peer: <a href="https://peerjs.com/">PeerJS</a> (MIT) and its free server only introduce the players, then everything goes directly between them. Nothing is stored except your name, in this browser.</footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
@@ -227,6 +256,11 @@
 <script src="nightmarket/tv.js"></script>
 <script src="hexfield/tv.js"></script>
 <script src="nightmarket/game.js"></script>
+<script src="coven/cards.js"></script>
+<script src="coven/core.js"></script>
+<script src="coven/bot.js"></script>
+<script src="coven/board3d.js"></script>
+<script src="coven/game.js"></script>
 <script src="bg.js"></script>
 </body>
 </html>

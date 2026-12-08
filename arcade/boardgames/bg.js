@@ -31,11 +31,21 @@
   const dustyCover = () => `<svg viewBox="0 0 150 190" aria-hidden="true"><rect width="150" height="190" fill="#5a5048"/><rect x="10" y="10" width="130" height="170" fill="none" stroke="#7d7064" stroke-width="3" stroke-dasharray="6 5"/>
     <text x="75" y="100" font-family="Archivo Black,Arial Black,sans-serif" font-size="44" fill="#7d7064" text-anchor="middle">?</text>
     <text x="75" y="140" font-family="Archivo,Arial,sans-serif" font-weight="700" font-size="11" fill="#a89878" text-anchor="middle">more games soon</text></svg>`;
+  const covCover = () => `<svg viewBox="0 0 150 190" aria-hidden="true"><rect width="150" height="190" fill="#2a1840"/>
+    <g fill="#f2c23a">${[[18, 50], [128, 44], [36, 96], [116, 90], [70, 58], [100, 120], [24, 140]].map(([x, y], i) => `<rect x="${x}" y="${y}" width="${i % 2 ? 3 : 2}" height="${i % 2 ? 3 : 2}"/>`).join("")}</g>
+    <circle cx="112" cy="62" r="14" fill="#f6ecd0"/><circle cx="118" cy="57" r="12" fill="#2a1840"/>
+    <path d="M44 120 Q75 104 106 120 L102 152 Q75 164 48 152Z" fill="#1d1a22" stroke="#000" stroke-width="2"/>
+    <ellipse cx="75" cy="120" rx="31" ry="7" fill="#8fdc6a"/><circle cx="66" cy="112" r="4" fill="#c6f5a8"/><circle cx="82" cy="106" r="3" fill="#c6f5a8"/><circle cx="74" cy="98" r="2" fill="#c6f5a8"/>
+    <path d="M56 166 l8 -12 l6 10 l6 -14 l6 14 l6 -10 l8 12Z" fill="#ff8a2a"/>
+    <rect x="0" y="0" width="150" height="34" fill="#f2c23a"/><text x="75" y="24" font-family="Archivo Black,Arial Black,sans-serif" font-size="16" fill="#2a1840" text-anchor="middle" letter-spacing="1">COVEN SUPPER</text>
+    <text x="75" y="184" font-family="Archivo,Arial,sans-serif" font-weight="700" font-size="10" fill="#f6ecd0" text-anchor="middle">brew together · drink each other's</text></svg>`;
   const GAMES = {
     hexfield: { title: "Hexfield", tag: "trade · build · settle", min: 3, max: 6, def: 4, time: "60–90 min", cover: hexCover, spine: 0xc0392b, playable: true,
       blurb: "Settle hex islands, trade with the table, build roads and towns, and race to ten points. Four themes: Sky Islands, Neon Sprawl, Planet Foundry and Gunsmoke Gulch. 3 to 6 players: with 5 or 6 the island grows and everyone gets a building phase between turns." },
     nightmarket: { title: "Night Market", tag: "pick a faction · 2 to 4 players", min: 2, max: Math.min(4, (window.NM && NM.ROSTER.length) || 2),   /* seats grow with the roster, up to 4 */ time: "45–75 min", cover: nmCover, spine: 0x2a2440, playable: true, table: "long",
-      blurb: "Every faction plays by its own rules: pick yours. The Lantern Guild builds stalls and lights up the streets; the Alley Cats smuggle crates through the dark (some are decoys); the Mycelium spreads spores and takes over warriors. Any line-up for 2 to 4 players." }
+      blurb: "Every faction plays by its own rules: pick yours. The Lantern Guild builds stalls and lights up the streets; the Alley Cats smuggle crates through the dark (some are decoys); the Mycelium spreads spores and takes over warriors. Any line-up for 2 to 4 players." },
+    coven: { title: "Coven Supper", tag: "a shared-deck brewing game · 2 to 5 witches", min: 2, max: 5, def: 4, time: "30–45 min", cover: covCover, spine: 0x5b3a8c, playable: true, table: "long",
+      blurb: "The coven shares one Cauldron: every brew you buy goes in with your colour. Drink your own for full strength; drink a rival's for a weaker sip, and they earn praise. Meet the Coven Mother's asks and collect full circles of Earth, Water, Fire and Air. Empty seats can be filled with bots." }
   };
   const COLORS = [["Red", "#e3241b"], ["Blue", "#1b4dff"], ["Jade", "#00b894"], ["Black", "#161616"], ["Purple", "#8a2be2"], ["Pink", "#ff3fb4"]];
 
@@ -72,12 +82,13 @@
     if (!was || was.id !== id) { const dk = document.querySelector(".body>.deck"); if (dk) dk.scrollTop = 0 }
     /* the camera follows: the shelf while browsing, the table once you're sitting at one */
     const atTable = id === "pRoom" || id === "pTable" || (id === "pWait" && !$("gExtra").hidden);
-    BAR.view(id === "pGame" || id === "pNM" ? "board" : atTable ? "table" : "shelf");
+    BAR.view(id === "pGame" || id === "pNM" || id === "pCov" ? "board" : atTable ? "table" : "shelf");
+    if (id !== "pCov") CovBoard.hide();
     if (id !== "pGame") HexBoard.hide();
     if (id !== "pNM") NMBoard.hide();
     if (id !== "pRoom" && id !== "pWait") NMBoard.minis(false);
     /* a game starts from a button low on the page: bring the board back into view */
-    if ((id === "pNM" || id === "pGame") && $("screen") && $("screen").getBoundingClientRect().top < 0) $("screen").scrollIntoView({ block: "start" });
+    if ((id === "pNM" || id === "pGame" || id === "pCov") && $("screen") && $("screen").getBoundingClientRect().top < 0) $("screen").scrollIntoView({ block: "start" });
     $("hint3d").textContent = id === "pMain" ? "click a box on the shelf" : "";
   }
   document.addEventListener("click", e => { const g = e.target.closest("[data-go]"); if (g) { if (g.dataset.go === "pMain" && room) leave(); else if (g.dataset.go === "pMain") pick(null); else show(g.dataset.go) } });
@@ -135,17 +146,20 @@
         else if (d.t === "nm" && room.nm && g.seat > 0 && d.a && typeof d.a === "object" && !Array.isArray(d.a)) {
           const e = room.nm.apply(g.seat, d.a); if (e) room.H.send(g, { t: "nmerr", m: e });
         }
+        else if (d.t === "cv" && room.cv && g.seat > 0 && d.a && typeof d.a === "object" && !Array.isArray(d.a)) {
+          const e = room.cv.apply(g.seat, d.a); if (e) room.H.send(g, { t: "cverr", m: e });
+        }
         else if (d.t === "hx" && room.hx && g.seat > 0 && d.a && typeof d.a === "object" && !Array.isArray(d.a)) {
           const e = room.hx.apply(g.seat, d.a); if (e) room.H.send(g, { t: "hxerr", m: e });
         }
       },
       onGone(g) {
         reqQ = reqQ.filter(x => x !== g); if (curReq === g) closeReq();
-        if (room && room.playing && g.state === "in") { toastRoom(`${g.name} left the table.`); if (room.hx && g.seat > 0) room.hx.away(g.seat, true) }
+        if (room && room.playing && g.state === "in") { toastRoom(`${g.name} left the table.`); if (room.hx && g.seat > 0) room.hx.away(g.seat, true); if (room.cv && g.seat > 0) room.cv.botify(g.seat) }
         renderRoom(); lobbyOut();
       }
     });
-    room.H.full = () => 1 + room.H.inside().length >= room.max;
+    room.H.full = () => 1 + room.H.inside().length + (room.game === "coven" ? COVO.bots : 0) >= room.max;
   };
   const taken = except => [room.me.c, ...room.H.inside().filter(g => g !== except).map(g => g.c)];
   const firstFree = () => { const t = taken(); return COLORS.findIndex((_, i) => !t.includes(i)) };
@@ -312,11 +326,51 @@
   $("nmWho").onclick = e => { const b = e.target.closest("button[data-f]"); if (!b || !room || !room.G) return; room.G.send({ t: "nmpick", f: b.classList.contains("mine") ? null : b.dataset.f }) };
   const hxSummary = o => { const t = HexThemes[o.theme] || HexThemes.sky, ex = EXP_KEYS.filter(k => o.exp && o.exp[k]).map(k => HexExp.expName(t, k)); return `${t.name} · ${o.layout === "random" ? "random map" : (HexRules.LAYOUTS[o.layout] || HexRules.LAYOUTS.classic).n + " map"} · ${o.board === "balanced" ? "balanced" : "random"} tiles${o.fair ? " (fair)" : ""} · ${o.target + (o.exp && o.exp.orders ? 1 : 0)} ${t.vp} to win${o.friendly ? ` · friendly ${t.robberShort || "robber"}` : ""}${ex.length ? " · " + ex.join(", ") : ""}` };
 
+  /* ---------- Coven Supper: options and bots ---------- */
+  const COVO = { fam: false, length: "normal", bots: 0 };
+  const BOTN = ["Hazel", "Rowan", "Morwen", "Briar"];
+  const covBots = () => { const t = taken(); let k = 0; return Array.from({ length: COVO.bots }, (_, i) => { while (t.includes(k)) k++; const c = k++; return { n: BOTN[i] + " (bot)", c: c % COLORS.length, r: true, h: false, b: true } }) };
+  const covSummary = o => `${o.fam ? "familiars on" : "no familiars"} · ${o.length === "short" ? "short" : "normal"} supper${o.bots ? ` · ${o.bots} bot${o.bots > 1 ? "s" : ""}` : ""}`;
+  function covOptsUI() {
+    const free = Math.max(0, room.max - 1 - room.H.inside().length);
+    if (COVO.bots > free) COVO.bots = free;
+    const seg = (id, vals, cur) => { $(id).innerHTML = vals.map(([v, l]) => `<button type="button" data-v="${v}" aria-pressed="${String(cur) === String(v)}">${l}</button>`).join("") };
+    seg("covBots", Array.from({ length: free + 1 }, (_, i) => [i, i ? String(i) : "None"]), COVO.bots);
+    seg("covFam", [[0, "Off"], [1, "On"]], COVO.fam ? 1 : 0);
+    seg("covLen", [["short", "Short"], ["normal", "Normal"]], COVO.length);
+  }
+  $("covOpts").onclick = e => {
+    const b = e.target.closest("button[data-v]"); if (!b || !room || !room.H) return;
+    const g = b.parentElement.id, v = b.dataset.v;
+    if (g === "covBots") COVO.bots = +v; else if (g === "covFam") COVO.fam = v === "1"; else if (g === "covLen") COVO.length = v === "short" ? "short" : "normal";
+    renderRoom(); lobbyOut();
+  };
+  function startCov(ps, me, opts, host) {
+    table3d(ps, ps.length, me, "coven", true, true);
+    CovBoard.show();
+    room.ctrl = COVGame.Client({
+      seat: me, host,
+      send: host ? (a => { const e = room.cv.apply(0, a); if (e) room.ctrl.error(e) }) : (a => room.G.send({ t: "cv", a })),
+      onBack: backToLobby, onLeave: host ? closeRoom : leave
+    });
+    if (host) {
+      const players = ps.map(p => ({ name: p.n, color: COLORS[p.c][1], bot: !!p.b }));
+      room.cv = COVGame.Host(players, { fam: !!opts.fam, length: opts.length, botDelay: window.__covBotDelay }, (seat, v, fresh) => {
+        if (seat === 0) { if (room && room.ctrl) room.ctrl.receive(v, fresh); return }
+        const g = room.H.inside().find(x => x.seat === seat); if (g) room.H.send(g, { t: "cv", v, log: fresh });
+      });
+      room.cv.publish();
+    }
+    show("pCov");
+  }
+
   function renderRoom() {
     if (!room || !room.H) return;
     const g = GAMES[room.game], ps = seated();
     $("hxOpts").hidden = room.game !== "hexfield";
     $("nmOpts").hidden = room.game !== "nightmarket";
+    $("covOpts").hidden = room.game !== "coven";
+    if (room.game === "coven") covOptsUI();
     $("nmPracticeP").hidden = ps.length > 1;
     if (room.game === "nightmarket") nmSides(); else NMBoard.minis(false);
     $("roomH").textContent = `Your ${g.title} table`;
@@ -328,17 +382,20 @@
       if (p.g) { const k = document.createElement("button"); k.className = "x"; k.textContent = "Kick"; k.onclick = () => { room.H.kick(p.g); room.H.blocked.add(p.g.conn.peer) }; li.append(k) }
       who.append(li);
     }
-    table3d(ps, room.max, 0, room.game, false, room.game === "hexfield");
+    const bots = room.game === "coven" ? covBots() : [];
+    for (const p of bots) { const li = document.createElement("li"), dot = document.createElement("span"), sm = document.createElement("small"); dot.className = "dot"; dot.style.background = COLORS[p.c][1]; sm.textContent = "(bot)"; const sp = document.createElement("span"); sp.append(dot, document.createTextNode(p.n.replace(" (bot)", "") + " "), sm); li.append(sp); who.append(li) }
+    table3d(ps.concat(bots), room.max, 0, room.game, false, room.game === "hexfield");
     if (room.game === "hexfield") { hxMapsFor(ps.length); hxPreview(HX, ps.length) } else HexBoard.hide();
     swatches($("hostSw"), room.me.c, taken(), c => { room.me.c = c; renderRoom(); lobbyOut() });
-    const need = Math.max(0, g.min - ps.length), waiting = ps.filter(p => !p.r).map(p => p.n);
+    const need = Math.max(0, g.min - ps.length - bots.length), waiting = ps.filter(p => !p.r).map(p => p.n);
     $("startGo").disabled = need > 0 || waiting.length > 0;
     $("startNote").textContent = need ? `${g.title} needs at least ${g.min} players: ${need} more to go.` : waiting.length ? `Waiting for ${waiting.join(", ")} to be ready.` : `Everyone's ready.`;
   }
   function lobbyOut() {
     if (!room || !room.H) return;
     const ps = seated().map(p => ({ n: p.n, c: p.c, r: p.r, h: p.h }));
-    room.H.inside().forEach((g, i) => room.H.send(g, { t: "lobby", game: room.game, max: room.max, players: ps, you: i + 1, opts: room.game === "hexfield" ? HX : room.game === "nightmarket" ? nmOpts(false) : null }));
+    const lp = room.game === "coven" ? ps.concat(covBots()) : ps;
+    room.H.inside().forEach((g, i) => room.H.send(g, { t: "lobby", game: room.game, max: room.max, players: lp, you: i + 1, opts: room.game === "hexfield" ? HX : room.game === "nightmarket" ? nmOpts(false) : room.game === "coven" ? COVO : null }));
     if (room.game === "hexfield" && !room.playing) hxPreview(HX, ps.length);
   }
   $("lock").onchange = e => { if (room) room.H.locked = e.target.checked };
@@ -350,9 +407,10 @@
     if (!room || $("startGo").disabled) return;
     room.playing = true; room.H.inGame = true;
     const nmo = room.game === "nightmarket" ? nmOpts(true) : null;
-    const ps = seated().map(p => ({ n: p.n, c: p.c, r: p.r, h: p.h }));
-    room.H.inside().forEach((g, i) => { g.seat = i + 1; room.H.send(g, { t: "go", game: room.game, players: ps, you: i + 1, opts: room.game === "hexfield" ? HX : room.game === "nightmarket" ? nmo : null }) });
+    const ps = seated().map(p => ({ n: p.n, c: p.c, r: p.r, h: p.h })).concat(room.game === "coven" ? covBots() : []);
+    room.H.inside().forEach((g, i) => { g.seat = i + 1; room.H.send(g, { t: "go", game: room.game, players: ps, you: i + 1, opts: room.game === "hexfield" ? HX : room.game === "nightmarket" ? nmo : room.game === "coven" ? COVO : null }) });
     if (room.game === "hexfield") startHex(ps, 0, HX, true);
+    else if (room.game === "coven") startCov(ps, 0, COVO, true);
     else if (room.game === "nightmarket") startNM(ps, 0, nmo, true, false);
     else playView(room.game, ps, 0, true);
   };
@@ -394,8 +452,8 @@
     }
     show("pGame");
   }
-  function backToLobby() { if (!room) return; room.playing = false; room.H.inGame = false; room.hx = null; room.nm = null; room.ctrl = null; for (const g of room.H.inside()) g.r = false; show("pRoom"); renderRoom(); lobbyOut() }
-  function closeRoom() { if (room && room.H) room.H.close(); room = null; reqQ = []; if ($("req").open) closeReq(); pick(null) }
+  function backToLobby() { if (!room) return; room.playing = false; room.H.inGame = false; if (room.cv) room.cv.stop(); room.hx = null; room.nm = null; room.cv = null; room.ctrl = null; for (const g of room.H.inside()) g.r = false; show("pRoom"); renderRoom(); lobbyOut() }
+  function closeRoom() { if (room && room.cv) room.cv.stop(); if (room && room.H) room.H.close(); room = null; reqQ = []; if ($("req").open) closeReq(); pick(null) }
   $("roomClose").onclick = closeRoom;
   setInterval(() => { if (room && room.H) { room.H.ping(); if (!$("pRoom").hidden) renderRoom() } }, 1500);
   function toastRoom(t) { $("playP").textContent = t; $("live").textContent = t }
@@ -438,14 +496,16 @@
     if (d.t === "hxerr" && room.ctrl) { room.ctrl.error(String(d.m || "").slice(0, 140)); return }
     if (d.t === "nm" && room.ctrl && d.v && typeof d.v === "object" && Array.isArray(d.v.cl) && Array.isArray(d.v.hand)) { room.ctrl.receive(d.v, Array.isArray(d.log) ? d.log : []); return }
     if (d.t === "nmerr" && room.ctrl) { room.ctrl.error(String(d.m || "").slice(0, 140)); return }
+    if (d.t === "cv" && room.ctrl && d.v && typeof d.v === "object" && Array.isArray(d.v.seats) && Array.isArray(d.v.ps)) { room.ctrl.receive(d.v, Array.isArray(d.log) ? d.log.filter(Array.isArray) : []); return }
+    if (d.t === "cverr" && room.ctrl) { room.ctrl.error(String(d.m || "").slice(0, 140)); return }
     if ((d.t === "lobby" || d.t === "go") && Array.isArray(d.players) && d.players.length <= 6) {
-      const ps = d.players.slice(0, 6).map(p => ({ n: N.cleanName(p && p.n), c: N.num(p && p.c, 0, 5) ? p.c | 0 : 0, r: !!(p && p.r), h: !!(p && p.h) }));
+      const ps = d.players.slice(0, 6).map(p => ({ n: N.cleanName(p && p.n), c: N.num(p && p.c, 0, 5) ? p.c | 0 : 0, r: !!(p && p.r), h: !!(p && p.h), b: !!(p && p.b) }));
       const you = N.num(d.you, 0, 5) ? d.you | 0 : -1, g = GAMES[d.game] || { title: "a game", min: 2 }, max = N.num(d.max, 2, 6) ? d.max | 0 : ps.length;
       room.seatedOnce = true;
-      if (d.t === "go") { if (d.game === "hexfield") startHex(ps, you, d.opts || {}, false); else if (d.game === "nightmarket") startNM(ps, you, d.opts || {}, false, false); else playView(d.game, ps, you, false); return }
+      if (d.t === "go") { if (d.game === "coven") { startCov(ps, you, {}, false); return } if (d.game === "hexfield") startHex(ps, you, d.opts || {}, false); else if (d.game === "nightmarket") startNM(ps, you, d.opts || {}, false, false); else playView(d.game, ps, you, false); return }
       room.ctrl = null;
       $("waitH").textContent = `You're at the ${g.title} table`;
-      $("waitP").textContent = "Pick a colour and say when you're ready. The host starts the game." + (d.opts && d.game === "hexfield" ? ` (${hxSummary({ theme: String(d.opts.theme), layout: String(d.opts.layout), board: d.opts.board === "balanced" ? "balanced" : "random", target: N.num(d.opts.target, 3, 20) ? d.opts.target | 0 : 10, friendly: !!d.opts.friendly, fair: !!d.opts.fair, exp: cleanExp(d.opts.exp) })})` : "");
+      $("waitP").textContent = "Pick a colour and say when you're ready. The host starts the game." + (d.opts && d.game === "coven" ? ` (${covSummary({ fam: !!d.opts.fam, length: d.opts.length === "short" ? "short" : "normal", bots: N.num(d.opts.bots, 0, 4) ? d.opts.bots | 0 : 0 })})` : "") + (d.opts && d.game === "hexfield" ? ` (${hxSummary({ theme: String(d.opts.theme), layout: String(d.opts.layout), board: d.opts.board === "balanced" ? "balanced" : "random", target: N.num(d.opts.target, 3, 20) ? d.opts.target | 0 : 10, friendly: !!d.opts.friendly, fair: !!d.opts.fair, exp: cleanExp(d.opts.exp) })})` : "");
       $("gExtra").hidden = false;
       table3d(ps, max, you, d.game, false, d.game === "hexfield");
       $("nmWhoG").hidden = d.game !== "nightmarket";
@@ -474,6 +534,6 @@
   if (jm) { $("joinCode").value = N.fmtCode(N.cleanCode(jm[1])); history.replaceState(null, "", location.pathname + location.search); (nameIns[0].value ? $("joinCode") : nameIns[0]).focus() }
   show("pMain");
   /* for automated tests on localhost only: see this player's game view and act as them */
-  if (N.DEV) window.__bg = { view: () => room && room.ctrl && room.ctrl.view(), act: a => room && room.ctrl && room.ctrl.act(a), hx: () => room && room.hx };
+  if (N.DEV) window.__bg = { view: () => room && room.ctrl && room.ctrl.view(), act: a => room && room.ctrl && room.ctrl.act(a), hx: () => room && room.hx, cv: () => room && room.cv };
   addEventListener("beforeunload", () => { if (room && room.H) room.H.close(); if (room && room.G) room.G.leave() });
 })();

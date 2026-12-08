@@ -27,7 +27,7 @@ for (const n of COUNTS) {
     const moods = Array.from({ length: n }, () => MOODS[Math.floor(rnd() * MOODS.length)]);
     const chefs = process.env.FAM === "1" ? Array.from({ length: n }, () => CHEFS[Math.floor(rnd() * CHEFS.length)]) : [];
     const s = COV.newGame(moods.map((m, i) => ({ name: "P" + i, chef: chefs[i] || null })),
-      { pilePer: +process.env.PILE || 12, noJinx: process.env.JINX === "0", spoil: process.env.SPOIL !== "0", requests: process.env.REQS !== "0", clearPlate: process.env.CLEAR !== "0", headStart: process.env.HEAD ? process.env.HEAD.split("/").map(Number) : undefined },
+      { pilePer: +process.env.PILE || 12, noJinx: process.env.JINX === "0", spoil: process.env.SPOIL !== "0", requests: process.env.REQS !== "0", clearPlate: process.env.CLEAR !== "0", ...(process.env.OPTS ? JSON.parse(process.env.OPTS) : {}), headStart: process.env.HEAD ? process.env.HEAD.split("/").map(Number) : undefined },
       Math.floor(rnd() * 1e9));
     let basics = 0, steps = 0;
     const total0 = cardsIn(s), bought = [];

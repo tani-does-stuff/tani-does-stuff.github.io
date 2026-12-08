@@ -10,13 +10,13 @@
 (function (root) {
   "use strict";
   const COV = root.COV = root.COV || {};
-  const D = COV.D, HAND = 5, MENU = COV.MENU, MENU_PTS = 3;
+  const D = COV.D, HAND = 5, MENU = COV.MENU, MENU_PTS = 4;
 
   /* ---------- seeded random, kept in the state ---------- */
   function rand(s) { let t = (s.rs += 0x6D2B79F5) | 0; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296 }
   function shuffle(s, a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rand(s) * (i + 1)); [a[i], a[j]] = [a[j], a[i]] } return a }
   const mk = (s, k, o) => ({ id: ++s.uid, k, o });
-  const log = (s, ...l) => { s.log.push(l); if (s.log.length > 200) s.log.shift() };
+  const log = (s, ...l) => { s.log.push(l); s.logN = (s.logN || 0) + 1; if (s.log.length > 200) s.log.shift() };   /* logN: how many lines ever (the host sends only new ones) */
 
   function newGame(players, opts, seed) {
     opts = opts || {};
@@ -42,7 +42,7 @@
     s.reqPile = shuffle(s, COV.REQS.map(r => r.k));
     if (opts.requests !== false) for (let i = 0; i < 3; i++) s.reqs.push(s.reqPile.pop());
     /* later seats start with a little flavour: the first cook gets first pick of the Pantry and the Requests */
-    const head = opts.headStart || (n === 2 ? [0, 2] : n === 3 ? [0, 1, 2] : [0, 1, 1, 2, 2]);
+    const head = opts.headStart || [[0], [0], [0, 2], [0, 1, 2], [0, 1, 2, 3], [0, 2, 2, 3, 3]][n];
     s.ps.forEach((P, i) => { P.fl = head[i] || 0; P.src.start = P.fl });
     startTurn(s);
     return s;
@@ -61,7 +61,7 @@
 
   function startTurn(s) {
     const P = s.ps[s.turn];
-    P.t = { eaten: [], spent: 0, bought: 0, binned: 0, passed: false, bigBuy: false, keep: 1, apron: false, vendor: false, picky: false };
+    P.t = { eaten: [], spent: 0, bought: 0, binned: 0, passed: false, bigBuy: false, keep: 1, apron: false, vendor: false, picky: false, praised: {} };
     P.coins = 0; P.buys = 1; P.compsLast = P.comps; P.comps = 0;
     P.hand = P.fridge.concat(P.passIn); P.ff = P.hand.map(c => c.id); P.fridge = []; P.passIn = []; P.played = [];
     draw(s, P, Math.max(0, HAND - P.hand.length));
@@ -79,6 +79,7 @@
       coin: v => { P.coins += v }, buy: v => { P.buys += v },
       draw: v => { x.drew = draw(s, P, v) },
       fl: v => { P.fl += v; P.src[line === "c" ? "cook" : "guest"] += v },
+      jinx: () => s.opts.jinxLoss || 2,
       lose: v => { const l = Math.min(v, P.fl); P.fl -= l; P.src.lost += l },
       loseCoin: v => { P.coins = Math.max(0, P.coins - v) },
       count: f => P.t.eaten.filter(f).length,
@@ -114,12 +115,14 @@
     P.t.eaten.push({ k: card.k, o: card.o, co: d.co, id: card.id });
     const x = helper(s, seat, card, line);
     (mine ? d.c : d.g)(x);
-    if (mine && card.k === "salt" && s.seats[seat].chef === "hedgehog") P.coins += 1;
+    if (card.k === "salt" && s.seats[seat].chef === "hedgehog") P.coins += 1;
+    if (mine && d.co === "ai" && s.seats[seat].chef === "toad") { P.fl += 1; P.src.cook += 1 }
     if (card.o !== seat) {
       if (s.seats[seat].chef === "magpie" && !P.t.vendor) { P.t.vendor = true; P.coins += 1 }
-      if (card.o >= 0 && !d.plain) {   /* plain brews earn no praise */
+      const O0 = s.opts, tp = P.t.praised;
+      if (card.o >= 0 && !d.plain && !(O0.praiseMin && d.cost < O0.praiseMin) && !((tp[card.o] || 0) >= (O0.praiseCap || 1))) {   /* plain brews earn no praise */
         let c = d.gen || 1;
-        if (d.co === "ai" && s.seats[card.o].chef === "toad") c = Math.max(c, 2);
+        tp[card.o] = (tp[card.o] || 0) + 1;
         const O = s.ps[card.o]; O.fl += c; O.src.comp += c; O.comps += c;
         log(s, "comp", card.o, seat, card.k, c);
       }
@@ -166,7 +169,7 @@
       const keep = (a.keep || []).filter((v, i, l) => l.indexOf(v) === i), pass = a.pass || null;
       if (keep.some(id => !has(P.hand, id)) || (pass && (!has(P.hand, pass) || keep.includes(pass)))) return "leftovers must be in your hand";
       if (keep.length + (pass ? 1 : 0) > Math.max(1, P.t.keep) || keep.length > P.t.keep) return "too many leftovers";
-      if (pass) { s.ps[(seat + 1) % s.n].passIn.push(take(P.hand, pass)); P.t.passed = true; if (s.seats[seat].chef === "crow") { P.fl++; P.src.cook++ } }
+      if (pass) { s.ps[(seat + 1) % s.n].passIn.push(take(P.hand, pass)); P.t.passed = true; if (s.seats[seat].chef === "crow") { P.fl += 2; P.src.cook += 2 } }
       for (const id of keep) P.fridge.push(take(P.hand, id));
       /* clear your plate: any other dish still in your hand is eaten now (choices it asks for are skipped) */
       if (s.opts.clearPlate !== false) while (P.hand.length) {
@@ -176,7 +179,7 @@
       const met = s.reqs.filter(k => COV.REQS.find(r => r.k === k).ok(P.t, seat));
       if (met.length) {
         const k = met.includes(a.req) ? a.req : met.sort((x, y) => req(y).v - req(x).v)[0], r = req(k);
-        P.fl += r.v; P.src.req += r.v; s.reqs.splice(s.reqs.indexOf(k), 1); if (s.reqPile.length) s.reqs.push(s.reqPile.pop());
+        const rv = r.v + (s.opts.askBonus || 0); P.fl += rv; P.src.req += rv; s.reqs.splice(s.reqs.indexOf(k), 1); if (s.reqPile.length) s.reqs.push(s.reqPile.pop());
         log(s, "req", seat, k, r.v);
       }
       s.turn = (s.turn + 1) % s.n;
@@ -210,7 +213,7 @@
 
   function finish(s) {
     s.over = true;
-    s.ps.forEach((P, i) => { const m = menus(s, i) * MENU_PTS; P.fl += m; P.src.menu += m });
+    s.ps.forEach((P, i) => { const m = menus(s, i) * (s.opts.circle || MENU_PTS); P.fl += m; P.src.menu += m });
     const rank = s.ps.map((P, i) => i).sort((a, b) => s.ps[b].fl - s.ps[a].fl || owned(s, a).length - owned(s, b).length);
     s.winner = rank[0]; s.rank = rank;
     log(s, "over", s.winner);

@@ -34,12 +34,12 @@
   brew("moss", "Graveyard Moss", 2, "ea", 2, "+1 silver. You may banish a brew from your hand", "+1 silver",
     x => { x.coin(1); x.ask("bin", x.hand(), 0, 1, "Banish a brew from your hand?") }, x => x.coin(1), 1.2, .5, { rc: banish });
   brew("truffle", "Truffle Tonic", 4, "ea", 2, "+2 silver, +1 renown", "+1 silver", x => { x.coin(2); x.fl(1) }, x => x.coin(1), 2, .5);
-  brew("belladonna", "Bitter Belladonna", 3, "ea", 2, "+3 silver", "+1 silver, lose 1 renown", x => x.coin(3), x => { x.coin(1); x.lose(1) }, 1.5, -.5, { jinx: 1 });
+  brew("belladonna", "Bitter Belladonna", 3, "ea", 2, "+3 silver", "+1 silver, lose 2 renown", x => x.coin(3), x => { x.coin(1); x.lose(x.jinx()) }, 1.5, -1, { jinx: 1 });
   brew("moonwort", "Moonwort", 2, "ea", 2, "+1 renown", "Draw 1", x => x.fl(1), x => x.draw(1), 1, .7);
 
   /* ---------- Fire: hot, hearty, smoky ---------- */
   brew("ember", "Ember Broth", 4, "fi", 3, "+3 silver", "+2 silver", x => x.coin(3), x => x.coin(2), 1.5, 1);
-  brew("wyrmfire", "Wyrmfire Draught", 4, "fi", 2, "+4 silver", "+1 silver, lose 1 renown", x => x.coin(4), x => { x.coin(1); x.lose(1) }, 2, -.5, { jinx: 1 });
+  brew("wyrmfire", "Wyrmfire Draught", 4, "fi", 2, "+4 silver", "+1 silver, lose 2 renown", x => x.coin(4), x => { x.coin(1); x.lose(x.jinx()) }, 2, -1, { jinx: 1 });
   brew("phoenix", "Phoenix Tisane", 5, "fi", 2, "+2 renown", "+1 silver", x => x.fl(2), x => x.coin(1), 2, .5);
   brew("plenty", "Stew of Plenty", 6, "fi", 2, "+3 renown", "+2 renown. Its brewer gets 2 praise", x => x.fl(3), x => x.fl(2), 3, 2, { gen: 2 });
   brew("scrying", "Scrying Soup", 3, "fi", 2, "Look at the top 3 of the Cauldron and take one into your hand", "+1 silver",
@@ -50,7 +50,7 @@
   brew("emberrice", "Ember Rice", 3, "fi", 3, "+2 silver, +1 more if you've drunk an Earth brew", "+1 silver",
     x => x.coin(2 + (x.count(d => d.co === "ea") ? 1 : 0)), x => x.coin(1), 1.2, .5);
   brew("spitfire", "Spitfire Skewers", 4, "fi", 2, "+1 silver, +1 buy, draw 1", "+1 silver", x => { x.coin(1); x.buy(1); x.draw(1) }, x => x.coin(1), 1.7, .5);
-  brew("porridge", "Forge Porridge", 5, "fi", 2, "+4 silver", "+2 silver", x => x.coin(4), x => x.coin(2), 2, 1);
+  brew("porridge", "Forge Porridge", 5, "fi", 2, "+4 silver, +1 renown", "+2 silver", x => { x.coin(4); x.fl(1) }, x => x.coin(2), 3, 1);
   brew("hearthcakes", "Hearthcakes", 3, "fi", 3, "+2 silver", "+1 silver. Its brewer gets 2 praise", x => x.coin(2), x => x.coin(1), 1, .5, { gen: 2 });
   brew("pasty", "Pocket Pasty", 2, "fi", 2, "+1 silver, +2 more if it came from your Pocket or by crow", "+1 silver",
     x => x.coin(x.fromFridge ? 3 : 1), x => x.coin(1), 1, .5);
@@ -87,14 +87,14 @@
   brew("scour", "Scour the Pot", 3, "ch", 2, "Banish up to 2 brews from your hand or the Dregs", "You may banish a brew from your hand",
     x => x.ask("bin", x.hand().concat(x.side()), 0, 2, "Banish up to 2 brews"), x => x.ask("bin", x.hand(), 0, 1, "Banish a brew from your hand?"), 1, .3,
     { rc: banish, rg: banish });
-  brew("copy", "Copy the Spell", 4, "ch", 2, "A rival's brew you've drunk this turn becomes yours", "+2 silver",
+  brew("copy", "Copy the Spell", 3, "ch", 2, "A rival's brew you've drunk this turn becomes yours", "+2 silver",
     x => x.ask("steal", x.eatenRivals(), 0, 1, "Which brew becomes yours?"), x => x.coin(2), 2, 1, { rc: (x, ids) => ids.forEach(id => x.stealId(id)) });
-  brew("echo", "Echo Charm", 5, "ch", 2, "Drink a brew you've already drunk this turn again", "+1 silver",
+  brew("echo", "Echo Charm", 4, "ch", 2, "Drink a brew you've already drunk this turn again", "+1 silver",
     x => x.ask("again", x.eatenAgain(), 0, 1, "Drink which brew again?"), x => x.coin(1), 2, .5, { rc: (x, ids) => ids.forEach(id => x.againId(id)) });
   brew("taster", "Taster's Charm", 5, "ch", 2, "+1 renown for each witch whose brew you've drunk this turn", "+1 renown",
     x => x.fl(x.cooks()), x => x.fl(1), 2, 1);
-  brew("crumpet", "Cursed Crumpet", 1, null, 4, "+1 silver, then banish this", "Lose 1 renown, then banish this",
-    x => { x.coin(1); x.binSelf() }, x => { x.lose(1); x.binSelf() }, .3, -1, { jinx: 1, nomenu: 1 });
+  brew("crumpet", "Cursed Crumpet", 1, null, 4, "+1 silver, then banish this", "Lose 2 renown, then banish this",
+    x => { x.coin(1); x.binSelf() }, x => { x.lose(x.jinx()); x.binSelf() }, .3, -2, { jinx: 1, nomenu: 1 });
   brew("offering", "Offering Bowl", 3, "ch", 2, "+1 silver for each praise you got since your last turn (max 4)", "+1 silver",
     x => x.coin(Math.min(4, x.compsLast)), x => x.coin(1), 1.2, .5);
   brew("broom", "Broom Delivery", 4, "ch", 2, "+2 buys, +1 silver", "+1 buy", x => { x.buy(2); x.coin(1) }, x => x.buy(1), 1.3, .4);
@@ -107,29 +107,29 @@
   /* ---------- the Coven Mother's asks: met during your turn, one claimed at the end ---------- */
   const has = (t, co, n) => t.eaten.filter(d => d.co === co).length >= n;
   const R = [
-    ["three", "Three elements", "Drink an Earth, a Fire and an Air brew", 5, t => ["ea", "fi", "ai"].every(c => has(t, c, 1))],
-    ["home", "Own medicine", "Drink 3 of your own brews", 5, (t, p) => t.eaten.filter(d => d.o === p).length >= 3],
-    ["tryall", "Round the circle", "Drink brews from 3 different witches (you count)", 4, t => new Set(t.eaten.map(d => d.o)).size >= 3],
-    ["spender", "Silver spender", "Spend 8 silver", 4, t => t.spent >= 8],
-    ["feast", "Bottomless cup", "Drink 7 brews", 4, t => t.eaten.length >= 7],
-    ["light", "Just a sip", "Drink 3 brews or fewer and buy one costing 5 or more", 4, t => t.eaten.length <= 3 && t.bigBuy],
-    ["water", "Deep waters", "Drink 2 Water brews", 3, t => has(t, "wa", 2)],
-    ["air", "Head in the clouds", "Drink 2 Air brews", 3, t => has(t, "ai", 2)],
-    ["earth", "Down to earth", "Drink 2 Earth brews", 3, t => has(t, "ea", 2)],
-    ["fire", "Playing with fire", "Drink 2 Fire brews", 3, t => has(t, "fi", 2)],
-    ["charm", "Busy hands", "Drink 2 Charms", 3, t => has(t, "ch", 2)],
-    ["browse", "Just looking", "Buy nothing, and send a brew by crow", 3, t => !t.bought && t.passed],
-    ["clean", "Clear the air", "Banish 2 brews", 3, t => t.binned >= 2],
-    ["shop", "Market night", "Buy 2 brews", 3, t => t.bought >= 2]
+    ["three", "Three elements", "Drink an Earth, a Fire and an Air brew", 6, t => ["ea", "fi", "ai"].every(c => has(t, c, 1))],
+    ["home", "Own medicine", "Drink 3 of your own brews", 6, (t, p) => t.eaten.filter(d => d.o === p).length >= 3],
+    ["tryall", "Round the circle", "Drink brews from 3 different witches (you count)", 5, t => new Set(t.eaten.map(d => d.o)).size >= 3],
+    ["spender", "Silver spender", "Spend 8 silver", 5, t => t.spent >= 8],
+    ["feast", "Bottomless cup", "Drink 7 brews", 5, t => t.eaten.length >= 7],
+    ["light", "Just a sip", "Drink 3 brews or fewer and buy one costing 5 or more", 5, t => t.eaten.length <= 3 && t.bigBuy],
+    ["water", "Deep waters", "Drink 2 Water brews", 4, t => has(t, "wa", 2)],
+    ["air", "Head in the clouds", "Drink 2 Air brews", 4, t => has(t, "ai", 2)],
+    ["earth", "Down to earth", "Drink 2 Earth brews", 4, t => has(t, "ea", 2)],
+    ["fire", "Playing with fire", "Drink 2 Fire brews", 4, t => has(t, "fi", 2)],
+    ["charm", "Busy hands", "Drink 2 Charms", 4, t => has(t, "ch", 2)],
+    ["browse", "Just looking", "Buy nothing, and send a brew by crow", 4, t => !t.bought && t.passed],
+    ["clean", "Clear the air", "Banish 2 brews", 4, t => t.binned >= 2],
+    ["shop", "Market night", "Buy 2 brews", 4, t => t.bought >= 2]
   ].map(([k, n, d, v, ok]) => ({ k, n, d, v, ok }));
 
   /* ---------- familiars (optional module): hooks read in core.js ---------- */
   const CHEFS = {
-    toad: { n: "Old Toad", d: "Your Air brews earn 2 praise instead of 1." },
+    toad: { n: "Old Toad", d: "Your own Air brews give you +1 renown when you drink them." },
     magpie: { n: "Magpie", d: "The first time each turn you drink a rival's brew, +1 silver." },
     cat: { n: "Black Cat", d: "Once a turn, banish a rival's Pinch of Salt from your hand and draw a new brew." },
-    crow: { n: "Crow", d: "Sending a brew by crow gives you +1 renown." },
-    hedgehog: { n: "Hedgehog", d: "Your own Pinches of Salt give +2 silver." }
+    crow: { n: "Crow", d: "Sending a brew by crow gives you +2 renown." },
+    hedgehog: { n: "Hedgehog", d: "Every Pinch of Salt you drink (anyone's) gives +1 more silver." }
   };
 
   COV.COURSE = COURSE; COV.D = D; COV.REQS = R; COV.CHEFS = CHEFS;

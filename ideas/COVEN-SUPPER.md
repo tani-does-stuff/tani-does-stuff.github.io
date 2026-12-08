@@ -1,4 +1,4 @@
-# Coven Supper: a shared-deck deckbuilder for The Back Room (rough draft playable, not in the lobby yet)
+# Coven Supper: a shared-deck deckbuilder for The Back Room (playable in the lobby)
 
 At midnight the coven meets for supper, and every witch adds brews to one big shared Cauldron. You build the deck with
 the whole coven, not on your own: every brew you buy goes into the Cauldron in your colour. Drink your own brew and you
@@ -7,9 +7,10 @@ get its full strength. Drink a rival's and you get a weaker sip, and its brewer 
 2–5 witches (2 with a stand-in Hedge Witch) · about 30 minutes · size M. Was "Potluck" (idea 17 in
 `DECKBUILDERS-2.md`); same rules, reskinned to be more magical.
 
-- **Try it:** `arcade/boardgames/coven/draft.html` — you against 1–4 bots. Add `?auto` to watch a bot play your seat.
-  The rules engine is real; the page is a rough draft.
-- **Balance sim:** `node tools/covensim.js [games] [players]`. **Page test:** `node tools/covendraft.js [players]`.
+- **Play it:** The Back Room lobby → Coven Supper. Host a table, invite friends, fill empty seats with bots, play at
+  the 3D bar. `coven/draft.html` is the old one-page draft against bots (`?auto` to watch a bot play your seat).
+- **Balance sim:** `node tools/covensim.js [games] [players]`. **Table test:** `node tools/coventable.js` (host, guest
+  and 2 bots play a whole supper online at the bar; desktop + 390px screenshots). Draft page: `tools/covendraft.js`.
 - Code still uses the first draft's words inside (`table`, `side`, `pantry`, `oven`, `fridge`, `fl`, `coins`, `comp`,
   `chef`); the header of `core.js` maps them.
 
@@ -59,7 +60,7 @@ Earn the most **renown** by the time the herbs run out. Renown comes from five p
 2. **Drink** brews one at a time, in any order:
    - **Your colour:** do its **Brewer** line.
    - **Anyone else's colour:** do its **Guest** line, and its brewer gets **praise** (+1 renown, 2 if generous, none if
-     plain).
+     plain). You praise each rival **once a turn** at most: a second brew of theirs still works, but earns them nothing.
    - Order matters. Draw brews first to see more; save "for each ... you've drunk this turn" brews for last.
 3. **Buy** one brew whenever you have the silver (some brews give extra buys). Pay its cost; it goes to **Brewing** in
    your colour. A new herb fills the gap on the rack.
@@ -78,7 +79,7 @@ The drained brews and everything you drank go to the Dregs. The witch on your le
 
 ### The end
 When the last herb comes out of the Herbs left pile, finish the round so everyone has the same number of turns. Then:
-- Each **full circle** you own is worth **3 renown**: one Earth, one Water, one Fire and one Air brew in your colour,
+- Each **full circle** you own is worth **4 renown**: one Earth, one Water, one Fire and one Air brew in your colour,
   anywhere (Cauldron, Dregs, hands, Pockets). Plain brews, Charms and the Cursed Crumpet don't count.
 - **Most renown wins.** Tie: the witch with fewer brews in play (the tidier witch) wins.
 
@@ -92,7 +93,7 @@ When the last herb comes out of the Herbs left pile, finish the round so everyon
 - **Banishing.** Scour the Pot, Graveyard Moss and Whistling Mint clear weak brews. Banishing a rival's brew stops
   their praise from it for good.
 - **Copy the Spell** turns a rival's brew you just drank into yours.
-- **Circles.** A late Water brew can be worth 3 renown if it completes a circle.
+- **Circles.** A late Water brew can be worth 4 renown if it completes a circle.
 
 ### Two-witch supper
 A **Hedge Witch** joins without a seat: her 5 plain brews go in the Cauldron, her brews give guest lines and no
@@ -105,13 +106,13 @@ Dew Water (red).
 - **Dew Water**, guest: draw 1 (Twin Toadstools, yours). Red gets 1 praise.
 - **Twin Toadstools**, brewer: draw 2 (a green Pinch of Salt and a blue Cursed Crumpet). Drink the Salt: +1 silver (plain:
   no praise).
-- **Moth Wing Meringue**, guest: draw 1 (Nettle Tea, yours). Red gets 1 praise.
+- **Moth Wing Meringue**, guest: draw 1 (Nettle Tea, yours). Red already got praise from you this turn, so none.
 - 4 silver: buy a second **Ember Broth**. It goes to Brewing in yellow.
 - Hold back: send blue's **Cursed Crumpet** by crow back to blue (they'll drink their own: +1 silver, banished).
 - Drain your cup: **Phoenix Tisane** (blue's: +1 silver as guest, blue gets 1 praise) and your **Nettle Tea**
   (draw 1, too late to matter).
 - Asks: you met **Three elements** (Twin Toadstools: Earth, Ember Broth: Fire, Moth Wing Meringue: Air) and **Round the
-  circle** (red, green, blue and you). One per turn: take Three elements, +5 renown.
+  circle** (red, green, blue and you). One per turn: take Three elements, +6 renown.
 
 ## The brews
 
@@ -140,7 +141,7 @@ Pinch of Salt (2 silver) and Nettle Tea (3) are always on sale next to the Herb 
 | Salt Circle | 3 | 2 | +1 silver for each Pinch of Salt you've drunk this turn, +1 buy | +1 silver |  |
 | Graveyard Moss | 2 | 2 | +1 silver. You may banish a brew from your hand | +1 silver |  |
 | Truffle Tonic | 4 | 2 | +2 silver, +1 renown | +1 silver |  |
-| Bitter Belladonna | 3 | 2 | +3 silver | +1 silver, lose 1 renown | jinxed |
+| Bitter Belladonna | 3 | 2 | +3 silver | +1 silver, lose 2 renown | jinxed |
 | Moonwort | 2 | 2 | +1 renown | Draw 1 |  |
 
 ### Water (8 brews)
@@ -161,7 +162,7 @@ Pinch of Salt (2 silver) and Nettle Tea (3) are always on sale next to the Herb 
 | Brew | Cost | × | Brewer line | Guest line | |
 |---|---|---|---|---|---|
 | Ember Broth | 4 | 3 | +3 silver | +2 silver |  |
-| Wyrmfire Draught | 4 | 2 | +4 silver | +1 silver, lose 1 renown | jinxed |
+| Wyrmfire Draught | 4 | 2 | +4 silver | +1 silver, lose 2 renown | jinxed |
 | Phoenix Tisane | 5 | 2 | +2 renown | +1 silver |  |
 | Stew of Plenty | 6 | 2 | +3 renown | +2 renown. Its brewer gets 2 praise | generous |
 | Scrying Soup | 3 | 2 | Look at the top 3 of the Cauldron and take one into your hand | +1 silver |  |
@@ -169,7 +170,7 @@ Pinch of Salt (2 silver) and Nettle Tea (3) are always on sale next to the Herb 
 | Bonfire Toddy | 6 | 2 | +2 renown, draw 1 | +1 renown |  |
 | Ember Rice | 3 | 3 | +2 silver, +1 more if you've drunk an Earth brew | +1 silver |  |
 | Spitfire Skewers | 4 | 2 | +1 silver, +1 buy, draw 1 | +1 silver |  |
-| Forge Porridge | 5 | 2 | +4 silver | +2 silver |  |
+| Forge Porridge | 5 | 2 | +4 silver, +1 renown | +2 silver |  |
 | Hearthcakes | 3 | 3 | +2 silver | +1 silver. Its brewer gets 2 praise | generous |
 | Pocket Pasty | 2 | 2 | +1 silver, +2 more if it came from your Pocket or by crow | +1 silver |  |
 
@@ -193,8 +194,8 @@ Pinch of Salt (2 silver) and Nettle Tea (3) are always on sale next to the Herb 
 | Brew | Cost | × | Brewer line | Guest line | |
 |---|---|---|---|---|---|
 | Scour the Pot | 3 | 2 | Banish up to 2 brews from your hand or the Dregs | You may banish a brew from your hand |  |
-| Copy the Spell | 4 | 2 | A rival's brew you've drunk this turn becomes yours | +2 silver |  |
-| Echo Charm | 5 | 2 | Drink a brew you've already drunk this turn again | +1 silver |  |
+| Copy the Spell | 3 | 2 | A rival's brew you've drunk this turn becomes yours | +2 silver |  |
+| Echo Charm | 4 | 2 | Drink a brew you've already drunk this turn again | +1 silver |  |
 | Taster's Charm | 5 | 2 | +1 renown for each witch whose brew you've drunk this turn | +1 renown |  |
 | Offering Bowl | 3 | 2 | +1 silver for each praise you got since your last turn (max 4) | +1 silver |  |
 | Broom Delivery | 4 | 2 | +2 buys, +1 silver | +1 buy |  |
@@ -206,7 +207,7 @@ Pinch of Salt (2 silver) and Nettle Tea (3) are always on sale next to the Herb 
 
 | Brew | Cost | × | Brewer line | Guest line | |
 |---|---|---|---|---|---|
-| Cursed Crumpet | 1 | 4 | +1 silver, then banish this | Lose 1 renown, then banish this | jinxed |
+| Cursed Crumpet | 1 | 4 | +1 silver, then banish this | Lose 2 renown, then banish this | jinxed |
 
 "Each witch whose brew you've drunk" counts you too.
 
@@ -214,30 +215,29 @@ Pinch of Salt (2 silver) and Nettle Tea (3) are always on sale next to the Herb 
 
 | Ask | Do this in one turn | Renown |
 |---|---|---|
-| Three elements | drink an Earth, a Fire and an Air brew | 5 |
-| Own medicine | drink 3 of your own brews | 5 |
-| Round the circle | drink brews from 3 different witches (you count) | 4 |
-| Silver spender | spend 8 silver | 4 |
-| Bottomless cup | drink 7 brews | 4 |
-| Just a sip | drink 3 brews or fewer and buy one costing 5 or more | 4 |
-| Deep waters | drink 2 Water brews | 3 |
-| Head in the clouds | drink 2 Air brews | 3 |
-| Down to earth | drink 2 Earth brews | 3 |
-| Playing with fire | drink 2 Fire brews | 3 |
-| Busy hands | drink 2 Charms | 3 |
-| Just looking | buy nothing, and send a brew by crow | 3 |
-| Clear the air | banish 2 brews | 3 |
-| Market night | buy 2 brews | 3 |
+| Three elements | drink an Earth, a Fire and an Air brew | 6 |
+| Own medicine | drink 3 of your own brews | 6 |
+| Round the circle | drink brews from 3 different witches (you count) | 5 |
+| Silver spender | spend 8 silver | 5 |
+| Bottomless cup | drink 7 brews | 5 |
+| Just a sip | drink 3 brews or fewer and buy one costing 5 or more | 5 |
+| Deep waters | drink 2 Water brews | 4 |
+| Head in the clouds | drink 2 Air brews | 4 |
+| Down to earth | drink 2 Earth brews | 4 |
+| Playing with fire | drink 2 Fire brews | 4 |
+| Busy hands | drink 2 Charms | 4 |
+| Just looking | buy nothing, and send a brew by crow | 4 |
+| Clear the air | banish 2 brews | 4 |
+| Market night | buy 2 brews | 4 |
 
 ## Familiars (optional, off by default)
 
-Win rates from the sim (4 witches, 25% is fair).
-- **Old Toad:** your Air brews earn 2 praise instead of 1. *(36%: too strong.)*
-- **Magpie:** the first time each turn you drink a rival's brew, +1 silver. *(27%)*
-- **Hedgehog:** your own Pinches of Salt give +2 silver. *(24%)*
-- **Crow:** sending a brew by crow gives you +1 renown. *(21%)*
-- **Black Cat:** once a turn, banish a rival's Pinch of Salt from your hand and draw a new brew. *(18%: weak; the draft
-  page doesn't offer its button yet.)*
+Win rates from the sim (4 witches, 600 suppers, 25% is fair).
+- **Old Toad:** your own Air brews give you +1 renown when you drink them. *(25%; was "Air brews earn 2 praise", 36%)*
+- **Magpie:** the first time each turn you drink a rival's brew, +1 silver. *(24%)*
+- **Hedgehog:** every Pinch of Salt you drink (anyone's) gives +1 more silver. *(26%)*
+- **Crow:** sending a brew by crow gives you +2 renown. *(27%)*
+- **Black Cat:** once a turn, banish a rival's Pinch of Salt from your hand and draw a new brew. *(23%; bots use it now)*
 
 ## Look
 
@@ -259,8 +259,16 @@ your hand (tap to drink), a hold-back step (tap a brew: Pocket, tap again: send 
 for brews that ask for a choice, a plain-English log, a short how-to-play, and results showing where each witch's
 renown came from. Works at 390px.
 
-**Later:** phone hand along the bottom, the Herb Rack in a drawer, praise as `.nmmom` moment cards ("Rowan drank your
-Ember Broth: +1 renown"), the 3D table above, and a how-to-play TV (copy `nightmarket/tv.js`).
+**At the bar (built):** `coven/game.js` (Host + Client, online through `NSNet`, bots fill empty seats and take over a
+witch who leaves) and `coven/board3d.js` (the table). The Cauldron bubbles over a fire in the middle (its colour is the
+last element drunk), the Dregs are a card stack on its left, Brewing is a row of bottles on its right, the Herb Rack is
+a two-tier shelf behind it (tap a herb on the shelf to buy it) with the asks as scrolls on top. Each witch has a
+face-down hand fan, a Pocket card and a renown tag; a gold ring marks whose turn it is, and the brews they drink slide
+towards the Cauldron. The panel beside it has the seats, your hand, the Herb Rack as cards, asks, how to play and the
+log; praise and "your turn" show as moment cards over the table. Lobby options: bots (0 to the free seats), familiars,
+short (9 herbs a witch) or normal (12).
+
+**Later:** a how-to-play TV (copy `nightmarket/tv.js`), pixel-art brews on the cards.
 
 **Hidden information:** hands, Pockets and crow deliveries are private; the Cauldron's order is hidden (Scrying Soup
 shows its 3); the Dregs, Brewing, Herb Rack, renown and every brew's owner are public. `COV.view(s, seat)` does this.
@@ -282,32 +290,35 @@ Plain scoring, no AI. Moods: *generous* (likes praise), *selfish* (likes brewer 
 
 | Witches | Rounds | Winner / average renown | Margin | Renown from: brewer · guest · praise · asks · circles | Wins by seat |
 |---|---|---|---|---|---|
-| 2 (+Hedge Witch) | 8.0 | 25 / 22 | 5.6 | 26 · 8 · 27 · 20 · 15 % | 49 / 51 |
-| 3 | 7.9 | 32 / 27 | 4.9 | 20 · 8 · 43 · 13 · 11 % | 36 / 32 / 33 |
-| 4 | 8.9 | 36 / 30 | 4.3 | 15 · 8 · 50 · 12 · 12 % | 28 / 24 / 24 / 25 |
-| 5 | 9.5 | 40 / 33 | 4.2 | 11 · 9 · 53 · 10 · 12 % | 22 / 20 / 18 / 20 / 21 |
+| 2 (+Hedge Witch) | 8.0 | 26 / 23 | 6.7 | 26 · 7 · 19 · 24 · 19 % | about even |
+| 3 | 7.9 | 31 / 25 | 5.3 | 22 · 9 · 33 · 18 · 15 % | 35 / 31 / 34 |
+| 4 | 8.9 | 36 / 29 | 4.8 | 15 · 9 · 40 · 15 · 16 % | 27 / 23 / 25 / 25 |
+| 5 | 9.5 | 40 / 32 | 4.9 | 12 · 9 · 44 · 13 · 16 % | within noise |
 
 About 6 brews drunk per turn. No rule errors. Every step checks that no card is lost or made up.
 
 **Rules that came from the sim (in the Potluck draft):** plain brews earn no praise (it was 75% of all points);
 Brewing (the first seat won 48%, now about 25%); the head start; draining your cup (otherwise jinxed brews did nothing).
 
-**Still open (for the refine pass):**
-- **Praise is half the renown at 4–5 witches.** Options: praise only for brews costing 3 or more, at most 3 praise
-  per witch per turn, or stronger brewer lines. Or keep it: it's the hook.
-- **Generous brews are the best buys** (Wassail Bowl, Hearthcakes, Stew of Plenty: the winner made 30–33% of their
-  purchases; 25% is fair). Charms are weakest (Offering Bowl, Echo Charm, Scour the Pot, Cursed Crumpet: 17–19%), partly
-  because the bots play them simply.
-- **Old Toad** wins 36%; **Black Cat** 18%.
-- **Jinxed brews** cost a witch only about 0.5 renown a supper: barely felt. Maybe guests lose 2.
+**The refine pass (this version):**
+- **Praise cap:** you praise each rival once a turn (a generous brew still gives 2). Praise fell from 50% to 40% of
+  renown at 4 witches, 53% to 44% at 5. Tighter caps barely moved it further; the rest is the game's hook.
+- **Circles worth 4** (was 3) and **asks worth 1 more** (4–6): more ways to score that aren't praise.
+- **Jinxes cost guests 2 renown** (was 1): now about 1.1 renown a witch a supper, so they're felt.
+- **Cards:** Forge Porridge gained +1 renown; Copy the Spell and Echo Charm cost 1 less; Hearth Pot and Taster's Charm
+  texts shortened.
+- **Familiars** rebalanced to 23–27% (above); the Black Cat now has a button and the bots use it.
+
+**Still open:** generous brews are still slightly the best buys (winner made ~29–31% of those purchases, 25% fair);
+Charms are a little weak in bot hands.
 
 ## Build plan
 
 Folder: `arcade/boardgames/coven/`.
 1. ~~`cards.js`, `core.js` (`COV`), `bot.js`, `tools/covensim.js`, `draft.html`, `tools/covendraft.js`.~~ Done.
-2. Refine: rules and numbers from the open questions above.
-3. `game.js`: Host + Client UI (hand, Herb Rack, hold-back, moments), CSS in `../style.css`.
-4. `board3d.js`: the coven's table in the bar; run `tools/zfight.js` on it.
+2. ~~Refine: rules and numbers from the open questions.~~ Done (see above).
+3. ~~`game.js`: Host + Client UI, CSS in `../style.css`.~~ Done.
+4. ~~`board3d.js`: the coven's table in the bar.~~ Done.
 5. `tv.js`: the how-to-play TV (this file's "How to play" is the script).
-6. Lobby: add `coven` to the games list in `bg.js` (2–5 witches; options: Familiars, short or normal supper) and a box.
-7. Tests: a smoke run with 4 players, screenshots at 390px and desktop; a release note in `NEWS` when it's playable.
+6. ~~Lobby: `coven` in `bg.js` (2–5 witches; bots, familiars, length).~~ Done.
+7. ~~Tests: `tools/coventable.js`; a release note in `NEWS`.~~ Done.

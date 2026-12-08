@@ -58,6 +58,8 @@
   function bot(s, seat, mood) {
     if (s.pending) return pickFor(s, seat, mood);
     const P = s.ps[seat];
+    /* the Black Cat familiar: swap a rival's Pinch of Salt for a new brew */
+    if (s.seats[seat].chef === "cat" && !P.t.picky) { const c = P.hand.find(c => c.k === "salt" && c.o !== seat); if (c) return { k: "picky", id: c.id } }
     /* eat: skip dishes that hurt, keep a Leftover Pie for next turn */
     const eatable = P.hand.filter(c => line(c, seat) >= 0 && !(c.k === "pasty" && c.o === seat && !P.ff.includes(c.id)));
     if (eatable.length) {
