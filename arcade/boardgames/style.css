@@ -593,3 +593,4 @@ button.cvr:not(:disabled):hover{background:#fffbe9;transform:translate(-1px,-1px
 .cvmom.show{transform:translate(-50%,0);opacity:1}
 @media(max-width:560px){.cvslot,.cvc{width:calc((100vw - 90px)/3);min-width:0}.cvc{font-size:11px}.cvc .nm{font-size:11px;padding:3px 5px}}
 @media(prefers-reduced-motion:reduce){.cvc,.cvmom{transition:none}.cvc:not(:disabled):hover,button.cvr:not(:disabled):hover{transform:none}}
+.betatag{display:inline-block;margin-left:6px;padding:2px 5px;background:var(--red);color:#fff;border:2px solid #000;font:400 10px/1 "Archivo Black",sans-serif;text-transform:uppercase;letter-spacing:.06em;transform:rotate(-3deg);vertical-align:2px}

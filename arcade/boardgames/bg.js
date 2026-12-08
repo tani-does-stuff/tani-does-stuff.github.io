@@ -44,7 +44,7 @@
       blurb: "Settle hex islands, trade with the table, build roads and towns, and race to ten points. Four themes: Sky Islands, Neon Sprawl, Planet Foundry and Gunsmoke Gulch. 3 to 6 players: with 5 or 6 the island grows and everyone gets a building phase between turns." },
     nightmarket: { title: "Night Market", tag: "pick a faction · 2 to 4 players", min: 2, max: Math.min(4, (window.NM && NM.ROSTER.length) || 2),   /* seats grow with the roster, up to 4 */ time: "45–75 min", cover: nmCover, spine: 0x2a2440, playable: true, table: "long",
       blurb: "Every faction plays by its own rules: pick yours. The Lantern Guild builds stalls and lights up the streets; the Alley Cats smuggle crates through the dark (some are decoys); the Mycelium spreads spores and takes over warriors. Any line-up for 2 to 4 players." },
-    coven: { title: "Coven Supper", tag: "a shared-deck brewing game · 2 to 5 witches", min: 2, max: 5, def: 4, time: "30–45 min", cover: covCover, spine: 0x5b3a8c, playable: true, table: "long",
+    coven: { title: "Coven Supper", tag: "a shared-deck brewing game · 2 to 5 witches", min: 2, max: 5, def: 4, time: "30–45 min", cover: covCover, spine: 0x5b3a8c, playable: true, beta: true, table: "long",
       blurb: "The coven shares one Cauldron: every brew you buy goes in with your colour. Drink your own for full strength; drink a rival's for a weaker sip, and they earn praise. Meet the Coven Mother's asks and collect full circles of Earth, Water, Fire and Air. Empty seats can be filled with bots." }
   };
   const COLORS = [["Red", "#e3241b"], ["Blue", "#1b4dff"], ["Jade", "#00b894"], ["Black", "#161616"], ["Purple", "#8a2be2"], ["Pink", "#ff3fb4"]];
@@ -55,16 +55,16 @@
   const CHALK0 = [{ t: "Tonight" }, { t: "Pick a box off the shelf to see what it is." }, { t: "Got a code from a friend? Join their table below.", c: "#ffe9a8" }];
   BAR.setChalk(CHALK0);
   function gamesList() {
-    $("games").innerHTML = Object.entries(GAMES).map(([id, g]) => `<button class="gpick" data-g="${id}" aria-pressed="${picked === id}">${g.cover()}${esc(g.title)}</button>`).join("");
+    $("games").innerHTML = Object.entries(GAMES).map(([id, g]) => `<button class="gpick" data-g="${id}" aria-pressed="${picked === id}">${g.cover()}${esc(g.title)}${g.beta ? `<span class="betatag" title="New and still being tuned">Beta</span>` : ""}</button>`).join("");
   }
   function pick(id) {
     if (room) return;   /* already at a table */
     picked = id; BAR.pick(id); gamesList();
     const g = GAMES[id];
     if (!g) { BAR.setChalk(CHALK0); show("pMain"); return }
-    const note = g.playable ? "Ready to play" : "Board and rules coming soon";
+    const note = g.playable ? (g.beta ? "Beta: playable, still being tuned" : "Ready to play") : "Board and rules coming soon";
     BAR.setChalk([{ t: g.title }, { t: g.tag, c: "#cfe8d6" }, { t: `${g.min}-${g.max} players · ${g.time}`, c: "#ffe9a8" }, { t: note, c: "#ffe9a8" }]);
-    $("boxInfo").innerHTML = `<h3>${esc(g.title)}</h3><p class="tag">${esc(g.tag)}</p><p>${esc(g.blurb)}</p><ul><li>${g.min}–${g.max} players</li><li>${g.time}</li></ul><span class="soon">${note}</span>`;
+    $("boxInfo").innerHTML = `<h3>${esc(g.title)}${g.beta ? ` <span class="betatag">Beta</span>` : ""}</h3><p class="tag">${esc(g.tag)}</p><p>${esc(g.blurb)}</p><ul><li>${g.min}–${g.max} players</li><li>${g.time}</li></ul><span class="soon">${note}</span>`;
     show("pBox");
   }
   BAR.onPick(id => pick(picked === id ? null : id));
