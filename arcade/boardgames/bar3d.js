@@ -51,8 +51,9 @@
   for (const y of LEVELS) box(SH.w, .05, SH.d, wood, 0, y, 0, shelfG);
   /* other games on the shelves, for the feel of a real bar shelf (not clickable) */
   const FILL = [0x7a2a1e, 0x1f4f74, 0x3d4a2c, 0x6b2a4a, 0x8a5a2b, 0x2a5a4a, 0x5a2a6a, 0x9a6a2a, 0x2f3d6b, 0x6a6a5a];
+  const BW = .36, BGAP = .1, DUSTY = 3;   /* box width and gap; the shelf above the games keeps room for 3 empty boxes */
   for (const [lv, flat] of [[0, true], [2, false], [3, true]]) {
-    let x = -SH.w / 2 + .1, y0 = LEVELS[lv] + .025;
+    let x = -SH.w / 2 + .1 + (lv === 2 ? DUSTY * (BW + BGAP) - .02 : 0), y0 = LEVELS[lv] + .025;
     while (x < SH.w / 2 - .25) {
       const c = M(FILL[(rnd() * FILL.length) | 0]);
       if (flat) { const n = 1 + (rnd() * 3 | 0), w = .28 + rnd() * .12, d = .26 + rnd() * .06; for (let k = 0; k < n; k++) box(w, .07, d, c, x + w / 2, y0 + .035 + k * .072, 0, shelfG).rotation.y = (rnd() - .5) * .12; x += w + .05 }
@@ -72,13 +73,19 @@
     return t;
   }
   function setGames(list) {
-    const y0 = LEVELS[1] + .025, gap = .1, bw = .36, bh = .46, bd = .09;
-    const start = -(list.length * bw + (list.length - 1) * gap) / 2 + bw / 2;
-    list.forEach((g, i) => {
+    const bh = .46, bd = .09;
+    /* the games stand on the second shelf, centred (squeezed to fit if there are many); empty boxes on the shelf above, from the left */
+    const real = list.filter(g => !g.dusty), dusty = list.filter(g => g.dusty).slice(0, DUSTY), inner = SH.w - .16;
+    const fit = n => { const gap = Math.min(BGAP, n > 1 ? (inner - n * BW) / (n - 1) : BGAP), bw = gap < .02 ? (inner - (n - 1) * .02) / n : BW; return { bw, gap: Math.max(.02, gap) } };
+    const place = [];
+    { const { bw, gap } = fit(real.length), start = -(real.length * bw + (real.length - 1) * gap) / 2 + bw / 2; real.forEach((g, i) => place.push([g, bw, start + i * (bw + gap), LEVELS[1]])) }
+    dusty.forEach((g, i) => place.push([g, BW, -SH.w / 2 + .1 + BW / 2 + i * (BW + BGAP), LEVELS[2]]));
+    place.forEach(([g, bw, px, lvY]) => {
+      const y0 = lvY + .025;
       const front = coverTexture(g.svg, 60, 76);
       const side = M(g.spine || 0x3b2414), mats = [side, side, side, side, X.mat({ map: front }), side];
       const m = new T.Mesh(new T.BoxGeometry(bw, bh, bd), mats);
-      const home = new T.Vector3(SH.x + start + i * (bw + gap), y0 + bh / 2, SH.z + .02);
+      const home = new T.Vector3(SH.x + px, y0 + bh / 2, SH.z + .02);
       m.position.copy(home); m.rotation.x = -.05; scene.add(m);
       m.userData = { id: g.id, home, dusty: !!g.dusty, t: 0 };
       games.push(m); if (!g.dusty) gameMeshes.push(m);

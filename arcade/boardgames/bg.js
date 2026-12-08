@@ -50,7 +50,7 @@
   const COLORS = [["Red", "#e3241b"], ["Blue", "#1b4dff"], ["Jade", "#00b894"], ["Black", "#161616"], ["Purple", "#8a2be2"], ["Pink", "#ff3fb4"]];
 
   /* ---------- the shelf (3D, in bar3d.js) ---------- */
-  BAR.setGames([...Object.entries(GAMES).map(([id, g]) => ({ id, svg: g.cover(), spine: g.spine })), { id: "dusty", svg: dustyCover(), spine: 0x5a5048, dusty: true }]);
+  BAR.setGames([...Object.entries(GAMES).map(([id, g]) => ({ id, svg: g.cover(), spine: g.spine })), ...[1, 2, 3].map(k => ({ id: "dusty" + k, svg: dustyCover(), spine: 0x5a5048, dusty: true }))]);
   let picked = null;
   const CHALK0 = [{ t: "Tonight" }, { t: "Pick a box off the shelf to see what it is." }, { t: "Got a code from a friend? Join their table below.", c: "#ffe9a8" }];
   BAR.setChalk(CHALK0);
