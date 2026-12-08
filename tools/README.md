@@ -1,0 +1,15 @@
+# Dev tools (not part of the site)
+
+Setup once per session: `cd tools && npm install`, then serve the site from the repo root with
+`python3 -m http.server 8765`.
+
+| Script | What it does |
+|---|---|
+| `smoke.js` | Opens the main pages and a Hexfield table (3 players, all small expansions); exits 1 on page errors. Run before pushing to main. |
+| `hexsim.js [games] [players] [layout] [exp,…]` | Headless Hexfield bot games: finish rate, length, rule errors, Guild Masters win rates. |
+| `hexbot.js` | The Hexfield bot used by hexsim (`play(players, opts, seed)`). |
+| `nmsim.js [seed] [games] [players]` | Night Market: every faction line-up played by bots, win rates. |
+| `zfight.js [page]` | Lists near-coplanar surfaces (z-fighting) in the site's 3D scenes. `GAP=0.04` for tighter. |
+| `browser.js` | Playwright helpers for new tests: `launch`, `backRoom`, `joinGuests`, `startHexGame`, `shot`. |
+
+Screenshots and scratch output go to `tools/out/` (git-ignored).

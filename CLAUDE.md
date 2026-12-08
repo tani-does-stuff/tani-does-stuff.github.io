@@ -24,8 +24,35 @@ cabinets. No build step, no framework: plain HTML/CSS/JS, three.js r128 from cdn
     Client UI), board3d.js (3D board, theme kits), themes.js (4 themes: sky, neon, foundry, gunsmoke), exp.js
     (expansions data/words: Commissions, Omens, Council, Guild Masters, Far Reaches), tv.js (how-to-play TV),
     EXPANSIONS.md + CUSTOM-EXPANSIONS.md (plans/as-built notes).
+  - `style.css` — all of The Back Room's CSS (lobby, game panels, popups, TV guides); index.html is markup only.
   - `nightmarket/` — core.js (engine), factions/, game.js, board3d.js, tv.js (the TV guide this one copies).
 - `ideas/` — drafts (IDEAS.md at root, DECKBUILDERS.md, DECKBUILDER.md for Brew Stall, TIME-OF-DAY.md).
+
+## Look and style (keep new work consistent)
+- **Mood:** a PSX-era night market: chunky, warm, a little retro. 3D scenes are low-poly with flat/self-lit
+  colours, vertex snap and a subtle scanline/CRT feel (`arcade/shared/psx.js`); no smooth gradients or realism.
+- **Palette** (`:root`): `--bg #0b100d` (near-black green), `--ink #1d140c` (dark brown text), `--board #f6ecd0`
+  and `#fff6dc` (cream panels), `--mus #f2c23a` (mustard accent / primary button), `--red #d8321f`,
+  `--grn #1f5a3a`, `--blu #2a4fa8`, `--txt #efe9d8` (light text on dark). Each cabinet adds one signature colour.
+- **Fonts** (Google Fonts): `Archivo Black` for headings, buttons, card names and numbers; `Archivo` 400/600 for
+  body text; `VT323` for CRT/LED readouts (scores, timers, dice sums, TV on-screen text).
+- **Shapes:** hard black borders (2–3px `#000`), square corners (small radius only on cards/TVs), and offset
+  drop shadows with no blur (`box-shadow: 3px 3px 0 #000`). Buttons press down on click (translate + smaller
+  shadow). Labels look like stickers/tags (bold, small caps feel, slight tilt on the brand only).
+- **Components to reuse:** `.btn` (mustard; `.sm`, `.ghost` cream, `.red`, `.grn`), `.seg` (segmented toggle,
+  pressed = ink with mustard text), `.panel` (cream board), popups over the board (`.nmdock` window with a
+  themed title bar, `.nmmom` "moment" cards at the top), tap-cards (`.tcard`, resource colour + icon + count,
+  tap to pick, tap the pile to put back), resource chips (`.cc.ci`: fixed 44×24, count + icon, name in the
+  tooltip), small blue map/expansion tags (`.xtag` / `.seab`, e.g. SEA), the TV guide (`tvwrap`/`tvset`).
+- **Hexfield themes** (`themes.js`) name and colour everything: resources (name, colour, Font Awesome icon),
+  tiles, pieces, robber, cards, titles, ui bar/accent, and a 3D `kit`. Resource colours must keep dark text
+  readable (contrast ≥ 4.5 against `#1d140c`, check with `hexfield/rescheck.py`).
+- **Icons:** Font Awesome 6.5.2 solid (`fa-solid fa-…`) from cdnjs; only icons in that version.
+- **Text:** plain, friendly English (British spelling: colour, favourite); explain rules in short sentences
+  with the theme's words; buttons say what they do ("Fill", "Take them", "Done building").
+- **Layout:** works at 390px phone width with no horizontal scroll; panels stack on phones; one column lists.
+- **Accessibility:** real buttons, `aria-label`s on icon-only buttons, visible focus outlines (blue `--blu`),
+  respect `prefers-reduced-motion`.
 
 ## Gotchas
 - 3D z-fighting: the PSX vertex snap makes surfaces < ~1 cm apart flicker. Keep gaps, use polygonOffset, or
@@ -34,10 +61,14 @@ cabinets. No build step, no framework: plain HTML/CSS/JS, three.js r128 from cdn
 - Hexfield options flow lobby (`HX` in bg.js) → `HexGame.Host` → `newGame(opts)`; clean guest-sent options
   (`cleanExp`).
 
-## Testing (no test suite; verify by running)
-- Serve: `python3 -m http.server 8765` from the repo root.
-- Browser: Playwright + preinstalled Chromium, `--use-gl=swiftshader`. Route `cdnjs…three` to a local
-  three.min.js (npm `three@0.128.0`) and stub `jsdelivr…peerjs`; `?net=local` runs rooms in one browser,
-  `window.__bg` exposes the host engine on localhost.
-- Rules: load exp.js + rules.js in node (`global.window=globalThis; eval(...)`) and play bot games headless.
-- Screenshot the result and look at it before reporting; check `pageerror`s.
+## Testing (tools/ — see tools/README.md)
+- Once per session: `cd tools && npm install` (three.js + Font Awesome for offline pages; Playwright and
+  Chromium are preinstalled). Serve the site: `python3 -m http.server 8765` from the repo root.
+- `node tools/smoke.js` — opens the main pages and a 3-player Hexfield table with every small expansion;
+  fails on page errors. Run it before pushing to main. Screenshots go to `tools/out/` (git-ignored).
+- `node tools/hexsim.js [games] [players] [layout] [exp,exp]` — headless bot games (rules errors, length,
+  Guild Masters win rates). `node tools/nmsim.js [seed] [games] [players]` — Night Market line-up balance.
+- `node tools/zfight.js [page]` — lists near-coplanar surfaces (z-fighting) in the 3D scenes.
+- `tools/browser.js` — helpers for new tests: `launch`, `backRoom`, `joinGuests`, `startHexGame`, `shot`.
+  `?net=local` runs online rooms inside one browser; `window.__bg` exposes the host engine on localhost.
+- Look at the screenshots before reporting; say what was and wasn't tested.

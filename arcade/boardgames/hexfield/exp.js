@@ -87,7 +87,7 @@
   function words(t, th, r) {
     const RN = i => th.res[i].n, cap = s => s.charAt(0).toUpperCase() + s.slice(1);
     const map = {
-      r: r != null ? RN(r) : "", r0: RN(0), r1: RN(1), r2: RN(2), r3: RN(3), r4: RN(4),
+      r: r != null && r >= 0 ? RN(r) : "", r0: RN(0), r1: RN(1), r2: RN(2), r3: RN(3), r4: RN(4),
       road: th.piece.road, roads: th.pieces.road, stall: th.piece.stall, stalls: th.pieces.stall, city: th.piece.city, cities: th.pieces.city,
       robber: th.robber, card: th.card.toLowerCase(), cards: th.cards_, vp: th.vp, port: th.port, ports: th.port + "s",
       knights: th.cards.knight.n + "s", army: th.army, desert: th.tile.desert.n.toLowerCase(),

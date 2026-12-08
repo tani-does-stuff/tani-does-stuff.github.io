@@ -1,0 +1,9 @@
+{
+  "name": "tds-tools",
+  "private": true,
+  "description": "Dev tools for tani-does-stuff.github.io (not served to players). Run npm install here once.",
+  "dependencies": {
+    "three": "0.128.0",
+    "@fortawesome/fontawesome-free": "6.5.2"
+  }
+}
