@@ -339,7 +339,7 @@ body.tvopen{overflow:hidden}
 .tvviews:empty+.tvx{margin-left:auto}
 .tvbody{display:grid;grid-template-columns:minmax(0,1fr) 92px;gap:14px;align-items:stretch}
 .tvscreen{position:relative;aspect-ratio:10.8/8.7;border:14px solid #0d0d0d;border-radius:34px/42px;background:#000;overflow:hidden;box-shadow:inset 0 0 30px #000,0 0 0 4px #2a180c;outline:none}
-.tvboard{position:absolute;inset:0;font-size:clamp(8px,1.25vw,14px)}
+.tvboard{position:absolute;inset:0;font-size:clamp(8px,1.25vw,14px);container-type:size}
 .tvsvg{position:absolute;inset:0;width:100%;height:100%;display:block}
 .tvhl{animation:tvhl 1s infinite alternate}
 @keyframes tvhl{from{stroke-opacity:1}to{stroke-opacity:.25}}
@@ -377,9 +377,9 @@ body.tvopen{overflow:hidden}
 /* Hexfield's TV board: tokens, docks, buildings and the robber on top of the hex drawing */
 .hxtvhex{position:absolute;transform:translate(-50%,-50%);border-radius:50%;background:transparent;border:0;padding:0;cursor:help;z-index:1}
 .hxtvhex:focus-visible{outline:3px solid #f2c23a}
-.hxtvtok{position:absolute;transform:translate(-50%,-50%);z-index:2;pointer-events:none;width:1.9em;height:1.9em;border-radius:50%;background:#f6ecd0;border:2px solid #1d140c;display:grid;place-content:center;justify-items:center;font:400 .95em/1 "Archivo Black",sans-serif;color:#1d140c}
-.hxtvtok i{font:400 .5em/1 Archivo,sans-serif;letter-spacing:-.5px}.hxtvtok.hot{color:#c0392b}.hxtvtok.robbed{opacity:.5;text-decoration:line-through}
-.hxtvq{position:absolute;transform:translate(-50%,-50%);z-index:2;pointer-events:none;font:400 1.5em/1 "Archivo Black",sans-serif;color:#fff;text-shadow:2px 2px 0 #1d140c}
+.hxtvtok{position:absolute;transform:translate(-50%,-50%);z-index:2;pointer-events:none;width:calc(var(--hx,9) * .44cqw);height:calc(var(--hx,9) * .44cqw);border-radius:50%;background:#f6ecd0;border:2px solid #1d140c;display:grid;place-content:center;justify-items:center;font:400 max(11px,calc(var(--hx,9) * .2cqw))/1 "Archivo Black",sans-serif;color:#1d140c;box-shadow:1px 2px 0 rgba(0,0,0,.5)}
+.hxtvtok i{font:400 .45em/1 Archivo,sans-serif;letter-spacing:-.5px;margin-top:1px}.hxtvtok.hot{color:#c0392b}.hxtvtok.robbed{opacity:.5;text-decoration:line-through}
+.hxtvq{position:absolute;transform:translate(-50%,-50%);z-index:2;pointer-events:none;font:400 max(14px,calc(var(--hx,9) * .28cqw))/1 "Archivo Black",sans-serif;color:#fff;text-shadow:2px 2px 0 #1d140c}
 .hxtvdock{position:absolute;transform:translate(-50%,-50%);z-index:2;pointer-events:none;background:rgba(29,20,12,.88);color:#f6ecd0;border:2px solid #f6ecd0;font:600 .72em/1.2 Archivo,sans-serif;padding:0 .35em;white-space:nowrap}
 .hxtvdock.on{outline:2px solid #f2c23a;outline-offset:1px}
 .hxtvb{position:absolute;transform:translate(-50%,-50%);z-index:3;display:grid;place-items:center;width:1.45em;height:1.45em;background:var(--k);color:#fff;border:2px solid #0e0c10;border-radius:3px;font-size:.85em;box-shadow:1px 1px 0 #000}

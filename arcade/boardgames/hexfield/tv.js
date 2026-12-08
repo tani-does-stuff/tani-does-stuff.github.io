@@ -283,6 +283,8 @@
     if (s.pirate >= 0) { const G0 = g.hexes[s.pirate], p = P(G0.x, G0.z); html += `<span class="hxtvrob pir" style="left:${p.l}%;top:${p.t}%" title="${esc((th.exp && th.exp.pirate) || "The pirate")}">${FA("skull-crossbones")}</span>` }
     const scores = s.players.map((q, i) => `<span style="--k:${PL[i].color}"><b>${PL[i].name}</b> ${R.vpTotal(s, i)}</span>`).join("");
     $("hxTvBoard").innerHTML = svg + html + `<div class="tvscore">${scores}</div>`;
+    /* tokens and fog marks size with the hexes (a tile's width as a share of the screen), so they read on every map */
+    $("hxTvBoard").style.setProperty("--hx", (1.73 / W * 100).toFixed(2));
   }
 
   /* ---------- hovering and clicking a tile ---------- */
