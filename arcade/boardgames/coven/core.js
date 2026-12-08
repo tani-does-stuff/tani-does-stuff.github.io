@@ -1,14 +1,16 @@
-/* Potluck: the rules engine. One shared deck (the Table), a shared discard (the Sideboard), a market (the Pantry).
-   Every dish carries its cook's seat (o; -1 is the Neighbour in 2-player games). Eat your own dish: cook line.
-   Eat someone else's: guest line, and its cook gets a compliment (+1 flavour, 2 for generous dishes).
+/* Coven Supper: the rules engine. One shared deck (the Cauldron; `table` in code), a shared discard (the Dregs;
+   `side`), a market (the Herb Rack; `pantry`), the Brewing shelf (`oven`), Pockets (`fridge`), banished (`bin`).
+   Every brew carries its brewer's seat (o; -1 is the Hedge Witch in 2-player games). Drink your own: brewer line.
+   Drink someone else's: guest line, and its brewer gets praise (+1 renown, 2 for generous brews; none for plain).
+   Code words kept from the first draft: eat = drink, fl = renown, coins = silver, comp = praise, chef = familiar.
    Pure and serialisable: the state is plain data (no functions), so the host can keep it and send view(s, seat).
    Actions (apply(s, seat, a) returns an error string, or null when it worked):
      {k:"eat", id}  {k:"buy", from:"pantry", id} / {k:"buy", from:"basic", key}  {k:"pick", ids:[...]}
      {k:"picky", id} (chef)  {k:"done", keep:[ids], pass:id|null, req:key?} */
 (function (root) {
   "use strict";
-  const PL = root.PL = root.PL || {};
-  const D = PL.D, HAND = 5, MENU = ["st", "mn", "ds", "dr"], MENU_PTS = 3;
+  const COV = root.COV = root.COV || {};
+  const D = COV.D, HAND = 5, MENU = COV.MENU, MENU_PTS = 3;
 
   /* ---------- seeded random, kept in the state ---------- */
   function rand(s) { let t = (s.rs += 0x6D2B79F5) | 0; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296 }
@@ -21,23 +23,23 @@
     const n = players.length;
     const s = {
       n, rs: (seed | 0) || 1, uid: 0, opts, round: 1, turn: 0, last: false, over: false, winner: null, pending: null, log: [],
-      seats: players.map((p, i) => ({ name: p.name || "Cook " + (i + 1), color: p.color || "#888", chef: p.chef || null, bot: !!p.bot })),
+      seats: players.map((p, i) => ({ name: p.name || "Witch " + (i + 1), color: p.color || "#888", chef: p.chef || null, bot: !!p.bot })),
       neighbour: n === 2 && opts.neighbour !== false,
       table: [], side: [], oven: [], bin: [], pantry: [], pile: [], reqs: [], reqPile: [],
       ps: players.map(() => ({ fl: 0, hand: [], fridge: [], passIn: [], played: [], ff: [], coins: 0, buys: 0, comps: 0, compsLast: 0, t: null,
         src: { cook: 0, guest: 0, comp: 0, req: 0, menu: 0, lost: 0 } }))
     };
-    for (let i = 0; i < n; i++) for (const k of PL.STARTERS) s.table.push(mk(s, k, i));
-    if (s.neighbour) for (const k of PL.STARTERS) s.table.push(mk(s, k, -1));
+    for (let i = 0; i < n; i++) for (const k of COV.STARTERS) s.table.push(mk(s, k, i));
+    if (s.neighbour) for (const k of COV.STARTERS) s.table.push(mk(s, k, -1));
     shuffle(s, s.table);
     /* the evening's pantry: every dish in the pool, shuffled; the pile is cut to set the length */
     let pool = [];
-    for (const k of PL.PANTRY_KEYS) { if (opts.noSpicy && D[k].spicy) continue; for (let c = 0; c < D[k].cp; c++) pool.push(k) }
+    for (const k of COV.PANTRY_KEYS) { if (opts.noJinx && D[k].jinx) continue; for (let c = 0; c < D[k].cp; c++) pool.push(k) }
     shuffle(s, pool);
     const size = opts.pile || (opts.pilePer || 12) * Math.max(3, n);
     s.pile = pool.slice(0, size).map(k => mk(s, k, null));
     for (let i = 0; i < 5; i++) refill(s);
-    s.reqPile = shuffle(s, PL.REQS.map(r => r.k));
+    s.reqPile = shuffle(s, COV.REQS.map(r => r.k));
     if (opts.requests !== false) for (let i = 0; i < 3; i++) s.reqs.push(s.reqPile.pop());
     /* later seats start with a little flavour: the first cook gets first pick of the Pantry and the Requests */
     const head = opts.headStart || (n === 2 ? [0, 2] : n === 3 ? [0, 1, 2] : [0, 1, 1, 2, 2]);
@@ -86,7 +88,7 @@
       top: v => { if (!s.table.length && s.side.length) { s.table = shuffle(s, s.side); s.side = [] } return s.table.slice(-v).map(c => c.id) },
       pantry: max => s.pantry.filter(c => D[c.k].cost <= max).map(c => c.id),
       eatenRivals: () => P.played.filter(c => c.o !== seat).map(c => c.id),
-      eatenAgain: () => P.played.filter(c => c.k !== "seconds" && c.id !== card.id).map(c => c.id),
+      eatenAgain: () => P.played.filter(c => c.k !== "echo" && c.id !== card.id).map(c => c.id),
       ask: (kind, ids, min, max, prompt) => {
         if (!ids.length || !max) return;
         s.pending = { seat, kind, ids, min: Math.min(min, ids.length), max: Math.min(max, ids.length), prompt, k: card.k, line, card: card.id };
@@ -107,17 +109,17 @@
   function eatLine(s, seat, card, again) {
     const P = s.ps[seat], d = D[card.k];
     let mine = card.o === seat;
-    if (!mine && P.t.apron && !again) { mine = true; P.t.apron = false } else if (!again && d.k !== "apron") P.t.apron = false;
+    if (!mine && P.t.apron && !again) { mine = true; P.t.apron = false } else if (!again && d.k !== "hat") P.t.apron = false;
     const line = mine ? "c" : "g";
     P.t.eaten.push({ k: card.k, o: card.o, co: d.co, id: card.id });
     const x = helper(s, seat, card, line);
     (mine ? d.c : d.g)(x);
-    if (mine && card.k === "bread" && s.seats[seat].chef === "baker") P.coins += 1;
+    if (mine && card.k === "salt" && s.seats[seat].chef === "hedgehog") P.coins += 1;
     if (card.o !== seat) {
-      if (s.seats[seat].chef === "vendor" && !P.t.vendor) { P.t.vendor = true; P.coins += 1 }
-      if (card.o >= 0 && !d.plain) {   /* starters and basics are plain fare: no compliments */
+      if (s.seats[seat].chef === "magpie" && !P.t.vendor) { P.t.vendor = true; P.coins += 1 }
+      if (card.o >= 0 && !d.plain) {   /* plain brews earn no praise */
         let c = d.gen || 1;
-        if (d.co === "ds" && s.seats[card.o].chef === "nana") c = Math.max(c, 2);
+        if (d.co === "ai" && s.seats[card.o].chef === "toad") c = Math.max(c, 2);
         const O = s.ps[card.o]; O.fl += c; O.src.comp += c; O.comps += c;
         log(s, "comp", card.o, seat, card.k, c);
       }
@@ -127,7 +129,7 @@
 
   /* ---------- actions ---------- */
   function apply(s, seat, a) {
-    if (s.over) return "the evening is over";
+    if (s.over) return "the supper is over";
     if (seat !== s.turn) return "not your turn";
     const P = s.ps[seat];
     if (s.pending) {
@@ -146,7 +148,7 @@
     if (a.k === "buy") {
       if (P.buys < 1) return "no buys left";
       let c;
-      if (a.from === "basic") { if (!PL.BASICS.includes(a.key)) return "no such basic"; c = mk(s, a.key, seat) }
+      if (a.from === "basic") { if (!COV.BASICS.includes(a.key)) return "no such basic"; c = mk(s, a.key, seat) }
       else { c = s.pantry.find(c => c.id === a.id); if (!c) return "not in the pantry" }
       const cost = D[c.k].cost;
       if (P.coins < cost) return "not enough coins";
@@ -156,22 +158,22 @@
       return null;
     }
     if (a.k === "picky") {
-      if (s.seats[seat].chef !== "picky" || P.t.picky) return "not now";
-      const c = P.hand.find(c => c.id === a.id && c.k === "bread" && c.o !== seat); if (!c) return "pick a rival's Bread Roll";
+      if (s.seats[seat].chef !== "cat" || P.t.picky) return "not now";
+      const c = P.hand.find(c => c.id === a.id && c.k === "salt" && c.o !== seat); if (!c) return "pick a rival's Pinch of Salt";
       take(P.hand, c.id); s.bin.push(c); P.t.picky = true; draw(s, P, 1); return null;
     }
     if (a.k === "done") {
       const keep = (a.keep || []).filter((v, i, l) => l.indexOf(v) === i), pass = a.pass || null;
       if (keep.some(id => !has(P.hand, id)) || (pass && (!has(P.hand, pass) || keep.includes(pass)))) return "leftovers must be in your hand";
       if (keep.length + (pass ? 1 : 0) > Math.max(1, P.t.keep) || keep.length > P.t.keep) return "too many leftovers";
-      if (pass) { s.ps[(seat + 1) % s.n].passIn.push(take(P.hand, pass)); P.t.passed = true; if (s.seats[seat].chef === "host") { P.fl++; P.src.cook++ } }
+      if (pass) { s.ps[(seat + 1) % s.n].passIn.push(take(P.hand, pass)); P.t.passed = true; if (s.seats[seat].chef === "crow") { P.fl++; P.src.cook++ } }
       for (const id of keep) P.fridge.push(take(P.hand, id));
       /* clear your plate: any other dish still in your hand is eaten now (choices it asks for are skipped) */
       if (s.opts.clearPlate !== false) while (P.hand.length) {
         const c = P.hand.shift(); P.played.push(c); eatLine(s, seat, c, false); s.pending = null;
       }
       s.side.push(...P.hand, ...P.played); P.hand = []; P.played = [];
-      const met = s.reqs.filter(k => PL.REQS.find(r => r.k === k).ok(P.t, seat));
+      const met = s.reqs.filter(k => COV.REQS.find(r => r.k === k).ok(P.t, seat));
       if (met.length) {
         const k = met.includes(a.req) ? a.req : met.sort((x, y) => req(y).v - req(x).v)[0], r = req(k);
         P.fl += r.v; P.src.req += r.v; s.reqs.splice(s.reqs.indexOf(k), 1); if (s.reqPile.length) s.reqs.push(s.reqPile.pop());
@@ -184,7 +186,7 @@
     }
     return "unknown action";
   }
-  const req = k => PL.REQS.find(r => r.k === k);
+  const req = k => COV.REQS.find(r => r.k === k);
 
   function endRound(s) {
     s.side.push(...s.oven); s.oven = [];      /* this round's new dishes come out of the oven together */
@@ -231,6 +233,6 @@
     return v;
   }
 
-  PL.HAND = HAND; PL.MENU_PTS = MENU_PTS;
-  PL.newGame = newGame; PL.apply = apply; PL.view = view; PL.owned = owned; PL.menus = menus; PL.req = req;
+  COV.HAND = HAND; COV.MENU_PTS = MENU_PTS;
+  COV.newGame = newGame; COV.apply = apply; COV.view = view; COV.owned = owned; COV.menus = menus; COV.req = req;
 })(typeof window !== "undefined" ? window : globalThis);

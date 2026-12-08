@@ -1,13 +1,13 @@
-/* Potluck bots: plain scoring, no AI. PL.bot(s, seat, mood) returns the next action for that seat.
+/* Coven Supper bots: plain scoring, no AI. COV.bot(s, seat, mood) returns the next action for that seat.
    Moods: generous (likes compliments), selfish (likes cook lines, dislikes feeding rivals), tidy (thins the deck),
-   mean (likes slipping spicy dishes to rivals). Reads only what the seat could see, except the shared deck size. */
+   mean (likes slipping jinxed brews to rivals). Reads only what the seat could see, except the shared deck size. */
 (function (root) {
   "use strict";
-  const PL = root.PL = root.PL || {};
-  const D = PL.D;
-  const FIRST = new Set(["tea", "dumpling", "lemonade", "mochi", "spicedtea", "coffee", "edamame", "fizz", "skewers", "cookie", "stew", "tray", "springroll", "ginger"]);
-  const LATE = new Set(["soup", "mooncake", "critic", "hotpot", "cocoa", "pudding", "friedrice", "basket", "tipjar"]);
-  const LAST = new Set(["recipe", "seconds"]);
+  const COV = root.COV = root.COV || {};
+  const D = COV.D;
+  const FIRST = new Set(["nettle", "toadstools", "dew", "mothwing", "willow", "owl", "acorn", "spring", "spitfire", "wafer", "scrying", "broom", "bay", "stream"]);
+  const LATE = new Set(["stonesoup", "moonbeam", "taster", "hearth", "cocoa", "feather", "emberrice", "saltcircle", "offering"]);
+  const LAST = new Set(["copy", "echo"]);
 
   const line = (c, seat) => c.o === seat ? D[c.k].vc : D[c.k].vg;
 
@@ -15,21 +15,21 @@
   function roundsLeft(s) { return 1 + s.pile.length / (s.n * 1.3) }
 
   function courseNeed(s, seat) {
-    const cs = PL.owned(s, seat).filter(c => !D[c.k].nomenu), cnt = {};
-    for (const m of ["st", "mn", "ds", "dr"]) cnt[m] = cs.filter(c => D[c.k].co === m).length;
+    const cs = COV.owned(s, seat).filter(c => !D[c.k].nomenu), cnt = {};
+    for (const m of COV.MENU) cnt[m] = cs.filter(c => D[c.k].co === m).length;
     const min = Math.min(...Object.values(cnt));
     return m => cnt[m] === min;
   }
 
   function buyScore(s, seat, k, mood) {
     const d = D[k], n = s.n + (s.neighbour ? 1 : 0), p = 1 / n;
-    const plays = Math.max(.3, roundsLeft(s) * s.n * PL.HAND / Math.max(10, circulation(s)));
+    const plays = Math.max(.3, roundsLeft(s) * s.n * COV.HAND / Math.max(10, circulation(s)));
     let comp = d.gen || 1, harm = Math.max(0, d.vg);
     if (mood === "generous") { comp *= 1.3; harm = 0 }
     if (mood === "selfish") { comp *= .8; harm *= .6 } else harm *= .2;
     let per = p * d.vc + (1 - p) * (comp - harm);
     if (mood === "mean" && d.vg < 0) per += (1 - p) * -d.vg;
-    if (mood === "tidy" && (k === "washup" || k === "olives" || k === "sorbet")) per += .6;
+    if (mood === "tidy" && (k === "scour" || k === "moss" || k === "mint")) per += .6;
     if (mood === "tidy" && d.cost <= 2) per -= .4;
     let v = plays * per;
     if (d.co && !d.nomenu && courseNeed(s, seat)(d.co)) v += 1.2;
@@ -42,14 +42,14 @@
     const by = f => cs.slice().sort((a, b) => f(b) - f(a));
     let ids = [];
     if (pd.kind === "bin") {
-      const bad = c => c.o !== seat ? (mood === "tidy" ? 1 : 0) + -line(c, seat) + (c.k === "bread" ? .5 : 0) : -D[c.k].vc + (c.k === "bread" ? .6 : 0);
+      const bad = c => c.o !== seat ? (mood === "tidy" ? 1 : 0) + -line(c, seat) + (c.k === "salt" ? .5 : 0) : -D[c.k].vc + (c.k === "salt" ? .6 : 0);
       ids = by(bad).filter(c => bad(c) > -.2).slice(0, pd.max).map(c => c.id);
     } else if (pd.kind === "take") ids = [by(c => line(c, seat))[0].id];
     else if (pd.kind === "pass") {
       const left = (seat + 1) % s.n;
       ids = [by(c => mood === "generous" && c.o === left ? 5 : -line(c, seat))[0].id];
     } else if (pd.kind === "steal") ids = [by(c => D[c.k].vc)[0].id];
-    else if (pd.kind === "again") ids = [by(c => line(c, seat) + (c.k === "seconds" ? -9 : 0))[0].id];
+    else if (pd.kind === "again") ids = [by(c => line(c, seat) + (c.k === "echo" ? -9 : 0))[0].id];
     else if (pd.kind === "gain") ids = [by(c => buyScore(s, seat, c.k, mood))[0].id];
     while (ids.length < pd.min) ids.push(cs.find(c => !ids.includes(c.id)).id);
     return { k: "pick", ids: ids.slice(0, pd.max) };
@@ -59,10 +59,10 @@
     if (s.pending) return pickFor(s, seat, mood);
     const P = s.ps[seat];
     /* eat: skip dishes that hurt, keep a Leftover Pie for next turn */
-    const eatable = P.hand.filter(c => line(c, seat) >= 0 && !(c.k === "pie" && c.o === seat && !P.ff.includes(c.id)));
+    const eatable = P.hand.filter(c => line(c, seat) >= 0 && !(c.k === "pasty" && c.o === seat && !P.ff.includes(c.id)));
     if (eatable.length) {
       const prio = c => {
-        if (c.k === "apron") return P.hand.some(h => h.o !== seat && D[h.k].vc - D[h.k].vg > .8) ? 0.5 : 2;
+        if (c.k === "hat") return P.hand.some(h => h.o !== seat && D[h.k].vc - D[h.k].vg > .8) ? 0.5 : 2;
         if (FIRST.has(c.k)) return 0;
         if (LAST.has(c.k)) return 4;
         if (LATE.has(c.k)) return 3;
@@ -74,12 +74,12 @@
     /* buy the best dish we can afford */
     if (P.buys > 0) {
       const opts = s.pantry.map(c => ({ a: { k: "buy", from: "pantry", id: c.id }, k: c.k }))
-        .concat(PL.BASICS.map(k => ({ a: { k: "buy", from: "basic", key: k }, k })))
+        .concat(COV.BASICS.map(k => ({ a: { k: "buy", from: "basic", key: k }, k })))
         .filter(o => D[o.k].cost <= P.coins)
         .map(o => (o.v = buyScore(s, seat, o.k, mood), o)).sort((a, b) => b.v - a.v);
       if (opts.length && opts[0].v > .5) return opts[0].a;
     }
-    /* leftovers: keep the best own dish (or a Pie), pass a spicy one left unless generous */
+    /* leftovers: keep the best own brew (or a Pasty), send a jinxed one by crow unless generous */
     const left = (seat + 1) % s.n;
     let pass = null, keep = [];
     const rest = P.hand.slice();
@@ -93,5 +93,5 @@
     return { k: "done", keep, pass };
   }
 
-  PL.bot = bot; PL.buyScore = buyScore;
+  COV.bot = bot; COV.buyScore = buyScore;
 })(typeof window !== "undefined" ? window : globalThis);

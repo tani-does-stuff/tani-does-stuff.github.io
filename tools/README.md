@@ -9,8 +9,8 @@ Setup once per session: `cd tools && npm install`, then serve the site from the 
 | `hexsim.js [games] [players] [layout] [exp,…]` | Headless Hexfield bot games: finish rate, length, rule errors, Guild Masters win rates. |
 | `hexbot.js` | The Hexfield bot used by hexsim (`play(players, opts, seed)`). |
 | `nmsim.js [seed] [games] [players]` | Night Market: every faction line-up played by bots, win rates. |
-| `potsim.js [games] [players] [seed]` | Potluck: bot evenings; length, where flavour comes from, seat/mood/chef win rates, dish table. Env switches in the file header. |
-| `potdraft.js [players]` | Potluck rough draft page: plays to round 3 and to the end, screenshots desktop + phone; exits 1 on page errors. |
+| `covensim.js [games] [players] [seed]` | Coven Supper: bot suppers; length, where renown comes from, seat/mood/familiar win rates, brew table. Env switches in the file header. |
+| `covendraft.js [players]` | Coven Supper rough draft page: plays to round 3 and to the end, screenshots desktop + phone; exits 1 on page errors. |
 | `zfight.js [page]` | Lists near-coplanar surfaces (z-fighting) in the site's 3D scenes. `GAP=0.04` for tighter. |
 | `browser.js` | Playwright helpers for new tests: `launch`, `backRoom`, `joinGuests`, `startHexGame`, `shot`. |
 

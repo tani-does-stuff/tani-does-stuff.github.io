@@ -16,7 +16,7 @@ Sizes: **S** an evening or two · **M** a few days · **L** a week or more. Play
 | 14 | **Sign Painter** | cards are letters; spell words on your stall's sign to earn coins | 2–4 · 30 min | M |
 | 15 | **Encore** | karaoke night: chain cards that match the last one's colour or note for a growing combo | 2–4 · 25 min | S–M |
 | 16 | **Stray Cat** | solo run through the market's alleys; your deck carries over from fight to fight | 1 · 20–40 min | L |
-| 17 | **Potluck** ([full draft](POTLUCK.md)) | one shared deck for the whole table; each card shows who brought it | 3–5 · 30 min | M |
+| 17 | **Potluck** → now **Coven Supper** ([full draft](COVEN-SUPPER.md)) | one shared deck for the whole table; each card shows who brought it | 3–5 · 30 min | M |
 | 18 | **Golden Hour** | a shared clock runs from dusk to dawn, and every card is stronger at some hours | 2–4 · 30 min | M |
 | 19 | **Alley Brawl** | your deck is your health: damage burns cards off the top | 2–4 · 20 min | M |
 | 20 | **Slow Simmer** | cards get better every time they pass through your deck, so patience pays | 2–4 · 30 min | S–M |
@@ -96,7 +96,7 @@ Sizes: **S** an evening or two · **M** a few days · **L** a week or more. Play
 - **Fits the site:** the corridor is the map; cats already sit around the market.
 - **Bigger than the rest:** fights, maps and balance need time, so it's an L.
 
-## 17. Potluck — M
+## 17. Potluck — M (now Coven Supper: see `COVEN-SUPPER.md`)
 *Everyone draws from one deck.*
 - **The deck:** one shared deck in the middle. Everyone's 6 starting cards go into it, marked with their colour.
 - **Each turn:** draw 4 from the shared deck. Play them, buy one dish from the market, and it goes into the **shared**
