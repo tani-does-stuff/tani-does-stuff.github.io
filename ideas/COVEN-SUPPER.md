@@ -260,13 +260,17 @@ for brews that ask for a choice, a plain-English log, a short how-to-play, and r
 renown came from. Works at 390px.
 
 **At the bar (built):** `coven/game.js` (Host + Client, online through `NSNet`, bots fill empty seats and take over a
-witch who leaves) and `coven/board3d.js` (the table). The Cauldron bubbles over a fire in the middle (its colour is the
-last element drunk), the Dregs are a card stack on its left, Brewing is a row of bottles on its right, the Herb Rack is
-a two-tier shelf behind it (tap a herb on the shelf to buy it) with the asks as scrolls on top. Each witch has a
-face-down hand fan, a Pocket card and a renown tag; a gold ring marks whose turn it is, and the brews they drink slide
-towards the Cauldron. The panel beside it has the seats, your hand, the Herb Rack as cards, asks, how to play and the
-log; praise and "your turn" show as moment cards over the table. Lobby options: bots (0 to the free seats), familiars,
-short (9 herbs a witch) or normal (12).
+witch who leaves) and `coven/board3d.js` (the table). Everything lies flat on the felt so every seat can see it: the
+Cauldron bubbles over a fire in the middle (its colour is the last element drunk), the Dregs on its left, Brewing
+bottles on its right, the Herb Rack laid out in front of it (tap a herb to buy it; the ones you can afford glow), and
+whatever the current witch has drunk this turn behind it. Each witch has a face-down hand, a Pocket card and a name tag
+with renown; a gold ring marks whose turn it is. The camera pulls back for 4–5 witches.
+
+The side panel is kept short: a status line with a one-line hint, the witches as small chips (name, renown; familiar
+and circles in the tooltip), a turn bar (silver, buys, the next step), your hand as small cards that show only the line
+that applies to you (both lines in the tooltip), the Herb Rack and the asks as one-line rows, then how to play and the
+log. Holding back is its own step: each card gets Pocket and Crow buttons, then End turn. Praise and "your turn" show
+as moment cards over the table.
 
 **Later:** a how-to-play TV (copy `nightmarket/tv.js`), pixel-art brews on the cards.
 

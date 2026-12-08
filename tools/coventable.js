@@ -20,9 +20,12 @@ const { launch, backRoom, joinGuests, shot } = require("./browser");
     const over = await h.evaluate(() => { const v = window.__bg.view(); return v && v.over });
     if (over) break;
     const v = await h.evaluate(() => window.__bg.view());
+    if (!shotMid && v.round >= 3 && v.turn === 0 && !v.pending) {
+      shotMid = true; await h.waitForTimeout(800); await shot(h, "coven-mid.png"); await shot(g, "coven-guest.png");
+      const hb = await h.$('#cvActs [data-act="hold"]'); if (hb) { await hb.click(); await h.click('#cvHand [data-act="pocket"]'); await h.waitForTimeout(200); await (await h.$("#pCov")).screenshot({ path: require("path").join(__dirname, "out", "coven-hold.png") }); await h.click('#cvActs [data-act="unhold"]') }
+    }
     if (v.turn === 0) { await h.evaluate(() => { const H = window.__bg.cv(); const a = COV.bot(H.state, 0); if (a) window.__bg.act(a) }); n++ }
     else if (v.turn === 1) { await g.evaluate(() => 0); await h.evaluate(() => { const H = window.__bg.cv(); const a = COV.bot(H.state, 1); if (a) { const e = H.apply(1, a); if (e) throw new Error(e) } }); n++ }
-    if (!shotMid && v.round >= 3 && v.turn === 0) { shotMid = true; await h.waitForTimeout(800); await shot(h, "coven-mid.png"); await shot(g, "coven-guest.png") }
     await h.waitForTimeout(40);
   }
   await h.waitForTimeout(1200); await shot(h, "coven-end.png");
@@ -37,7 +40,13 @@ const { launch, backRoom, joinGuests, shot } = require("./browser");
   const sw = await p.evaluate(() => document.documentElement.scrollWidth);
   await p.screenshot({ path: require("path").join(__dirname, "out", "coven-phone.png"), fullPage: true });
   console.log("phone scrollWidth", sw);
-  const errs = [...B.errors, ...P.errors];
+  /* five witches: are the far-side hands visible? */
+  const F = await launch();
+  const f = await backRoom(F, "coven", { name: "Five", seats: 5 });
+  await f.click('#covBots button[data-v="4"]').catch(() => {});
+  await f.click("#startGo"); await f.waitForSelector("#pCov:not([hidden])"); await f.waitForTimeout(1500);
+  await shot(await f.$("#screen"), "coven-five.png");
+  const errs = [...B.errors, ...P.errors, ...F.errors];
   console.log(errs.length ? "ERRORS\n" + errs.join("\n") : "no page errors");
-  await B.close(); await P.close(); process.exit(errs.length || !res.over ? 1 : 0);
+  await B.close(); await P.close(); await F.close(); process.exit(errs.length || !res.over ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1) });

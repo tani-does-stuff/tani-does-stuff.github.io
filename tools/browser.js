@@ -2,7 +2,7 @@
    Needs: `npm install` in tools/ once (three.js + Font Awesome served locally), and the site served from the repo
    root: `python3 -m http.server 8765`. Playwright and Chromium are preinstalled in the cloud sessions.
    - launch(opts)        -> { browser, ctx, page(), errors, close() }; routes three.js, Font Awesome, stubs PeerJS
-   - backRoom(page, game, {name, theme})  host a table in The Back Room (?net=local) and wait for the lobby
+   - backRoom(page, game, {name, theme, seats})  host a table in The Back Room (?net=local) and wait for the lobby
    - joinGuests(ctx, host, names, errors) guests join the host's table, get accepted, tick ready
    - startHexGame(host, guests)            start, then play the setup with the rules engine (window.__bg)
    - shot(el|page, file)                   screenshot into tools/out/ */
@@ -32,7 +32,9 @@ async function launch(o = {}) {
 }
 async function backRoom(B, game, o = {}) {
   const h = await B.page("/arcade/boardgames/?net=local");
-  await h.click(`.gpick[data-g="${game}"]`); await h.click("#boxHost"); await h.fill("#pHost .nameIn", o.name || "Host"); await h.click("#hostGo");
+  await h.click(`.gpick[data-g="${game}"]`); await h.click("#boxHost"); await h.fill("#pHost .nameIn", o.name || "Host");
+  if (o.seats) await h.click(`#hostSeats button[data-v="${o.seats}"]`);
+  await h.click("#hostGo");
   await h.waitForSelector("#pRoom:not([hidden])");
   if (o.theme && game === "hexfield") { await h.selectOption("#hxTheme", o.theme); await h.waitForTimeout(200) }
   return h;

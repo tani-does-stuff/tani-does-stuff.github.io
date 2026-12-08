@@ -196,16 +196,16 @@
       <!-- Coven Supper -->
       <section class="panel" id="pCov" hidden>
         <p class="gstatus" id="cvStatus" role="status"></p>
-        <div class="cvseats" id="cvSeats"></div>
+        <div class="cvwho" id="cvSeats"></div>
         <div id="cvEnd"></div>
         <div id="cvPick"></div>
-        <h3 class="gh">Your hand</h3>
+        <div class="cvturn" id="cvActs"></div>
+        <h3 class="gh">Your hand <small class="note" id="cvHandN"></small></h3>
         <div class="cvrow" id="cvHand" data-zone="hand"></div>
-        <div class="row" id="cvActs"></div>
         <h3 class="gh">The Herb Rack <small class="note" id="cvRackN"></small></h3>
-        <div class="cvrow" id="cvRack" data-zone="rack"></div>
-        <h3 class="gh">The Coven Mother asks</h3>
-        <div class="cvasks" id="cvAsks"></div>
+        <div class="cvlist" id="cvRack" data-zone="rack"></div>
+        <h3 class="gh">The Coven Mother asks <small class="note">one per turn</small></h3>
+        <div class="cvlist" id="cvAsks"></div>
         <details class="glogd"><summary>How to play</summary><div class="cvhow">
           <p class="hh">Goal</p><ul><li>Have the most <b>renown</b> when the herbs run out.</li></ul>
           <p class="hh">The shared Cauldron</p><ul><li>The coven shares one deck, the <b>Cauldron</b>. Every brew has its brewer's colour on the band at the top.</li><li>Brews you drink go to the <b>Dregs</b>. When the Cauldron is empty, the Dregs are stirred back in.</li></ul>
@@ -214,6 +214,7 @@
           <p class="hh">The end</p><ul><li>When the herbs run out, finish the round. Each <b>full circle</b> you own (an Earth, Water, Fire and Air brew in your colour) is worth 4 renown. Most renown wins.</li><li>Later seats start with a little renown, because the first witch picks first.</li></ul>
         </div></details>
         <details class="glogd"><summary>Game log</summary><ol class="glog" id="cvLog"></ol></details>
+        <div class="row" id="cvFoot" style="margin-top:10px"></div>
       </section>
 
       <section class="panel" id="pMsg" hidden>

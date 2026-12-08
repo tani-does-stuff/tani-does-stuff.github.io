@@ -1,6 +1,7 @@
-/* Coven Supper's table in the bar, PSX style: the Cauldron bubbling over a fire in the middle, the Dregs and the
-   Brewing shelf beside it, the Herb Rack along the near edge (click a brew to buy it), the Coven Mother's asks as
-   scrolls, and in front of every witch her hand (face down), her renown, and what she drank this turn. */
+/* Coven Supper's table in the bar, PSX style: the Cauldron bubbling over a fire in the middle, the Dregs on its left
+   and the Brewing bottles on its right, the Herb Rack laid out in front of it (click a brew to buy it; the ones you can
+   afford glow), what the current witch has drunk this turn behind it, and at every seat a hand (face down), a Pocket
+   and a name tag with renown. Everything lies flat on the felt, so no seat's cards are hidden. */
 (function () {
   "use strict";
   const noop = () => {};
@@ -56,11 +57,11 @@
     const w = Math.min(188, x.measureText(text).width + 18);
     x.fillStyle = "rgba(10,7,16,.85)"; x.fillRect(96 - w / 2, 4, w, 32); x.fillStyle = col || "#f2c23a"; x.fillText(text, 96, 21);
     const t = new T.CanvasTexture(c); t.magFilter = t.minFilter = T.NearestFilter;
-    const s = new T.Sprite(new T.SpriteMaterial({ map: t, depthTest: false })); s.scale.set(.48, .1, 1); s.renderOrder = 5; return s;
+    const s = new T.Sprite(new T.SpriteMaterial({ map: t, depthTest: false })); s.scale.set(.66, .1375, 1); s.renderOrder = 5; return s;
   }
 
   /* ---------- the cauldron, the fire, the shelves (built once) ---------- */
-  const CX = TB.x, CZ = TB.z + .12, SZ = TB.z - .42;   /* cauldron centre; the Herb Rack shelf behind it */
+  const CX = TB.x, CZ = TB.z + .05, RZ = CZ + .52, PZ = CZ - .42;   /* cauldron centre; the Herb Rack in front; this turn's brews behind */
   let liquid, bubbles = [], fireL, flames = [];
   function build() {
     const iron = M(0x26222c), ironE = M(0x3a3444);
@@ -74,22 +75,19 @@
     for (let i = 0; i < 4; i++) { const f = new T.Mesh(new T.ConeGeometry(.04 - i * .006, .1 + (i % 2) * .03, 5), basic([0xff6a1a, 0xffb02a, 0xff8a2a, 0xffd24a][i])); f.position.set(CX + (i - 1.5) * .035, Y + .09, CZ + ((i % 2) - .5) * .03); fixed.add(f); flames.push(f) }
     fireL = new T.PointLight(0xff8a3a, .9, 1.6); fireL.position.set(CX, Y + .15, CZ + .1); fixed.add(fireL);
     for (let i = 0; i < 7; i++) { const b = new T.Mesh(new T.SphereGeometry(.014 + (i % 3) * .005, 5, 4), basic(0xb8ffc0)); b.userData = { a: i * 1.7, r: .03 + (i % 4) * .03, sp: .5 + (i % 3) * .25, ph: i / 7 }; fixed.add(b); bubbles.push(b) }
-    /* the Brewing shelf: a little plank to the right of the cauldron */
-    const sh = new T.Mesh(new T.BoxGeometry(.62, .03, .16), M(0x4a2e18)); sh.position.set(CX + .62, Y + .015, CZ + .04); fixed.add(sh);
-    const shl = label("Brewing", "#cfe8d6"); shl.position.set(CX + .62, Y + .2, CZ + .2); shl.scale.multiplyScalar(.7); fixed.add(shl);
-    /* the Herb Rack: a two-tier shelf behind the cauldron; herbs stand on the low tier, the asks hang on the high one */
-    const wood = M(0x3b2414), woodD = M(0x2a180c);
-    for (const [y, h] of [[.015, .03], [.4, .025], [.78, .03]]) { const b = new T.Mesh(new T.BoxGeometry(2.3, h, .16), wood); b.position.set(TB.x, Y + y, SZ - .04); fixed.add(b) }
-    for (const e of [-1, 1]) { const p = new T.Mesh(new T.BoxGeometry(.05, .8, .16), woodD); p.position.set(TB.x + e * 1.17, Y + .4, SZ - .04); fixed.add(p) }
-    const bk = new T.Mesh(new T.BoxGeometry(2.3, .78, .02), woodD); bk.position.set(TB.x, Y + .4, SZ - .12); fixed.add(bk);
+    /* the Brewing plank: a little board to the right of the cauldron */
+    const sh = new T.Mesh(new T.BoxGeometry(.66, .03, .2), M(0x4a2e18)); sh.position.set(CX + .62, Y + .015, CZ); fixed.add(sh);
+    /* the Herb Rack: a long dark runner the herbs lie on */
+    const run = new T.Mesh(new T.BoxGeometry(2.02, .012, .36), M(0x2a1c30)); run.position.set(CX, Y + .006, RZ); fixed.add(run);
   }
   const lbl = { cauldron: null, dregs: null };
 
   /* ---------- per update: everything that changes ---------- */
   let key = "", lastEl = "ea";
-  function update(v, me) {
+  function update(v, me, o) {
     if (!root.visible || !v) return;
-    const k2 = JSON.stringify([v.turn, v.round, v.pantry.map(c => c.id), v.oven.map(c => c.o), v.side.length, v.table.count, v.reqs, v.ps.map(p => [p.fl, Array.isArray(p.hand) ? p.hand.length : p.hand.count, p.played.map(c => c.id), p.fridge.length || p.fridge.count]), v.over]);
+    const n0 = v.seats.length; BAR.ctx.boardCam({ dist: n0 >= 5 ? 3 : n0 === 4 ? 2.75 : 2.35, min: 1, max: 4 });
+    const k2 = JSON.stringify([me, (o && o.canBuy) ? v.pantry.concat(COV.BASICS.map(k => ({ k }))).map(c => o.canBuy(c) ? 1 : 0) : 0, v.turn, v.round, v.pantry.map(c => c.id), v.oven.map(c => c.o), v.side.length, v.table.count, v.reqs, v.ps.map(p => [p.fl, Array.isArray(p.hand) ? p.hand.length : p.hand.count, p.played.map(c => c.id), p.fridge.length || p.fridge.count]), v.over]);
     const lastEat = [...(v.log || [])].reverse().find(l => l[0] === "eat");
     if (lastEat && D[lastEat[2]]) lastEl = D[lastEat[2]].co || lastEl;
     liquid.material.color.set(ELC[lastEl] || "#6ad27a");
@@ -97,34 +95,34 @@
     if (k2 === key) return; key = k2;
     live.clear(); rack = [];
     const n = v.seats.length;
-    /* the Herb Rack: 5 herbs + the two plain brews always on sale */
-    const items = v.pantry.map(c => ({ c, shop: 1 })).concat(COV.BASICS.map(k => ({ c: { k, id: "b:" + k }, shop: 1, basic: 1 })));
+    /* the Herb Rack: 5 herbs + the two plain brews always on sale, lying on the runner, tilted up a little to read */
+    const items = v.pantry.map(c => ({ c })).concat(COV.BASICS.map(k => ({ c: { k, id: "b:" + k }, basic: 1 })));
+    const can = (o && o.canBuy) || (() => false);
     items.forEach((it, i) => {
-      const x = TB.x + (i - (items.length - 1) / 2) * .3, sc = it.basic ? .85 : 1;
-      const m = mesh(cardGeo, X.basic({ map: faceTex(it.c.k, "#e8dcc0", 1) }), x, Y + .03 + CD * sc / 2, SZ); m.scale.setScalar(sc); m.rotation.x = -.12;
+      const x = CX + (i - (items.length - 1) / 2) * .28 + (it.basic ? .06 : 0), sc = it.basic ? .78 : .86, ok = can(it.c);
+      const TL = .45, cy = Y + .016 + CD * sc / 2 * Math.sin(TL);
+      const m = cardMesh(faceTex(it.c.k, "#e8dcc0", 1), x, RZ, sc, 0, cy); m.rotation.x = -Math.PI / 2 + TL;
+      if (!ok && v.turn === me && !v.over) m.material.color.setScalar(.55);
       m.userData.buy = it.c.id; rack.push(m);
+      if (ok) { const g = mesh(new T.PlaneGeometry(CW * sc + .045, CD * sc + .045), basic(0xf2c23a), x, cy - Math.cos(TL) * .015, RZ - Math.sin(TL) * .015); g.rotation.x = -Math.PI / 2 + TL }
     });
-    const rl = label(`Herb Rack · ${v.pile.count} herbs left`, "#f2c23a"); rl.position.set(TB.x, Y + .86, SZ); rl.scale.multiplyScalar(.85); live.add(rl);
+    const rl = label(`Herb Rack · ${v.pile.count} left`, "#f2c23a"); rl.position.set(CX, Y + .03, RZ + .27); rl.scale.multiplyScalar(.7); live.add(rl);
     /* the Cauldron's count and the Dregs */
-    const cl = label(`Cauldron · ${v.table.count}`, "#d6f5c8", true); cl.position.set(CX, Y + .55, CZ); live.add(cl);
+    const cl = label(`Cauldron · ${v.table.count}`, "#d6f5c8"); cl.position.set(CX, Y + .5, CZ); cl.scale.multiplyScalar(.8); live.add(cl);
     const dh = Math.min(.14, .004 * v.side.length + .004);
-    const dregs = mesh(new T.BoxGeometry(CW * .8, dh, CD * .8), M(0x3a2a52), CX - .55, Y + dh / 2, CZ);
-    if (v.side.length) { const top = v.side[v.side.length - 1]; const tm = cardMesh(faceTex(top.k, colOf(v, top.o), 0), CX - .55, CZ, .8, 0, Y + dh + .012) }
-    const dl = label(`Dregs · ${v.side.length}`, "#e4ddf5"); dl.position.set(CX - .55, Y + dh + .17, CZ - .05); dl.scale.multiplyScalar(.7); live.add(dl);
+    mesh(new T.BoxGeometry(CW * .8, dh, CD * .8), M(0x3a2a52), CX - .55, Y + dh / 2, CZ);
+    if (v.side.length) { const top = v.side[v.side.length - 1]; cardMesh(faceTex(top.k, colOf(v, top.o), 0), CX - .55, CZ, .8, 0, Y + dh + .012) }
+    const dl = label(`Dregs · ${v.side.length}`, "#e4ddf5"); dl.position.set(CX - .55, Y + dh + .2, CZ); dl.scale.multiplyScalar(.65); live.add(dl);
     /* Brewing: a bottle per brew bought this round, in its brewer's colour */
     v.oven.slice(0, 12).forEach((c, i) => {
-      const x = CX + .36 + (i % 6) * .1, z = CZ + (i < 6 ? -.01 : .09), col = colOf(v, c.o);
+      const x = CX + .36 + (i % 6) * .1, z = CZ + (i < 6 ? -.045 : .055), col = colOf(v, c.o);
       mesh(new T.CylinderGeometry(.028, .032, .09, 6), X.mat({ color: col, emissive: new T.Color(col).multiplyScalar(.25) }), x, Y + .075, z);
       mesh(new T.CylinderGeometry(.01, .012, .04, 5), M(0x8a7a62), x, Y + .14, z);
     });
-    /* the asks: three scrolls hanging on the shelf's high tier */
-    v.reqs.forEach((rk, i) => {
-      const r = COV.req(rk); if (!r) return;
-      const x = TB.x + (i - (v.reqs.length - 1) / 2) * .62, z = SZ - .1;
-      const t = X.tex([160, 64], (c, w, h) => { c.fillStyle = "#f6ecd0"; c.fillRect(0, 0, w, h); c.fillStyle = "#c8b892"; c.fillRect(0, 0, w, 6); c.fillRect(0, h - 6, w, 6); c.fillStyle = "#1d140c"; c.font = "bold 16px Archivo, Arial, sans-serif"; c.textBaseline = "top"; c.fillText(r.n, 8, 12); c.font = "bold 18px Archivo, Arial"; c.fillStyle = "#5b3a8c"; c.textAlign = "right"; c.fillText("+" + r.v, w - 8, 36); c.textAlign = "left"; c.fillStyle = "#5a4a36"; c.font = "11px Archivo, Arial"; c.fillText(wrap(c, r.d, 110)[0], 8, 34); c.strokeStyle = "#000"; c.lineWidth = 3; c.strokeRect(0, 0, w, h) });
-      mesh(new T.PlaneGeometry(.52, .21), X.basic({ map: t }), x, Y + .58, z + .02);
-      const rod = mesh(new T.CylinderGeometry(.014, .014, .58, 6), M(0x5a371c), x, Y + .69, z + .03); rod.rotation.z = Math.PI / 2;
-    });
+    const bl = label(v.oven.length ? `Brewing · ${v.oven.length}` : "Brewing", "#cfe8d6"); bl.position.set(CX + .62, Y + .26, CZ); bl.scale.multiplyScalar(.65); live.add(bl);
+    /* what the witch whose turn it is has drunk so far, face up behind the cauldron */
+    const cur = v.ps[v.turn], drunk = !v.over && cur ? cur.played.slice(-8) : [];
+    drunk.forEach((c, j, arr) => cardMesh(faceTex(c.k, colOf(v, c.o), 0), CX + (j - (arr.length - 1) / 2) * .2, PZ, .62, 0, Y + .02 + j * .002));
     /* each witch: hand (face down), renown, and what she drank this turn */
     for (let i = 0; i < n; i++) {
       const sp = BAR.ctx.seatPos(i, n), hx = Math.max(TB.x - TB.w / 2 + .32, Math.min(TB.x + TB.w / 2 - .32, sp.x)), hz = Math.max(TB.z - TB.d / 2 + .26, Math.min(TB.z + TB.d / 2 - .26, sp.z));
@@ -133,13 +131,8 @@
       const pk = Array.isArray(p.fridge) ? p.fridge.length : p.fridge.count || 0;
       if (pk) cardMesh(backTex, hx + Math.sin(toC - Math.PI / 2) * .26, hz + Math.cos(toC - Math.PI / 2) * .26, .45, toC + Math.PI, Y + .02);
       const s = v.seats[i], now = v.turn === i && !v.over;
-      const rl2 = label(`${s.name} · ${p.fl}`, now ? "#f2c23a" : s.color); rl2.position.set(hx, Y + .2, hz); rl2.scale.multiplyScalar(.75); live.add(rl2);
+      const rl2 = label(`${i === me ? "You" : s.name.replace(" (bot)", "")} · ${p.fl}`, now ? "#f2c23a" : s.color); rl2.position.set(hx, Y + .22, hz); rl2.scale.multiplyScalar(.95); live.add(rl2);
       if (now) { const ring = mesh(new T.TorusGeometry(.2, .012, 4, 18), basic(0xf2c23a), hx, Y + .012, hz); ring.rotation.x = Math.PI / 2 }
-      /* this turn's brews, face up, between her and the cauldron */
-      p.played.slice(-6).forEach((c, j, arr) => {
-        const dd = Math.hypot(CX - hx, CZ - hz) || 1, mx = hx + (CX - hx) / dd * .3, mz = hz + (CZ - hz) / dd * .3, off = (j - (arr.length - 1) / 2) * .12;
-        cardMesh(faceTex(c.k, colOf(v, c.o), 0), mx + Math.sin(toC + Math.PI / 2) * off, mz + Math.cos(toC + Math.PI / 2) * off, .6, toC + Math.PI, Y + .022 + j * .002);
-      });
     }
   }
   const colOf = (v, o) => o === -1 ? "#c9bfa9" : v.seats[o] ? v.seats[o].color : "#888888";
@@ -159,7 +152,7 @@
     BAR.ctx.ndc.set((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
     BAR.ctx.ray.setFromCamera(BAR.ctx.ndc, cam);
     const h = BAR.ctx.ray.intersectObjects(rack)[0];
-    if (h && typeof h.object.userData.buy === "number") onPick(h.object.userData.buy);
+    if (h && h.object.userData.buy != null) onPick(h.object.userData.buy);
   });
   BAR.ctx.canvas.addEventListener("pointermove", e => {
     if (!root.visible || BAR.ctx.view() !== "board" || e.pointerType === "touch" || e.buttons) return;
@@ -167,11 +160,11 @@
     BAR.ctx.ndc.set((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
     BAR.ctx.ray.setFromCamera(BAR.ctx.ndc, cam);
     const h = BAR.ctx.ray.intersectObjects(rack)[0];
-    BAR.ctx.canvas.style.cursor = h && typeof h.object.userData.buy === "number" ? "pointer" : "";
+    BAR.ctx.canvas.style.cursor = h && h.object.userData.buy != null ? "pointer" : "";
   });
 
   window.CovBoard = {
-    show() { if (!liquid) build(); key = ""; root.visible = true; BAR.ctx.boardCam({ dist: 2.45, min: 1, max: 3.6 }) },
+    show() { if (!liquid) build(); key = ""; root.visible = true; BAR.ctx.boardCam({ dist: 2.35, min: 1, max: 4 }) },
     hide() { if (root.visible) BAR.ctx.boardCam(null); root.visible = false },
     update, onPick(f) { onPick = f }
   };

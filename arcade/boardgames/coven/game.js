@@ -54,22 +54,33 @@
     const P = () => v.ps[me];
     const mine = () => v && !v.over && v.turn === me;
     const name = i => i === -1 ? "the Hedge Witch" : i === me ? "you" : v.seats[i] ? v.seats[i].name : "someone";
-    const whose = i => i === -1 ? "Hedge Witch's" : i === me ? "Yours" : (v.seats[i] ? v.seats[i].name : "?") + "'s";
+    const whose = i => i === -1 ? "Hedge Witch's" : i === me ? "Yours" : (v.seats[i] ? v.seats[i].name.replace(" (bot)", "") : "?") + "'s";
     const colOf = i => i === -1 ? "#c9bfa9" : i == null ? "#e8dcc0" : v.seats[i] ? v.seats[i].color : "#888";
     const cap = t => t ? t[0].toUpperCase() + t.slice(1) : t;
     const plural = (n, w) => n + " " + w + (n === 1 ? "" : "s");
 
+    const elName = d => d.co ? COV.COURSE[d.co] : d.plain ? "Plain" : "Jinx";
+    const badges = d => (d.gen ? `<i class="fa-solid fa-heart gen" title="Generous: its brewer gets 2 praise" aria-hidden="true"></i>` : "") + (d.jinx ? `<i class="fa-solid fa-skull jx" title="Jinxed: bad for guests" aria-hidden="true"></i>` : "");
+    /* a brew in your hand: its brewer's colour on top, and only the line that applies to you */
     function card(c, x = {}) {
       const d = D[c.k]; if (!d) return "";
-      const own = c.o === me, band = x.shop ? "#e8dcc0" : colOf(c.o), brewOn = x.shop || own, guestOn = !x.shop && !own;
-      return `<button type="button" class="cvc ${x.sel ? "sel" : ""} ${x.cant ? "cant" : ""}" style="--band:${band};--bink:${inkOn(band)};--el:${ELC[d.co] || "#efe4c8"}" data-id="${esc(c.id)}" ${x.dis ? "disabled" : ""}
-        aria-label="${esc(d.n)}${x.shop ? ", costs " + d.cost + " silver" : ", " + whose(c.o)}. Brewer: ${esc(d.ct)}. Guest: ${esc(d.gt)}">
+      const own = c.o === me, band = colOf(c.o), line = own ? d.ct : d.gt;
+      return `<button type="button" class="cvc ${x.sel ? "sel" : ""}" style="--band:${band};--bink:${inkOn(band)};--el:${ELC[d.co] || "#efe4c8"}" data-id="${esc(c.id)}" ${x.dis ? "disabled" : ""}
+        aria-label="${esc(d.n)}, ${esc(whose(c.o).toLowerCase())}. ${own ? "Brewer" : "Guest"}: ${esc(line)}" title="Brewer: ${esc(d.ct)}&#10;Guest: ${esc(d.gt)}">
         <span class="nm">${esc(d.n)}</span>
-        <span class="art">${FA(icon(d))}<span>${d.co ? COV.COURSE[d.co] : d.plain ? "Plain" : "Jinx"}</span></span>
-        <span class="ln ${brewOn ? "on" : ""}"><em>Brewer</em>${esc(d.ct)}</span>
-        <span class="ln ${guestOn ? "on" : ""}"><em>Guest</em>${esc(d.gt)}</span>
-        <span class="ft">${x.shop ? `<span class="cost" title="Silver">${d.cost}</span>` : `<span class="who">${esc(whose(c.o))}</span>`}<span class="bd">${d.gen ? FA("heart") : ""}${d.jinx ? FA("skull") : ""}${d.plain ? "plain" : ""}</span></span>
+        <span class="art">${FA(icon(d))}<span>${elName(d)}</span>${badges(d)}</span>
+        <span class="ln"><em>${own ? "Yours" : whose(c.o)}</em>${esc(line)}</span>
         ${x.stamp ? `<span class="stamp">${x.stamp}</span>` : ""}
+      </button>`;
+    }
+    /* a brew for sale (or to pick): one row, both lines, the price */
+    function row(c, x = {}) {
+      const d = D[c.k]; if (!d) return "";
+      return `<button type="button" class="cvr ${x.sel ? "sel" : ""}" style="--el:${ELC[d.co] || "#efe4c8"}" data-id="${esc(c.id)}" ${x.dis ? "disabled" : ""}
+        aria-label="${esc(d.n)}, ${elName(d)}${x.price === false ? "" : ", costs " + d.cost + " silver"}. When you drink it: ${esc(d.ct)}. When a rival drinks it: ${esc(d.gt)}">
+        <span class="ic">${FA(icon(d))}</span>
+        <span class="tx"><b>${esc(d.n)}</b> ${badges(d)}<small><span class="you">You: ${esc(d.ct)}</span> · Others: ${esc(d.gt)}</small></span>
+        ${x.price === false ? "" : `<span class="cost" title="Silver">${d.cost}</span>`}
       </button>`;
     }
 
@@ -95,84 +106,110 @@
       clearTimeout(momT); momT = setTimeout(() => m.classList.remove("show"), 2600);
     }
 
+    const left = () => name((me + 1) % v.seats.length);
+    const keepMax = () => Math.max(1, (P().t && P().t.keep) || 1);
     function status() {
-      if (v.over) { const w = v.rank[0]; return w === me ? "You lead the coven! The supper is over." : `${v.seats[w].name} leads the coven. The supper is over.` }
-      if (err) return err;
-      if (v.pending && v.turn === me) return `${D[v.pending.k] ? D[v.pending.k].n : ""}: ${v.pending.prompt}.`;
-      if (mine()) return hold ? "Hold back one brew: tap it once for your Pocket, twice to send it by crow. Everything else is drunk when you end your turn."
-        : `Your turn: drink your brews (tap them) and buy from the Herb Rack. ${P().coins} silver, ${plural(P().buys, "buy")}.`;
-      return `${v.seats[v.turn].name} is drinking…`;
+      if (v.over) { const w = v.rank[0]; return [w === me ? "You lead the coven!" : `${v.seats[w].name} leads the coven.`, "The supper is over."] }
+      if (err) return [err, ""];
+      if (v.pending && v.turn === me) return [`${D[v.pending.k] ? D[v.pending.k].n : ""}: ${v.pending.prompt}.`, "Pick below."];
+      if (mine()) return hold ? ["Hold back one brew?", `Keep one in your Pocket for next turn, or send one by crow to ${left()}. The rest are drunk when you end your turn.`]
+        : ["Your turn", "Tap a brew to drink it. Buy from the Herb Rack while you have silver. Then tap Done drinking."];
+      return [`${v.seats[v.turn].name} is drinking…`, Array.isArray(P().hand) && P().hand.length ? "" : "Your hand is dealt when your turn comes."];
     }
 
     function render() {
       if (!v) return;
-      const me_ = P();
-      setHTML($("cvStatus"), esc(status()));
-      /* the witches */
+      const me_ = P(), st = status(), pd = v.pending && v.turn === me ? v.pending : null;
+      setHTML($("cvStatus"), esc(st[0]) + (st[1] ? `<small>${esc(st[1])}</small>` : ""));
+      /* the witches: one chip each */
       setHTML($("cvSeats"), v.seats.map((x, i) => {
         const p = v.ps[i], fam = x.chef && COV.CHEFS[x.chef];
-        return `<div class="cvseat ${v.turn === i && !v.over ? "now" : ""}" style="--sc:${x.color}"><b>${esc(x.name)}${i === me ? " (you)" : ""}</b><span class="rn">${p.fl}</span>
-          <small>${plural(p.owned, "brew")} · ${plural(p.menus, "circle")}${fam ? ` · <span title="${esc(fam.d)}">${esc(fam.n)}</span>` : ""}${x.bot ? " · bot" : ""}</small></div>`;
-      }).join("") + (v.neighbour ? `<div class="cvseat" style="--sc:#c9bfa9"><b>Hedge Witch</b><small>buys the cheapest herb each round</small></div>` : ""));
+        const tip = `${plural(p.owned, "brew")} in play, ${plural(p.menus, "full circle")}${fam ? `. Familiar: ${fam.n}: ${fam.d}` : ""}`;
+        return `<div class="cvw ${v.turn === i && !v.over ? "now" : ""}" style="--sc:${x.color}" title="${esc(tip)}"><i class="sw"></i><b>${esc(i === me ? "You" : x.name.replace(" (bot)", ""))}</b>${x.bot ? `<small>bot</small>` : ""}<span class="rn" aria-label="renown">${p.fl}</span></div>`;
+      }).join("") + (v.neighbour ? `<div class="cvw" style="--sc:#c9bfa9" title="Buys the cheapest herb each round"><i class="sw"></i><b>Hedge Witch</b></div>` : ""));
       /* a brew asks for a choice */
-      const pd = v.pending && v.turn === me ? v.pending : null;
       if (pd) {
         const all = [me_.hand, me_.played, v.side, v.pantry, pd.cards || []].flat();
-        const cs = pd.ids.map(id => all.find(c => c.id === id)).filter(Boolean);
-        setHTML($("cvPick"), `<div class="cvpick"><h3>${esc(D[pd.k] ? D[pd.k].n : "")}: ${esc(pd.prompt)}</h3><p class="note">Pick ${pd.min === pd.max ? pd.min : pd.min + " to " + pd.max}.</p>
-          <div class="cvrow" data-zone="pick">${cs.map(c => card(c, { sel: picks.includes(c.id), shop: pd.kind === "gain" })).join("")}</div>
-          <div class="row"><button class="btn" type="button" data-act="pick" ${picks.length < pd.min || picks.length > pd.max ? "disabled" : ""}>${pd.min === 0 && !picks.length ? "Skip" : "Choose"}</button></div></div>`);
+        const cs = pd.ids.map(id => all.find(c => c.id === id)).filter(Boolean), ok = picks.length >= pd.min && picks.length <= pd.max;
+        setHTML($("cvPick"), `<div class="cvpick"><h3>${esc(D[pd.k] ? D[pd.k].n : "")}</h3><p class="note">${esc(pd.prompt)} · pick ${pd.min === pd.max ? pd.min : pd.min + " to " + pd.max}</p>
+          <div class="cvlist" data-zone="pick">${cs.map(c => row(c, { sel: picks.includes(c.id), price: pd.kind === "gain" })).join("")}</div>
+          <div class="row"><button class="btn" type="button" data-act="pick" ${ok ? "" : "disabled"}>${pd.min === 0 && !picks.length ? "Skip" : "Choose"}</button></div></div>`);
       } else setHTML($("cvPick"), "");
+      /* the turn bar: silver, buys, the next step */
+      let acts = "";
+      if (v.over) acts = o.host ? `<button class="btn" type="button" data-act="back">Back to the lobby</button>` : `<button class="btn ghost" type="button" data-act="leave">Leave the table</button>`;
+      else if (mine() && !pd) {
+        const purse = `<span class="cvchip" title="Silver to spend this turn">${FA("coins")}<b>${me_.coins}</b><small>silver</small></span><span class="cvchip" title="Buys left">${FA("basket-shopping")}<b>${me_.buys}</b><small>${me_.buys === 1 ? "buy" : "buys"}</small></span>`;
+        if (hold) { const n = Object.keys(hold).length; acts = `<button class="btn ghost" type="button" data-act="unhold">${FA("arrow-left")} Back</button><button class="btn" type="button" data-act="end">${FA("moon")} ${n ? "End turn" : "End turn, drink the rest"}</button>` }
+        else {
+          const cat = v.seats[me].chef === "cat" && !(me_.t && me_.t.picky) && (me_.hand || []).some(c => c.k === "salt" && c.o !== me);
+          acts = purse + (cat ? `<button class="btn ghost sm" type="button" data-act="cat" title="${esc(COV.CHEFS.cat.d)}">${FA("cat")} Swap a rival's Salt</button>` : "") + `<button class="btn" type="button" data-act="hold">Done drinking ${FA("arrow-right")}</button>`;
+        }
+      }
+      setHTML($("cvActs"), acts);
       /* your hand */
       const hand = Array.isArray(me_.hand) ? me_.hand : [];
-      setHTML($("cvHand"), hand.length ? hand.map(c => card(c, { dis: !mine() || !!pd, stamp: hold && hold[c.id] === "P" ? "POCKET" : hold && hold[c.id] === "C" ? "BY CROW" : "" })).join("")
-        : `<p class="note">${mine() ? "Your hand is empty." : "Your next hand is dealt on your turn."}${me_.fridge && me_.fridge.length ? ` In your Pocket: ${me_.fridge.map(c => D[c.k].n).join(", ")}.` : ""}</p>`);
-      /* buttons */
-      let acts = "";
-      if (v.over) acts = (o.host ? `<button class="btn" type="button" data-act="back">Back to the lobby</button><button class="btn red" type="button" data-act="leave">Close the table</button>` : `<button class="btn ghost" type="button" data-act="leave">Leave the table</button>`);
-      else if (mine() && !pd) acts = hold
-        ? `<button class="btn ghost" type="button" data-act="unhold">Back</button><button class="btn" type="button" data-act="end">${FA("moon")} End turn</button>`
-        : `<span class="cvchip" title="Silver">${FA("coins")} <b>${me_.coins}</b></span><span class="cvchip" title="Buys left">${FA("basket-shopping")} <b>${me_.buys}</b></span><button class="btn ghost" type="button" data-act="hold">Done drinking</button>`;
-      if (!v.over && o.host) acts += `<button class="btn sm ghost" type="button" data-act="leave" title="Close the table for everyone">Close the table</button>`;
-      setHTML($("cvActs"), acts);
-      /* the Herb Rack */
+      const pocket = me_.fridge && me_.fridge.length ? me_.fridge.map(c => D[c.k].n).join(", ") : "", fam = v.seats[me].chef && COV.CHEFS[v.seats[me].chef];
+      setHTML($("cvHandN"), esc([pocket && "Pocket: " + pocket, fam && "Familiar: " + fam.n].filter(Boolean).join(" · ")));
+      if ($("cvHandN")) $("cvHandN").title = fam ? fam.d : "";
+      setHTML($("cvHand"), hand.length ? hand.map(c => {
+        const h = hold && hold[c.id];
+        return `<div class="cvslot">${card(c, { dis: !mine() || !!pd || !!hold, sel: !!h, stamp: h === "P" ? "POCKET" : h === "C" ? "BY CROW" : "" })}${hold ? `<div class="cvhold"><button type="button" class="${h === "P" ? "on" : ""}" data-act="pocket" data-id="${c.id}" aria-pressed="${h === "P"}">${FA("bag-shopping")} Pocket</button><button type="button" class="${h === "C" ? "on" : ""}" data-act="crow" data-id="${c.id}" aria-pressed="${h === "C"}" title="Send it to ${esc(left())}">${FA("feather-pointed")} Crow</button></div>` : ""}</div>`;
+      }).join("") : `<p class="note">${mine() ? "Your hand is empty." : "Nothing in your hand yet."}</p>`);
+      /* the Herb Rack: one row per brew */
       const canBuy = c => mine() && !pd && !hold && me_.buys > 0 && me_.coins >= D[c.k].cost;
-      setHTML($("cvRack"), v.pantry.map(c => card(c, { shop: 1, dis: !canBuy(c), cant: !canBuy(c) })).join("")
-        + COV.BASICS.map(k => card({ k, o: null, id: "b:" + k }, { shop: 1, dis: !canBuy({ k }), cant: !canBuy({ k }) })).join(""));
-      setHTML($("cvRackN"), `${v.pile.count} herbs left · ${v.table.count} in the Cauldron · ${v.side.length} in the Dregs · ${v.oven.length} brewing`);
+      setHTML($("cvRack"), v.pantry.map(c => row(c, { dis: !canBuy(c) })).join("")
+        + `<p class="cvsub">Always on the rack</p>` + COV.BASICS.map(k => row({ k, id: "b:" + k }, { dis: !canBuy({ k }) })).join(""));
+      setHTML($("cvRackN"), `${v.pile.count} herbs left`);
       /* asks */
-      setHTML($("cvAsks"), v.reqs.map(k => { const r = COV.req(k); return r ? `<div class="cvask"><b>${esc(r.n)}</b><span class="rn">+${r.v}</span><small>${esc(r.d)} this turn</small></div>` : "" }).join("") || `<p class="note">No asks left.</p>`);
+      setHTML($("cvAsks"), v.reqs.map(k => { const r = COV.req(k); return r ? `<div class="cvr ask">${`<span class="ic">${FA("scroll")}</span>`}<span class="tx"><b>${esc(r.n)}</b><small>${esc(r.d)} this turn</small></span><span class="pts">+${r.v}</span></div>` : "" }).join("") || `<p class="note">No asks left.</p>`);
       /* results */
       if (v.over) setHTML($("cvEnd"), `<ol class="cvres">${v.rank.map(i => { const r = v.ps[i].src; return `<li><b>${esc(v.seats[i].name)}</b> ${v.ps[i].fl} renown <small>brewer ${r.cook} · guest ${r.guest} · praise ${r.comp} · asks ${r.req} · circles ${r.menu} · head start ${r.start || 0}${r.lost ? ` · jinxed −${r.lost}` : ""}</small></li>` }).join("")}</ol>`);
       else setHTML($("cvEnd"), "");
       setHTML($("cvLog"), lines.slice(-60).reverse().map(l => `<li>${l}</li>`).join(""));
-      if (window.CovBoard) CovBoard.update(v, me);
+      setHTML($("cvFoot"), o.host ? `<button class="btn sm ${v.over ? "red" : "ghost"}" type="button" data-act="leave">Close the table</button>` : v.over ? "" : `<button class="btn sm ghost" type="button" data-act="leave">Leave the table</button>`);
+      if (window.CovBoard) CovBoard.update(v, me, { canBuy: c => canBuy(c) });
     }
 
     function send(a) { err = ""; o.send(a) }
+    const buy = id => send(String(id).startsWith("b:") ? { k: "buy", from: "basic", key: String(id).slice(2) } : { k: "buy", from: "pantry", id: +id });
     $("pCov").onclick = e => {
-      const b = e.target.closest("button"); if (!b || !v) return;
-      const act = b.dataset.act;
+      const b = e.target.closest("button"); if (!b || !v || b.disabled) return;
+      const act = b.dataset.act, id = b.dataset.id;
       if (act === "back") { o.onBack && o.onBack(); return }
-      if (act === "leave") { if (o.host && !v.over && !confirm("Close the table for everyone?")) return; o.onLeave && o.onLeave(); return }
+      if (act === "leave") { if (!v.over && !confirm(o.host ? "Close the table for everyone?" : "Leave the table? A bot takes your seat.")) return; o.onLeave && o.onLeave(); return }
       if (act === "hold") { hold = {}; render(); return }
       if (act === "unhold") { hold = null; render(); return }
+      if (act === "cat") { const c = P().hand.find(c => c.k === "salt" && c.o !== me); if (c) send({ k: "picky", id: c.id }); return }
+      if (act === "pocket" || act === "crow") {
+        const want = act === "pocket" ? "P" : "C";
+        if (hold[id] === want) delete hold[id];
+        else {
+          if (want === "C") for (const k in hold) if (hold[k] === "C") delete hold[k];   /* the crow carries one */
+          const pk = Object.keys(hold).filter(k => hold[k] === "P" && k !== id).length, max = keepMax();
+          if (want === "P" && pk >= max) for (const k in hold) if (hold[k] === "P") { delete hold[k]; break }
+          hold[id] = want;
+          /* one brew held back in all, unless a brew lets you keep more */
+          const all = Object.keys(hold); if (all.length > max) for (const k of all) if (k !== id) { delete hold[k]; if (Object.keys(hold).length <= max) break }
+        }
+        render(); return;
+      }
       if (act === "end") {
         const keep = Object.keys(hold).filter(k => hold[k] === "P").map(Number), pass = Object.keys(hold).filter(k => hold[k] === "C").map(Number);
-        if (pass.length > 1) { err = "The crow carries only one brew."; render(); return }
         hold = null; send({ k: "done", keep, pass: pass[0] || null }); return;
       }
       if (act === "pick") { const ids = picks; picks = []; send({ k: "pick", ids }); return }
-      if (!b.classList.contains("cvc") || b.disabled) return;
-      const zone = b.closest("[data-zone]"), z = zone && zone.dataset.zone, id = b.dataset.id;
+      const zone = b.closest("[data-zone]"), z = zone && zone.dataset.zone;
+      if (!z || id == null) return;
       if (z === "pick") { const n = +id, pd = v.pending; picks = picks.includes(n) ? picks.filter(x => x !== n) : pd.max === 1 ? [n] : picks.concat(n); render(); return }
-      if (z === "hand") {
-        if (hold) { const c = hold[id]; hold[id] = !c ? "P" : c === "P" ? "C" : undefined; render(); return }
-        send({ k: "eat", id: +id }); return;
-      }
-      if (z === "rack") send(id.startsWith("b:") ? { k: "buy", from: "basic", key: id.slice(2) } : { k: "buy", from: "pantry", id: +id });
+      if (z === "hand") { send({ k: "eat", id: +id }); return }
+      if (z === "rack") buy(id);
     };
-    if (window.CovBoard) CovBoard.onPick(id => { if (!v || !mine() || v.pending || hold) return; const c = v.pantry.find(c => c.id === id); if (c && P().coins >= D[c.k].cost && P().buys > 0) send({ k: "buy", from: "pantry", id }) });
+    if (window.CovBoard) CovBoard.onPick(id => {
+      if (!v || !mine() || v.pending || hold) return;
+      const c = String(id).startsWith("b:") ? { k: String(id).slice(2) } : v.pantry.find(c => c.id === id);
+      if (c && D[c.k] && P().coins >= D[c.k].cost && P().buys > 0) buy(id);
+    });
 
     return {
       receive(nv, fresh) {
