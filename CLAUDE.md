@@ -26,7 +26,7 @@ cabinets. No build step, no framework: plain HTML/CSS/JS, three.js r128 from cdn
     EXPANSIONS.md + CUSTOM-EXPANSIONS.md (plans/as-built notes).
   - `style.css` — all of The Back Room's CSS (lobby, game panels, popups, TV guides); index.html is markup only.
   - `nightmarket/` — core.js (engine), factions/, game.js, board3d.js, tv.js (the TV guide this one copies).
-- `ideas/` — drafts (IDEAS.md at root, DECKBUILDERS.md + DECKBUILDERS-2.md, DECKBUILDER.md for Brew Stall, TIME-OF-DAY.md).
+- `ideas/` — drafts (IDEAS.md at root, DECKBUILDERS.md + DECKBUILDERS-2.md, POTLUCK.md, DECKBUILDER.md for Brew Stall, TIME-OF-DAY.md).
 
 ## Look and style (keep new work consistent)
 - **Mood:** a PSX-era night market: chunky, warm, a little retro. 3D scenes are low-poly with flat/self-lit
