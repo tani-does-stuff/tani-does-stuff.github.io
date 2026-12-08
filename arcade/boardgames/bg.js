@@ -31,20 +31,26 @@
   const dustyCover = () => `<svg viewBox="0 0 150 190" aria-hidden="true"><rect width="150" height="190" fill="#5a5048"/><rect x="10" y="10" width="130" height="170" fill="none" stroke="#7d7064" stroke-width="3" stroke-dasharray="6 5"/>
     <text x="75" y="100" font-family="Archivo Black,Arial Black,sans-serif" font-size="44" fill="#7d7064" text-anchor="middle">?</text>
     <text x="75" y="140" font-family="Archivo,Arial,sans-serif" font-weight="700" font-size="11" fill="#a89878" text-anchor="middle">more games soon</text></svg>`;
-  const covCover = () => `<svg viewBox="0 0 150 190" aria-hidden="true"><rect width="150" height="190" fill="#2a1840"/>
-    <g fill="#f2c23a">${[[18, 50], [128, 44], [36, 96], [116, 90], [70, 58], [100, 120], [24, 140]].map(([x, y], i) => `<rect x="${x}" y="${y}" width="${i % 2 ? 3 : 2}" height="${i % 2 ? 3 : 2}"/>`).join("")}</g>
-    <circle cx="112" cy="62" r="14" fill="#f6ecd0"/><circle cx="118" cy="57" r="12" fill="#2a1840"/>
-    <path d="M44 120 Q75 104 106 120 L102 152 Q75 164 48 152Z" fill="#1d1a22" stroke="#000" stroke-width="2"/>
-    <ellipse cx="75" cy="120" rx="31" ry="7" fill="#8fdc6a"/><circle cx="66" cy="112" r="4" fill="#c6f5a8"/><circle cx="82" cy="106" r="3" fill="#c6f5a8"/><circle cx="74" cy="98" r="2" fill="#c6f5a8"/>
-    <path d="M56 166 l8 -12 l6 10 l6 -14 l6 14 l6 -10 l8 12Z" fill="#ff8a2a"/>
-    <rect x="0" y="0" width="150" height="34" fill="#f2c23a"/><text x="75" y="24" font-family="Archivo Black,Arial Black,sans-serif" font-size="16" fill="#2a1840" text-anchor="middle" letter-spacing="1">COVEN SUPPER</text>
-    <text x="75" y="184" font-family="Archivo,Arial,sans-serif" font-weight="700" font-size="10" fill="#f6ecd0" text-anchor="middle">brew together · drink each other's</text></svg>`;
+  /* bright potion green so it stands apart from Night Market's dark box; a big black cauldron, violet brew, orange fire */
+  const covCover = () => `<svg viewBox="0 0 150 190" aria-hidden="true"><rect width="150" height="190" fill="#7fd36a"/>
+    <g fill="#b9f0a0">${[[16, 52], [130, 60], [22, 100], [126, 108], [104, 46]].map(([x, y]) => `<rect x="${x}" y="${y}" width="5" height="5"/>`).join("")}</g>
+    <path d="M30 46 L20 70 L40 70Z" fill="#1d140c"/><rect x="14" y="68" width="32" height="5" fill="#1d140c"/>
+    <circle cx="118" cy="80" r="13" fill="#fff6dc"/><circle cx="124" cy="75" r="11" fill="#7fd36a"/>
+    <circle cx="62" cy="72" r="6" fill="#b07aff" stroke="#000" stroke-width="2"/><circle cx="84" cy="60" r="4" fill="#b07aff" stroke="#000" stroke-width="2"/><circle cx="74" cy="84" r="5" fill="#b07aff" stroke="#000" stroke-width="2"/>
+    <path d="M22 104 Q75 90 128 104 L120 150 Q75 166 30 150Z" fill="#141018" stroke="#000" stroke-width="3"/>
+    <rect x="16" y="98" width="118" height="12" rx="6" fill="#26222c" stroke="#000" stroke-width="3"/>
+    <ellipse cx="75" cy="101" rx="52" ry="5" fill="#b07aff"/>
+    <rect x="40" y="150" width="8" height="14" fill="#141018"/><rect x="102" y="150" width="8" height="14" fill="#141018"/>
+    <path d="M52 168 l8 -16 l7 12 l8 -18 l8 18 l7 -12 l8 16Z" fill="#ff8a2a" stroke="#000" stroke-width="2"/><path d="M66 168 l9 -12 l9 12Z" fill="#ffd24a"/>
+    <rect x="0" y="0" width="150" height="34" fill="#5b3a8c"/><rect x="0" y="34" width="150" height="3" fill="#000"/>
+    <text x="75" y="24" font-family="Archivo Black,Arial Black,sans-serif" font-size="14" fill="#f2c23a" text-anchor="middle" letter-spacing=".5">COVEN SUPPER</text>
+    <rect x="0" y="172" width="150" height="18" fill="#5b3a8c"/><text x="75" y="185" font-family="Archivo,Arial,sans-serif" font-weight="700" font-size="9" fill="#fff6dc" text-anchor="middle">brew together · drink each other's</text></svg>`;
   const GAMES = {
     hexfield: { title: "Hexfield", tag: "trade · build · settle", min: 3, max: 6, def: 4, time: "60–90 min", cover: hexCover, spine: 0xc0392b, playable: true,
       blurb: "Settle hex islands, trade with the table, build roads and towns, and race to ten points. Four themes: Sky Islands, Neon Sprawl, Planet Foundry and Gunsmoke Gulch. 3 to 6 players: with 5 or 6 the island grows and everyone gets a building phase between turns." },
     nightmarket: { title: "Night Market", tag: "pick a faction · 2 to 4 players", min: 2, max: Math.min(4, (window.NM && NM.ROSTER.length) || 2),   /* seats grow with the roster, up to 4 */ time: "45–75 min", cover: nmCover, spine: 0x2a2440, playable: true, table: "long",
       blurb: "Every faction plays by its own rules: pick yours. The Lantern Guild builds stalls and lights up the streets; the Alley Cats smuggle crates through the dark (some are decoys); the Mycelium spreads spores and takes over warriors. Any line-up for 2 to 4 players." },
-    coven: { title: "Coven Supper", tag: "a shared-deck brewing game · 2 to 5 witches", min: 2, max: 5, def: 4, time: "30–45 min", cover: covCover, spine: 0x5b3a8c, playable: true, beta: true, table: "long",
+    coven: { title: "Coven Supper", tag: "a shared-deck brewing game · 2 to 5 witches", min: 2, max: 5, def: 4, time: "30–45 min", cover: covCover, spine: 0x4fae4a, playable: true, beta: true, table: "long",
       blurb: "The coven shares one Cauldron: every brew you buy goes in with your colour. Drink your own for full strength; drink a rival's for a weaker sip, and they earn praise. Meet the Coven Mother's asks and collect full circles of Earth, Water, Fire and Air. Empty seats can be filled with bots." }
   };
   const COLORS = [["Red", "#e3241b"], ["Blue", "#1b4dff"], ["Jade", "#00b894"], ["Black", "#161616"], ["Purple", "#8a2be2"], ["Pink", "#ff3fb4"]];
