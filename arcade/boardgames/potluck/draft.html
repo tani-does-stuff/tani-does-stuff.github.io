@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Potluck · rough draft</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/fontawesome.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/solid.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600&family=VT323&display=swap" rel="stylesheet">
+<!-- Rough draft for trying the rules against bots. Not linked from the Back Room yet; CSS moves to ../style.css later. -->
+<style>
+:root{--bg:#0b100d;--ink:#1d140c;--board:#f6ecd0;--cream:#fff6dc;--mus:#f2c23a;--red:#d8321f;--grn:#1f5a3a;--blu:#2a4fa8;--txt:#efe9d8;--pap:#e0603a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:400 15px/1.35 Archivo,sans-serif}
+h1,h2,h3{font-family:"Archivo Black",sans-serif;font-weight:400;margin:0}
+button{font:inherit}
+:focus-visible{outline:3px solid var(--blu);outline-offset:2px}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 14px;border-bottom:3px solid #000;background:#14100b}
+.brand{background:var(--pap);color:var(--ink);font:400 20px "Archivo Black";padding:6px 10px;transform:rotate(-1.5deg);box-shadow:3px 3px 0 #000;border:2px solid #000}
+.tag{background:var(--cream);color:var(--ink);border:2px solid #000;padding:2px 8px;font-weight:600;font-size:13px;box-shadow:2px 2px 0 #000}
+.led{font-family:VT323,monospace;font-size:20px;line-height:1}
+.wrap{max-width:1180px;margin:0 auto;padding:12px;display:grid;gap:12px}
+.panel{background:var(--board);color:var(--ink);border:3px solid #000;box-shadow:4px 4px 0 #000;padding:10px 12px}
+.panel h2{font-size:15px;margin-bottom:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start}
+.btn{appearance:none;border:3px solid #000;background:var(--mus);color:var(--ink);font:400 15px "Archivo Black";padding:8px 14px;min-height:42px;cursor:pointer;box-shadow:3px 3px 0 #000}
+.btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #000}
+.btn.ghost{background:var(--cream)}.btn:disabled{opacity:.45;cursor:default}
+.seg{display:inline-flex;border:3px solid #000;box-shadow:3px 3px 0 #000}
+.seg button{border:0;border-right:2px solid #000;background:var(--cream);color:var(--ink);padding:6px 12px;font:400 15px "Archivo Black";cursor:pointer}
+.seg button:last-child{border-right:0}.seg button[aria-pressed=true]{background:var(--ink);color:var(--mus)}
+/* seats */
+.seats{display:flex;flex-wrap:wrap;gap:8px}
+.seat{border:2px solid #000;background:var(--cream);color:var(--ink);padding:6px 10px;box-shadow:3px 3px 0 #000;min-width:150px;border-left:12px solid var(--rim)}
+.seat.now{outline:3px solid var(--mus);outline-offset:2px}
+.seat b{font-family:"Archivo Black";font-weight:400}.seat small{display:block;color:#5a4a36}
+/* the cards: regular playing-card shape (5:7) */
+.pc{position:relative;width:132px;aspect-ratio:5/7;display:flex;flex-direction:column;padding:0;border:2px solid #000;border-radius:7px;background:var(--cream);color:var(--ink);
+  box-shadow:3px 3px 0 #000;text-align:left;cursor:pointer;overflow:hidden;font-size:11px;line-height:1.2}
+.pc:disabled{cursor:default}
+.pc:not(:disabled):hover{transform:translateY(-3px)}
+.pc .nm{background:var(--rim);border-bottom:2px solid #000;padding:4px 6px;font:400 12px/1.1 "Archivo Black";min-height:34px;display:flex;align-items:center}
+.pc .art{flex:0 0 38px;display:flex;align-items:center;justify-content:center;gap:6px;background:repeating-linear-gradient(45deg,#00000008 0 4px,transparent 4px 8px);border-bottom:1px dashed #0004}
+.pc .art i{font-size:24px}.pc .co{font-size:10px;text-transform:uppercase;letter-spacing:.05em;font-weight:600}
+.pc .ln{padding:3px 6px;opacity:.5}.pc .ln.on{opacity:1;font-weight:600}
+.pc .ln em{font-style:normal;font:400 9px "Archivo Black";text-transform:uppercase;display:block;letter-spacing:.05em}
+.pc .ft{margin-top:auto;display:flex;justify-content:space-between;align-items:center;padding:3px 5px;border-top:1px solid #0003}
+.pc .cost{background:var(--mus);border:2px solid #000;border-radius:50%;width:24px;height:24px;display:flex;align-items:center;justify-content:center;font:400 13px "Archivo Black"}
+.pc .badge{font-size:12px}
+.pc.sel{outline:4px solid var(--blu);outline-offset:1px}
+.pc .stamp{position:absolute;top:40px;left:50%;transform:translateX(-50%) rotate(-8deg);background:var(--ink);color:var(--mus);font:400 12px "Archivo Black";padding:2px 6px;border:2px solid var(--mus)}
+.pc.cant{filter:grayscale(.6);opacity:.65}
+.reqs .req{border:2px solid #000;background:#fffbe9;padding:6px 8px;width:170px;box-shadow:2px 2px 0 #000;transform:rotate(-1deg)}
+.reqs .req:nth-child(2){transform:rotate(1deg)}.reqs .req b{font-family:"Archivo Black";font-weight:400}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px}
+.log{font-size:13px;max-height:220px;overflow:auto;margin:0;padding-left:18px}
+.grid2{display:grid;grid-template-columns:2fr 1fr;gap:12px}
+@media (max-width:760px){.grid2{grid-template-columns:1fr}.pc{width:110px;font-size:10px}.pc .nm{font-size:11px;min-height:30px}.pc .art{flex-basis:28px}.pc .art i{font-size:18px}.wrap{padding:8px}.row{gap:8px}}
+.modal[hidden]{display:none}
+.modal{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;padding:10px;z-index:5}
+.modal .panel{max-width:760px;width:100%;max-height:90vh;overflow:auto}
+.hint{font-size:13px;color:#5a4a36}
+@media (prefers-reduced-motion:reduce){.pc:not(:disabled):hover{transform:none}}
+</style>
+</head>
+<body>
+<div class="top">
+  <span class="brand">POTLUCK</span><span class="tag">rough draft · you vs bots</span>
+  <span id="stats" class="row"></span>
+</div>
+<main class="wrap" id="app"></main>
+<div class="modal" id="modal" hidden></div>
+
+<script src="cards.js"></script>
+<script src="core.js"></script>
+<script src="bot.js"></script>
+<script>
+"use strict";
+const D = PL.D, $ = id => document.getElementById(id);
+const COLORS = ["#f2c23a", "#7fb8e6", "#8fcf8a", "#f08a6c", "#c3a3e8"], NEIGH = "#c9bfa9";
+const BOTS = ["Basil", "Clove", "Fennel", "Saffron"], MOODS = ["generous", "selfish", "tidy", "mean"];
+const ICON = { st: "bowl-food", mn: "drumstick-bite", ds: "cake-candles", dr: "mug-hot", kt: "utensils" };
+const esc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const Q = new URLSearchParams(location.search), AUTO = Q.has("auto");   /* ?auto: a bot plays your seat too (watch mode) */
+let s = null, moods = [], setup = { n: 4, chefs: false }, leftovers = null, picks = [], busy = false;
+
+const who = o => o === -1 ? "the Neighbour" : o === 0 ? "you" : s.seats[o].name;
+const whose = o => o === -1 ? "Neighbour's" : o === 0 ? "Yours" : s.seats[o].name + "'s";
+const rim = o => o === -1 ? NEIGH : o == null ? "#e8dcc0" : s.seats[o].color;
+
+function cardHTML(c, o = {}) {
+  const d = D[c.k], mine = c.o === 0, ic = d.k === "bread" ? "bread-slice" : d.k === "toast" ? "fire" : ICON[d.co] || "utensils";
+  const cookOn = o.shop ? true : mine, guestOn = o.shop ? false : !mine;
+  return `<button class="pc ${o.sel ? "sel" : ""} ${o.cant ? "cant" : ""}" style="--rim:${o.shop ? "#e8dcc0" : rim(c.o)}" data-id="${c.id || ""}" data-k="${d.k}" ${o.dis ? "disabled" : ""}
+    aria-label="${esc(d.n)}${o.shop ? ", costs " + d.cost : ", " + whose(c.o)}. Cook: ${esc(d.ct)}. Guest: ${esc(d.gt)}">
+    <div class="nm">${esc(d.n)}</div>
+    <div class="art"><i class="fa-solid fa-${ic}" aria-hidden="true"></i><span class="co">${d.co ? PL.COURSE[d.co] : d.basic ? "Basic" : "Trick"}</span></div>
+    <div class="ln ${cookOn ? "on" : ""}"><em>Cook</em>${esc(d.ct)}</div>
+    <div class="ln ${guestOn ? "on" : ""}"><em>Guest</em>${esc(d.gt)}</div>
+    <div class="ft">${o.shop ? `<span class="cost">${d.cost}</span>` : `<span>${whose(c.o)}</span>`}
+      <span class="badge">${d.gen ? '<i class="fa-solid fa-heart" title="Generous: its cook gets 2 compliments" aria-hidden="true"></i>' : ""}${d.spicy ? '<i class="fa-solid fa-pepper-hot" title="Spicy: bad for guests" aria-hidden="true"></i>' : ""}${d.plain ? '<span title="Plain fare: no compliments">plain</span>' : ""}</span></div>
+    ${o.stamp ? `<span class="stamp">${o.stamp}</span>` : ""}
+  </button>`;
+}
+
+function startScreen() {
+  $("stats").innerHTML = "";
+  $("app").innerHTML = `<section class="panel"><h2>Set the table</h2>
+    <p>Everyone eats from one shared deck. Your dishes have your colour. Eat your own: the <b>cook</b> line. Eat someone else's: the <b>guest</b> line, and they get a compliment (+1 flavour).</p>
+    <div class="bar"><span>Cooks:</span><span class="seg" id="segN">${[2, 3, 4, 5].map(n => `<button aria-pressed="${setup.n === n}" data-n="${n}">${n}</button>`).join("")}</span>
+    <span>Chefs:</span><span class="seg" id="segC"><button aria-pressed="${!setup.chefs}" data-c="0">Off</button><button aria-pressed="${setup.chefs}" data-c="1">On</button></span>
+    <button class="btn" id="go">Start the evening</button></div>
+    <p class="hint">2 cooks adds a Neighbour who brings plain dishes and buys the cheapest one each round. This is a rough draft: the rules engine is real, the look is not.</p></section>`;
+  $("segN").onclick = e => { if (e.target.dataset.n) { setup.n = +e.target.dataset.n; startScreen() } };
+  $("segC").onclick = e => { if (e.target.dataset.c) { setup.chefs = e.target.dataset.c === "1"; startScreen() } };
+  $("go").onclick = () => {
+    const chefs = Object.keys(PL.CHEFS).sort(() => Math.random() - .5);
+    moods = [AUTO ? "selfish" : null].concat(Array.from({ length: setup.n - 1 }, () => MOODS[Math.floor(Math.random() * MOODS.length)]));
+    s = PL.newGame(Array.from({ length: setup.n }, (_, i) => ({ name: i ? BOTS[i - 1] : "You", color: COLORS[i], chef: setup.chefs ? chefs[i] : null, bot: i > 0 })), {}, Math.floor(Math.random() * 1e9));
+    leftovers = null; render(); tick();
+  };
+}
+
+function logLine(l) {
+  const [t, a, b, c, d] = l;
+  if (t === "eat") return c === a ? `${cap(who(a))} ate ${a === 0 ? "your" : "their"} own ${D[b].n}.` : `${cap(who(a))} ate ${c === 0 ? "your" : whose(c)} ${D[b].n}.`;
+  if (t === "comp") return `<i class="fa-solid fa-heart" aria-hidden="true"></i> ${cap(who(a))} got ${d} compliment${d > 1 ? "s" : ""}: ${who(b)} ate ${D[c].n}.`;
+  if (t === "buy") return `${cap(who(a))} bought ${D[b].n}.`;
+  if (t === "gain") return `${cap(who(a))} took ${D[b].n} from the Pantry.`;
+  if (t === "bin") return `${cap(who(a))} binned ${c === 0 ? "your" : c === a ? "their own" : whose(c)} ${D[b].n}.`;
+  if (t === "steal") return `${cap(who(a))} asked for the recipe: ${D[b].n} is now theirs.`;
+  if (t === "req") return `${cap(who(a))} met a request: ${PL.req(b).n} (+${c}).`;
+  if (t === "shuffle") return "The Sideboard was shuffled into a new Table.";
+  if (t === "over") return "The evening is over.";
+  return t;
+}
+const cap = t => t[0].toUpperCase() + t.slice(1);
+
+function render() {
+  if (!s) return;
+  const P = s.ps[0], mine = s.turn === 0 && !s.over;
+  $("stats").innerHTML = `<span class="tag">Round <span class="led">${s.round}</span></span><span class="tag">Table <span class="led">${s.table.length}</span></span>
+    <span class="tag">Sideboard <span class="led">${s.side.length}</span></span><span class="tag">Oven <span class="led">${s.oven.length}</span></span><span class="tag">Pantry pile <span class="led">${s.pile.length}</span></span>`;
+  const seats = s.seats.map((x, i) => `<div class="seat ${s.turn === i && !s.over ? "now" : ""}" style="--rim:${x.color}"><b>${esc(x.name)}</b> <span class="led">${s.ps[i].fl}</span> flavour
+    <small>${i ? "bot, " + moods[i] : "you"}${x.chef ? " · " + PL.CHEFS[x.chef].n : ""} · ${PL.owned(s, i).length} dishes · ${PL.menus(s, i)} menu${PL.menus(s, i) === 1 ? "" : "s"}${s.ps[i].fridge.length ? " · fridge " + s.ps[i].fridge.length : ""}</small></div>`).join("")
+    + (s.neighbour ? `<div class="seat" style="--rim:${NEIGH}"><b>Neighbour</b><small>buys the cheapest dish each round</small></div>` : "");
+  const reqs = s.reqs.map(k => { const r = PL.req(k); return `<div class="req"><b>${esc(r.n)}</b> <span class="led">+${r.v}</span><br><small>${esc(r.d)} this turn</small></div>` }).join("") || "<p class='hint'>No requests left.</p>";
+  const shopOK = c => mine && !leftovers && !s.pending && P.buys > 0 && P.coins >= D[c.k].cost;
+  const pantry = s.pantry.map(c => cardHTML(c, { shop: 1, dis: !shopOK(c), cant: !shopOK(c) })).join("")
+    + PL.BASICS.map(k => cardHTML({ k, o: null, id: "b:" + k }, { shop: 1, dis: !shopOK({ k }), cant: !shopOK({ k }) })).join("");
+  let hand = "", bar = "";
+  if (s.over) {
+    const rank = s.rank.map((i, r) => `<li><b>${esc(s.seats[i].name)}</b>: ${s.ps[i].fl} flavour <small>(cook ${s.ps[i].src.cook}, guest ${s.ps[i].src.guest}, compliments ${s.ps[i].src.comp}, requests ${s.ps[i].src.req}, menus ${s.ps[i].src.menu}, head start ${s.ps[i].src.start || 0}, lost ${s.ps[i].src.lost})</small></li>`).join("");
+    hand = `<h2>${s.winner === 0 ? "You win the potluck!" : esc(s.seats[s.winner].name) + " wins the potluck"}</h2><ol>${rank}</ol><button class="btn" id="again">Another evening</button>`;
+  } else if (mine) {
+    const mode = leftovers ? "left" : "eat";
+    hand = P.hand.map(c => cardHTML(c, { dis: false, stamp: leftovers && leftovers[c.id] })).join("") || "<p class='hint'>Your hand is empty.</p>";
+    bar = mode === "eat"
+      ? `<span class="tag">Coins <span class="led">${P.coins}</span></span><span class="tag">Buys <span class="led">${P.buys}</span></span>
+         <button class="btn ghost" id="toLeft">Done eating</button><span class="hint">Tap a dish to eat it. Tap the Pantry to buy.</span>`
+      : `<span class="hint">Leftovers: tap a dish to keep it in your Fridge, tap again to pass it left, again to eat it. You may hold back ${P.t.keep > 1 ? P.t.keep : "one"}. Everything else gets eaten now.</span>
+         <button class="btn ghost" id="backEat">Back</button><button class="btn" id="endTurn">End turn</button>`;
+  } else hand = `<p class="hint">${esc(s.seats[s.turn].name)} is eating…</p>`;
+  const lg = s.log.slice(-16).reverse().map(l => `<li>${logLine(l)}</li>`).join("");
+  $("app").innerHTML = `<section class="panel"><div class="seats">${seats}</div></section>
+    <section class="panel"><h2><i class="fa-solid fa-receipt" aria-hidden="true"></i> Requests</h2><div class="row reqs">${reqs}</div></section>
+    <section class="panel"><h2><i class="fa-solid fa-store" aria-hidden="true"></i> The Pantry <span class="hint">new dishes go in the oven and join the Sideboard at the end of the round · the oldest dish spoils each round</span></h2><div class="row" id="pantry">${pantry}</div></section>
+    <div class="grid2"><section class="panel"><h2><i class="fa-solid fa-hand" aria-hidden="true"></i> Your hand</h2><div class="row" id="hand">${hand}</div><div class="bar">${bar}</div></section>
+    <section class="panel"><h2>What happened</h2><ul class="log">${lg}</ul></section></div>`;
+  wire();
+  renderPick();
+}
+
+function act(a) { const e = PL.apply(s, s.turn, a); if (e) console.warn(e, a); render(); return e }
+
+function wire() {
+  if (s.over) { $("again").onclick = startScreen; return }
+  if (s.turn !== 0 || AUTO) return;
+  $("hand").onclick = e => {
+    const b = e.target.closest(".pc"); if (!b || s.pending) return;
+    const id = +b.dataset.id;
+    if (leftovers) { const order = [undefined, "FRIDGE", "PASS"]; leftovers[id] = order[(order.indexOf(leftovers[id]) + 1) % 3]; render(); return }
+    act({ k: "eat", id });
+  };
+  $("pantry").onclick = e => {
+    const b = e.target.closest(".pc"); if (!b || b.disabled) return;
+    const id = b.dataset.id;
+    act(id.startsWith("b:") ? { k: "buy", from: "basic", key: id.slice(2) } : { k: "buy", from: "pantry", id: +id });
+  };
+  if ($("toLeft")) $("toLeft").onclick = () => { leftovers = {}; render() };
+  if ($("backEat")) $("backEat").onclick = () => { leftovers = null; render() };
+  if ($("endTurn")) $("endTurn").onclick = () => {
+    const keep = Object.keys(leftovers).filter(k => leftovers[k] === "FRIDGE").map(Number), pass = Object.keys(leftovers).filter(k => leftovers[k] === "PASS").map(Number);
+    if (pass.length > 1) return alert("You can pass only one dish.");
+    const e = PL.apply(s, 0, { k: "done", keep, pass: pass[0] || null });
+    if (e) return alert(e);
+    leftovers = null; render(); tick();
+  };
+}
+
+function renderPick() {
+  const m = $("modal"), pd = s.pending;
+  if (!pd || pd.seat !== 0 || AUTO) { m.hidden = true; m.innerHTML = ""; return }
+  const all = [s.ps[0].hand, s.ps[0].played, s.side, s.table, s.pantry].flat();
+  const cs = pd.ids.map(id => all.find(c => c.id === id)).filter(Boolean);
+  m.hidden = false;
+  m.innerHTML = `<div class="panel" role="dialog" aria-label="${esc(pd.prompt)}"><h2>${esc(D[pd.k].n)}: ${esc(pd.prompt)}</h2>
+    <p class="hint">Pick ${pd.min === pd.max ? pd.min : pd.min + " to " + pd.max}.</p>
+    <div class="row" id="pickRow">${cs.map(c => cardHTML(c, { sel: picks.includes(c.id), shop: pd.kind === "gain" })).join("")}</div>
+    <div class="bar"><button class="btn" id="pickOk" ${picks.length < pd.min || picks.length > pd.max ? "disabled" : ""}>${pd.min === 0 && !picks.length ? "Skip" : "Choose"}</button></div></div>`;
+  $("pickRow").onclick = e => { const b = e.target.closest(".pc"); if (!b) return; const id = +b.dataset.id;
+    picks = picks.includes(id) ? picks.filter(x => x !== id) : pd.max === 1 ? [id] : picks.concat(id); renderPick() };
+  $("pickOk").onclick = () => { const ids = picks; picks = []; act({ k: "pick", ids }) };
+}
+
+/* bots take their turns one action at a time */
+function tick() {
+  if (busy || !s || s.over || (s.turn === 0 && !AUTO)) return;
+  busy = true;
+  setTimeout(() => {
+    busy = false;
+    const seat = s.turn, a = PL.bot(s, seat, moods[seat]);
+    if (PL.apply(s, seat, a)) PL.apply(s, seat, s.pending ? { k: "pick", ids: s.pending.ids.slice(0, s.pending.min) } : { k: "done", keep: [], pass: null });
+    render(); tick();
+  }, Q.has("fast") ? 0 : +Q.get("speed") || 260);
+}
+
+startScreen();
+window.__pl = () => s; window.__render = render; window.__tick = tick;   /* test hooks */
+</script>
+</body>
+</html>

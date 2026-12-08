@@ -26,6 +26,8 @@ cabinets. No build step, no framework: plain HTML/CSS/JS, three.js r128 from cdn
     EXPANSIONS.md + CUSTOM-EXPANSIONS.md (plans/as-built notes).
   - `style.css` — all of The Back Room's CSS (lobby, game panels, popups, TV guides); index.html is markup only.
   - `nightmarket/` — core.js (engine), factions/, game.js, board3d.js, tv.js (the TV guide this one copies).
+  - `potluck/` — shared-deck deckbuilder (not in the lobby yet): cards.js (data), core.js (engine, `PL`), bot.js,
+    draft.html (rough page vs bots). Design + sim results: `ideas/POTLUCK.md`; sim: `tools/potsim.js`.
 - `ideas/` — drafts (IDEAS.md at root, DECKBUILDERS.md + DECKBUILDERS-2.md, POTLUCK.md, DECKBUILDER.md for Brew Stall, TIME-OF-DAY.md).
 
 ## Look and style (keep new work consistent)
