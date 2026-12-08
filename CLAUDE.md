@@ -19,7 +19,7 @@ cabinets. No build step, no framework: plain HTML/CSS/JS, three.js r128 from cdn
 - `arcade/<game>/` — one folder per cabinet: doodle, volley (Night Spike), rooftop, brew (MTG deck builder),
   satisfactory planner, boardgames (The Back Room).
 - `arcade/shared/net.js` — PeerJS host/guest rooms (`NSNet`).
-- `arcade/boardgames/` — the 3D bar (`bar3d.js`), lobby (`bg.js`), page (`index.html`, all CSS inline).
+- `arcade/boardgames/` — the 3D bar (`bar3d.js`), lobby (`bg.js`), page (`index.html`, markup only).
   - `hexfield/` — rules.js (engine, `HexRules`; host-authoritative, `view(s,p)` per seat), game.js (Host +
     Client UI), board3d.js (3D board, theme kits), themes.js (4 themes: sky, neon, foundry, gunsmoke), exp.js
     (expansions data/words: Commissions, Omens, Council, Guild Masters, Far Reaches), tv.js (how-to-play TV),
@@ -30,7 +30,7 @@ cabinets. No build step, no framework: plain HTML/CSS/JS, three.js r128 from cdn
 
 ## Look and style (keep new work consistent)
 - **Mood:** a PSX-era night market: chunky, warm, a little retro. 3D scenes are low-poly with flat/self-lit
-  colours, vertex snap and a subtle scanline/CRT feel (`arcade/shared/psx.js`); no smooth gradients or realism.
+  colours, vertex snap and a subtle scanline/CRT feel (`psx.js` at the repo root); no smooth gradients or realism.
 - **Palette** (`:root`): `--bg #0b100d` (near-black green), `--ink #1d140c` (dark brown text), `--board #f6ecd0`
   and `#fff6dc` (cream panels), `--mus #f2c23a` (mustard accent / primary button), `--red #d8321f`,
   `--grn #1f5a3a`, `--blu #2a4fa8`, `--txt #efe9d8` (light text on dark). Each cabinet adds one signature colour.
