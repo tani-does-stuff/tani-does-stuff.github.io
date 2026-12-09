@@ -30,6 +30,33 @@
 
   /* ---------- the channels ---------- */
   const CHANNELS = [
+    { t: "Words",
+      text: ["<b>Renown:</b> the score. <b>Praise:</b> renown you get when a rival drinks your brew (+1, or 2 for a heart brew; once per rival per turn).",
+        "<b>Brew:</b> a card. Its top band is its <b>brewer's</b> colour. <b>Brewer line:</b> what it does for its brewer. <b>Guest line:</b> what it does for anyone else.",
+        "<b>Element:</b> Earth, Water, Fire, Air or Charm. Plain brews and the Cursed Crumpet have none. <b>Full circle:</b> an Earth, a Water, a Fire and an Air brew in your colour (Charms don't count): 4 renown at the end.",
+        "<b>Heart:</b> 2 praise. <b>Skull</b> (jinxed): guests lose renown. <b>Plain:</b> no praise.",
+        "<b>Silver:</b> money for this turn only. <b>Buy:</b> how many brews you may buy this turn (usually 1).",
+        "<b>Cauldron:</b> the shared deck. <b>Draw:</b> take the top brew of the Cauldron into your hand. <b>Dregs:</b> the discard pile, stirred back in when the Cauldron runs out.",
+        "<b>Herb Rack:</b> the brews for sale. <b>Herbs left:</b> the pile that refills it; when it's empty, the last round starts. <b>Wilt:</b> at each round's end the oldest herb on the rack is removed.",
+        "<b>Brewing:</b> where a brew you bought waits until the round ends. <b>Pocket:</b> a brew you keep for your next turn. <b>By crow:</b> a brew you send to the witch on your left.",
+        "<b>Drunk this turn:</b> brews you've drunk since your turn began (some brews count them). <b>Banish:</b> remove a brew from the game for good.",
+        "<b>Asks:</b> the Coven Mother's goals. <b>Familiar:</b> an optional always-on power. <b>Hedge Witch:</b> a stand-in that joins 2-witch suppers."],
+      setup(s) { rack(s, ["ember", "dew", "cloud", "mandrake", "scour"]); s.reqs = ["three", "water", "browse"]; s.ps.forEach((P, i) => { P.fl = [5, 7, 4, 6][i] }); s.oven.push(mk(s, "cloud", 0)); s.side.push(mk(s, "salt", 2)); hand(s, [["ember", 0], ["dew", 1], ["hearthcakes", 2], ["crumpet", 3], ["salt", 0]]); eat(s, "ember", 0) },
+      steps: [
+        { cap: "<b>Renown</b> is the score, next to each name. Most renown at the end wins.", hl: ["seats"] },
+        { cap: "Each card is a <b>brew</b>. Its top band is its <b>brewer's</b> colour: yellow is yours, the others are your rivals'. A tick means it was <b>drunk this turn</b>.", hl: ["hand"] },
+        { cap: "Every brew has two lines. The <b>Brewer line</b> is for its brewer; the <b>Guest line</b> is for anyone else. Hover a brew to read both.", hl: ["hand"] },
+        { cap: "The coloured middle shows its <b>element</b>: Earth, Water, Fire, Air, or Charm. One of each of the first four in your colour is a <b>full circle</b>.", hl: ["hand"] },
+        { cap: "A <b>heart</b> gives its brewer 2 praise. A <b>skull</b> (jinxed) hurts guests. <b>Plain</b> brews, like Pinch of Salt, give no praise.", hl: ["hand"] },
+        { cap: "<b>Praise:</b> when you drink a rival's brew, its brewer gets renown. Each rival at most once per turn.", hl: ["seat1"], do: s => eat(s, "dew", 1) },
+        { cap: "<b>Silver</b> pays for brews, this turn only. <b>Buys</b> say how many brews you may buy.", hl: ["purse"] },
+        { cap: "The <b>Cauldron</b> is the shared deck. To <b>draw</b> is to take its top brew into your hand.", hl: ["cauldron"] },
+        { cap: "The <b>Dregs</b> are the discard pile. When the Cauldron is empty, they're stirred back in.", hl: ["dregs"] },
+        { cap: "<b>Brewing:</b> brews bought this round wait here, then join the Dregs.", hl: ["brewing"] },
+        { cap: "The <b>Herb Rack</b> sells brews. <b>Herbs left</b> refill it; the oldest herb <b>wilts</b> (is removed) at each round's end.", hl: ["rack"] },
+        { cap: "<b>Asks</b> are the Coven Mother's goals: meet one in a turn for renown.", hl: ["asks"] },
+        { cap: "<b>Pocket:</b> a brew you keep for next turn. <b>By crow:</b> a brew you send to the witch on your left. <b>Banish:</b> remove a brew from the game for good.", hl: ["hand"], mark: { crumpet: "BY CROW" } }
+      ] },
     { t: "The supper",
       text: ["Have the most <b>renown</b> when the herbs run out.", "The coven shares one deck: the <b>Cauldron</b>. Every brew has its brewer's colour on the band at the top.", "2 to 5 witches. With 2, a Hedge Witch joins without a seat: she adds plain brews and buys a herb each round."],
       setup(s) { rack(s, ["ember", "dew", "cloud", "mandrake", "scour"]); s.reqs = ["three", "fire", "browse"] },

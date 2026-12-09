@@ -323,7 +323,7 @@ Folder: `arcade/boardgames/coven/`.
 2. ~~Refine: rules and numbers from the open questions.~~ Done (see above).
 3. ~~`game.js`: Host + Client UI, CSS in `../style.css`.~~ Done.
 4. ~~`board3d.js`: the coven's table in the bar.~~ Done.
-5. ~~`tv.js`: the how-to-play TV.~~ Done: 7 channels (the supper, drinking, buying, hold one back, asks, the end,
+5. ~~`tv.js`: the how-to-play TV.~~ Done: 8 channels (words, the supper, drinking, buying, hold one back, asks, the end,
    familiars), each a few steps of real moves on a small top-down table.
 6. ~~Lobby: `coven` in `bg.js` (2–5 witches; bots, familiars, length).~~ Done.
 7. ~~Tests: `tools/coventable.js`; a release note in `NEWS`.~~ Done.
