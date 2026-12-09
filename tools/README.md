@@ -10,6 +10,7 @@ Setup once per session: `cd tools && npm install`, then serve the site from the 
 | `hexbot.js` | The Hexfield bot used by hexsim (`play(players, opts, seed)`). |
 | `nmsim.js [seed] [games] [players]` | Night Market: every faction line-up played by bots, win rates. |
 | `covensim.js [games] [players] [seed]` | Coven Supper: bot suppers; length, where renown comes from, seat/mood/familiar win rates, brew table. Env switches in the file header. |
+| `coventv.js` | Coven Supper's TV guide: plays every step of every channel, screenshots desktop + phone; exits 1 on page errors. |
 | `coventable.js` | Coven Supper at the bar: host, a guest and 2 bots play a whole supper online (`?net=local`), screenshots desktop + 390px phone; exits 1 on page errors. |
 | `covendraft.js [players]` | Coven Supper rough draft page: plays to round 3 and to the end, screenshots desktop + phone; exits 1 on page errors. |
 | `zfight.js [page]` | Lists near-coplanar surfaces (z-fighting) in the site's 3D scenes. `GAP=0.04` for tighter. |

@@ -272,7 +272,7 @@ that applies to you (both lines in the tooltip), the Herb Rack and the asks as o
 log. Holding back is its own step: each card gets Pocket and Crow buttons, then End turn. Praise and "your turn" show
 as moment cards over the table.
 
-**Later:** a how-to-play TV (copy `nightmarket/tv.js`), pixel-art brews on the cards.
+**Later:** pixel-art brews on the cards.
 
 **Hidden information:** hands, Pockets and crow deliveries are private; the Cauldron's order is hidden (Scrying Soup
 shows its 3); the Dregs, Brewing, Herb Rack, renown and every brew's owner are public. `COV.view(s, seat)` does this.
@@ -323,6 +323,7 @@ Folder: `arcade/boardgames/coven/`.
 2. ~~Refine: rules and numbers from the open questions.~~ Done (see above).
 3. ~~`game.js`: Host + Client UI, CSS in `../style.css`.~~ Done.
 4. ~~`board3d.js`: the coven's table in the bar.~~ Done.
-5. `tv.js`: the how-to-play TV (this file's "How to play" is the script).
+5. ~~`tv.js`: the how-to-play TV.~~ Done: 7 channels (the supper, drinking, buying, hold one back, asks, the end,
+   familiars), each a few steps of real moves on a small top-down table.
 6. ~~Lobby: `coven` in `bg.js` (2–5 witches; bots, familiars, length).~~ Done.
 7. ~~Tests: `tools/coventable.js`; a release note in `NEWS`.~~ Done.

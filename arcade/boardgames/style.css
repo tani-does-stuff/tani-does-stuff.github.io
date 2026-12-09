@@ -594,3 +594,43 @@ button.cvr:not(:disabled):hover{background:#fffbe9;transform:translate(-1px,-1px
 @media(max-width:560px){.cvslot,.cvc{width:calc((100vw - 90px)/3);min-width:0}.cvc{font-size:11px}.cvc .nm{font-size:11px;padding:3px 5px}}
 @media(prefers-reduced-motion:reduce){.cvc,.cvmom{transition:none}.cvc:not(:disabled):hover,button.cvr:not(:disabled):hover{transform:none}}
 .betatag{display:inline-block;margin-left:6px;padding:2px 5px;background:var(--red);color:#fff;border:2px solid #000;font:400 10px/1 "Archivo Black",sans-serif;text-transform:uppercase;letter-spacing:.06em;transform:rotate(-3deg);vertical-align:2px}
+/* Coven Supper's TV guide: a small top-down table (sizes in container units of the screen) */
+.cvtv{background:#1f3a2a;color:#f6ecd0;font-family:Archivo,sans-serif}
+.cvtv .ctz{display:block;position:absolute;border:.3cqh dashed transparent;padding:.6cqh .6cqw;box-sizing:border-box}
+.cvtv .ctz.on{border-color:#f2c23a;background:rgba(242,194,58,.12);animation:cvtvhl 1s ease-in-out infinite alternate}
+.cvtv .lab{display:flex;width:max-content;align-items:center;gap:1.2cqw;font:600 2.4cqh/1.1 Archivo,sans-serif;color:#cfe8d6;margin-bottom:.6cqh;white-space:nowrap}
+.cvtv .crow{display:flex;gap:1cqw;align-items:flex-start}
+.cvtv small{font-size:2.2cqh;color:#9fb8a8}
+.cvtv .seats{left:30%;right:3%;top:3%;height:9%;display:flex;gap:1.2cqw;justify-content:flex-end;align-items:center}
+.cvtv .cts{display:inline-flex;align-items:center;gap:.8cqw;padding:.4cqh 1cqw;background:#fff6dc;color:#1d140c;border:.3cqh solid #000;font:400 2.6cqh "Archivo Black",sans-serif}
+.cvtv .cts .sw{width:2cqh;height:2cqh;background:var(--sc);border:.3cqh solid #000}
+.cvtv .cts b{font:400 3.4cqh/1 VT323,monospace;background:#1a1226;color:#f2c23a;padding:0 .7cqw;font-weight:400}
+.cvtv .cts em{font-style:normal;font:600 2.2cqh Archivo,sans-serif;color:#2a4fa8}
+.cvtv .cts.now{background:#f2c23a}.cvtv .cts.on{outline:.5cqh solid #f2c23a;outline-offset:.4cqh;animation:cvtvhl 1s ease-in-out infinite alternate}
+.cvtv .dregs{left:3%;top:14%;width:15%;height:30%;text-align:center}
+.cvtv .cauldron{left:20%;top:14%;width:22%;height:30%;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.cvtv .pot{position:relative;width:14cqw;height:16cqh;background:#141018;border:.4cqh solid #000;border-radius:0 0 50% 50%/0 0 60% 60%;box-shadow:0 1.2cqh 0 -.3cqh #ff8a2a}
+.cvtv .pot i{position:absolute;left:-.6cqw;right:-.6cqw;top:-1.6cqh;height:3.2cqh;border-radius:50%;background:var(--liq);border:.4cqh solid #26222c}
+.cvtv .cauldron .lab{margin:2cqh 0 0}
+.cvtv .brewing{left:44%;top:14%;width:14%;height:30%}
+.cvtv .bottles{display:flex;flex-wrap:wrap;gap:.6cqw}
+.cvtv .bottles i{width:2.2cqw;height:5cqh;background:var(--b);border:.3cqh solid #000;border-radius:.8cqh .8cqh .3cqh .3cqh}
+.cvtv .asks{left:60%;right:3%;top:14%;height:30%;display:grid;align-content:start;gap:.6cqh}
+.cvtv .cta{display:grid;grid-template-columns:auto 1fr auto;gap:.8cqw;align-items:center;background:#fffbe9;color:#1d140c;border:.3cqh solid #000;padding:.3cqh .6cqw;font-size:2.2cqh;line-height:1.15}
+.cvtv .cta>i{color:#5b3a8c}.cvtv .cta b{font:400 2.3cqh "Archivo Black",sans-serif;display:block}.cvtv .cta small{color:#5b4a35;font-size:1.9cqh}.cvtv .cta .v{font:400 3.4cqh VT323,monospace;color:#5b3a8c}
+.cvtv .rack{left:3%;right:3%;top:45%;height:19%}
+.cvtv .hand{left:3%;right:3%;top:65%;height:19%}
+.cvtv .purse{margin-left:auto;font:400 3cqh VT323,monospace;color:#f2c23a;background:#1a1226;padding:0 1cqw;border:.3cqh solid #000}
+.cvtv .purse.on{outline:.5cqh solid #f2c23a}
+.cvtv .pk{margin-left:auto;display:flex}
+.cvtv .ctc{position:relative;display:flex;flex-direction:column;width:11.5cqw;height:13cqh;background:#fff6dc;color:#1d140c;border:.3cqh solid #000;border-radius:.8cqh;overflow:hidden;cursor:pointer;flex:none}
+.cvtv .ctc .nm{background:var(--band);padding:.3cqh .5cqw;font:400 1.85cqh/1.1 "Archivo Black",sans-serif;height:5cqh;overflow:hidden;border-bottom:.3cqh solid #000}
+.cvtv .ctc .ic{flex:1;display:flex;align-items:center;justify-content:center;gap:.6cqw;background:var(--el);font-size:3.2cqh}
+.cvtv .ctc .gen{color:#d8321f;font-size:2.4cqh}
+.cvtv .ctc .cost{position:absolute;right:.4cqw;bottom:.4cqh;width:3.6cqh;height:3.6cqh;display:grid;place-items:center;background:#f2c23a;border:.3cqh solid #000;border-radius:50%;font:400 2.2cqh "Archivo Black",sans-serif}
+.cvtv .ctc .stamp{position:absolute;left:50%;top:55%;transform:translate(-50%,-50%) rotate(-8deg);background:#1d140c;color:#f2c23a;border:.3cqh solid #f2c23a;padding:0 .5cqw;font:400 1.9cqh "Archivo Black",sans-serif;white-space:nowrap}
+.cvtv .ctc.dim{opacity:.45}.cvtv .ctc .ok{position:absolute;right:.5cqw;bottom:.3cqh;color:#1f5a3a;font-size:2.4cqh}
+.cvtv .ctc:focus-visible{outline:.5cqh solid #2a4fa8}
+.cvtv .dregs .ctc{margin:0 auto}.cvtv .empty{display:block;width:11.5cqw;height:13cqh;margin:0 auto;border:.3cqh dashed #4a6a58;border-radius:.8cqh}
+@media(prefers-reduced-motion:reduce){.cvtv .ctz.on,.cvtv .cts.on{animation:none}}
+@keyframes cvtvhl{from{border-color:#f2c23a;outline-color:#f2c23a}to{border-color:rgba(242,194,58,.3);outline-color:rgba(242,194,58,.3)}}
