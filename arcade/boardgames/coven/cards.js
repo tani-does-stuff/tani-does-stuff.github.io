@@ -104,6 +104,48 @@
   brew("hat", "Borrowed Hat", 3, "ch", 2, "Your next brew this turn uses its brewer line, even if it isn't yours", "+1 silver",
     x => x.apron(), x => x.coin(1), 1.3, .5);
 
+  /* ---------- brew tricks (each behind a lobby switch, `mod`): see ideas/COVEN-SUPPER-2.md ----------
+     ladle: put a brew from your hand on top of the Cauldron; the next witch draws it.
+     ward: kept in your Pocket, it triggers by itself on a rival's turn (wt is its text, ward its trigger).
+     simmer: lc / lg run at the start of your next turn ("Later"); the brew waits in front of you till then.
+     bubble: bub runs the moment anyone draws it (bt is its text).
+     hex: pushes ownerless Hex cards into a rival's next hand; -1 renown each at the end if still held.
+     toast: something for every witch, a bit more for the drinker. */
+  const ladle = x => x.ask("ladle", x.hand(), 0, 1, "Ladle a brew onto the Cauldron for the next witch?");
+  const ladled = (x, ids) => ids.forEach(id => x.ladleId(id));
+  brew("hex", "Hex", 0, null, 0, "Does nothing. Costs 1 renown at the end if you still hold it", "Does nothing. Costs 1 renown at the end if you still hold it",
+    () => {}, () => {}, -.6, -.6, { nomenu: 1, plain: 1, hexcard: 1 });
+  /* ladle */
+  brew("ladle", "Witch's Ladle", 3, "ch", 2, "+2 silver. You may ladle a brew from your hand", "+1 silver", x => { x.coin(2); ladle(x) }, x => x.coin(1), 1.4, .5, { mod: "ladle", rc: ladled });
+  brew("gravy", "Gravy Boat", 2, "wa", 2, "Draw 1, then you may ladle a brew from your hand", "Draw 1", x => { x.draw(1); ladle(x) }, x => x.draw(1), 1, .7, { mod: "ladle", rc: ladled });
+  brew("handme", "Hand-me-down Stew", 4, "ea", 2, "+2 silver", "+2 silver. You may ladle a brew from your hand", x => x.coin(2), x => { x.coin(2); ladle(x) }, 1, 1.2, { mod: "ladle", rg: ladled });
+  /* wards */
+  brew("saltring", "Salt Ring", 2, "ea", 2, "+1 silver", "+1 silver", x => x.coin(1), x => x.coin(1), .7, .5, { mod: "ward", ward: "hex", wt: "When a Hex is sent to you, banish it" });
+  brew("mirror", "Mirror Tea", 4, "wa", 2, "+1 renown, draw 1", "Draw 1", x => { x.fl(1); x.draw(1) }, x => x.draw(1), 1.8, .7, { mod: "ward", ward: "crow", wt: "When a brew is sent to you by crow, it flies on to the witch on your left" });
+  brew("thunder", "Stolen Thunder", 4, "ai", 2, "+2 renown", "+1 renown", x => x.fl(2), x => x.fl(1), 2, 1, { mod: "ward", ward: "req", wt: "When a rival claims an ask, you get 2 renown" });
+  brew("uninvited", "Uninvited Guest", 3, "fi", 2, "+2 silver", "+1 silver", x => x.coin(2), x => x.coin(1), 1, .5, { mod: "ward", ward: "praise", wt: "When a rival drinks your brew, you get 1 more praise" });
+  brew("rowanc", "Rowan Charm", 3, "ch", 2, "+2 silver", "+1 silver", x => x.coin(2), x => x.coin(1), 1, .5, { mod: "ward", ward: "ladle", wt: "When a brew is ladled for you, it goes to the Dregs instead" });
+  /* simmer */
+  brew("slowpot", "Slow Cauldron", 3, "ea", 2, "Later: +4 silver", "Later: +2 silver", () => {}, () => {}, 1.8, 1, { mod: "simmer", lc: x => x.coin(4), lg: x => x.coin(2) });
+  brew("oats", "Overnight Oats", 2, "ea", 2, "+1 silver. Later: draw 1", "Later: +1 silver", x => x.coin(1), () => {}, 1.2, .5, { mod: "simmer", lc: x => x.draw(1), lg: x => x.coin(1) });
+  brew("moontea", "Moon-Steeped Tea", 5, "wa", 2, "+1 renown. Later: +2 renown", "Later: +1 renown", x => x.fl(1), () => {}, 3, 1, { mod: "simmer", lc: x => x.fl(2), lg: x => x.fl(1) });
+  brew("coals", "Smouldering Coals", 4, "fi", 2, "Later: +2 silver, +1 buy", "Later: +1 buy", () => {}, () => {}, 1.5, .5, { mod: "simmer", lc: x => { x.coin(2); x.buy(1) }, lg: x => x.buy(1) });
+  /* bubbling */
+  brew("fizz", "Fizzing Punch", 3, "wa", 2, "+2 silver", "+1 silver", x => x.coin(2), x => x.coin(1), 1, .5, { mod: "bubble", bt: "Every witch gets +1 silver on their next turn", bub: x => x.all(P => { P.bonusCoin++ }) });
+  brew("hiccup", "Hiccup Draught", 4, "ai", 2, "+1 renown", "Draw 1", x => x.fl(1), x => x.draw(1), 1, .7, { mod: "bubble", bt: "Its brewer gets 1 renown", bub: x => x.brewerFl(1) });
+  brew("boil", "Boiling Over", 4, "fi", 2, "+2 silver, +1 buy", "+1 silver", x => { x.coin(2); x.buy(1) }, x => x.coin(1), 1.5, .5, { mod: "bubble", bt: "Whoever drew it draws 1 more", bub: x => x.draw(1) });
+  brew("spirits", "Restless Spirits", 3, "ch", 2, "Draw 2", "Draw 1", x => x.draw(2), x => x.draw(1), 1.4, .7, { mod: "bubble", bt: "The Dregs are stirred into the Cauldron", bub: x => x.stir() });
+  /* hexes */
+  brew("toadspit", "Toad Spit", 2, "wa", 2, "+1 silver. Hex the rival with the most renown", "+1 silver", x => { x.coin(1); x.hex(x.leader()) }, x => x.coin(1), 1, .5, { mod: "hex" });
+  brew("hexbag", "Hex Bag", 4, "ch", 2, "+2 silver. Hex every rival with more renown than you", "Take a Hex. Its brewer gets 2 praise", x => { x.coin(2); x.ahead().forEach(i => x.hex(i)) }, x => x.hex(x.p), 1.4, -.4, { mod: "hex", gen: 2 });
+  brew("smoke", "Cleansing Smoke", 3, "ai", 2, "+1 renown. Banish up to 2 Hexes from your hand", "Banish a Hex from your hand", x => { x.fl(1); x.binHexes(2) }, x => x.binHexes(1), 1.4, .5, { mod: "hex" });
+  brew("bramble", "Bramble Brew", 3, "ea", 2, "+2 silver. +1 renown if a Hex is in your hand", "+1 silver", x => { x.coin(2); if (x.hexInHand()) x.fl(1) }, x => x.coin(1), 1.2, .5, { mod: "hex" });
+  /* toasts */
+  brew("wround", "Wassail Round", 5, "wa", 2, "Every witch +1 renown, you +2 more", "Every witch +1 renown", x => { x.all(P => x.give(P, 1)); x.fl(2) }, x => x.all(P => x.give(P, 1)), 2.4, 1, { mod: "toast" });
+  brew("bottle", "Pass the Bottle", 3, "fi", 2, "+2 silver. Every witch draws 1 more next turn", "Every witch draws 1 more next turn", x => { x.coin(2); x.all(P => { P.bonusDraw++ }) }, x => x.all(P => { P.bonusDraw++ }), 1.5, .7, { mod: "toast" });
+  brew("feast", "Midnight Feast", 6, "ea", 2, "+3 renown. Every witch +1 silver next turn", "+2 renown", x => { x.fl(3); x.all(P => { P.bonusCoin++ }) }, x => x.fl(2), 3.3, 2, { mod: "toast" });
+  brew("song", "Coven Song", 4, "ai", 2, "Every witch +1 silver next turn. +1 renown for each witch ahead of you (max 3)", "+1 renown", x => { x.all(P => { P.bonusCoin++ }); x.fl(Math.min(3, x.ahead().length)) }, x => x.fl(1), 1.6, 1, { mod: "toast" });
+
   /* ---------- the Coven Mother's asks: met during your turn, one claimed at the end ---------- */
   const has = (t, co, n) => t.eaten.filter(d => d.co === co).length >= n;
   const R = [
@@ -135,6 +177,7 @@
   COV.COURSE = COURSE; COV.D = D; COV.REQS = R; COV.CHEFS = CHEFS;
   COV.MENU = ["ea", "wa", "fi", "ai"];
   COV.PANTRY_KEYS = Object.keys(D).filter(k => D[k].cp > 0);
+  COV.MODS = { ladle: "Ladle", ward: "Wards", simmer: "Simmer", bubble: "Bubbling", hex: "Hexes", toast: "Toasts" };
   COV.BASICS = ["salt", "nettle"];
   COV.STARTERS = ["salt", "salt", "salt", "nettle", "granny"];
 })(typeof window !== "undefined" ? window : globalThis);

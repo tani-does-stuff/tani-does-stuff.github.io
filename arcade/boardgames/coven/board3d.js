@@ -30,7 +30,7 @@
       x.fillStyle = light ? "#1d140c" : "#fff6dc"; x.font = "bold 15px Archivo, Arial, sans-serif"; x.textBaseline = "top";
       wrap(x, d.n, w - 14).slice(0, 2).forEach((l, i) => x.fillText(l, 7, 5 + i * 17));
       x.fillStyle = ELC[d.co] || "#c9bfa9"; x.fillRect(0, 44, w, 30);
-      x.fillStyle = "#1d140c"; x.font = "bold 14px Archivo, Arial, sans-serif"; x.textAlign = "center"; x.fillText((ELN[d.co] || (d.plain ? "Plain" : "Jinx")).toUpperCase(), w / 2, 52); x.textAlign = "left";
+      x.fillStyle = "#1d140c"; x.font = "bold 14px Archivo, Arial, sans-serif"; x.textAlign = "center"; x.fillText((d.hexcard ? "Hex" : ELN[d.co] || (d.plain ? "Plain" : "Jinx")).toUpperCase(), w / 2, 52); x.textAlign = "left";
       x.font = "12px Archivo, Arial, sans-serif"; wrap(x, d.ct, w - 14).slice(0, 4).forEach((l, i) => x.fillText(l, 7, 80 + i * 14));
       x.fillStyle = "#8a7a62"; x.font = "11px Archivo, Arial, sans-serif"; wrap(x, "Guest: " + d.gt, w - 14).slice(0, 2).forEach((l, i) => x.fillText(l, 7, 138 + i * 13));
       if (shop) { x.fillStyle = "#f2c23a"; x.beginPath(); x.arc(w - 20, h - 20, 15, 0, 7); x.fill(); x.strokeStyle = "#000"; x.lineWidth = 3; x.stroke(); x.fillStyle = "#1d140c"; x.font = "bold 17px Archivo, Arial, sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(d.cost, w - 20, h - 19) }
@@ -112,6 +112,8 @@
     const dh = Math.min(.14, .004 * v.side.length + .004);
     mesh(new T.BoxGeometry(CW * .8, dh, CD * .8), M(0x3a2a52), CX - .55, Y + dh / 2, CZ);
     if (v.side.length) { const top = v.side[v.side.length - 1]; cardMesh(faceTex(top.k, colOf(v, top.o), 0), CX - .55, CZ, .8, 0, Y + dh + .012) }
+    /* a ladled brew: face up, leaning on the front of the cauldron, for the next witch */
+    if (v.ladled) { const m = cardMesh(faceTex(v.ladled.k, colOf(v, v.ladled.o), 0), CX, CZ + .25, .62, 0, Y + .12); m.rotation.x = -Math.PI / 2 + .9 }
     const dl = label(`Dregs · ${v.side.length}`, "#e4ddf5"); dl.position.set(CX - .55, Y + dh + .2, CZ); dl.scale.multiplyScalar(.65); live.add(dl);
     /* Brewing: a bottle per brew bought this round, in its brewer's colour */
     v.oven.slice(0, 12).forEach((c, i) => {
@@ -130,6 +132,8 @@
       for (let j = 0; j < cnt; j++) { const a = (j - (cnt - 1) / 2) * .14; cardMesh(backTex, hx + Math.sin(toC + Math.PI / 2) * (j - (cnt - 1) / 2) * .07, hz + Math.cos(toC + Math.PI / 2) * (j - (cnt - 1) / 2) * .07, .55, toC + Math.PI + a, Y + .02 + j * .003) }
       const pk = Array.isArray(p.fridge) ? p.fridge.length : p.fridge.count || 0;
       if (pk) cardMesh(backTex, hx + Math.sin(toC - Math.PI / 2) * .26, hz + Math.cos(toC - Math.PI / 2) * .26, .45, toC + Math.PI, Y + .02);
+      /* simmering brews: face up on the other side, until they pay out */
+      (p.simmer || []).slice(0, 3).forEach((x, j) => cardMesh(faceTex(x.c.k, colOf(v, x.c.o), 0), hx + Math.sin(toC + Math.PI / 2) * (.3 + j * .12), hz + Math.cos(toC + Math.PI / 2) * (.3 + j * .12), .42, toC + Math.PI, Y + .02 + j * .003));
       const s = v.seats[i], now = v.turn === i && !v.over;
       const rl2 = label(`${i === me ? "You" : s.name.replace(" (bot)", "")} · ${p.fl}`, now ? "#f2c23a" : s.color); rl2.position.set(hx, Y + .22, hz); rl2.scale.multiplyScalar(.95); live.add(rl2);
       if (now) { const ring = mesh(new T.TorusGeometry(.2, .012, 4, 18), basic(0xf2c23a), hx, Y + .012, hz); ring.rotation.x = Math.PI / 2 }

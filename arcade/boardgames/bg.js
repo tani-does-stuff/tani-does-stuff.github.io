@@ -333,10 +333,12 @@
   const hxSummary = o => { const t = HexThemes[o.theme] || HexThemes.sky, ex = EXP_KEYS.filter(k => o.exp && o.exp[k]).map(k => HexExp.expName(t, k)); return `${t.name} · ${o.layout === "random" ? "random map" : (HexRules.LAYOUTS[o.layout] || HexRules.LAYOUTS.classic).n + " map"} · ${o.board === "balanced" ? "balanced" : "random"} tiles${o.fair ? " (fair)" : ""} · ${o.target + (o.exp && o.exp.orders ? 1 : 0)} ${t.vp} to win${o.friendly ? ` · friendly ${t.robberShort || "robber"}` : ""}${ex.length ? " · " + ex.join(", ") : ""}` };
 
   /* ---------- Coven Supper: options and bots ---------- */
-  const COVO = { fam: false, length: "normal", bots: 0 };
+  const COV_MODS = [["ladle", "Ladle"], ["ward", "Wards"], ["simmer", "Simmer"], ["bubble", "Bubbling"], ["hex", "Hexes"], ["toast", "Toasts"]];
+  const COVO = { fam: false, length: "normal", bots: 0, mods: Object.fromEntries(COV_MODS.map(m => [m[0], true])) };
+  const cleanMods = m => Object.fromEntries(COV_MODS.map(([k]) => [k, !!(m && m[k])]));
   const BOTN = ["Hazel", "Rowan", "Morwen", "Briar"];
   const covBots = () => { const t = taken(); let k = 0; return Array.from({ length: COVO.bots }, (_, i) => { while (t.includes(k)) k++; const c = k++; return { n: BOTN[i] + " (bot)", c: c % COLORS.length, r: true, h: false, b: true } }) };
-  const covSummary = o => `${o.fam ? "familiars on" : "no familiars"} · ${o.length === "short" ? "short" : "normal"} supper${o.bots ? ` · ${o.bots} bot${o.bots > 1 ? "s" : ""}` : ""}`;
+  const covSummary = o => { const on = COV_MODS.filter(([k]) => o.mods && o.mods[k]).map(m => m[1].toLowerCase()); return `${o.fam ? "familiars on" : "no familiars"} · ${o.length === "short" ? "short" : "normal"} supper · ${on.length === COV_MODS.length ? "all brew tricks" : on.length ? on.join(", ") : "no brew tricks"}${o.bots ? ` · ${o.bots} bot${o.bots > 1 ? "s" : ""}` : ""}` };
   function covOptsUI() {
     const free = Math.max(0, room.max - 1 - room.H.inside().length);
     if (COVO.bots > free) COVO.bots = free;
@@ -344,11 +346,12 @@
     seg("covBots", Array.from({ length: free + 1 }, (_, i) => [i, i ? String(i) : "None"]), COVO.bots);
     seg("covFam", [[0, "Off"], [1, "On"]], COVO.fam ? 1 : 0);
     seg("covLen", [["short", "Short"], ["normal", "Normal"]], COVO.length);
+    $("covMods").innerHTML = COV_MODS.map(([k, l]) => `<button type="button" data-v="${k}" aria-pressed="${!!COVO.mods[k]}">${l}</button>`).join("");
   }
   $("covOpts").onclick = e => {
     const b = e.target.closest("button[data-v]"); if (!b || !room || !room.H) return;
     const g = b.parentElement.id, v = b.dataset.v;
-    if (g === "covBots") COVO.bots = +v; else if (g === "covFam") COVO.fam = v === "1"; else if (g === "covLen") COVO.length = v === "short" ? "short" : "normal";
+    if (g === "covBots") COVO.bots = +v; else if (g === "covFam") COVO.fam = v === "1"; else if (g === "covLen") COVO.length = v === "short" ? "short" : "normal"; else if (g === "covMods") COVO.mods[v] = !COVO.mods[v];
     renderRoom(); lobbyOut();
   };
   function startCov(ps, me, opts, host) {
@@ -361,7 +364,7 @@
     });
     if (host) {
       const players = ps.map(p => ({ name: p.n, color: COLORS[p.c][1], bot: !!p.b }));
-      room.cv = COVGame.Host(players, { fam: !!opts.fam, length: opts.length, botDelay: window.__covBotDelay }, (seat, v, fresh) => {
+      room.cv = COVGame.Host(players, { fam: !!opts.fam, length: opts.length, mods: cleanMods(opts.mods), botDelay: window.__covBotDelay }, (seat, v, fresh) => {
         if (seat === 0) { if (room && room.ctrl) room.ctrl.receive(v, fresh); return }
         const g = room.H.inside().find(x => x.seat === seat); if (g) room.H.send(g, { t: "cv", v, log: fresh });
       });
@@ -511,7 +514,7 @@
       if (d.t === "go") { if (d.game === "coven") { startCov(ps, you, {}, false); return } if (d.game === "hexfield") startHex(ps, you, d.opts || {}, false); else if (d.game === "nightmarket") startNM(ps, you, d.opts || {}, false, false); else playView(d.game, ps, you, false); return }
       room.ctrl = null;
       $("waitH").textContent = `You're at the ${g.title} table`;
-      $("waitP").textContent = "Pick a colour and say when you're ready. The host starts the game." + (d.opts && d.game === "coven" ? ` (${covSummary({ fam: !!d.opts.fam, length: d.opts.length === "short" ? "short" : "normal", bots: N.num(d.opts.bots, 0, 4) ? d.opts.bots | 0 : 0 })})` : "") + (d.opts && d.game === "hexfield" ? ` (${hxSummary({ theme: String(d.opts.theme), layout: String(d.opts.layout), board: d.opts.board === "balanced" ? "balanced" : "random", target: N.num(d.opts.target, 3, 20) ? d.opts.target | 0 : 10, friendly: !!d.opts.friendly, fair: !!d.opts.fair, exp: cleanExp(d.opts.exp) })})` : "");
+      $("waitP").textContent = "Pick a colour and say when you're ready. The host starts the game." + (d.opts && d.game === "coven" ? ` (${covSummary({ fam: !!d.opts.fam, length: d.opts.length === "short" ? "short" : "normal", mods: cleanMods(d.opts.mods), bots: N.num(d.opts.bots, 0, 4) ? d.opts.bots | 0 : 0 })})` : "") + (d.opts && d.game === "hexfield" ? ` (${hxSummary({ theme: String(d.opts.theme), layout: String(d.opts.layout), board: d.opts.board === "balanced" ? "balanced" : "random", target: N.num(d.opts.target, 3, 20) ? d.opts.target | 0 : 10, friendly: !!d.opts.friendly, fair: !!d.opts.fair, exp: cleanExp(d.opts.exp) })})` : "");
       $("gExtra").hidden = false;
       table3d(ps, max, you, d.game, false, d.game === "hexfield");
       $("nmWhoG").hidden = d.game !== "nightmarket";

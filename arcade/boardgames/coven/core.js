@@ -27,14 +27,16 @@
       neighbour: n === 2 && opts.neighbour !== false,
       table: [], side: [], oven: [], bin: [], pantry: [], pile: [], reqs: [], reqPile: [],
       ps: players.map(() => ({ fl: 0, hand: [], fridge: [], passIn: [], played: [], ff: [], coins: 0, buys: 0, comps: 0, compsLast: 0, t: null,
-        src: { cook: 0, guest: 0, comp: 0, req: 0, menu: 0, lost: 0 } }))
+        simmer: [], bonusCoin: 0, bonusDraw: 0, src: { cook: 0, guest: 0, comp: 0, req: 0, menu: 0, lost: 0, hex: 0 } })),
+      mods: Object.assign({}, opts.mods || {}), hexes: 0, ladled: null
     };
     for (let i = 0; i < n; i++) for (const k of COV.STARTERS) s.table.push(mk(s, k, i));
     if (s.neighbour) for (const k of COV.STARTERS) s.table.push(mk(s, k, -1));
     shuffle(s, s.table);
     /* the evening's pantry: every dish in the pool, shuffled; the pile is cut to set the length */
     let pool = [];
-    for (const k of COV.PANTRY_KEYS) { if (opts.noJinx && D[k].jinx) continue; for (let c = 0; c < D[k].cp; c++) pool.push(k) }
+    s.hexes = s.mods.hex ? (opts.hexes || 12) : 0;
+    for (const k of COV.PANTRY_KEYS) { if (opts.noJinx && D[k].jinx) continue; if (D[k].mod && !s.mods[D[k].mod]) continue; for (let c = 0; c < D[k].cp; c++) pool.push(k) }
     shuffle(s, pool);
     const size = opts.pile || (opts.pilePer || 12) * Math.max(3, n);
     s.pile = pool.slice(0, size).map(k => mk(s, k, null));
@@ -55,6 +57,8 @@
     for (let i = 0; i < n; i++) {
       if (!s.table.length) { if (!s.side.length) break; s.table = shuffle(s, s.side); s.side = []; log(s, "shuffle") }
       last = s.table.pop(); P.hand.push(last);
+      if (last.id === s.ladled) s.ladled = null;
+      if (D[last.k].bub) { const seat = s.ps.indexOf(P); log(s, "bubble", seat, last.k, last.o); D[last.k].bub(helper(s, seat, last, "b")) }
     }
     return last;
   }
@@ -62,9 +66,13 @@
   function startTurn(s) {
     const P = s.ps[s.turn];
     P.t = { eaten: [], spent: 0, bought: 0, binned: 0, passed: false, bigBuy: false, keep: 1, apron: false, vendor: false, picky: false, praised: {} };
-    P.coins = 0; P.buys = 1; P.compsLast = P.comps; P.comps = 0;
+    P.coins = P.bonusCoin || 0; P.buys = 1; P.compsLast = P.comps; P.comps = 0;
     P.hand = P.fridge.concat(P.passIn); P.ff = P.hand.map(c => c.id); P.fridge = []; P.passIn = []; P.played = [];
-    draw(s, P, Math.max(0, HAND - P.hand.length));
+    const extra = P.bonusDraw || 0; P.bonusCoin = 0; P.bonusDraw = 0;
+    draw(s, P, Math.max(0, HAND - P.hand.length) + extra);
+    /* simmering brews pay out now, then go to the Dregs */
+    const sim = P.simmer || []; P.simmer = [];
+    for (const { c, line } of sim) { const d = D[c.k], fn = line === "c" ? d.lc : d.lg; log(s, "later", s.turn, c.k, c.o); if (fn) fn(helper(s, s.turn, c, line)); s.side.push(c) }
   }
 
   /* ---------- finding cards ---------- */
@@ -95,14 +103,30 @@
         s.pending = { seat, kind, ids, min: Math.min(min, ids.length), max: Math.min(max, ids.length), prompt, k: card.k, line, card: card.id };
       },
       binSelf: () => { const c = take(P.played, card.id); if (c) s.bin.push(c) },
-      binId: id => { const c = take(P.hand, id) || take(s.side, id); if (c) { s.bin.push(c); P.t.binned++; log(s, "bin", seat, c.k, c.o) } },
+      binId: id => { const c = take(P.hand, id) || take(s.side, id); if (c) { if (c.k === "hex") s.hexes++; else s.bin.push(c); P.t.binned++; log(s, "bin", seat, c.k, c.o) } },
       takeFromTable: id => { const c = take(s.table, id); if (c) P.hand.push(c) },
-      passId: id => { const c = take(P.hand, id); if (c) { s.ps[(seat + 1) % n].passIn.push(c); P.t.passed = true } },
+      passId: id => { const c = take(P.hand, id); if (c) { crow(s, seat, c); P.t.passed = true } },
       stealId: id => { const c = P.played.find(c => c.id === id); if (c && c.o !== seat) { log(s, "steal", seat, c.k, c.o); c.o = seat } },
       againId: id => { const c = P.played.find(c => c.id === id); if (c) eatLine(s, seat, c, true) },
       gainId: id => { const c = take(s.pantry, id); if (c) { c.o = seat; s.oven.push(c); refill(s); log(s, "gain", seat, c.k) } },
       keep: v => { P.t.keep = Math.max(P.t.keep, v) },
-      apron: () => { P.t.apron = true }
+      apron: () => { P.t.apron = true },
+      /* brew tricks */
+      all: f => s.ps.forEach(f),
+      give: (Q, v) => { Q.fl += v; Q.src[Q === P ? (line === "c" ? "cook" : "guest") : "comp"] += v },
+      brewerFl: v => { if (card.o >= 0 && s.ps[card.o]) { s.ps[card.o].fl += v; s.ps[card.o].src.comp += v } },
+      stir: () => { if (s.side.length) { s.table = shuffle(s, s.table.concat(s.side)); s.side = []; s.ladled = null; log(s, "shuffle") } },
+      leader: () => { let best = -1; for (let k = 1; k < n; k++) { const i = (seat + k) % n; if (best < 0 || s.ps[i].fl > s.ps[best].fl) best = i } return best },
+      ahead: () => s.ps.map((Q, i) => i).filter(i => i !== seat && s.ps[i].fl > P.fl),
+      hex: i => sendHex(s, seat, i),
+      hexInHand: () => P.hand.some(c => c.k === "hex"),
+      binHexes: v => { for (let k = 0; k < v; k++) { const c = P.hand.find(c => c.k === "hex"); if (!c) break; x.binId(c.id) } },
+      ladleId: id => {
+        const c = take(P.hand, id); if (!c) return;
+        const to = (seat + 1) % n;
+        if (ward(s, to, "ladle")) { s.side.push(c); return }
+        s.table.push(c); s.ladled = c.id; log(s, "ladle", seat, c.k, c.o, to);
+      }
     };
     return x;
   }
@@ -113,6 +137,7 @@
     if (!mine && P.t.apron && !again) { mine = true; P.t.apron = false } else if (!again && d.k !== "hat") P.t.apron = false;
     const line = mine ? "c" : "g";
     P.t.eaten.push({ k: card.k, o: card.o, co: d.co, id: card.id });
+    if (d.lc || d.lg) (P.t.simmer = P.t.simmer || {})[card.id] = line;
     const x = helper(s, seat, card, line);
     (mine ? d.c : d.g)(x);
     if (card.k === "salt" && s.seats[seat].chef === "hedgehog") P.coins += 1;
@@ -125,6 +150,7 @@
         tp[card.o] = (tp[card.o] || 0) + 1;
         const O = s.ps[card.o]; O.fl += c; O.src.comp += c; O.comps += c;
         log(s, "comp", card.o, seat, card.k, c);
+        if (ward(s, card.o, "praise")) { O.fl += 1; O.src.comp += 1; O.comps += 1 }
       }
     }
     log(s, "eat", seat, card.k, card.o, line);
@@ -169,18 +195,21 @@
       const keep = (a.keep || []).filter((v, i, l) => l.indexOf(v) === i), pass = a.pass || null;
       if (keep.some(id => !has(P.hand, id)) || (pass && (!has(P.hand, pass) || keep.includes(pass)))) return "leftovers must be in your hand";
       if (keep.length + (pass ? 1 : 0) > Math.max(1, P.t.keep) || keep.length > P.t.keep) return "too many leftovers";
-      if (pass) { s.ps[(seat + 1) % s.n].passIn.push(take(P.hand, pass)); P.t.passed = true; if (s.seats[seat].chef === "crow") { P.fl += 2; P.src.cook += 2 } }
+      if (pass) { crow(s, seat, take(P.hand, pass)); P.t.passed = true; if (s.seats[seat].chef === "crow") { P.fl += 2; P.src.cook += 2 } }
       for (const id of keep) P.fridge.push(take(P.hand, id));
       /* clear your plate: any other dish still in your hand is eaten now (choices it asks for are skipped) */
       if (s.opts.clearPlate !== false) while (P.hand.length) {
         const c = P.hand.shift(); P.played.push(c); eatLine(s, seat, c, false); s.pending = null;
       }
-      s.side.push(...P.hand, ...P.played); P.hand = []; P.played = [];
+      const sim = P.t.simmer || {};
+      for (const c of P.played) if (sim[c.id]) P.simmer.push({ c, line: sim[c.id] });
+      s.side.push(...P.hand, ...P.played.filter(c => !sim[c.id])); P.hand = []; P.played = [];
       const met = s.reqs.filter(k => COV.REQS.find(r => r.k === k).ok(P.t, seat));
       if (met.length) {
         const k = met.includes(a.req) ? a.req : met.sort((x, y) => req(y).v - req(x).v)[0], r = req(k);
         const rv = r.v + (s.opts.askBonus || 0); P.fl += rv; P.src.req += rv; s.reqs.splice(s.reqs.indexOf(k), 1); if (s.reqPile.length) s.reqs.push(s.reqPile.pop());
         log(s, "req", seat, k, r.v);
+        for (let i = 0; i < s.n; i++) if (i !== seat && ward(s, i, "req")) { s.ps[i].fl += 2; s.ps[i].src.req += 2 }
       }
       s.turn = (s.turn + 1) % s.n;
       if (s.turn === 0) endRound(s);
@@ -190,6 +219,26 @@
     return "unknown action";
   }
   const req = k => COV.REQS.find(r => r.k === k);
+
+  /* ---------- brew tricks ---------- */
+  /* a Ward in a witch's Pocket triggers by itself; it then goes to the Dregs */
+  function ward(s, seat, on) {
+    const P = s.ps[seat]; if (!P) return null;
+    const i = P.fridge.findIndex(c => D[c.k].ward === on); if (i < 0) return null;
+    const c = P.fridge.splice(i, 1)[0]; s.side.push(c); log(s, "ward", seat, c.k, c.o); return c;
+  }
+  /* a brew sent by crow joins the next hand of the witch on the left (a Mirror Tea sends it on once) */
+  function crow(s, seat, c) {
+    let to = (seat + 1) % s.n;
+    if (ward(s, to, "crow")) to = (to + 1) % s.n;
+    s.ps[to].passIn.push(c);
+  }
+  function sendHex(s, seat, to) {
+    if (to < 0 || !s.ps[to] || !s.hexes) return;
+    log(s, "hex", seat, to);
+    if (ward(s, to, "hex")) return;
+    s.hexes--; s.ps[to].passIn.push(mk(s, "hex", -2));
+  }
 
   function endRound(s) {
     s.side.push(...s.oven); s.oven = [];      /* this round's new dishes come out of the oven together */
@@ -203,7 +252,7 @@
   }
 
   function owned(s, seat) {
-    const all = [s.table, s.side, s.oven, ...s.ps.flatMap(P => [P.hand, P.fridge, P.passIn, P.played])].flat();
+    const all = [s.table, s.side, s.oven, ...s.ps.flatMap(P => [P.hand, P.fridge, P.passIn, P.played, (P.simmer || []).map(x => x.c)])].flat();
     return all.filter(c => c.o === seat);
   }
   function menus(s, seat) {
@@ -214,6 +263,7 @@
   function finish(s) {
     s.over = true;
     s.ps.forEach((P, i) => { const m = menus(s, i) * (s.opts.circle || MENU_PTS); P.fl += m; P.src.menu += m });
+    s.ps.forEach(P => { const h = [P.hand, P.fridge, P.passIn].flat().filter(c => c.k === "hex").length, l = Math.min(h, P.fl); P.fl -= l; P.src.hex = l });
     const rank = s.ps.map((P, i) => i).sort((a, b) => s.ps[b].fl - s.ps[a].fl || owned(s, a).length - owned(s, b).length);
     s.winner = rank[0]; s.rank = rank;
     log(s, "over", s.winner);
@@ -223,6 +273,8 @@
   function view(s, seat) {
     const v = JSON.parse(JSON.stringify(s));
     delete v.rs;
+    const top = s.table[s.table.length - 1];
+    v.ladled = s.ladled && top && top.id === s.ladled ? { id: top.id, k: top.k, o: top.o } : null;
     v.table = { count: s.table.length };
     v.pile = { count: s.pile.length };
     v.reqPile = { count: s.reqPile.length };

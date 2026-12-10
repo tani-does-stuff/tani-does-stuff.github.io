@@ -2,7 +2,8 @@
    usage: node tools/covensim.js [games=400] [players=3,4,5] [seed=1]
    env:   MOODS=generous,selfish,tidy,mean (seats get random moods from this list)  PILE=12 (Herb Rack pile per witch)
           JINX=0 (no jinxed brews)  FAM=1 (random familiars)  SPOIL=0  CARDS=1 (brew table for every count)  REQS=0
-          HEAD=0/1/1/2 (head start)  CLEAR=0 (don't drain cups) */
+          HEAD=0/1/1/2 (head start)  CLEAR=0 (don't drain cups)
+          MODS=all or MODS=ladle,ward,simmer,bubble,hex,toast (brew tricks from COVEN-SUPPER-2.md; default none) */
 const path = require("path"), dir = path.join(__dirname, "../arcade/boardgames/coven");
 for (const f of ["cards.js", "core.js", "bot.js"]) require(path.join(dir, f));
 const COV = globalThis.COV, D = COV.D;
@@ -13,11 +14,12 @@ let seed = +process.argv[4] || 1;
 const rnd = () => (seed = (seed * 16807) % 2147483647, (seed - 1) / 2147483646);
 const MOODS = (process.env.MOODS || "generous,selfish,tidy,mean").split(",");
 const CHEFS = Object.keys(COV.CHEFS);
+const MODS = {}; for (const m of (process.env.MODS === "all" ? Object.keys(COV.MODS) : (process.env.MODS || "").split(",").filter(Boolean))) MODS[m] = true;
 const pct = (a, b) => b ? Math.round(a / b * 100) + "%" : "-";
 
 function cardsIn(s) {
   return s.table.length + s.side.length + s.oven.length + s.bin.length + s.pantry.length + s.pile.length +
-    s.ps.reduce((a, P) => a + P.hand.length + P.fridge.length + P.passIn.length + P.played.length, 0);
+    s.ps.reduce((a, P) => a + P.hand.length + P.fridge.length + P.passIn.length + P.played.length + (P.simmer || []).length, 0) + (s.hexes || 0);
 }
 
 for (const n of COUNTS) {
@@ -27,7 +29,7 @@ for (const n of COUNTS) {
     const moods = Array.from({ length: n }, () => MOODS[Math.floor(rnd() * MOODS.length)]);
     const chefs = process.env.FAM === "1" ? Array.from({ length: n }, () => CHEFS[Math.floor(rnd() * CHEFS.length)]) : [];
     const s = COV.newGame(moods.map((m, i) => ({ name: "P" + i, chef: chefs[i] || null })),
-      { pilePer: +process.env.PILE || 12, noJinx: process.env.JINX === "0", spoil: process.env.SPOIL !== "0", requests: process.env.REQS !== "0", clearPlate: process.env.CLEAR !== "0", ...(process.env.OPTS ? JSON.parse(process.env.OPTS) : {}), headStart: process.env.HEAD ? process.env.HEAD.split("/").map(Number) : undefined },
+      { pilePer: +process.env.PILE || 12, noJinx: process.env.JINX === "0", spoil: process.env.SPOIL !== "0", requests: process.env.REQS !== "0", clearPlate: process.env.CLEAR !== "0", ...(process.env.OPTS ? JSON.parse(process.env.OPTS) : {}), mods: MODS, headStart: process.env.HEAD ? process.env.HEAD.split("/").map(Number) : undefined },
       Math.floor(rnd() * 1e9));
     let basics = 0, steps = 0;
     const total0 = cardsIn(s), bought = [];

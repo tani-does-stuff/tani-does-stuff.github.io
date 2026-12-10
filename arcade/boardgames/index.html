@@ -117,6 +117,7 @@
           <p class="note" style="margin:0 0 4px">Fill empty seats with bots</p><div class="seg" id="covBots" role="group" aria-label="Bots"></div>
           <p class="note" style="margin:10px 0 4px">Familiars <small>(each witch gets a small always-on power)</small></p><div class="seg" id="covFam" role="group" aria-label="Familiars"></div>
           <p class="note" style="margin:10px 0 4px">Length <small>(short: 9 herbs per witch, normal: 12)</small></p><div class="seg" id="covLen" role="group" aria-label="Length"></div>
+          <p class="note" style="margin:10px 0 4px">Brew tricks <small>(new kinds of brew; tap to switch each on or off)</small></p><div class="seg multi" id="covMods" role="group" aria-label="Brew tricks"></div>
         </div>
         <p class="note" id="startNote"></p>
         <div class="row"><button class="btn" id="startGo"><i class="fa-solid fa-play" aria-hidden="true"></i> Start the game</button><button class="btn ghost" id="roomClose">Close the table</button></div>
@@ -222,6 +223,14 @@
           </ul>
           <p class="hh">The shared Cauldron</p><ul><li>The coven shares one deck, the <b>Cauldron</b>. Every brew has its brewer's colour on the band at the top.</li><li>Brews you drink go to the <b>Dregs</b>. When the Cauldron is empty, the Dregs are stirred back in.</li></ul>
           <p class="hh">Your turn</p><ul><li>Draw up to 5 (your Pocket and anything a crow brought count).</li><li><b>Drink</b> brews one at a time. Yours: the <b>Brewer</b> line. A rival's: the <b>Guest</b> line, and its brewer gets <b>praise</b> (+1 renown; 2 for a heart brew). You praise each rival at most once a turn (a heart brew still gives 2). Plain brews earn no praise.</li><li><b>Buy</b> one brew from the Herb Rack with silver (tap it here or on the table). It brews until the end of the round, then joins the Dregs.</li><li><b>Hold back one brew</b>: keep it in your <b>Pocket</b>, or <b>send it by crow</b> to the witch on your left. Everything else is drunk when you end your turn (skull brews hurt guests: −2 renown).</li><li>Claim one of the Coven Mother's <b>asks</b> if you met it.</li></ul>
+          <p class="hh">Brew tricks <small>(lobby switches)</small></p><ul>
+            <li><b>Ladle:</b> put a brew from your hand face up on top of the Cauldron. The next witch draws it.</li>
+            <li><b>Wards:</b> keep one in your Pocket. On a rival's turn it works by itself when its moment comes, then goes to the Dregs.</li>
+            <li><b>Simmer:</b> a brew with <b>Later</b> stays in front of you when you end your turn, and pays at the start of your next one.</li>
+            <li><b>Bubbling:</b> its <b>Bubbles</b> line happens as soon as anyone draws it.</li>
+            <li><b>Hexes:</b> some brews send a <b>Hex</b> by crow to a rival. It does nothing when drunk. Each Hex in your hand, Pocket or crow pile at the end: −1 renown. Banish them to get rid of them.</li>
+            <li><b>Toasts:</b> brews that give every witch something, and you a bit more.</li>
+          </ul>
           <p class="hh">End of each round</p><ul><li>Brewing brews join the Dregs; the oldest herb on the rack wilts and a new one comes out.</li></ul>
           <p class="hh">The end</p><ul><li>When the herbs run out, finish the round. Each <b>full circle</b> you own (an Earth, Water, Fire and Air brew in your colour) is worth 4 renown. Most renown wins.</li><li>Later seats start with a little renown, because the first witch picks first.</li></ul>
         </div></details>

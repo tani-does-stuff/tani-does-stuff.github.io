@@ -199,3 +199,25 @@ at the end and pays out if met *over the whole supper*.
 2. I add them to `cards.js` and the engine behind lobby switches, plus bot rules and sim switches.
 3. Sim each mechanic on its own and together; tune costs.
 4. Playtest with friends using one mechanic at a time, so feedback is clear.
+
+## As built (2026-12-10): Ladle, Wards, Simmer, Bubbling, Hexes, Toasts
+
+Six of the ten went in, each behind a lobby switch (all on to start; `COV.MODS` in cards.js, `mods` in the game options;
+a brew with `mod` stays out of the herb pile unless its switch is on). 24 new brews, 4 to 5 per trick.
+
+- **Ladle:** Witch's Ladle (3, +2 silver), Gravy Boat (2), Hand-me-down Stew (4, the guest ladles). The ladled brew
+  sits face up on the Cauldron (3D table, panel note, TV).
+- **Wards:** Salt Ring (Hex), Mirror Tea (crow), Stolen Thunder (a rival claims an ask: +2), Uninvited Guest (+1 praise),
+  Rowan Charm (ladle). **Change from the draft:** a Ward triggers by itself from the Pocket, no "use it?" popup. That
+  keeps rivals' turns fast online. Your own Pocket is empty during your turn, so Wards only fire on rivals' turns.
+- **Simmer:** Slow Cauldron, Overnight Oats, Moon-Steeped Tea, Smouldering Coals. The "Later" line pays at the start of
+  the drinker's next turn; simmering brews show on seat chips, in the hand note and in front of the witch on the table.
+- **Bubbling:** Fizzing Punch, Hiccup Draught (cost 4 after the sim; it won 30%+ at 2 and 3), Boiling Over, Restless Spirits.
+- **Hexes:** 12 in the supply. Toad Spit, Hex Bag (Hex every rival ahead of you), Cleansing Smoke, Bramble Brew.
+- **Toasts:** Wassail Round, Pass the Bottle, Midnight Feast, Coven Song.
+- **Bots:** buy Wards a little more, bin Hexes first, ladle Hexes / skull brews to the next witch, keep one Ward in the Pocket.
+- **Sim** (`MODS=all node tools/covensim.js`): no rule errors; seat wins 4p 23/23/27/28, 5p 16/20/19/23/21. No single
+  trick skews seats (checked one at a time). Weakest: Wards and Restless Spirits (14–16% winner share at 5p, fair 20%).
+- **TV:** channel 8 "Brew tricks" plays one turn showing all six; the Words channel and How to play list the new words.
+
+Still drafts: Moons, Trades, Transmute, Secret asks.

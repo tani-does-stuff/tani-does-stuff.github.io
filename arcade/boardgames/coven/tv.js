@@ -9,8 +9,8 @@
   const FA = n => `<i class="fa-solid fa-${n}" aria-hidden="true"></i>`;
   const ICON = { ea: "seedling", wa: "droplet", fi: "fire", ai: "wind", ch: "wand-sparkles" };
   const ELC = { ea: "#9fc46a", wa: "#5aa8d8", fi: "#e8743a", ai: "#b9a6e8", ch: "#e8c84a" };
-  const icon = d => d.k === "salt" ? "cube" : d.k === "nettle" ? "mug-hot" : d.k === "granny" ? "book" : d.k === "crumpet" ? "skull" : ICON[d.co] || "wand-sparkles";
-  const elName = d => d.co ? COV.COURSE[d.co] : d.plain ? "Plain" : "Jinx";
+  const icon = d => d.hexcard ? "ghost" : d.k === "salt" ? "cube" : d.k === "nettle" ? "mug-hot" : d.k === "granny" ? "book" : d.k === "crumpet" ? "skull" : ICON[d.co] || "wand-sparkles";
+  const elName = d => d.hexcard ? "Hex" : d.co ? COV.COURSE[d.co] : d.plain ? "Plain" : "Jinx";
   /* the four witches on every channel; you are the first */
   const WITCH = [["You", "#f2c23a"], ["Rowan", "#5aa8d8"], ["Hazel", "#9fc46a"], ["Briar", "#e8743a"]];
   const W = i => `<b style="color:${WITCH[i][1]}">${WITCH[i][0]}</b>`;
@@ -18,7 +18,7 @@
 
   /* ---------- building a scene ---------- */
   function game() {
-    const s = COV.newGame(WITCH.map(([name, color]) => ({ name, color })), {}, 11);
+    const s = COV.newGame(WITCH.map(([name, color]) => ({ name, color })), { mods: Object.fromEntries(Object.keys(COV.MODS).map(k => [k, true])) }, 11);
     s.ps.forEach(P => { P.fl = 0; P.src.start = 0 });
     return s;
   }
@@ -40,7 +40,8 @@
         "<b>Herb Rack:</b> the brews for sale. <b>Herbs left:</b> the pile that refills it; when it's empty, the last round starts. <b>Wilt:</b> at each round's end the oldest herb on the rack is removed.",
         "<b>Brewing:</b> where a brew you bought waits until the round ends. <b>Pocket:</b> a brew you keep for your next turn. <b>By crow:</b> a brew you send to the witch on your left.",
         "<b>Drunk this turn:</b> brews you've drunk since your turn began (some brews count them). <b>Banish:</b> remove a brew from the game for good.",
-        "<b>Asks:</b> the Coven Mother's goals. <b>Familiar:</b> an optional always-on power. <b>Hedge Witch:</b> a stand-in that joins 2-witch suppers."],
+        "<b>Asks:</b> the Coven Mother's goals. <b>Familiar:</b> an optional always-on power. <b>Hedge Witch:</b> a stand-in that joins 2-witch suppers.",
+        "<b>Brew tricks</b> (lobby switches): <b>Ladle</b> a brew onto the Cauldron for the next witch. A <b>Ward</b> works by itself from your Pocket. <b>Later:</b> a simmering brew pays at the start of your next turn. <b>Bubbles:</b> happens when anyone draws it. A <b>Hex</b> is a dead brew; −1 renown if you hold it at the end. A <b>toast</b> gives every witch something."],
       setup(s) { rack(s, ["ember", "dew", "cloud", "mandrake", "scour"]); s.reqs = ["three", "water", "browse"]; s.ps.forEach((P, i) => { P.fl = [5, 7, 4, 6][i] }); s.oven.push(mk(s, "cloud", 0)); s.side.push(mk(s, "salt", 2)); hand(s, [["ember", 0], ["dew", 1], ["hearthcakes", 2], ["crumpet", 3], ["salt", 0]]); eat(s, "ember", 0) },
       steps: [
         { cap: "<b>Renown</b> is the score, next to each name. Most renown at the end wins.", hl: ["seats"] },
@@ -114,6 +115,28 @@
         { cap: "One herb left in the pile. Once it's out, this is the last round.", hl: ["rack"] },
         { cap: "These brews are all yours: Earth, Water, Fire and Air. That's a <b>full circle</b>.", hl: ["hand"] },
         { cap: `A full circle is worth <b>4 renown</b>: 27 becomes 31, ahead of ${W(1)}'s 29. <b>You lead the coven!</b>`, hl: ["seat0"], do: s => { s.ps[0].fl += 4 } }
+      ] },
+    { t: "Brew tricks",
+      text: ["Six switches in the lobby add new kinds of brew. They're all on unless the host turns some off.",
+        "<b>Ladle:</b> put a brew from your hand face up on top of the Cauldron. The next witch draws it.",
+        "<b>Wards:</b> keep one in your Pocket. On a rival's turn it works by itself when its moment comes, then goes to the Dregs.",
+        "<b>Simmer:</b> a brew with <b>Later</b> stays in front of you when you end your turn, and pays at the start of your next one.",
+        "<b>Bubbling:</b> its <b>Bubbles</b> line happens as soon as anyone draws it, before it's drunk.",
+        "<b>Hexes:</b> some brews send a <b>Hex</b> by crow to a rival. Drinking it does nothing. Each Hex still in your hand, Pocket or crow pile at the end costs 1 renown. Banishing gets rid of it.",
+        "<b>Toasts:</b> brews that give every witch something, with a bit more for you."],
+      setup(s) {
+        s.tricks = true; rack(s, ["saltring", "moontea", "smoke", "bottle", "boil"]); s.reqs = ["three", "water", "browse"];
+        s.ps.forEach((P, i) => { P.fl = [8, 12, 6, 9][i] }); s.ps[1].fridge.push(mk(s, "saltring", 1));
+        hand(s, [["ladle", 0], ["hexbag", 0], ["slowpot", 0], ["fizz", 1], ["wround", 2]]);
+      },
+      steps: [
+        { cap: "The host switches brew tricks on in the lobby. Here every trick is on. Hover a brew to read its extra line.", hl: ["hand"] },
+        { cap: `<b>Ladle:</b> ${B("ladle")} gives +2 silver, and you ladle ${W(1)}'s ${B("fizz")} face up onto the Cauldron. ${W(1)} is next, so they'll draw it.`, hl: ["cauldron"], do: s => { eat(s, "ladle", 0); const c = find(s, "fizz", 1); COV.apply(s, 0, { k: "pick", ids: [c.id] }) } },
+        { cap: `<b>Hexes:</b> ${B("hexbag")} hexes every rival with more renown than you. ${W(1)}'s <b>Ward</b>, a Salt Ring in their Pocket, banishes theirs. ${W(3)}'s Hex flies by crow into their next hand.`, hl: ["seat1", "seat3"], do: s => eat(s, "hexbag", 0) },
+        { cap: `<b>Toasts:</b> ${W(2)}'s ${B("wround")}: every witch gets +1 renown, and ${W(2)} gets praise.`, hl: ["seats"], do: s => eat(s, "wround", 2) },
+        { cap: `<b>Simmer:</b> ${B("slowpot")} does nothing now. When you end your turn it stays in front of you…`, hl: ["hand"], do: s => eat(s, "slowpot", 0) },
+        { cap: `…and pays <b>Later</b>: +4 silver at the start of your next turn. You end your turn; it simmers.`, hl: ["hand"], do: s => COV.apply(s, 0, { k: "done", keep: [], pass: null }) },
+        { cap: `<b>Bubbling:</b> ${W(1)} draws the ladled ${B("fizz")}. It bubbles at once: every witch gets +1 silver on their next turn.`, hl: ["seat1", "cauldron"] }
       ] },
     { t: "Familiars",
       text: ["An option in the lobby: each witch gets a <b>familiar</b>, a small power that's always on.", ...Object.values(COV.CHEFS).map(f => `<b>${esc(f.n)}:</b> ${esc(f.d)}`)],
@@ -217,7 +240,7 @@
   }
 
   /* ---------- the table, top-down ---------- */
-  const col = o => o == null ? "#e8dcc0" : o === -1 ? "#c9bfa9" : WITCH[o] ? WITCH[o][1] : "#888";
+  const col = o => o == null ? "#e8dcc0" : o === -2 ? "#6f6a7a" : o === -1 ? "#c9bfa9" : WITCH[o] ? WITCH[o][1] : "#888";
   function card(c, x = {}) {
     const d = D[c.k]; if (!d) return "";
     return `<span class="ctc${x.dim ? " dim" : ""}" style="--band:${col(c.o)};--el:${ELC[d.co] || "#c9bfa9"}" data-k="${c.k}" data-o="${c.o == null ? "" : c.o}" tabindex="0">
@@ -234,14 +257,15 @@
     const top = s.side[s.side.length - 1];
     const asks = s.reqs.map(k => { const r = COV.req(k); return r ? `<span class="cta">${FA("scroll")}<span><b>${esc(r.n)}</b><small>${esc(r.d)}</small></span><b class="v">+${r.v}</b></span>` : "" }).join("");
     const mine = P.played.map(c => card(c, { dim: 1 })).join("") + P.hand.map(c => card(c, { stamp: mark[c.k] })).join("");
-    const pocket = P.fridge.map(c => card(c, { stamp: "POCKET" })).join("");
+    const pocket = P.fridge.map(c => card(c, { stamp: "POCKET" })).join("") + (P.simmer || []).map(x => card(x.c, { stamp: "LATER" })).join("");
+    const ttop = s.table[s.table.length - 1], ladled = s.ladled && ttop && ttop.id === s.ladled ? ttop : null;
     $("cvTvBoard").innerHTML = `
       <div class="ctz seats${on("seats")}">${seats}</div>
       <div class="ctz dregs${on("dregs")}"><span class="lab">Dregs · ${s.side.length}</span>${top ? card(top) : `<span class="empty"></span>`}</div>
-      <div class="ctz cauldron${on("cauldron")}"><span class="pot" style="--liq:${liq}"><i></i></span><span class="lab">Cauldron · ${s.table.length}</span></div>
+      <div class="ctz cauldron${on("cauldron")}"><span class="pot" style="--liq:${liq}"><i></i></span><span class="lab">Cauldron · ${s.table.length}</span>${ladled ? `<span class="ladled">${card(ladled, { stamp: "LADLED" })}</span>` : ""}</div>
       <div class="ctz brewing${on("brewing")}"><span class="lab">Brewing</span><span class="bottles">${s.oven.map(c => `<i style="--b:${col(c.o)}" title="${esc(D[c.k].n)}"></i>`).join("") || "<small>empty</small>"}</span></div>
       <div class="ctz asks${on("asks")}"><span class="lab">The Coven Mother asks</span>${asks}</div>
-      <div class="ctz rack${on("rack")}"><span class="lab">Herb Rack · ${s.pile.length} herbs left</span><div class="crow">${s.pantry.map(c => card(c, { cost: 1 })).join("")}</div></div>
+      <div class="ctz rack${on("rack")}"><span class="lab">Herb Rack · ${s.pile.length} herbs left${s.tricks ? ` · ${s.hexes} Hexes` : ""}</span><div class="crow">${s.pantry.map(c => card(c, { cost: 1 })).join("")}</div></div>
       <div class="ctz hand${on("hand")}"><span class="lab">${s.turn === me && !s.over ? "Your hand" : "Your turn is over"}<span class="purse${on("purse")}">${FA("coins")} ${P.coins} · ${FA("basket-shopping")} ${P.buys}</span></span><div class="crow">${mine || `<small>${s.turn !== me ? `${esc(s.seats[s.turn].name)} is drinking now.` : "empty"}</small>`}${pocket ? `<span class="pk">${pocket}</span>` : ""}</div></div>`;
   }
 
@@ -249,8 +273,8 @@
   function tip(elc, e, pin) {
     const d = D[elc.dataset.k]; if (!d) return;
     const o = elc.dataset.o === "" ? null : +elc.dataset.o;
-    const who = o == null ? `For sale: ${d.cost} silver` : o === 0 ? "Yours" : `${WITCH[o] ? WITCH[o][0] : "?"}'s`;
-    const html = `<b>${esc(d.n)}</b><small>${elName(d)} · ${who}${d.gen ? " · heart: 2 praise" : ""}${d.jinx ? " · skull" : ""}${d.plain ? " · plain: no praise" : ""}</small><span>Brewer: ${esc(d.ct)}</span><span>Guest: ${esc(d.gt)}</span>`;
+    const who = o == null ? `For sale: ${d.cost} silver` : o === -2 ? "Nobody's" : o === 0 ? "Yours" : `${WITCH[o] ? WITCH[o][0] : "?"}'s`;
+    const html = `<b>${esc(d.n)}</b><small>${elName(d)} · ${who}${d.gen ? " · heart: 2 praise" : ""}${d.jinx ? " · skull" : ""}${d.plain ? " · plain: no praise" : ""}</small><span>Brewer: ${esc(d.ct)}</span><span>Guest: ${esc(d.gt)}</span>${d.wt ? `<span>Ward: ${esc(d.wt)}</span>` : ""}${d.bt ? `<span>Bubbles: ${esc(d.bt)}</span>` : ""}${d.hexcard ? "<span>−1 renown if you still hold it at the end</span>" : ""}`;
     const t = $("cvTvTip"), scr = $("cvTvScreen").getBoundingClientRect();
     t.innerHTML = (pin ? `<button class="x" type="button" data-close aria-label="Close">×</button>` : "") + html; t.hidden = false; pinned = !!pin;
     const x = e ? e.clientX - scr.left : scr.width / 2, y = e ? e.clientY - scr.top : scr.height / 3, w = t.offsetWidth, h = t.offsetHeight;

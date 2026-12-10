@@ -634,3 +634,12 @@ button.cvr:not(:disabled):hover{background:#fffbe9;transform:translate(-1px,-1px
 .cvtv .dregs .ctc{margin:0 auto}.cvtv .empty{display:block;width:11.5cqw;height:13cqh;margin:0 auto;border:.3cqh dashed #4a6a58;border-radius:.8cqh}
 @media(prefers-reduced-motion:reduce){.cvtv .ctz.on,.cvtv .cts.on{animation:none}}
 @keyframes cvtvhl{from{border-color:#f2c23a;outline-color:#f2c23a}to{border-color:rgba(242,194,58,.3);outline-color:rgba(242,194,58,.3)}}
+/* Coven Supper brew tricks: the extra card line, the lobby multi-toggle, simmering on seat chips */
+.seg.multi{display:inline-grid;grid-template-columns:repeat(3,auto);gap:3px;background:#000;margin-bottom:8px}
+.seg.multi button{padding:9px 11px;border-left:0}
+.cvc .tk{display:block;margin:auto 4px 4px;padding:3px 4px;border:1px dashed #0006;border-radius:3px;background:#efe4c8;font:600 10px/1.2 Archivo,sans-serif}
+.cvc .tk i{margin-right:2px}
+.cvr .tx .tk{display:block;margin-top:2px;font:600 11px/1.25 Archivo,sans-serif;color:#3d2f20}
+.cvw .sm{font:400 16px/1 VT323,monospace;display:inline-flex;gap:2px;align-items:center;opacity:.85}
+.cvw .sm i{font-size:10px}
+.cvtv .cauldron .ladled{position:absolute;right:-8%;top:-4%;transform:rotate(7deg)}

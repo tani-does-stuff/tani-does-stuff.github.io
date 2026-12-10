@@ -12,14 +12,14 @@
   /* dark text or light text on a colour (seat colours range from black to yellow) */
   const lum = h => { const n = parseInt(String(h).slice(1), 16), f = v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4) }; return .2126 * f(n >> 16 & 255) + .7152 * f(n >> 8 & 255) + .0722 * f(n & 255) };
   const inkOn = h => lum(h) > .18 ? "#1d140c" : "#fff6dc";
-  const icon = d => d.k === "salt" ? "cube" : d.k === "nettle" ? "mug-hot" : d.k === "granny" ? "book" : d.k === "crumpet" ? "skull" : ICON[d.co] || "wand-sparkles";
+  const icon = d => d.hexcard ? "ghost" : d.k === "salt" ? "cube" : d.k === "nettle" ? "mug-hot" : d.k === "granny" ? "book" : d.k === "crumpet" ? "skull" : ICON[d.co] || "wand-sparkles";
 
   /* ---------- host: the rules, the bots, and what each seat may see ---------- */
   function Host(players, opts, deliver) {
     opts = opts || {};
     const fams = Object.keys(COV.CHEFS).sort(() => Math.random() - .5);
     const s = COV.newGame(players.map((p, i) => ({ name: p.name, color: p.color, bot: !!p.bot, chef: opts.fam ? fams[i % fams.length] : null })),
-      { pilePer: opts.length === "short" ? 9 : 12 }, 1 + Math.floor(Math.random() * 1e9));
+      { pilePer: opts.length === "short" ? 9 : 12, mods: opts.mods || {} }, 1 + Math.floor(Math.random() * 1e9));
     const moods = players.map(() => MOODS[Math.floor(Math.random() * MOODS.length)]);
     let sent = 0, timer = 0, dead = false;
     const delay = () => opts.botDelay != null ? opts.botDelay : 650;
@@ -53,23 +53,28 @@
     const me = o.seat;
     const P = () => v.ps[me];
     const mine = () => v && !v.over && v.turn === me;
-    const name = i => i === -1 ? "the Hedge Witch" : i === me ? "you" : v.seats[i] ? v.seats[i].name : "someone";
-    const whose = i => i === -1 ? "Hedge Witch's" : i === me ? "Yours" : (v.seats[i] ? v.seats[i].name.replace(" (bot)", "") : "?") + "'s";
-    const colOf = i => i === -1 ? "#c9bfa9" : i == null ? "#e8dcc0" : v.seats[i] ? v.seats[i].color : "#888";
+    const name = i => i === -1 ? "the Hedge Witch" : i === -2 ? "the Hex" : i === me ? "you" : v.seats[i] ? v.seats[i].name : "someone";
+    const whose = i => i === -1 ? "Hedge Witch's" : i === -2 ? "Nobody's" : i === me ? "Yours" : (v.seats[i] ? v.seats[i].name.replace(" (bot)", "") : "?") + "'s";
+    const colOf = i => i === -1 ? "#c9bfa9" : i === -2 ? "#6f6a7a" : i == null ? "#e8dcc0" : v.seats[i] ? v.seats[i].color : "#888";
     const cap = t => t ? t[0].toUpperCase() + t.slice(1) : t;
     const plural = (n, w) => n + " " + w + (n === 1 ? "" : "s");
 
-    const elName = d => d.co ? COV.COURSE[d.co] : d.plain ? "Plain" : "Jinx";
+    const elName = d => d.hexcard ? "Hex" : d.co ? COV.COURSE[d.co] : d.plain ? "Plain" : "Jinx";
+    /* the brew tricks: a Ward (works from your Pocket), Bubbles (when it is drawn), a Hex (−1 renown at the end) */
+    const tricks = d => (d.wt ? `<span class="tk" title="Ward: keep it in your Pocket; it works by itself on a rival's turn">${FA("shield-halved")} Ward: ${esc(d.wt)}</span>` : "")
+      + (d.bt ? `<span class="tk" title="Bubbles: happens as soon as anyone draws it">${FA("bolt")} Bubbles: ${esc(d.bt)}</span>` : "")
+      + (d.hexcard ? `<span class="tk" title="Hex">${FA("ghost")} −1 renown if you still hold it at the end</span>` : "");
+    const trickTxt = d => [d.wt && "Ward: " + d.wt, d.bt && "Bubbles: " + d.bt, d.hexcard && "−1 renown if you still hold it at the end"].filter(Boolean).join(". ");
     const badges = d => (d.gen ? `<i class="fa-solid fa-heart gen" title="Generous: its brewer gets 2 praise" aria-hidden="true"></i>` : "") + (d.jinx ? `<i class="fa-solid fa-skull jx" title="Jinxed: bad for guests" aria-hidden="true"></i>` : "");
     /* a brew in your hand: its brewer's colour on top, and only the line that applies to you */
     function card(c, x = {}) {
       const d = D[c.k]; if (!d) return "";
       const own = c.o === me, band = colOf(c.o), line = own ? d.ct : d.gt;
       return `<button type="button" class="cvc ${x.sel ? "sel" : ""}" style="--band:${band};--bink:${inkOn(band)};--el:${ELC[d.co] || "#efe4c8"}" data-id="${esc(c.id)}" ${x.dis ? "disabled" : ""}
-        aria-label="${esc(d.n)}, ${esc(whose(c.o).toLowerCase())}. ${own ? "Brewer" : "Guest"}: ${esc(line)}" title="Brewer: ${esc(d.ct)}&#10;Guest: ${esc(d.gt)}">
+        aria-label="${esc(d.n)}, ${esc(whose(c.o).toLowerCase())}. ${own ? "Brewer" : "Guest"}: ${esc(line)}${d.wt || d.bt || d.hexcard ? ". " + esc(trickTxt(d)) : ""}" title="Brewer: ${esc(d.ct)}&#10;Guest: ${esc(d.gt)}${d.wt || d.bt ? "&#10;" + esc(trickTxt(d)) : ""}">
         <span class="nm">${esc(d.n)}</span>
         <span class="art">${FA(icon(d))}<span>${elName(d)}</span>${badges(d)}</span>
-        <span class="ln"><em>${own ? "Yours" : whose(c.o)}</em>${esc(line)}</span>
+        <span class="ln"><em>${own ? "Yours" : whose(c.o)}</em>${esc(d.hexcard ? "Does nothing." : line)}</span>${tricks(d)}
         ${x.stamp ? `<span class="stamp">${x.stamp}</span>` : ""}
       </button>`;
     }
@@ -77,9 +82,9 @@
     function row(c, x = {}) {
       const d = D[c.k]; if (!d) return "";
       return `<button type="button" class="cvr ${x.sel ? "sel" : ""}" style="--el:${ELC[d.co] || "#efe4c8"}" data-id="${esc(c.id)}" ${x.dis ? "disabled" : ""}
-        aria-label="${esc(d.n)}, ${elName(d)}${x.price === false ? "" : ", costs " + d.cost + " silver"}. When you drink it: ${esc(d.ct)}. When a rival drinks it: ${esc(d.gt)}">
+        aria-label="${esc(d.n)}, ${elName(d)}${x.price === false ? "" : ", costs " + d.cost + " silver"}. When you drink it: ${esc(d.ct)}. When a rival drinks it: ${esc(d.gt)}${d.wt || d.bt ? ". " + esc(trickTxt(d)) : ""}">
         <span class="ic">${FA(icon(d))}</span>
-        <span class="tx"><b>${esc(d.n)}</b> ${badges(d)}<small><span class="you">You: ${esc(d.ct)}</span> · Others: ${esc(d.gt)}</small></span>
+        <span class="tx"><b>${esc(d.n)}</b> ${badges(d)}<small><span class="you">You: ${esc(d.ct)}</span> · Others: ${esc(d.gt)}</small>${tricks(d)}</span>
         ${x.price === false ? "" : `<span class="cost" title="Silver">${d.cost}</span>`}
       </button>`;
     }
@@ -93,6 +98,11 @@
       if (t === "bin" && D[b]) return `${cap(name(a))} banished ${c === me ? "your" : c === a ? "their own" : whose(c)} ${D[b].n}.`;
       if (t === "steal" && D[b]) return `${cap(name(a))} copied the spell: ${D[b].n} is now ${a === me ? "yours" : "theirs"}.`;
       if (t === "req") { const r = COV.req(b); return r ? `${FA("scroll")} ${cap(name(a))} met an ask: ${esc(r.n)} (+${c}).` : "" }
+      if (t === "ladle" && D[b]) return `${FA("spoon")} ${cap(name(a))} ladled ${c === a ? (a === me ? "your" : "their") : whose(c)} ${D[b].n} onto the Cauldron for ${name(d)}.`;
+      if (t === "hex") return `${FA("ghost")} ${cap(name(a))} hexed ${name(b)}.`;
+      if (t === "ward" && D[b]) return `${FA("shield-halved")} ${cap(name(a))} ${a === me ? "reveal" : "reveals"} ${D[b].n}: ${esc(D[b].wt)}.`;
+      if (t === "bubble" && D[b]) return `${FA("bolt")} ${D[b].n} bubbled up for ${name(a)}: ${esc(D[b].bt)}.`;
+      if (t === "later" && D[b]) return `${FA("clock")} ${cap(name(a))}'s ${D[b].n} finished simmering.`;
       if (t === "shuffle") return "The Dregs were stirred back into the Cauldron.";
       if (t === "over") return "The supper is over.";
       return "";
@@ -124,8 +134,9 @@
       /* the witches: one chip each */
       setHTML($("cvSeats"), v.seats.map((x, i) => {
         const p = v.ps[i], fam = x.chef && COV.CHEFS[x.chef];
-        const tip = `${plural(p.owned, "brew")} in play, ${plural(p.menus, "full circle")}${fam ? `. Familiar: ${fam.n}: ${fam.d}` : ""}`;
-        return `<div class="cvw ${v.turn === i && !v.over ? "now" : ""}" style="--sc:${x.color}" title="${esc(tip)}"><i class="sw"></i><b>${esc(i === me ? "You" : x.name.replace(" (bot)", ""))}</b>${x.bot ? `<small>bot</small>` : ""}<span class="rn" aria-label="renown">${p.fl}</span></div>`;
+        const sim = (p.simmer || []).length;
+        const tip = `${plural(p.owned, "brew")} in play, ${plural(p.menus, "full circle")}${sim ? `, ${sim} simmering` : ""}${fam ? `. Familiar: ${fam.n}: ${fam.d}` : ""}`;
+        return `<div class="cvw ${v.turn === i && !v.over ? "now" : ""}" style="--sc:${x.color}" title="${esc(tip)}"><i class="sw"></i><b>${esc(i === me ? "You" : x.name.replace(" (bot)", ""))}</b>${x.bot ? `<small>bot</small>` : ""}${sim ? `<span class="sm" title="${sim} simmering">${FA("clock")}${sim}</span>` : ""}<span class="rn" aria-label="renown">${p.fl}</span></div>`;
       }).join("") + (v.neighbour ? `<div class="cvw" style="--sc:#c9bfa9" title="Buys the cheapest herb each round"><i class="sw"></i><b>Hedge Witch</b></div>` : ""));
       /* a brew asks for a choice */
       if (pd) {
@@ -150,7 +161,8 @@
       /* your hand */
       const hand = Array.isArray(me_.hand) ? me_.hand : [];
       const pocket = me_.fridge && me_.fridge.length ? me_.fridge.map(c => D[c.k].n).join(", ") : "", fam = v.seats[me].chef && COV.CHEFS[v.seats[me].chef];
-      setHTML($("cvHandN"), esc([pocket && "Pocket: " + pocket, fam && "Familiar: " + fam.n].filter(Boolean).join(" · ")));
+      const simm = (me_.simmer || []).map(x => D[x.c.k].n).join(", ");
+      setHTML($("cvHandN"), esc([pocket && "Pocket: " + pocket, simm && "Simmering: " + simm, v.ladled && D[v.ladled.k] && "Ladled on the Cauldron: " + D[v.ladled.k].n, fam && "Familiar: " + fam.n].filter(Boolean).join(" · ")));
       if ($("cvHandN")) $("cvHandN").title = fam ? fam.d : "";
       setHTML($("cvHand"), hand.length ? hand.map(c => {
         const h = hold && hold[c.id];
@@ -215,7 +227,10 @@
       receive(nv, fresh) {
         const turnWas = v && v.turn;
         v = nv;
-        for (const l of fresh || []) { const t = logText(l); if (t) lines.push(t); if (l[0] === "comp" && l[1] === me) moment(`${FA("heart")} <b>${esc(cap(name(l[2])))} drank your ${esc(D[l[3]] ? D[l[3]].n : "brew")}</b><small>+${l[4]} renown</small>`) }
+        for (const l of fresh || []) { const t = logText(l); if (t) lines.push(t); if (l[0] === "comp" && l[1] === me) moment(`${FA("heart")} <b>${esc(cap(name(l[2])))} drank your ${esc(D[l[3]] ? D[l[3]].n : "brew")}</b><small>+${l[4]} renown</small>`);
+          if (l[0] === "hex" && l[2] === me) moment(`${FA("ghost")} <b>${esc(cap(name(l[1])))} hexed you</b><small>A Hex joins your next hand: −1 renown at the end unless you banish it</small>`);
+          if (l[0] === "ward" && l[1] === me && D[l[2]]) moment(`${FA("shield-halved")} <b>Your ${esc(D[l[2]].n)} worked</b><small>${esc(D[l[2]].wt)}</small>`);
+          if (l[0] === "ladle" && l[4] === me && D[l[2]]) moment(`${FA("spoon")} <b>${esc(cap(name(l[1])))} ladled ${esc(D[l[2]].n)} for you</b><small>It is on top of the Cauldron</small>`) }
         if (lines.length > 200) lines = lines.slice(-200);
         if (turnWas !== v.turn) hold = null;
         if (!v.pending) picks = [];

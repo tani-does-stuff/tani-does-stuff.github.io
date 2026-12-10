@@ -31,6 +31,8 @@
     if (mood === "mean" && d.vg < 0) per += (1 - p) * -d.vg;
     if (mood === "tidy" && (k === "scour" || k === "moss" || k === "mint")) per += .6;
     if (mood === "tidy" && d.cost <= 2) per -= .4;
+    if (d.ward) per += .3;                                     /* a Ward is worth keeping in the Pocket */
+    if (d.mod === "hex" && mood === "mean") per += .3;
     let v = plays * per;
     if (d.co && !d.nomenu && courseNeed(s, seat)(d.co)) v += 1.2;
     return v;
@@ -43,7 +45,13 @@
     let ids = [];
     if (pd.kind === "bin") {
       const bad = c => c.o !== seat ? (mood === "tidy" ? 1 : 0) + -line(c, seat) + (c.k === "salt" ? .5 : 0) : -D[c.k].vc + (c.k === "salt" ? .6 : 0);
-      ids = by(bad).filter(c => bad(c) > -.2).slice(0, pd.max).map(c => c.id);
+      const bad2 = c => bad(c) + (c.k === "hex" ? 3 : 0);
+      ids = by(bad2).filter(c => bad2(c) > -.2).slice(0, pd.max).map(c => c.id);
+    } else if (pd.kind === "ladle") {
+      /* put something bad (or, if generous, their own brew) on top of the Cauldron for the next witch */
+      const next = (seat + 1) % s.n, sc = c => (c.k === "hex" ? 3 : 0) + (D[c.k].jinx && c.o !== next ? 2.5 + (mood === "mean" ? 1 : 0) : 0)
+        + (mood === "generous" && c.o === next ? 1.5 : 0) - Math.max(0, line(c, seat)) * .8;
+      const best = by(sc)[0]; if (best && sc(best) > .3) ids = [best.id];
     } else if (pd.kind === "take") ids = [by(c => line(c, seat))[0].id];
     else if (pd.kind === "pass") {
       const left = (seat + 1) % s.n;
@@ -61,7 +69,8 @@
     /* the Black Cat familiar: swap a rival's Pinch of Salt for a new brew */
     if (s.seats[seat].chef === "cat" && !P.t.picky) { const c = P.hand.find(c => c.k === "salt" && c.o !== seat); if (c) return { k: "picky", id: c.id } }
     /* eat: skip dishes that hurt, keep a Leftover Pie for next turn */
-    const eatable = P.hand.filter(c => line(c, seat) >= 0 && !(c.k === "pasty" && c.o === seat && !P.ff.includes(c.id)));
+    const wardKeep = P.hand.filter(c => D[c.k].ward && !P.ff.includes(c.id)).sort((a, b) => D[b.k].vc - D[a.k].vc)[0];   /* save one Ward for the Pocket */
+    const eatable = P.hand.filter(c => line(c, seat) >= 0 && c !== wardKeep && !(c.k === "pasty" && c.o === seat && !P.ff.includes(c.id)));
     if (eatable.length) {
       const prio = c => {
         if (c.k === "hat") return P.hand.some(h => h.o !== seat && D[h.k].vc - D[h.k].vg > .8) ? 0.5 : 2;
@@ -88,7 +97,8 @@
     const nasty = rest.filter(c => c.o !== left && D[c.k].vg < 0);
     if (mood !== "generous" && nasty.length) pass = nasty[0].id;
     else if (mood === "generous") { const g = rest.find(c => c.o === left); if (g) pass = g.id }
-    if (!pass) {
+    if (!pass && wardKeep && rest.includes(wardKeep)) keep = [wardKeep.id];
+    else if (!pass) {
       const ks = rest.filter(c => c.o === seat).sort((a, b) => D[b.k].vc - D[a.k].vc);
       if (ks.length) keep = ks.slice(0, P.t.keep).map(c => c.id);
     } else if (P.t.keep > 1) keep = rest.filter(c => c.o === seat && c.id !== pass).slice(0, P.t.keep - 1).map(c => c.id);
