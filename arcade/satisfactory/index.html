@@ -51,7 +51,7 @@ input,select{width:100%;background:#fffaf0;border:2px solid var(--ink);padding:9
 input:focus,select:focus{outline:3px solid var(--mus)}
 .row{display:grid;grid-template-columns:minmax(0,1fr) 96px auto;gap:8px;align-items:end}
 .tgt{list-style:none;margin:10px 0 0;padding:0}
-.tgt li{display:grid;grid-template-columns:minmax(0,1fr) 84px 40px;gap:8px;align-items:center;padding:6px 0;border-bottom:2px dotted #c7b58c}
+.tgt li{display:grid;grid-template-columns:minmax(0,1fr) 84px 50px 40px;gap:8px;align-items:center;padding:6px 0;border-bottom:2px dotted #c7b58c}
 .tgt li span{font-weight:600}
 .tgt input{padding:6px 8px}
 .empty{color:#6d5a40;font-style:italic;margin:8px 0 0}
@@ -162,7 +162,10 @@ td select:focus{outline:3px solid var(--mus)}
 .deck .lnk,.pop .lnk{color:var(--red);font-size:13px;font-weight:600}
 .tgt li.mx b{font:400 20px/1 VT323,monospace;background:var(--ink);color:var(--mus);padding:4px 6px;text-align:center}
 .tgt li.mx b small{display:block;font:600 10px Archivo,sans-serif;letter-spacing:.06em}
-.maxrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px}
+.mxb{height:40px;border:2px solid var(--ink);background:none;color:var(--ink);font:400 12px "Archivo Black",sans-serif;cursor:pointer;padding:0}
+.mxb[aria-pressed=true]{background:var(--ink);color:var(--mus)}
+.mxb:hover{background:var(--red);color:#fff}
+.mxb:focus-visible{outline:3px solid var(--blu,#2a4fa8);outline-offset:2px}
 .bookrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
 dialog.pop{border:4px solid var(--ink);background:var(--board);color:var(--ink);padding:0;box-shadow:6px 6px 0 #000;width:min(680px,calc(100vw - 16px));max-height:calc(100svh - 24px)}
 dialog.pop[open]{display:flex;flex-direction:column}
@@ -213,10 +216,9 @@ footer{font-size:13px;color:#cfc7ad;padding:0 max(3vw,16px) 24px;max-width:1680p
           <button class="btn round" type="submit" aria-label="Add target">+</button>
         </form>
         <datalist id="items"></datalist>
-        <div class="maxrow"><button class="btn sm" type="button" id="maxBtn">Max: make as much as I can</button></div>
         <p class="out" id="addOut" role="status"></p>
         <ul class="tgt" id="targets"></ul>
-        <p class="note" id="limNote" hidden></p>
+        <p class="note" id="tgtNote" hidden>Press <b>MAX</b> on a target to make as much of it as your resource limits allow.</p>
       </section>
       <section>
         <div class="hd"><h2>2 · What do you already have?</h2></div>
@@ -233,6 +235,7 @@ footer{font-size:13px;color:#cfc7ad;padding:0 max(3vw,16px) 24px;max-width:1680p
         </div>
         <p class="out" id="supOut" role="status"></p>
         <ul class="sup" id="supplies"></ul>
+        <div class="bookrow" style="margin-top:14px"><button class="btn sm" type="button" id="limBtn">Resource limits</button><span class="note" id="limSum" style="margin:0"></span></div>
       </section>
       <section>
         <div class="hd"><h2>3 · Recipes</h2></div>
@@ -275,9 +278,8 @@ footer{font-size:13px;color:#cfc7ad;padding:0 max(3vw,16px) 24px;max-width:1680p
   <div class="ft"><span class="note" id="bookCount" style="margin:0 auto 0 0"></span><button class="btn sm" type="button" data-close>Done</button></div>
 </dialog>
 <dialog class="pop" id="maxDlg" aria-labelledby="maxTtl">
-  <div class="ttl"><h2 id="maxTtl">Make as much as possible</h2><button class="x" type="button" data-close aria-label="Close">×</button></div>
+  <div class="ttl"><h2 id="maxTtl">Resource limits</h2><button class="x" type="button" data-close aria-label="Close">×</button></div>
   <div class="in">
-    <label for="maxItem">Make the most of</label><input id="maxItem" list="items" placeholder="e.g. Plastic" autocomplete="off">
     <h3>What you have</h3>
     <p class="note" style="margin-top:0">Per minute. A raw resource you list is capped at that amount. Anything else you list is brought in, up to that amount.</p>
     <form id="limAdd" class="row" autocomplete="off" style="margin-top:8px">
@@ -291,7 +293,7 @@ footer{font-size:13px;color:#cfc7ad;padding:0 max(3vw,16px) 24px;max-width:1680p
     <p class="note" style="margin-top:0">Tap one you can't get to turn it off. Ones you didn't list above are unlimited.</p>
     <div class="rb" id="rawList"></div>
   </div>
-  <div class="ft"><p class="out" id="maxOut" role="status"></p><button class="btn sm ghost" type="button" data-close>Cancel</button><button class="btn sm" type="button" id="maxGo">Make the most</button></div>
+  <div class="ft"><p class="out" id="maxOut" role="status"></p><button class="btn sm ghost" type="button" data-close>Cancel</button><button class="btn sm" type="button" id="maxGo">Save limits</button></div>
 </dialog>
 <dialog class="pop" id="newDlg" aria-labelledby="newTtl">
   <div class="ttl"><h2 id="newTtl">New plan</h2><button class="x" type="button" data-close aria-label="Close">×</button></div>
@@ -499,14 +501,13 @@ function saveDraft(){S.draft=pack(plan,Object.keys(plan.bundle||{}).length>0);st
 function render(){
  const sc=$("screen");
  const R=plan.targets.length?solve():null;
- $("targets").innerHTML=plan.targets.length?plan.targets.map(([it,q,mx],k)=>mx?`<li class="mx"><span>${esc(D.items[it].n)}</span>
-  <b><small>MAX</small>${R&&R.status==="ok"&&R.z!=null?fmt(R.z*q)+"/min":"–"}</b>
-  <button class="x" data-del="${k}" aria-label="Remove ${esc(D.items[it].n)}">×</button></li>`:`<li><span>${esc(D.items[it].n)}</span>
-  <input type="number" min="0.01" step="any" value="${q}" data-k="${k}" aria-label="${esc(D.items[it].n)} per minute">
-  <button class="x" data-del="${k}" aria-label="Remove ${esc(D.items[it].n)}">×</button></li>`).join(""):`<li class="empty" style="display:block;border:0">No targets yet. Add an item above.</li>`;
+ $("targets").innerHTML=plan.targets.length?plan.targets.map(([it,q,mx],k)=>{const nm=esc(D.items[it].n);return `<li${mx?` class="mx"`:""}><span>${nm}</span>
+  ${mx?`<b><small>MOST</small>${R&&R.status==="ok"&&R.z!=null?fmt(R.z)+"/min":"–"}</b>`:`<input type="number" min="0.01" step="any" value="${q}" data-k="${k}" aria-label="${nm} per minute">`}
+  <button class="mxb" type="button" data-max="${k}" aria-pressed="${!!mx}" aria-label="Make as much ${nm} as possible">MAX</button>
+  <button class="x" data-del="${k}" aria-label="Remove ${nm}">×</button></li>`}).join(""):`<li class="empty" style="display:block;border:0">No targets yet. Add an item above.</li>`;
+ $("tgtNote").hidden=!plan.targets.length||plan.targets.some(t=>t[2]);
  const lims=Object.entries(plan.lim||{}),offs=plan.noraw||[];
- $("limNote").hidden=!lims.length&&!offs.length;
- $("limNote").innerHTML=`${lims.length?`<b>You have:</b> ${lims.map(([i,q])=>`${esc(D.items[i].n)} ${fmt(q)}/min`).join(", ")}. `:""}${offs.length?`<b>Off:</b> ${offs.map(i=>esc(D.items[i].n)).join(", ")}. `:""}<button class="lnk" type="button" id="limEdit">Edit</button>`;
+ $("limSum").innerHTML=!lims.length&&!offs.length?"Every raw resource unlimited.":`${lims.length?`Have ${lims.map(([i,q])=>`${fmt(q)} ${esc(D.items[i].n)}`).join(", ")}. `:""}${offs.length?`Off: ${offs.map(i=>esc(D.items[i].n)).join(", ")}.`:""}`;
  document.querySelectorAll("[data-mode]").forEach(b=>b.setAttribute("aria-pressed",(b.dataset.mode==="auto")===!!plan.auto));
  document.querySelectorAll("[data-prio]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.prio===(plan.prio||"res")));
  $("aimBox").hidden=!plan.auto;
@@ -529,9 +530,9 @@ function render(){
   <button class="btn sm" data-load="${p.id}">Load</button><button class="x" data-rm="${p.id}" aria-label="Delete ${esc(p.name||"plan")}">×</button></li>`).join(""):`<li class="empty" style="display:block;border:0">No saved plans yet.</li>`;
  if(!plan.targets.length){sc.innerHTML=`<div class="idle"><b>INSERT TARGET</b><p>Pick an item and a rate per minute. The screen shows every machine, the power draw and the raw resources you need.</p></div>`;return}
  if(R.status!=="ok"){sc.innerHTML=`<div class="idle"><b>${R.status==="unbounded"?"NO LIMIT":"CAN'T BE DONE"}</b><p>${R.status==="unbounded"
-  ?`${esc(R.maxItems.map(i=>D.items[i].n).join(" and "))} can be made without end from what's turned on. Press <b>Max</b>, then list what you have or turn raw resources off.`
+  ?`${esc(R.maxItems.map(i=>D.items[i].n).join(" and "))} can be made without end from what's turned on. Open <b>Resource limits</b> (under What do you already have?) and list what you have, or turn raw resources off.`
   :"These targets can't be met with the limits you set. Raise a limit, or turn a raw resource back on."}</p></div>`;return}
- if(R.z!=null&&R.z<1e-6){sc.innerHTML=`<div class="idle"><b>NOTHING TO MAKE</b><p>With these inputs none of ${esc(R.rows.length?"it":plan.targets.filter(t=>t[2]).map(t=>D.items[t[0]].n).join(" or "))} can be made. Check the recipe book, or what you have and the raw resources under <b>Max</b>.</p></div>`;return}
+ if(R.z!=null&&R.z<1e-6){sc.innerHTML=`<div class="idle"><b>NOTHING TO MAKE</b><p>With these inputs none of ${esc(R.rows.length?"it":plan.targets.filter(t=>t[2]).map(t=>D.items[t[0]].n).join(" or "))} can be made. Check the recipe book, or your <b>Resource limits</b>.</p></div>`;return}
  const ins=Object.entries(R.inputs).sort((a,b)=>b[1]-a[1]),sur=Object.entries(R.surplus).filter(([,v])=>v>1e-6);
  sc.innerHTML=`<h2>Readout</h2><div class="stats">
   <div class="stat"><b>${R.mach}</b><span>machines</span></div>
@@ -571,7 +572,9 @@ $("add").addEventListener("submit",e=>{e.preventDefault();
  const ex=plan.targets.find(t=>t[0]===id);if(!ex)plan.targets.push([id,q]);else if(ex[2]){ex.length=2;ex[1]=q}else ex[1]+=q;
  $("item").value="";touch();$("item").focus()});
 $("targets").addEventListener("change",e=>{const k=e.target.dataset.k;if(k==null)return;const q=+e.target.value;if(q>0){plan.targets[k][1]=q;setTimeout(touch)}});
-$("targets").addEventListener("click",e=>{const k=e.target.dataset.del;if(k==null)return;plan.targets.splice(+k,1);touch()});
+$("targets").addEventListener("click",e=>{const m=e.target.closest("[data-max]");
+ if(m){const t=plan.targets[+m.dataset.max];if(t[2])t.length=2;else t[2]=1;touch();const b=$("targets").querySelector(`[data-max="${m.dataset.max}"]`);if(b)b.focus();return}
+ const k=e.target.dataset.del;if(k==null)return;plan.targets.splice(+k,1);touch()});
 $("screen").addEventListener("change",e=>{const it=e.target.dataset.item;if(!it)return;if(e.target.value)plan.choice[it]=e.target.value;else delete plan.choice[it];touch()});
 $("screen").addEventListener("click",e=>{const it=e.target.dataset.make;if(!it)return;const r=defaultRecipe(it);if(r){plan.choice[it]=r.id;touch()}});
 $("screen").addEventListener("click",e=>{
@@ -699,7 +702,7 @@ $("bookDlg").addEventListener("click",e=>{const t=e.target.closest("[data-tab]")
  if(t){tab=t.dataset.tab;book();return}
  if(r){const x=D.recipes.find(z=>z.id===r.dataset.rid);setBook(x,!inBook(x,plan));r.setAttribute("aria-pressed",inBook(x,plan));book();touch();return}
  if(a){for(const b of $("bookList").querySelectorAll("[data-rid]"))setBook(D.recipes.find(z=>z.id===b.dataset.rid),a.dataset.all==="1");book();touch()}});
-/* ---------- max: make as much as the inputs allow ---------- */
+/* ---------- resource limits (per plan): what you have, and raw resources turned off ---------- */
 let MX=null;
 function maxDraw(){
  const L=Object.entries(MX.lim);
@@ -708,13 +711,9 @@ function maxDraw(){
  $("limSup").innerHTML=SI.length?`Also counted, from <b>What do you already have?</b>: ${SI.map(([x,i])=>`${fmt(i.usable)}/min ${esc(D.items[x.item].n)}`).join(", ")}.`:"";
  $("rawList").innerHTML=D.raw.slice().sort((a,b)=>D.items[a].n.localeCompare(D.items[b].n)).map(i=>{const off=MX.off.has(i);
   return `<button type="button" data-raw="${i}" aria-pressed="${!off}">${esc(D.items[i].n)}<small>${off?"Off":MX.lim[i]!=null?`Up to ${fmt(MX.lim[i])}/min`:"Unlimited"}</small></button>`}).join("")}
-function openMax(withItem){MX={lim:{...(plan.lim||{})},off:new Set(plan.noraw||[])};
- const it=NAME2ID[$("item").value.trim().toLowerCase()];$("maxItem").value=withItem&&it?D.items[it].n:withItem?(plan.targets.find(t=>t[2])?D.items[plan.targets.find(t=>t[2])[0]].n:""):"";
- $("maxGo").textContent=withItem?"Make the most":"Save";$("maxItem").closest("dialog").querySelector("label[for=maxItem]").hidden=$("maxItem").hidden=!withItem;
- $("maxTtl").textContent=withItem?"Make as much as possible":"What you have";
- $("maxOut").textContent="";maxDraw();$("maxDlg").showModal();(withItem?$("maxItem"):$("limItem")).focus()}
-$("maxBtn").onclick=()=>openMax(true);
-$("limNote").addEventListener("click",e=>{if(e.target.id==="limEdit")openMax(false)});
+function openLimits(){MX={lim:{...(plan.lim||{})},off:new Set(plan.noraw||[])};
+ $("maxOut").textContent="";maxDraw();$("maxDlg").showModal();$("limItem").focus()}
+$("limBtn").onclick=openLimits;
 $("limAdd").addEventListener("submit",e=>{e.preventDefault();const id=NAME2ID[$("limItem").value.trim().toLowerCase()],q=+$("limRate").value;
  if(!id){say($("maxOut"),"Pick an item from the list.",0);return}if(!(q>=0)){say($("maxOut"),"Enter 0 or more.",0);return}
  MX.lim[id]=q;MX.off.delete(id);$("limItem").value="";maxDraw();$("limItem").focus()});
@@ -723,9 +722,9 @@ $("maxDlg").addEventListener("click",e=>{const d=e.target.closest("[data-ldel]")
  if(d){delete MX.lim[d.dataset.ldel];maxDraw()}
  if(r){const i=r.dataset.raw;MX.off.has(i)?MX.off.delete(i):(MX.off.add(i),delete MX.lim[i]);maxDraw();$("rawList").querySelector(`[data-raw="${i}"]`).focus()}});
 $("maxGo").onclick=()=>{
- if(!$("maxItem").hidden){const id=NAME2ID[$("maxItem").value.trim().toLowerCase()];
-  if(!id){say($("maxOut"),"Pick what to make from the list.",0);$("maxItem").focus();return}
-  plan.targets=plan.targets.filter(t=>t[0]!==id);plan.targets.push([id,1,1]);$("item").value=""}
+ /* an item typed in but not added yet still counts */
+ const id=NAME2ID[$("limItem").value.trim().toLowerCase()],q=+$("limRate").value;
+ if($("limItem").value.trim()){if(!id||!(q>=0)){say($("maxOut"),"Pick an item from the list, or clear the box.",0);$("limItem").focus();return}MX.lim[id]=q;MX.off.delete(id);$("limItem").value=""}
  plan.lim=MX.lim;plan.noraw=[...MX.off];$("maxDlg").close();touch()};
 
 /* another tab saved or deleted a plan: take its list, keep the plan you're editing */

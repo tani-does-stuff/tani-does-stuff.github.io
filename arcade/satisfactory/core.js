@@ -121,9 +121,11 @@ function solveSimple(p=plan,seen=new Set()){
    after a run of degenerate pivots so it can't cycle. Returns {status:"ok"|"infeasible"|"unbounded",x,value}. */
 function simplex(nv,cons,cost){
  const m=cons.length,E=1e-9,PE=1e-7;let ns=0,na=0;
- const rows=cons.map((c,k)=>{let sg=c.b<0?-1:1,op=c.op;if(sg<0)op=op==="<="?">=":op===">="?"<=":"=";
-  /* a tiny nudge on every right-hand side stops degenerate pivots from cycling */
-  const r={a:c.a.map(([j,v])=>[j,v*sg]),b:c.b*sg+(c.b*sg+1)*1e-7*(1+((k*7919)%97)/97),b0:c.b*sg,op};if(op!=="=")r.s=nv+ns++;return r});
+ /* a tiny nudge on every right-hand side stops degenerate pivots from cycling. It always loosens the row
+    ("=" rows here are item balances with a free leftover column, so a lower right-hand side stays feasible) */
+ const rows=cons.map((c,k)=>{const d=(Math.abs(c.b)+1)*1e-7*(1+((k*7919)%97)/97),bp=c.op==="<="?c.b+d:c.b-d;
+  const sg=bp<0?-1:1;let op=c.op;if(sg<0)op=op==="<="?">=":op===">="?"<=":"=";
+  const r={a:c.a.map(([j,v])=>[j,v*sg]),b:bp*sg,b0:c.b*sg,op};if(op!=="=")r.s=nv+ns++;return r});
  for(const r of rows)if(r.op!=="<=")r.art=na++;
  const nc=nv+ns+na,W=nc+2,RHS=nc,ORG=nc+1,T=rows.map(()=>new Float64Array(W)),B=new Int32Array(m);
  rows.forEach((r,i)=>{const t=T[i];for(const[j,v]of r.a)t[j]+=v;t[RHS]=r.b;t[ORG]=r.b0;
@@ -196,12 +198,12 @@ function optimise(p=plan,seen=new Set()){
   else if(!RAW.has(i)&&(choice[i]==="import"||lim[i]!=null))c.imp=col("imp",{i});
   if(supQ[i])c.sup=col("sup",{i});
   c.left=col("left",{i});
-  if(!maxT.length)c.miss=col("miss",{i})}
+  c.miss=col("miss",{i})}
  const cons=[];
  for(const i of I){const a=[],c=ix[i];
   for(const r of recs){let v=0;for(const[j,n]of r.p)if(j===i)v+=perMin(r,n);for(const[j,n]of r.i)if(j===i)v-=perMin(r,n);if(v)a.push([xr.get(r),v])}
   for(const k of["raw","imp","sup","miss"])if(c[k]!=null)a.push([c[k],1]);a.push([c.left,-1]);
-  for(const t of maxT)if(t[0]===i)a.push([z,-(t[1]||1)]);
+  for(const t of maxT)if(t[0]===i)a.push([z,-1]);
   cons.push({a,op:"=",b:fixed[i]||0});
   const cap=lim[i];if(cap!=null){const k=c.raw!=null?c.raw:c.imp;if(k!=null)cons.push({a:[[k,1]],op:"<=",b:cap})}
   if(c.sup!=null){cons.push({a:[[c.sup,1]],op:"<=",b:supQ[i]});
@@ -210,9 +212,14 @@ function optimise(p=plan,seen=new Set()){
  const nv=V.length,costs=(res,pow,M)=>V.map(v=>v.type==="raw"?res*rawWeight(v.i):v.type==="r"?pow*recipePower(v.r)+1e-6:v.type==="miss"?(RAW.has(v.i)?M/1e3:M):0);
  const out={rows:[],inputs:{},surplus:{},power:0,mach:0,loops:false,sup,edges:[],auto:!!p.auto,prio:p.prio||"res",miss:{},status:"ok"};
  let base=cons;
- if(maxT.length){const c=new Array(nv).fill(0);c[z]=-1;const s=simplex(nv,cons,c);
+ if(maxT.length){
+  /* first keep anything missing as small as it can be (only fixed targets can need it), then push the max up */
+  const mc=V.map(v=>v.type==="miss"?(RAW.has(v.i)?1e-3:1):0),s0=simplex(nv,cons,mc);
+  const mm=s0.status==="ok"?s0.value:0,mrow=V.map((v,j)=>[j,mc[j]]).filter(([,w])=>w);
+  base=[...cons,{a:mrow,op:"<=",b:mm*(1+1e-6)+1e-9}];
+  const c=new Array(nv).fill(0);c[z]=-1;const s=simplex(nv,base,c);
   if(s.status!=="ok"){out.status=s.status;out.maxItems=maxT.map(t=>t[0]);return out}
-  out.z=s.x[z];base=[...cons,{a:[[z,1]],op:">=",b:s.x[z]*(1-1e-7)}]}
+  out.z=s.x[z];base=[...base,{a:[[z,1]],op:">=",b:s.x[z]*(1-1e-7)}]}
  const go=c=>simplex(nv,base,c);let s;
  const prio=p.prio||"res";
  if(prio==="res")s=go(costs(1,1e-5,1e4));
@@ -231,7 +238,7 @@ function optimise(p=plan,seen=new Set()){
  for(const i of I){const c=ix[i],g=k=>c[k]!=null?x[c[k]]:0;
   const inq=g("raw")+g("imp")+g("miss");if(inq>E){out.inputs[i]=inq;if(g("miss")>E)out.miss[i]=g("miss")}
   let sq=g("sup");
-  const tq=(fixed[i]||0)+maxT.filter(t=>t[0]===i).reduce((a,t)=>a+(t[1]||1)*(out.z||0),0);if(tq>E)add(snk,i,{k:"out:"+i,q:tq,t:1});
+  const tq=(fixed[i]||0)+maxT.filter(t=>t[0]===i).length*(out.z||0);if(tq>E)add(snk,i,{k:"out:"+i,q:tq,t:1});
   if(g("left")>E){out.surplus[i]=g("left");add(snk,i,{k:"left:"+i,q:g("left"),t:1})}
   /* supplies first, into machines only */
   for(const y of sup){if(y.item!==i||sq<E)continue;let u=Math.min(sq,y.usable);sq-=u;y.used=u;
