@@ -71,6 +71,34 @@ first coal plant + steel line + a few constructors/assemblers actually cost to b
    game stores; it never leaves this session.
 3. After the first build: load the jump-started save in the game and tell me what's missing.
 
+### As built (2026-12-11)
+Node map page, step 4. Code: `arcade/satisfactory/src/jumpstart.js`, run by `save-worker.js` (same rewrite path as
+waypoints: parse → edit → write → read back before offering the file).
+
+Learnt from the owner's two saves (a fresh 1.1+ save, version 60, and a late 1.0 save, version 52):
+- **Milestones:** `SchematicManager.mPurchasedSchematics` gets `Schematics/Progression/Schematic_1-1 … 3-4`
+  (1-1/2/3, 2-1/2/3/5, 3-1/2/3/4). Logistics Mk.2 (Tier 2) has no schematic in the 1.0 save, so its class name is
+  unknown; its recipes are added, and the milestone stays in the HUB.
+- **Recipes:** `RecipeManager.mAvailableRecipes` gets the 100 recipes those milestones unlock (from the wiki's game
+  data, full paths from the late save). 27 newer recipes (steel wall set, vehicle paths, pipe T-junction) aren't in
+  the 1.0 save and are left out. If the game re-applies milestone unlocks on load, they come back by themselves.
+- **Phase:** `GamePhaseManager` current `GP_Project_Assembly_Phase_1`, target `…_Phase_2` (phase 1 done; Tier 3 needs
+  it). The late save (at Tier 8) has current 3 / target 4, which fits "current = phases done".
+- **One-off rewards** (stored, not recomputed): `unlockSubsystem.mNumTotalInventorySlots` +12 (Field Research,
+  Obstacle Clearing, Vehicular Transport, Enhanced Asset Security), `mNumTotalArmEquipmentSlots` +1, and every
+  player's inventory/arm slot component grows by the same (`mAdjustedSizeDiff` + empty stacks). `mIsMapUnlocked` and
+  `mIsCustomizerUnlocked` set.
+- **Containers:** `Build_StorageContainerMk1` actors (parent: BuildableSubsystem) with `StorageInventory` and
+  `powerInfo` components, shaped like the save's own player inventory. Rows of 5, 12 m apart, from 15 m in front of
+  the player, facing their heading, at their feet.
+- **Parser quirk:** in v60 saves a BoolProperty's value is the tag's flag 0x10; parser 4.1.2 reads it as false but
+  writes the flags back, so new true bools are written with `flags: 16`.
+- Kit: Standard = 5 full containers (table above was the draft; real numbers in `KIT`), Light ×0.5 (3), Generous ×2 (10).
+
+Tested here: the edit round-trips (the written file reads back; writing it again gives the same bytes), counts,
+phase, slots and container contents check out, and the map page reads the result (5 buildings). **Not tested:
+loading it in the game.**
+
 ---
 
 ## B. Starter base (draft for review)

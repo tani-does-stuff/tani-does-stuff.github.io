@@ -59,6 +59,12 @@ input[type=checkbox]{width:auto;accent-color:var(--grn)}
 .savecard{display:none;background:var(--ink);color:var(--board);padding:10px 12px;margin-top:10px}
 .savecard b{color:var(--mus)}
 .wpbox{margin-top:8px;border:2px solid var(--ink);background:#fffaf0;color:var(--ink);padding:10px;font-size:14px}
+#jsSize .chip[aria-pressed=false]{opacity:1;text-decoration:none}
+#jsSize .chip[aria-pressed=true]{background:var(--ink);color:var(--mus)}#jsSize .chip[aria-pressed=true] small{color:var(--board)}
+.kit{list-style:none;margin:10px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:4px 10px;font-size:13px}
+.kit li{display:flex;justify-content:space-between;gap:6px;border-bottom:1px dotted #b9a888;padding:2px 0}
+.kit b{font:400 13px "Archivo Black",sans-serif}
+.steps{margin:8px 0 0;padding-left:20px;font-size:13px;color:#5a4a36}.steps li{margin:2px 0}
 .wpbox ul{margin:6px 0;padding-left:18px;max-height:180px;overflow:auto}.wpbox li{margin:2px 0}
 .wpbox .btn{margin-top:6px}
 .savecard .btns{margin-top:8px;display:flex;gap:8px;flex-wrap:wrap}
@@ -170,6 +176,22 @@ footer{font-size:13px;color:#cfc7ad;padding:0 max(3vw,16px) 24px;max-width:1800p
         <ul class="sites" id="sites"></ul>
         <label class="chk"><input type="checkbox" id="wpOn"> Add in-game waypoints for the spot you pick</label>
         <div class="wpbox" id="wpBox" hidden></div>
+      </section>
+      <section>
+        <h2>4 · Jump-start a new game</h2>
+        <p class="note" style="margin-top:0">Skip the slow early game: a copy of a fresh save with every Tier 1–3 milestone done (steel included) and Storage Containers full of parts to build with.</p>
+        <ol class="steps">
+          <li>Start a new game with <b>Skip Onboarding</b> on.</li>
+          <li>Stand on flat, open ground and save. The containers go in a row about 15 m in front of you.</li>
+          <li>Drop that save in step 1, pick a kit, and press the button.</li>
+          <li>Put the new file in your save folder and load it.</li>
+        </ol>
+        <p class="note" style="margin:12px 0 6px">Kit</p>
+        <div class="chips" id="jsSize" role="group" aria-label="Kit size"></div>
+        <ul class="kit" id="jsKit"></ul>
+        <button class="btn go" id="jsGo" style="margin-top:12px">Make a jump-started copy ▶︎</button>
+        <p class="out" id="jsOut" role="status"></p>
+        <p class="note">Your own save isn't changed. Keep a backup anyway. Logistics Mk.2 (Tier 2) stays in the HUB to buy; its belts are unlocked already.</p>
       </section>
     </div>
   </div>
@@ -546,6 +568,27 @@ function writeWaypoints(){
  f.arrayBuffer().then(buf=>wk.postMessage({type:"markers",buffer:buf,name:f.name.replace(/\.sav$/i,""),markers:w},[buf]))}
 $("wpOn").onchange=()=>{pref.wp=$("wpOn").checked?1:0;keep();wpBox()};
 if(pref.wp)$("wpOn").checked=true;
+
+/* ---------- jump-start: a copy of a fresh save at Tier 3 with a kit (the edit is in src/jumpstart.js) ---------- */
+/* the kit as src/jumpstart.js gives it (Standard); Light is half, Generous double. Keep the two in step */
+const KIT=[["Iron Plate",1600],["Iron Rod",1600],["Screws",4000],["Wire",4000],["Cable",2400],["Copper Sheet",800],["Concrete",6000],["Reinforced Iron Plate",800],["Modular Frame",200],["Rotor",800],["Steel Beam",1600],["Steel Pipe",1600],["Iron Ingot",600],["Copper Ingot",600],["Solid Biofuel",2400]];
+const KITS=[["light","Light",.5,3],["standard","Standard",1,5],["generous","Generous",2,10]];
+function jsKit(){const k=KITS.find(x=>x[0]===(pref.kit||"standard"))||KITS[1];
+ $("jsSize").innerHTML=KITS.map(([id,t,,n])=>`<button class="chip" data-kit="${id}" aria-pressed="${id===k[0]}">${t} <small>${n} containers</small></button>`).join("");
+ $("jsKit").innerHTML=KIT.map(([t,n])=>`<li><span>${t}</span><b>${(n*k[2]).toLocaleString("en-GB")}</b></li>`).join("")}
+$("jsSize").onclick=e=>{const b=e.target.closest("[data-kit]");if(!b)return;pref.kit=b.dataset.kit;keep();jsKit()};
+$("jsGo").onclick=()=>{const f=SAVEFILE;
+ if(!f){say($("jsOut"),"Load your fresh save in step 1 first.",0);return}
+ say($("jsOut"),"Writing your jump-started copy…",1);$("jsGo").disabled=true;
+ const wk=new Worker("save-worker.js");
+ wk.onmessage=e=>{const d=e.data;if(d.type==="progress")return;wk.terminate();$("jsGo").disabled=false;
+  if(d.type==="error"){say($("jsOut"),"Couldn't jump-start this save: "+d.message,0);return}
+  const r=d.report,a=document.createElement("a"),url=URL.createObjectURL(new Blob([d.file],{type:"application/octet-stream"}));
+  a.href=url;a.download=f.name.replace(/\.sav$/i,"")+"_jumpstart.sav";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);
+  say($("jsOut"),`Done: ${a.download} has ${r.milestones} milestones, ${r.recipes} recipes, ${r.slots} more inventory slots and ${r.containers} containers.`+(r.buildings>5?` Heads up: this save already has ${r.buildings} buildings, so it isn't a fresh one.`:""),1)};
+ wk.onerror=()=>{$("jsGo").disabled=false;say($("jsOut"),"The save writer crashed. The file may be too big for this device.",0)};
+ f.arrayBuffer().then(buf=>wk.postMessage({type:"jumpstart",buffer:buf,name:f.name.replace(/\.sav$/i,""),size:pref.kit||"standard"},[buf]))};
+jsKit();
 
 /* ---------- boot ---------- */
 fetch("geo.json").then(r=>r.json()).then(g=>{GEO=g;draw()}).catch(()=>{});
