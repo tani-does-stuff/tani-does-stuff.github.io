@@ -130,6 +130,7 @@ td select:focus{outline:3px solid var(--mus)}
 .flow .nd rect{fill:#0f1f15;stroke:#3c6a4c;stroke-width:2}
 .flow .nd .t{fill:#fff;font-weight:600;font-size:13px}
 .flow .nd .s{fill:var(--dim);font-size:11.5px}
+.flow .nd .a{fill:var(--mus);font-size:11px;font-weight:600}
 .flow .nd.make{cursor:pointer}
 .flow.grab .nd{cursor:grabbing}
 .flow .nd.make:hover rect,.flow .nd:focus rect{stroke:var(--mus)}
@@ -308,11 +309,11 @@ footer{font-size:13px;color:#cfc7ad;padding:0 max(3vw,16px) 24px;max-width:1680p
 const $=id=>document.getElementById(id);
 /* ---------- render ---------- */
 function options(item,rk){
- const c=BY[item]||[],ch=plan.choice[item],cur=plan.auto?(ch&&ch!=="import"?D.recipes.find(r=>r.id===ch):null):recipeFor(item);
+ const c=BY[item]||[],ch=(plan.auto?plan.lock||{}:plan.choice)[item],cur=plan.auto?(ch&&ch!=="import"?D.recipes.find(r=>r.id===ch):null):recipeFor(item);
  const none=plan.auto?ch==="import":!cur;
  return `<select data-item="${item}"${rk?` data-rk="${rk}"`:""} aria-label="Recipe for ${esc(D.items[item].n)}">`+
-  (plan.auto?`<option value=""${!ch?" selected":""}>Best mix (picked for you)</option>`:"")+
-  c.map(r=>`<option value="${r.id}"${cur&&cur.id===r.id?" selected":""}>${r.a?"★ ":""}${esc(r.n)}${plan.auto&&!inBook(r,plan)?" (not in book)":""}</option>`).join("")+
+  (plan.auto?`<option value=""${!ch?" selected":""}>Auto: best of your recipes</option>`:"")+
+  c.map(r=>`<option value="${r.id}"${cur&&cur.id===r.id?" selected":""}>${r.a?"★ ":""}${esc(r.n)}</option>`).join("")+
   `<option value="import"${none?" selected":""}>Bring it in (mine or import)</option></select>`;
 }
 const io=(r,list,k)=>list.map(([i,a])=>`${fmt(perMin(r,a)*k)} ${esc(D.items[i].n)}`).join(", ");
@@ -328,7 +329,7 @@ const cut=(t,n)=>t.length>n?t.slice(0,n-1)+"…":t;
 const SRC=new Set(["raw","import","sup"]);
 function flow(R){
  const N=new Map(),node=(key,o)=>{if(!N.has(key))N.set(key,{key,...o,ins:[],outs:[]});return N.get(key)};
- for(const w of R.rows)node(w.key,{kind:"make",item:w.item,label:D.items[w.item].n,sub:`${w.cnt}× ${D.machines[w.r.m].n}`});
+ for(const w of R.rows)node(w.key,{kind:"make",item:w.item,label:D.items[w.item].n,sub:`${w.cnt}× ${D.machines[w.r.m].n}`,alt:w.r.a?w.r.n:""});
  for(const e of R.edges){
   const[st,si]=e.src.split(/:(.*)/),[dt,di]=e.dst.split(/:(.*)/);
   if(st==="in")node(e.src,{kind:RAW.has(si)?"raw":"import",item:si,label:D.items[si].n,q:0});
@@ -407,8 +408,9 @@ function flow(R){
  edges.forEach((e,i)=>{const b=N.get(e.dst),liq=D.items[e.item].l,da=`data-i="${i}" data-a="${esc(e.src)}" data-b="${esc(e.dst)}"`;
   paths+=`<path class="e${liq?" liq":""}${b.kind==="left"?" lo":""}${e.bk?" rc":""}" d="${route(e).d}" stroke-width="${e.w.toFixed(1)}" ${da}><title>${fmt(e.q)} ${esc(D.items[e.item].n)} /min${e.bk?" · recycled back into an earlier step":""}</title></path>`;
   labels+=`<g class="lb" ${da}><rect x="${(e.lx-e.tw/2).toFixed(1)}" y="${(e.ly-9).toFixed(1)}" width="${e.tw.toFixed(1)}" height="17" rx="3"/><text x="${e.lx.toFixed(1)}" y="${(e.ly+4).toFixed(1)}">${esc(e.txt)}</text></g>`});
- const boxes=nodes.map(n=>`<g class="nd ${n.kind}" data-k="${esc(n.key)}" tabindex="0" transform="translate(${n.x.toFixed(1)} ${n.y.toFixed(1)})"><title>${esc(n.label)} · ${esc(n.sub)}</title>
-  <rect width="${W}" height="${H}" rx="4"/><text class="t" x="10" y="21">${esc(cut(n.label,vert?18:22))}</text><text class="s" x="10" y="39">${esc(cut(n.sub,vert?22:27))}</text></g>`).join("");
+ const boxes=nodes.map(n=>`<g class="nd ${n.kind}" data-k="${esc(n.key)}" tabindex="0" transform="translate(${n.x.toFixed(1)} ${n.y.toFixed(1)})"><title>${esc(n.label)} · ${esc(n.sub)}${n.alt?` · alternate: ${esc(n.alt)}`:""}</title>
+  <rect width="${W}" height="${H}" rx="4"/>${n.alt?`<text class="t" x="10" y="17">${esc(cut(n.label,vert?18:22))}</text><text class="s" x="10" y="31">${esc(cut(n.sub,vert?22:27))}</text><text class="a" x="10" y="45">★ ${esc(cut(n.alt,vert?20:25))}</text>`
+  :`<text class="t" x="10" y="21">${esc(cut(n.label,vert?18:22))}</text><text class="s" x="10" y="39">${esc(cut(n.sub,vert?22:27))}</text>`}</g>`).join("");
  const moved=Object.keys(LY).length,rc=edges.some(e=>e.bk);
  return `<div class="flow"><svg role="img" aria-label="Flow diagram of the production line"><g class="vp">${paths}${labels}${boxes}</g></svg>
   <div class="fz"><button data-fz="in" aria-label="Zoom in" title="Zoom in">+</button><button data-fz="out" aria-label="Zoom out" title="Zoom out">−</button><button data-fz="fit" aria-label="Fit the whole line" title="Fit the whole line">⤢</button><button data-fz="reset" aria-label="Reset layout" title="Reset layout"${moved?"":" disabled"}>↺</button></div><span class="zl"></span></div>
@@ -512,7 +514,7 @@ function render(){
  document.querySelectorAll("[data-prio]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.prio===(plan.prio||"res")));
  $("aimBox").hidden=!plan.auto;
  const bk=plan.book||{};$("bookSum").textContent=`${(bk.on||[]).length} extra ticked${(bk.off||[]).length?` · ${bk.off.length} base off`:""}`;
- $("modeNote").textContent=plan.auto?"Picks the best mix from the recipes in your book, and can split an item over two recipes. Pick a recipe in the build list to lock it.":"Uses the one recipe you pick for each item in the build list. Your book isn't used.";
+ $("modeNote").textContent=plan.auto?"Picks the best mix from the recipes in your book, and can split an item over two recipes. Pick a recipe in the build list to use that one instead; set it back to Auto to let it choose again.":"Uses the one recipe you pick for each item in the build list. Your book isn't used.";
  $("pname").value=plan.name;
  const others=Object.values(S.plans).filter(p=>p.id!==plan.id).sort((a,b)=>(a.name||"").localeCompare(b.name||""));
  $("linkSel").innerHTML=others.length?others.map(p=>`<option value="${p.id}">${esc(p.name||"Untitled factory")} (${p.targets.map(t=>D.items[t[0]].n).slice(0,2).map(esc).join(", ")}${p.targets.length>2?"…":""})</option>`).join(""):`<option value="">Save another plan first</option>`;
@@ -553,7 +555,7 @@ function render(){
   </tbody></table></div>`:""}
   <h2>Inputs per minute</h2><div class="tw"><table><thead><tr><th>Item</th><th class="n">Per min</th><th></th></tr></thead><tbody>
   ${ins.map(([i,q])=>`<tr><td><span class="it">${esc(D.items[i].n)}</span>${RAW.has(i)?`<span class="pill">raw</span>`:""}</td><td class="n">${fmt(q)}</td>
-   <td>${R.miss&&R.miss[i]?`<span class="pill" style="background:var(--red)">missing</span>`:""}${!RAW.has(i)&&BY[i]&&plan.choice[i]==="import"?`<button class="lnk" data-make="${i}">Make it here instead</button>`:""}</td></tr>`).join("")}
+   <td>${R.miss&&R.miss[i]?`<span class="pill" style="background:var(--red)">missing</span>`:""}${!RAW.has(i)&&BY[i]&&(plan.auto?plan.lock||{}:plan.choice)[i]==="import"?`<button class="lnk" data-make="${i}">Make it here instead</button>`:""}</td></tr>`).join("")}
   </tbody></table></div>
   ${sur.length?`<h2>Leftovers per minute</h2><div class="tw"><table><tbody>${sur.map(([i,q])=>`<tr><td><span class="it">${esc(D.items[i].n)}</span><span class="io">byproduct: sink it, store it or feed it into another line</span></td><td class="n">${fmt(q)}</td></tr>`).join("")}</tbody></table></div>`:""}
   <p class="io" style="margin-top:12px">Machine counts are rounded up; the clock shows how far to underclock them so the line runs evenly. Power assumes that underclock. ★ marks an alternate recipe.</p>`;
@@ -575,8 +577,9 @@ $("targets").addEventListener("change",e=>{const k=e.target.dataset.k;if(k==null
 $("targets").addEventListener("click",e=>{const m=e.target.closest("[data-max]");
  if(m){const t=plan.targets[+m.dataset.max];if(t[2])t.length=2;else t[2]=1;touch();const b=$("targets").querySelector(`[data-max="${m.dataset.max}"]`);if(b)b.focus();return}
  const k=e.target.dataset.del;if(k==null)return;plan.targets.splice(+k,1);touch()});
-$("screen").addEventListener("change",e=>{const it=e.target.dataset.item;if(!it)return;if(e.target.value)plan.choice[it]=e.target.value;else delete plan.choice[it];touch()});
-$("screen").addEventListener("click",e=>{const it=e.target.dataset.make;if(!it)return;const r=defaultRecipe(it);if(r){plan.choice[it]=r.id;touch()}});
+const picks=()=>plan.auto?(plan.lock=plan.lock||{}):plan.choice;
+$("screen").addEventListener("change",e=>{const it=e.target.dataset.item;if(!it)return;if(e.target.value)picks()[it]=e.target.value;else delete picks()[it];touch()});
+$("screen").addEventListener("click",e=>{const it=e.target.dataset.make;if(!it)return;if(plan.auto){delete picks()[it];touch();return}const r=defaultRecipe(it);if(r){plan.choice[it]=r.id;touch()}});
 $("screen").addEventListener("click",e=>{
  const z=e.target.closest("[data-fz]");if(z){const f=z.closest(".flow"),c=z.dataset.fz;
   if(c==="in"||c==="out")zoomAt(f.clientWidth/2,f.clientHeight/2,c==="in"?1.25:.8);
@@ -695,7 +698,7 @@ function book(){const b=plan.book=plan.book||{on:[],off:[]},q=$("bookFind").valu
  $("bookList").innerHTML=list.length?list.map(r=>{const on=inBook(r,plan);return `<button type="button" data-rid="${r.id}" aria-pressed="${on}">${r.a?"★ ":""}${esc(r.n)}<small>makes ${esc(r.p.map(([i])=>D.items[i].n).join(" + "))}</small></button>`}).join(""):`<p class="rb none">Nothing matches.</p>`;
  const alts=D.recipes.filter(r=>r.a),sw=D.recipes.filter(r=>optIn(r)&&!r.a);
  $("bookCount").textContent=`${alts.filter(r=>inBook(r,plan)).length}/${alts.length} alternates · ${sw.filter(r=>inBook(r,plan)).length}/${sw.length} ore swaps · ${(b.off||[]).length} base off`}
-function setBook(r,on){const b=plan.book,key=optIn(r)?"on":"off",want=optIn(r)?on:!on,l=new Set(b[key]||[]);want?l.add(r.id):l.delete(r.id);b[key]=[...l]}
+function setBook(r,on){if(!on&&plan.lock)for(const[k,v]of Object.entries(plan.lock))if(v===r.id)delete plan.lock[k];const b=plan.book,key=optIn(r)?"on":"off",want=optIn(r)?on:!on,l=new Set(b[key]||[]);want?l.add(r.id):l.delete(r.id);b[key]=[...l]}
 $("bookBtn").onclick=()=>{book();$("bookDlg").showModal()};
 $("bookFind").addEventListener("input",book);$("bookAll").addEventListener("change",book);
 $("bookDlg").addEventListener("click",e=>{const t=e.target.closest("[data-tab]"),r=e.target.closest("[data-rid]"),a=e.target.closest("[data-all]");

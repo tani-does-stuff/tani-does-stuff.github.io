@@ -23,7 +23,7 @@ const store={
 /* ask the browser to keep this site's storage even when space runs low (Chrome grants it to sites you use) */
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persisted().then(p=>p||navigator.storage.persist())}catch(_){}
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-const blank=()=>({id:uid(),name:"",targets:[],choice:{},supplies:[],bundle:{},layout:{},auto:true,prio:"res",book:{on:[],off:[]},lim:{},noraw:[]});
+const blank=()=>({id:uid(),name:"",targets:[],choice:{},lock:{},supplies:[],bundle:{},layout:{},auto:true,prio:"res",book:{on:[],off:[]},lim:{},noraw:[]});
 /* a supply: something this plan gets instead of building it.
    src "manual" = you typed the rate (q); otherwise src is the id of a saved plan and the rate follows that plan,
    from its targets, or from its leftovers when left is set. keep = how much to hold back (unit "min" or "pct"). */
@@ -38,7 +38,7 @@ const findPlan=(id,host)=>S.plans[id]||((host&&host.bundle)||{})[id]||(plan.bund
 function linked(p,acc={}){for(const x of p.supplies||[])if(x.src!=="manual"&&x.src!==plan.id&&!acc[x.src]){const q=findPlan(x.src,p);if(q){acc[x.src]=q;linked(q,acc)}}return acc}
 /* layout: boxes moved by hand in the flow view, per orientation (h = left to right, v = top to bottom) */
 const packOne=p=>{const o={v:2,id:p.id,n:p.name,t:p.targets,c:p.choice,s:p.supplies||[]},l={};
- if(p.auto)o.a=1;if(p.prio&&p.prio!=="res")o.pr=p.prio;
+ if(p.auto)o.a=1;if(Object.keys(p.lock||{}).length)o.lk=p.lock;if(p.prio&&p.prio!=="res")o.pr=p.prio;
  const b=p.book||{};if((b.on||[]).length||(b.off||[]).length)o.rb={on:b.on||[],off:b.off||[]};
  if(Object.keys(p.lim||{}).length)o.lm=p.lim;if((p.noraw||[]).length)o.nr=p.noraw;
  for(const k of["h","v"])if(p.layout&&p.layout[k]&&Object.keys(p.layout[k]).length)l[k]=p.layout[k];
@@ -53,6 +53,7 @@ function unpackOne(o){if(!o||!Array.isArray(o.t))throw 0;const p=blank();if(o.id
  p.lim={};for(const[k,v]of Object.entries(o.lm||{}))if(D.items[k]&&+v>=0)p.lim[k]=+v;
  p.noraw=(Array.isArray(o.nr)?o.nr:[]).filter(x=>RAW.has(x));
  for(const[k,v]of Object.entries(o.c||{}))if(D.items[k]&&(v==="import"||D.recipes.some(r=>r.id===v)))p.choice[k]=v;
+ p.lock={};for(const[k,v]of Object.entries(o.lk||{}))if(D.items[k]&&(v==="import"||D.recipes.some(r=>r.id===v)))p.lock[k]=v;
  p.supplies=(Array.isArray(o.s)?o.s:[]).filter(x=>x&&D.items[x.item]&&typeof x.src==="string").map(x=>({src:x.src.slice(0,40),item:x.item,q:Math.max(0,+x.q||0),keep:Math.max(0,+x.keep||0),unit:x.unit==="pct"?"pct":"min",left:!!x.left}));
  if(o.l&&typeof o.l==="object")for(const k of["h","v"]){const m=o.l[k];if(!m||typeof m!=="object")continue;p.layout[k]={};
   for(const[key,v]of Object.entries(m))if(Array.isArray(v)&&isFinite(v[0])&&isFinite(v[1]))p.layout[k][String(key).slice(0,80)]=[Math.round(+v[0]),Math.round(+v[1])]}
@@ -177,7 +178,8 @@ function inBook(r,p){const b=p.book||{};return optIn(r)?(b.on||[]).includes(r.id
 function optimise(p=plan,seen=new Set()){
  const sup=(p.supplies||[]).map((x,k)=>({k,item:x.item,...supplyInfo(x,p,new Set([...seen,p.id])),used:0}));
  const supQ={};for(const x of sup)if(x.usable>1e-9)supQ[x.item]=(supQ[x.item]||0)+x.usable;
- const lim=p.lim||{},off=new Set(p.noraw||[]),choice=p.choice||{};
+ /* by hand: one picked recipe per item (choice). Best mix: the book, except items you pinned to a recipe (lock) */
+ const lim=p.lim||{},off=new Set(p.noraw||[]),choice=(p.auto?p.lock:p.choice)||{};
  /* which recipes may run */
  let ok;
  if(p.auto)ok=r=>{const c=choice[r.p[0][0]];return c?c===r.id:inBook(r,p)};
