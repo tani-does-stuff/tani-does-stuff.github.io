@@ -29,7 +29,7 @@ cabinets. No build step, no framework: plain HTML/CSS/JS, three.js r128 from cdn
   - `coven/` — Coven Supper, a shared-deck deckbuilder: cards.js (data), core.js (engine, `COV`), bot.js, game.js
     (Host + Client UI, bots fill seats; brew tricks = lobby switches in `COV.MODS`), board3d.js (the table at the bar), tv.js (how-to-play TV), draft.html (old one-page draft vs bots).
     Design + sim: `ideas/COVEN-SUPPER.md`; `tools/covensim.js`, `tools/coventable.js`.
-- `ideas/` — drafts (IDEAS.md at root, DECKBUILDERS.md + DECKBUILDERS-2.md, COVEN-SUPPER.md + COVEN-SUPPER-2.md (new mechanics draft), DECKBUILDER.md for Brew Stall, TIME-OF-DAY.md).
+- `ideas/` — drafts (JUMPSTART.md for Production Line jump-start, IDEAS.md at root, DECKBUILDERS.md + DECKBUILDERS-2.md, COVEN-SUPPER.md + COVEN-SUPPER-2.md (new mechanics draft), DECKBUILDER.md for Brew Stall, TIME-OF-DAY.md).
 
 ## Look and style (keep new work consistent)
 - **Mood:** a PSX-era night market: chunky, warm, a little retro. 3D scenes are low-poly with flat/self-lit
