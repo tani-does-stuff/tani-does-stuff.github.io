@@ -103,6 +103,8 @@ loading it in the game.**
 
 ## B. Starter base (draft for review)
 
+**Status (2026-12-11): on hold.** The owner likes Jump-start (A) but wants to rethink B before anything is built.
+
 Visual draft: `ideas/starter-base-mockup.html` (numbers from the planner's solver, Standard size).
 
 ### Idea
