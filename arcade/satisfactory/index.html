@@ -175,12 +175,16 @@ dialog.pop::backdrop{background:rgba(0,0,0,.65)}
 .pop .in>h3:first-child{margin-top:0}
 .pop .ft{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px;padding:10px 16px;border-top:3px dashed #c7b58c}
 .pop .ft .out{margin:0 auto 0 0}
+.pop .seg button:disabled{opacity:.4;cursor:default}
 .rb{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:6px;margin-top:8px}
 .rb button{text-align:left;border:2px solid var(--ink);background:#fffaf0;color:var(--ink);padding:6px 8px;font:600 13.5px/1.25 Archivo,sans-serif;cursor:pointer;box-shadow:2px 2px 0 #000;min-height:44px}
 .rb button:active{transform:translate(1px,1px);box-shadow:1px 1px 0 #000}
 .rb button[aria-pressed=true]{background:var(--grn);color:#fff}
 .rb button small{display:block;font-weight:400;font-size:12px;opacity:.85}
 .rb .none{grid-column:1/-1;color:#6d5a40;font-style:italic}
+.chk{display:inline-flex;align-items:center;gap:6px;font-size:14px;margin:0 0 10px 6px;vertical-align:top;min-height:38px;cursor:pointer}
+.chk input{width:20px;height:20px;margin:0;accent-color:var(--ink)}
+.chk input:focus-visible{outline:3px solid var(--blu,#2a4fa8);outline-offset:2px}
 .lim{list-style:none;margin:8px 0 0;padding:0}
 .lim li{display:grid;grid-template-columns:minmax(0,1fr) 92px 40px;gap:8px;align-items:center;padding:5px 0;border-bottom:2px dotted #c7b58c}
 .lim li span{font-weight:600}
@@ -263,6 +267,7 @@ footer{font-size:13px;color:#cfc7ad;padding:0 max(3vw,16px) 24px;max-width:1680p
   <div class="in">
     <p class="note" style="margin-top:0">Tick the recipes you've unlocked. <b>Best mix</b> only uses ticked ones. Untick a base recipe to keep it out.</p>
     <div class="seg" role="group" aria-label="Show" style="margin-top:10px" id="bookTabs"><button type="button" data-tab="alt">Alternates</button><button type="button" data-tab="swap">Ore swaps</button><button type="button" data-tab="base">Base</button></div>
+    <label class="chk"><input type="checkbox" id="bookAll"> Show all</label>
     <label for="bookFind">Find</label><input id="bookFind" type="search" placeholder="Recipe or item name">
     <div class="btns" style="margin-top:8px"><button class="btn sm" type="button" data-all="1">Tick all shown</button><button class="btn sm" type="button" data-all="0">Untick all shown</button></div>
     <div class="rb" id="bookList"></div>
@@ -680,15 +685,16 @@ document.querySelector(".deck").addEventListener("click",e=>{const m=e.target.cl
 let tab="alt";
 const tabOf=r=>optIn(r)?(r.a?"alt":"swap"):"base";
 function book(){const b=plan.book=plan.book||{on:[],off:[]},q=$("bookFind").value.trim().toLowerCase();
- document.querySelectorAll("[data-tab]").forEach(x=>x.setAttribute("aria-pressed",x.dataset.tab===tab));
- const list=D.recipes.filter(r=>tabOf(r)===tab&&(!q||r.n.toLowerCase().includes(q)||r.p.some(([i])=>D.items[i].n.toLowerCase().includes(q))))
+ const all=$("bookAll").checked;
+ document.querySelectorAll("[data-tab]").forEach(x=>{x.setAttribute("aria-pressed",!all&&x.dataset.tab===tab);x.disabled=all});
+ const list=D.recipes.filter(r=>(all||tabOf(r)===tab)&&(!q||r.n.toLowerCase().includes(q)||r.p.some(([i])=>D.items[i].n.toLowerCase().includes(q))))
   .sort((a,c)=>D.items[a.p[0][0]].n.localeCompare(D.items[c.p[0][0]].n)||a.n.localeCompare(c.n));
  $("bookList").innerHTML=list.length?list.map(r=>{const on=inBook(r,plan);return `<button type="button" data-rid="${r.id}" aria-pressed="${on}">${r.a?"★ ":""}${esc(r.n)}<small>makes ${esc(r.p.map(([i])=>D.items[i].n).join(" + "))}</small></button>`}).join(""):`<p class="rb none">Nothing matches.</p>`;
  const alts=D.recipes.filter(r=>r.a),sw=D.recipes.filter(r=>optIn(r)&&!r.a);
  $("bookCount").textContent=`${alts.filter(r=>inBook(r,plan)).length}/${alts.length} alternates · ${sw.filter(r=>inBook(r,plan)).length}/${sw.length} ore swaps · ${(b.off||[]).length} base off`}
 function setBook(r,on){const b=plan.book,key=optIn(r)?"on":"off",want=optIn(r)?on:!on,l=new Set(b[key]||[]);want?l.add(r.id):l.delete(r.id);b[key]=[...l]}
 $("bookBtn").onclick=()=>{book();$("bookDlg").showModal()};
-$("bookFind").addEventListener("input",book);
+$("bookFind").addEventListener("input",book);$("bookAll").addEventListener("change",book);
 $("bookDlg").addEventListener("click",e=>{const t=e.target.closest("[data-tab]"),r=e.target.closest("[data-rid]"),a=e.target.closest("[data-all]");
  if(t){tab=t.dataset.tab;book();return}
  if(r){const x=D.recipes.find(z=>z.id===r.dataset.rid);setBook(x,!inBook(x,plan));r.setAttribute("aria-pressed",inBook(x,plan));book();touch();return}
