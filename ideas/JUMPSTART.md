@@ -103,6 +103,8 @@ loading it in the game.**
 
 ## B. Starter base (draft for review)
 
+Visual draft: `ideas/starter-base-mockup.html` (numbers from the planner's solver, Standard size).
+
 ### Idea
 One **Jump-start** button in the planner's Plans panel creates a small set of saved factories, already
 linked with Supplies, sized for a Tier 3 start (Mk.1 miners, Mk.1/Mk.2 belts, coal power). You get a

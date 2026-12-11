@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Draft · Production Line starter base</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600&family=VT323&display=swap" rel="stylesheet">
+<style>
+/* Mock-up only: static, numbers from the planner's solver (Standard size). Styles copied from arcade/satisfactory/index.html */
+:root{--bg:#0b100d;--ink:#1d140c;--board:#f6ecd0;--red:#d8321f;--mus:#f2c23a;--grn:#1f5a3a;--cab:#2a4fa8;--scr:#07110b;--ph:#d9f5c9;--dim:#8fb29a;--txt:#efe9d8;--sup:#a07ad8}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.5 Archivo,system-ui,sans-serif}
+.cab{max-width:1500px;margin:16px auto 40px;padding:0 max(2vw,10px)}
+.marquee{position:relative;background:var(--ink);border:6px solid #000;border-bottom:0;padding:18px 22px 0;overflow:hidden;box-shadow:inset 0 0 0 3px var(--mus)}
+.marquee::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(135deg,transparent 0 22px,rgba(216,50,31,.16) 22px 44px)}
+.marquee h1{position:relative;margin:0;font:400 clamp(30px,6vw,60px)/.95 "Archivo Black",sans-serif;color:var(--mus);text-shadow:.05em .05em 0 var(--red),.1em .1em 0 #000}
+.marquee p{position:relative;margin:8px 0 0;font-weight:600;color:var(--board)}
+.draft{position:absolute;right:18px;top:16px;background:var(--red);color:#fff;font:400 15px "Archivo Black",sans-serif;padding:6px 10px;transform:rotate(3deg);box-shadow:3px 3px 0 #000;z-index:1}
+.modes{position:relative;display:flex;gap:6px;margin-top:14px}
+.modes span{font:400 15px "Archivo Black",sans-serif;padding:9px 16px 8px;background:#000;color:var(--board);border:3px solid var(--mus);border-bottom:0}
+.modes span.on{background:var(--mus);color:var(--ink)}
+.body{background:var(--cab);border:6px solid #000;padding:14px;display:grid;gap:14px}
+@media(min-width:960px){.body{grid-template-columns:minmax(320px,440px) minmax(0,1fr);align-items:start}}
+.deck{background:var(--board);color:var(--ink);border:4px solid var(--ink);box-shadow:6px 6px 0 #000}
+.deck section{padding:14px 16px;border-bottom:3px dashed #c7b58c}
+.deck section:last-child{border-bottom:0}
+h2{font:400 20px/1.1 "Archivo Black",sans-serif;margin:0 0 8px}
+.new{display:inline-block;background:var(--red);color:#fff;font:400 11px "Archivo Black",sans-serif;padding:2px 6px;margin-left:6px;vertical-align:3px}
+.note{font-size:13px;color:#5a4a36;margin:8px 0 0}
+.lab{font-weight:600;font-size:13px;margin:12px 0 4px}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.tc{border:2px solid var(--ink);background:#fffaf0;padding:8px;text-align:left;font:inherit;color:var(--ink);box-shadow:3px 3px 0 #000;cursor:pointer}
+.tc b{display:block;font:400 15px "Archivo Black",sans-serif}
+.tc span{display:block;font-size:12px;color:#5a4a36;line-height:1.3}
+.tc[aria-pressed=true]{background:var(--ink);color:var(--mus)}.tc[aria-pressed=true] span{color:var(--board)}
+.tiers{display:flex;flex-wrap:wrap;gap:6px}
+.tiers .tc{padding:5px 9px;box-shadow:2px 2px 0 #000}.tiers .tc b{font-size:13px}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;margin-top:14px;background:var(--red);color:#fff;border:0;font:400 16px "Archivo Black",sans-serif;box-shadow:inset 0 -4px 0 rgba(0,0,0,.35),3px 3px 0 #000;cursor:pointer}
+.ghost{opacity:.5}
+.ghost h2{font-size:17px;margin:0}
+/* screen */
+.screen{position:relative;background:var(--scr);color:var(--ph);border:14px solid #111;border-radius:18px;padding:18px;box-shadow:inset 0 0 60px rgba(0,0,0,.9),6px 6px 0 #000;overflow:hidden}
+.screen::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.22) 0 1px,transparent 1px 3px);mix-blend-mode:multiply}
+.screen h2{color:var(--mus);margin:22px 0 8px}.screen h2:first-child{margin-top:0}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
+.stat{border:2px solid #2c4a37;padding:8px 10px}
+.stat b{display:block;font:400 34px/1 VT323,monospace;color:#fff}
+.stat span{font-size:13px;color:var(--dim)}
+.raws{display:flex;flex-wrap:wrap;gap:8px}
+.raw{border:2px solid #4fae78;background:var(--grn);padding:4px 10px;color:#fff;font-weight:600;font-size:14px}
+.raw b{font:400 22px/1 VT323,monospace;margin-right:4px}
+.raw small{display:block;font-weight:400;color:#cfe9d6;font-size:12px}
+.flow{border:2px solid #2c4a37;background:rgba(217,245,201,.03);overflow-x:auto}
+.flow svg{display:block;width:100%;min-width:760px;height:auto;font-family:Archivo,sans-serif}
+.nd rect{fill:#0f1f15;stroke:#3c6a4c;stroke-width:2}
+.nd .t{fill:#fff;font-weight:600;font-size:15px}.nd .s{fill:var(--dim);font-size:12px}
+.nd.raw2 rect{fill:var(--grn);stroke:#4fae78}.nd.raw2 .s{fill:#cfe9d6}
+.nd.out rect{fill:var(--mus);stroke:#000}.nd.out .t,.nd.out .s{fill:var(--ink)}
+.nd.pw rect{fill:#221a08;stroke:var(--mus);stroke-dasharray:6 4}
+.e{fill:none;stroke:var(--mus);stroke-width:2.5;opacity:.75}.e.lk{stroke:var(--sup);stroke-width:3.5}.e.pw{stroke:var(--mus);stroke-dasharray:3 5;opacity:.5}
+.lb rect{fill:#07110b;stroke:#2c4a37}.lb text{fill:var(--ph);font:400 15px VT323,monospace;text-anchor:middle}
+.key{font-size:12.5px;color:var(--dim);margin:6px 0 0}
+.key i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin:0 4px 0 10px;background:var(--mus)}.key i.l{background:var(--sup);height:4px}
+.order{margin:0;padding:0;list-style:none;counter-reset:o;display:grid;gap:8px}
+.order li{counter-increment:o;display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px;align-items:start}
+.order li::before{content:counter(o);font:400 28px/1 VT323,monospace;color:var(--ink);background:var(--mus);text-align:center;padding:2px 0}
+.order b{color:#fff}.order span{display:block;font-size:13.5px;color:var(--dim)}
+.tw{overflow-x:auto;border:2px solid #2c4a37}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{font:600 12px Archivo,sans-serif;text-transform:uppercase;letter-spacing:.04em;color:var(--dim);text-align:left;padding:8px 10px;border-bottom:2px solid #2c4a37;white-space:nowrap}
+td{padding:8px 10px;border-bottom:1px solid #1d3326;vertical-align:top}
+tr:last-child td{border-bottom:0}
+td.n{font:400 22px/1 VT323,monospace;color:#fff;white-space:nowrap;text-align:right}
+td .it{font-weight:600;color:#fff}td .io{display:block;font-size:12.5px;color:var(--dim)}
+.pill{display:inline-block;font-size:12px;font-weight:600;padding:1px 6px;background:#5b3a8c;color:#fff;margin-left:4px}
+.tier{display:inline-block;font:400 11px "Archivo Black",sans-serif;padding:1px 5px;background:var(--cab);color:#fff;margin-left:6px}
+/* notes for the owner */
+.notes{max-width:1500px;margin:0 auto 40px;padding:0 max(2vw,10px);display:grid;gap:14px}
+@media(min-width:900px){.notes{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.sticky{background:#fff6dc;color:var(--ink);border:3px solid #000;box-shadow:4px 4px 0 #000;padding:14px 16px}
+.sticky h3{font:400 17px "Archivo Black",sans-serif;margin:0 0 6px}
+.sticky ul,.sticky ol{margin:0;padding-left:20px;font-size:14px}.sticky li{margin:3px 0}
+.pin{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:var(--red);color:#fff;font:400 13px "Archivo Black",sans-serif;border:2px solid #000;margin-right:6px;vertical-align:2px}
+.ex{border:2px dashed #3c6a4c;padding:12px;margin-top:10px}
+@media(max-width:520px){.draft{position:relative;right:auto;top:auto;display:inline-block;margin-bottom:8px}.screen{border-width:8px;border-radius:12px;padding:12px}.body{padding:8px}.cards{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="cab">
+  <div class="marquee"><span class="draft">DRAFT · NOT BUILT</span><h1>PRODUCTION LINE</h1><p>A Satisfactory planner · insert target, receive factory</p>
+    <div class="modes"><span class="on">Planner</span><span>Node map</span></div></div>
+  <div class="body">
+    <div class="deck">
+      <section>
+        <h2><span class="pin">1</span>Jump-start<span class="new">NEW</span></h2>
+        <p class="note" style="margin-top:0">A starter base for a Tier 3 start: five linked factories, Mk.1 miners, Mk.2 belts, coal power. They're ordinary plans, so you can change anything.</p>
+        <p class="lab">Size</p>
+        <div class="cards" role="group" aria-label="Size">
+          <button class="tc" aria-pressed="false"><b>Small</b><span>30 machines<br>~125 MW</span></button>
+          <button class="tc" aria-pressed="true"><b>Standard</b><span>51 machines<br>~260 MW</span></button>
+          <button class="tc" aria-pressed="false"><b>Big</b><span>100 machines<br>~520 MW</span></button>
+        </div>
+        <p class="lab"><span class="pin">2</span>Recipes up to</p>
+        <div class="tiers" role="group" aria-label="Recipes up to tier">
+          <button class="tc" aria-pressed="false"><b>T1–2</b></button><button class="tc" aria-pressed="true"><b>T3</b></button><button class="tc" aria-pressed="false"><b>T4</b></button><button class="tc" aria-pressed="false"><b>T5–6</b></button><button class="tc" aria-pressed="false"><b>T7–8</b></button><button class="tc" aria-pressed="false"><b>T9</b></button><button class="tc" aria-pressed="false"><b>All</b></button>
+        </div>
+        <p class="note">Set per plan. Jump-start sets T3; new plans start on All, like now.</p>
+        <button class="btn">Make the starter base ▶︎</button>
+        <p class="note">Adds 5 saved plans and opens Parts Yard. It never overwrites: if a starter base is already saved, it asks first.</p>
+      </section>
+      <section class="ghost"><h2>1 · What do you want?</h2><p class="note">…as now</p></section>
+      <section class="ghost"><h2>2 · What do you already have?</h2><p class="note">…as now (the starter plans use Link)</p></section>
+      <section class="ghost"><h2>3 · Save slots</h2><p class="note">…as now; the 5 starter plans show up here</p></section>
+    </div>
+
+    <div class="screen">
+      <h2><span class="pin">3</span>STARTER BASE · STANDARD</h2>
+      <div class="stats">
+        <div class="stat"><b>51</b><span>machines</span></div>
+        <div class="stat"><b>258</b><span>MW used</span></div>
+        <div class="stat"><b>4</b><span>coal generators</span></div>
+        <div class="stat"><b>5</b><span>factories</span></div>
+      </div>
+
+      <h2>Mine this</h2>
+      <div class="raws">
+        <div class="raw"><b>345</b>Iron Ore<small>3 pure nodes (Mk.1)</small></div>
+        <div class="raw"><b>115</b>Copper Ore<small>2 normal nodes</small></div>
+        <div class="raw"><b>135</b>Limestone<small>1 pure + 1 impure</small></div>
+        <div class="raw"><b>150</b>Coal<small>3 normal nodes</small></div>
+        <div class="raw"><b>180</b>Water<small>2 extractors</small></div>
+      </div>
+
+      <h2><span class="pin">4</span>How they link</h2>
+      <div class="flow">
+        <svg viewBox="0 -4 980 474" role="img" aria-label="The five starter factories, the coal power plant and how they link">
+          <!-- raw -->
+          <g class="nd raw2"><rect x="10" y="30" width="130" height="50"/><text class="t" x="22" y="52">Iron Ore</text><text class="s" x="22" y="70">255 + 90 /min</text></g>
+          <g class="nd raw2"><rect x="10" y="130" width="130" height="50"/><text class="t" x="22" y="152">Copper Ore</text><text class="s" x="22" y="170">115 /min</text></g>
+          <g class="nd raw2"><rect x="10" y="230" width="130" height="50"/><text class="t" x="22" y="252">Limestone</text><text class="s" x="22" y="270">135 /min</text></g>
+          <g class="nd raw2"><rect x="10" y="330" width="130" height="50"/><text class="t" x="22" y="352">Coal</text><text class="s" x="22" y="370">90 + 60 /min</text></g>
+          <!-- edges raw -> factories -->
+          <path class="e" d="M140 55 C190 55 190 55 240 55"/>
+          <path class="e" d="M140 155 C190 155 190 155 240 155"/>
+          <path class="e" d="M140 255 C190 255 190 255 240 255"/>
+          <path class="e" d="M140 355 C190 355 190 355 240 355"/>
+          <path class="e" d="M140 65 C200 65 180 340 240 345"/>
+          <path class="e" d="M140 370 C190 380 200 430 240 432"/>
+          <!-- factories -->
+          <g class="nd"><rect x="240" y="25" width="200" height="62"/><text class="t" x="252" y="48">Iron Works</text><text class="s" x="252" y="66">9 smelters · 19 constructors</text><text class="s" x="252" y="80">107 MW</text></g>
+          <g class="nd"><rect x="240" y="125" width="200" height="62"/><text class="t" x="252" y="148">Copper Works</text><text class="s" x="252" y="166">4 smelters · 8 constructors</text><text class="s" x="252" y="180">47 MW</text></g>
+          <g class="nd"><rect x="240" y="225" width="200" height="62"/><text class="t" x="252" y="248">Concrete</text><text class="s" x="252" y="266">3 constructors</text><text class="s" x="252" y="280">12 MW</text></g>
+          <g class="nd"><rect x="240" y="325" width="200" height="62"/><text class="t" x="252" y="348">Steel Mill</text><text class="s" x="252" y="366">2 foundries · 2 constructors</text><text class="s" x="252" y="380">40 MW</text></g>
+          <g class="nd pw"><rect x="240" y="405" width="200" height="56"/><text class="t" x="252" y="428">Coal Power</text><text class="s" x="252" y="446">4 generators · +300 MW</text></g>
+          <g class="nd"><rect x="530" y="25" width="190" height="62"/><text class="t" x="542" y="48">Parts Yard</text><text class="s" x="542" y="66">4 assemblers</text><text class="s" x="542" y="80">52 MW</text></g>
+          <!-- link: Iron Works -> Parts Yard -->
+          <path class="e lk" d="M440 50 C485 50 485 50 530 50"/>
+          <g class="lb"><rect x="443" y="-1" width="84" height="44"/><text x="485" y="14">48 plates</text><text x="485" y="27">32 rods</text><text x="485" y="40">196 screws</text></g>
+          <!-- to your stock -->
+          <g class="nd out"><rect x="790" y="140" width="180" height="210"/><text class="t" x="802" y="164">Your stock</text>
+            <text class="s" x="802" y="186">Plates 42 · Rods 28</text><text class="s" x="802" y="204">Screws 44 · Wire 90</text><text class="s" x="802" y="222">Cable 30 · Sheets 20</text><text class="s" x="802" y="240">Concrete 45</text><text class="s" x="802" y="258">Steel Beams 15</text><text class="s" x="802" y="276">Steel Pipes 20</text><text class="s" x="802" y="294">Reinf. Plates 5</text><text class="s" x="802" y="312">Rotors 4 · Frames 2</text><text class="s" x="802" y="334">per minute</text></g>
+          <path class="e" d="M440 70 C620 110 680 170 790 175"/>
+          <path class="e" d="M440 160 C620 160 680 200 790 205"/>
+          <path class="e" d="M440 255 C620 255 680 240 790 240"/>
+          <path class="e" d="M440 355 C620 355 680 280 790 275"/>
+          <path class="e" d="M720 60 C760 60 750 300 790 305"/>
+          <!-- power -->
+          <path class="e pw" d="M440 432 C520 432 540 420 600 420 L960 420"/>
+          <text x="610" y="440" fill="#8fb29a" font-size="12">power to every factory (shown as a note, not a plan)</text>
+        </svg>
+      </div>
+      <p class="key">Lines: <i></i>belts · <i class="l"></i>a link between plans (Supplies) · dashed: power</p>
+
+      <h2><span class="pin">5</span>Build it in this order</h2>
+      <ol class="order">
+        <li><div><b>Iron Works</b><span>Everything else needs plates, rods and screws. Run it on biomass burners fed from your Jump-start Solid Biofuel.</span></div></li>
+        <li><div><b>Copper Works</b><span>Wire and cable for power lines and the assemblers.</span></div></li>
+        <li><div><b>Coal Power</b><span>Swap the burners for 4 coal generators once you pass ~100 MW.</span></div></li>
+        <li><div><b>Steel Mill</b><span>Beams and pipes; shares the coal line with the power plant.</span></div></li>
+        <li><div><b>Concrete</b> and <b>Parts Yard</b><span>Parts Yard takes plates, rods and screws straight from Iron Works.</span></div></li>
+      </ol>
+
+      <h2>The five plans</h2>
+      <div class="tw"><table>
+        <thead><tr><th>Plan</th><th style="text-align:right">Machines</th><th style="text-align:right">MW</th><th>Makes (/min)</th></tr></thead>
+        <tbody>
+          <tr><td><span class="it">Iron Works</span><span class="io">255 Iron Ore</span></td><td class="n">28</td><td class="n">107</td><td>90 Iron Plate, 60 Iron Rod, 240 Screws</td></tr>
+          <tr><td><span class="it">Copper Works</span><span class="io">115 Copper Ore</span></td><td class="n">12</td><td class="n">47</td><td>90 Wire, 30 Cable, 20 Copper Sheet</td></tr>
+          <tr><td><span class="it">Concrete</span><span class="io">135 Limestone</span></td><td class="n">3</td><td class="n">12</td><td>45 Concrete</td></tr>
+          <tr><td><span class="it">Steel Mill</span><span class="io">90 Iron Ore, 90 Coal</span></td><td class="n">4</td><td class="n">40</td><td>15 Steel Beam, 20 Steel Pipe</td></tr>
+          <tr><td><span class="it">Parts Yard</span><span class="io">from Iron Works <span class="pill">link</span></span></td><td class="n">4</td><td class="n">52</td><td>5 Reinforced Iron Plate, 4 Rotor, 2 Modular Frame</td></tr>
+        </tbody></table></div>
+
+      <h2><span class="pin">6</span>With a tier set</h2>
+      <div class="ex">
+        <p style="margin:0 0 8px;color:var(--dim);font-size:13.5px">Say you add <b style="color:#fff">Motor</b> to a T3 plan. Motors and Stators come in Tier 4, so the planner can't build them yet:</p>
+        <div class="tw"><table><tbody>
+          <tr><td><span class="it">Motor</span><span class="io">Bring it in<span class="tier">T4</span></span></td><td class="n">5</td><td>Unlocks with Advanced Steel Production (Tier 4). Set the plan to T4 to plan it.</td></tr>
+          <tr><td><span class="it">Rotor</span><span class="io">Assembler · Rotor</span></td><td class="n">10</td><td>Fine at T3</td></tr>
+        </tbody></table></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="notes">
+  <div class="sticky"><h3>How it works</h3>
+    <ol>
+      <li><b>Jump-start</b> sits above section 1 in the planner. Pick a size, press the button.</li>
+      <li><b>Recipes up to</b>: a tier filter saved with each plan (and in share links). Alternate recipes stay hidden unless you pick one.</li>
+      <li>The screen shows the whole starter base: totals, what to mine, and Mk.1 node counts.</li>
+      <li>Parts Yard is linked to Iron Works with Supplies, so changing one updates the other.</li>
+      <li>A build order, written for a game started with Jump-start (it uses the kit's Biofuel).</li>
+      <li>Items past the tier show as "Bring it in" with a tier tag.</li>
+    </ol></div>
+  <div class="sticky"><h3>What it needs</h3>
+    <ul>
+      <li>A tier for every recipe in <code>data.json</code>, from the wiki's game data (a one-off script, as for <code>buildings.json</code>).</li>
+      <li>The tier filter in the solver: <code>recipeFor()</code> skips recipes above the plan's tier.</li>
+      <li>A "starter base" view: the plans are made with the Supplies links that already exist. Only the overview (this screen) is new.</li>
+      <li>Coal Power is a note with the generator count, not a plan (the planner plans items, not power).</li>
+    </ul></div>
+  <div class="sticky"><h3>Questions for you</h3>
+    <ul>
+      <li>Is this the right first base? Smart Plating for the Space Elevator, or Versatile Framework, could be added.</li>
+      <li>Should the overview stay as its own screen, or only be the 5 plans in Save slots?</li>
+      <li>Is the tier filter useful on its own (for every plan), or only for Jump-start?</li>
+      <li>Should the Jump-start kit (node map) be sized to build exactly this base?</li>
+    </ul></div>
+</div>
+</body>
+</html>
