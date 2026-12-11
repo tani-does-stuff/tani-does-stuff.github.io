@@ -326,9 +326,9 @@ function flow(R){
  const moved=Object.keys(LY).length,rc=edges.some(e=>e.bk);
  return `<div class="flow"><svg role="img" aria-label="Flow diagram of the production line"><g class="vp">${paths}${labels}${boxes}</g></svg>
   <div class="fz"><button data-fz="in" aria-label="Zoom in" title="Zoom in">+</button><button data-fz="out" aria-label="Zoom out" title="Zoom out">−</button><button data-fz="fit" aria-label="Fit the whole line" title="Fit the whole line">⤢</button><button data-fz="reset" aria-label="Reset layout" title="Reset layout"${moved?"":" disabled"}>↺</button></div><span class="zl"></span></div>
-  <p class="io">${vert?"Inputs at the top, targets below what makes them.":"Inputs on the left, each target right after what makes it."} Line thickness follows the rate; blue lines are fluids, dashed red goes to leftovers, purple boxes are supplies.${rc?" Lines marked ↩ loop round the outside: a byproduct recycled into an earlier step.":""}<br>Drag the background to move around, ${matchMedia("(pointer:coarse)").matches?"pinch":"scroll"} to zoom, drag a box to move it (↺ puts them back). Tap a machine to change its recipe.</p>`;
+  <p class="io">${vert?"Inputs at the top, targets below what makes them.":"Inputs on the left, each target right after what makes it."} Line thickness follows the rate; blue lines are fluids, dashed red goes to leftovers, purple boxes are supplies.${rc?" Lines marked ↩ loop round the outside: a byproduct recycled into an earlier step.":""}<br>Drag the background to move around, ${matchMedia("(pointer:coarse)").matches?"pinch":"scroll"} to zoom, drag a box to move it (↺ puts them back). ${matchMedia("(pointer:coarse)").matches?"Tap":"Click"} a box to keep its lines lit (again to let go); double-${matchMedia("(pointer:coarse)").matches?"tap":"click"} a machine to change its recipe.</p>`;
 }
-let FL=null,VW=null;
+let FL=null,VW=null,pin=null,lastTap={k:null,t:0};
 /* layout coords: a along the flow, b across it */
 const fA=n=>FL.vert?n.y:n.x,fB=n=>FL.vert?n.x:n.y,fP=(a,b)=>FL.vert?[b,a]:[a,b];
 /* a line keeps its waypoints until one of its boxes is moved by hand */
@@ -456,6 +456,7 @@ function render(){
   ${sur.length?`<h2>Leftovers per minute</h2><div class="tw"><table><tbody>${sur.map(([i,q])=>`<tr><td><span class="it">${esc(D.items[i].n)}</span><span class="io">byproduct: sink it, store it or feed it into another line</span></td><td class="n">${fmt(q)}</td></tr>`).join("")}</tbody></table></div>`:""}
   <p class="io" style="margin-top:12px">Machine counts are rounded up; the clock shows how far to underclock them so the line runs evenly. Power assumes that underclock. ★ marks an alternate recipe.</p>`;
  initView();
+ if(pin){if(FL&&FL.N&&FL.N.has(pin))hl(pin);else pin=null}
 }
 
 /* ---------- autosave the working plan; explicit Save puts it in a slot ---------- */
@@ -480,12 +481,19 @@ $("screen").addEventListener("click",e=>{
  const ls=e.target.closest("[data-lines]");if(ls){lines=ls.dataset.lines;try{localStorage.setItem(KEY+".lines",lines)}catch(_){}
   ls.parentNode.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b===ls));relink();return}
  const v=e.target.closest("[data-view]");if(v){view=v.dataset.view;try{localStorage.setItem(KEY+".view",view)}catch(_){};render();return}
- const n=e.target.closest(".nd.make");if(n){view="list";render();const sel=[...$("screen").querySelectorAll("select")].find(s=>("r:"+(recipeFor(s.dataset.item)||{}).id)===n.dataset.k);if(sel){sel.scrollIntoView({block:"center"});sel.focus()}}});
-$("screen").addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.closest(".nd.make")){e.preventDefault();e.target.dispatchEvent(new MouseEvent("click",{bubbles:true}))}});
+ const nd=e.target.closest(".flow .nd");
+ if(!nd){if(e.target.closest(".flow")&&pin){pin=null;hl(null)}return}
+ const k=nd.dataset.k,now=Date.now(),two=lastTap.k===k&&now-lastTap.t<400;lastTap={k,t:two?0:now};
+ if(!two||!nd.classList.contains("make")){pin=two?pin:(pin===k?null:k);hl(pin);return}
+ openRecipe(nd)});
+function openRecipe(n){pin=null;{view="list";render();const sel=[...$("screen").querySelectorAll("select")].find(s=>("r:"+(recipeFor(s.dataset.item)||{}).id)===n.dataset.k);if(sel){sel.scrollIntoView({block:"center"});sel.focus()}}}
+$("screen").addEventListener("keydown",e=>{const nd=e.target.closest(".flow .nd");if(!nd)return;
+ if(e.key==="Enter"&&nd.classList.contains("make")){e.preventDefault();openRecipe(nd)}
+ else if(e.key===" "){e.preventDefault();pin=pin===nd.dataset.k?null:nd.dataset.k;hl(pin)}});
 const hl=k=>{const svg=$("screen").querySelector(".flow svg");if(!svg)return;svg.classList.toggle("hl",!!k);
  svg.querySelectorAll("[data-a]").forEach(el=>el.classList.toggle("on",!!k&&(el.dataset.a===k||el.dataset.b===k)));
  svg.querySelectorAll(".nd").forEach(el=>el.classList.toggle("on",el.dataset.k===k))};
-for(const[ev1,f]of[["mouseover",e=>{const n=e.target.closest(".nd");hl(n&&n.dataset.k)}],["focusin",e=>{const n=e.target.closest(".nd");hl(n&&n.dataset.k)}],["mouseleave",()=>hl(null)]])$("screen").addEventListener(ev1,f);
+for(const[ev1,f]of[["mouseover",e=>{const n=e.target.closest(".nd");hl(n?n.dataset.k:pin)}],["focusin",e=>{const n=e.target.closest(".nd");hl(n?n.dataset.k:pin)}],["mouseleave",()=>hl(pin)]])$("screen").addEventListener(ev1,f);
 /* flow view gestures: drag background = pan, drag box = move it, two fingers = pinch, wheel = zoom */
 const PT=new Map();let G=null,noClick=false;
 const local=(f,x,y)=>{const r=f.getBoundingClientRect();return[x-r.left,y-r.top]};
@@ -510,7 +518,7 @@ addEventListener("pointermove",e=>{if(!G||!PT.has(e.pointerId))return;PT.set(e.p
 function endPointer(e){if(!PT.has(e.pointerId))return;PT.delete(e.pointerId);if(!G)return;
  if(G.type==="node"&&G.moved){unstack(G.n);relink();FL.LY[G.n.key]=[Math.round(G.n.x),Math.round(G.n.y)];saveDraft();const r=G.f.querySelector('[data-fz="reset"]');if(r)r.disabled=false}
  if(G.moved){noClick=true;setTimeout(()=>noClick=false,0)}
- if(PT.size){const v={...VW};G.v=v;startGesture(G.f,null)}else{G.f.classList.remove("grab");G=null}}
+ if(PT.size){const v={...VW};G.v=v;startGesture(G.f,null)}else{G.f.classList.remove("grab");G=null;hl(pin)}}
 addEventListener("pointerup",endPointer);addEventListener("pointercancel",endPointer);
 /* a drag that ends on a machine box must not open its recipe */
 $("screen").addEventListener("click",e=>{if(noClick&&e.target.closest(".flow")){e.stopPropagation();e.preventDefault()}},true);
