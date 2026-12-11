@@ -240,7 +240,6 @@ footer{font-size:13px;color:#cfc7ad;padding:0 max(3vw,16px) 24px;max-width:1680p
       </section>
       <section>
         <div class="hd"><h2>3 · Recipes</h2></div>
-        <div class="seg" role="group" aria-label="How recipes are picked"><button type="button" data-mode="auto">Best mix</button><button type="button" data-mode="hand">By hand</button></div>
         <div id="aimBox"><label id="aimLbl">Aim for</label>
           <div class="seg" role="group" aria-labelledby="aimLbl"><button type="button" data-prio="res">Resources</button><button type="button" data-prio="power">Power</button><button type="button" data-prio="bal">Balanced</button></div></div>
         <div class="bookrow"><button class="btn sm" type="button" id="bookBtn">Recipe book</button><span class="note" id="bookSum" style="margin:0"></span></div>
@@ -269,7 +268,7 @@ footer{font-size:13px;color:#cfc7ad;padding:0 max(3vw,16px) 24px;max-width:1680p
 <dialog class="pop" id="bookDlg" aria-labelledby="bookTtl">
   <div class="ttl"><h2 id="bookTtl">Recipe book</h2><button class="x" type="button" data-close aria-label="Close">×</button></div>
   <div class="in">
-    <p class="note" style="margin-top:0">Tick the recipes you've unlocked. <b>Best mix</b> only uses ticked ones. Untick a base recipe to keep it out.</p>
+    <p class="note" style="margin-top:0">Tick the recipes you've unlocked. <b>Auto</b> only picks ticked ones. Untick a base recipe to keep it out.</p>
     <div class="seg" role="group" aria-label="Show" style="margin-top:10px" id="bookTabs"><button type="button" data-tab="alt">Alternates</button><button type="button" data-tab="swap">Ore swaps</button><button type="button" data-tab="base">Base</button></div>
     <label class="chk"><input type="checkbox" id="bookAll"> Show all</label>
     <label for="bookFind">Find</label><input id="bookFind" type="search" placeholder="Recipe or item name">
@@ -309,10 +308,9 @@ footer{font-size:13px;color:#cfc7ad;padding:0 max(3vw,16px) 24px;max-width:1680p
 const $=id=>document.getElementById(id);
 /* ---------- render ---------- */
 function options(item,rk){
- const c=BY[item]||[],ch=(plan.auto?plan.lock||{}:plan.choice)[item],cur=plan.auto?(ch&&ch!=="import"?D.recipes.find(r=>r.id===ch):null):recipeFor(item);
- const none=plan.auto?ch==="import":!cur;
+ const c=BY[item]||[],ch=(plan.lock||{})[item],cur=ch&&ch!=="import"?D.recipes.find(r=>r.id===ch):null,none=ch==="import";
  return `<select data-item="${item}"${rk?` data-rk="${rk}"`:""} aria-label="Recipe for ${esc(D.items[item].n)}">`+
-  (plan.auto?`<option value=""${!ch?" selected":""}>Auto: best of your recipes</option>`:"")+
+  `<option value=""${!ch?" selected":""}>Auto: best of your recipes</option>`+
   c.map(r=>`<option value="${r.id}"${cur&&cur.id===r.id?" selected":""}>${r.a?"★ ":""}${esc(r.n)}</option>`).join("")+
   `<option value="import"${none?" selected":""}>Bring it in (mine or import)</option></select>`;
 }
@@ -510,11 +508,9 @@ function render(){
  $("tgtNote").hidden=!plan.targets.length||plan.targets.some(t=>t[2]);
  const lims=Object.entries(plan.lim||{}),offs=plan.noraw||[];
  $("limSum").innerHTML=!lims.length&&!offs.length?"Every raw resource unlimited.":`${lims.length?`Have ${lims.map(([i,q])=>`${fmt(q)} ${esc(D.items[i].n)}`).join(", ")}. `:""}${offs.length?`Off: ${offs.map(i=>esc(D.items[i].n)).join(", ")}.`:""}`;
- document.querySelectorAll("[data-mode]").forEach(b=>b.setAttribute("aria-pressed",(b.dataset.mode==="auto")===!!plan.auto));
  document.querySelectorAll("[data-prio]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.prio===(plan.prio||"res")));
- $("aimBox").hidden=!plan.auto;
  const bk=plan.book||{};$("bookSum").textContent=`${(bk.on||[]).length} extra ticked${(bk.off||[]).length?` · ${bk.off.length} base off`:""}`;
- $("modeNote").textContent=plan.auto?"Picks the best mix from the recipes in your book, and can split an item over two recipes. Pick a recipe in the build list to use that one instead; set it back to Auto to let it choose again.":"Uses the one recipe you pick for each item in the build list. Your book isn't used.";
+ $("modeNote").textContent="Each step picks the best of the recipes in your book, and can split an item over two recipes. Pick a recipe in the build list to use that one instead; set it back to Auto to let it choose again.";
  $("pname").value=plan.name;
  const others=Object.values(S.plans).filter(p=>p.id!==plan.id).sort((a,b)=>(a.name||"").localeCompare(b.name||""));
  $("linkSel").innerHTML=others.length?others.map(p=>`<option value="${p.id}">${esc(p.name||"Untitled factory")} (${p.targets.map(t=>D.items[t[0]].n).slice(0,2).map(esc).join(", ")}${p.targets.length>2?"…":""})</option>`).join(""):`<option value="">Save another plan first</option>`;
@@ -542,12 +538,12 @@ function render(){
   <div class="stat"><b>${R.rows.length}</b><span>production steps</span></div>
   <div class="stat"><b>${ins.length}</b><span>inputs to bring in</span></div></div>
   ${R.loops?`<p class="alt">These recipes loop into each other, so part of the line is shown as an input.</p>`:""}
-  ${R.prio?`<p class="io" style="color:var(--dim);margin:0">${plan.auto?`Best mix · aiming for ${PRIO[R.prio].toLowerCase()} · ${R.rows.filter(w=>w.r.a).length} alternate${R.rows.filter(w=>w.r.a).length===1?"":"s"} in use`:"Your picked recipes"}${R.z!=null?` · made as much as the limits allow`:""}.</p>`:""}
+  ${R.prio?`<p class="io" style="color:var(--dim);margin:0">Aiming for ${PRIO[R.prio].toLowerCase()} · ${R.rows.filter(w=>w.r.a).length} alternate${R.rows.filter(w=>w.r.a).length===1?"":"s"} in use${R.z!=null?` · made as much as the limits allow`:""}.</p>`:""}
   ${Object.keys(R.miss||{}).length?`<p class="alt">Missing: ${Object.entries(R.miss).map(([i,q])=>`${fmt(q)}/min ${esc(D.items[i].n)}`).join(", ")}. ${Object.keys(R.miss).some(i=>RAW.has(i))?"A raw resource is off or over its limit.":"No recipe you allowed makes it: tick one in the recipe book."} It's listed as an input for now.</p>`:""}
   <div class="seg" role="group" aria-label="View"><button data-view="list" aria-pressed="${view!=="flow"}">Build list</button><button data-view="flow" aria-pressed="${view==="flow"}">Flow</button></div>${view==="flow"?`<div class="seg" role="group" aria-label="Line style"><button data-lines="smooth" aria-pressed="${lines!=="jagged"}">Smooth</button><button data-lines="jagged" aria-pressed="${lines==="jagged"}">Jagged</button></div>`:""}
   ${view==="flow"?flow(R):`<div class="tw"><table class="bl"><thead><tr><th>Makes</th><th>Recipe</th><th class="n">Machines</th><th class="n">MW</th></tr></thead><tbody>
   ${R.rows.map(w=>{const m=D.machines[w.r.m];return `<tr><td><span class="it">${esc(D.items[w.item].n)}</span><span class="io">${io(w.r,w.r.p,w.n)} /min</span></td>
-   <td>${options(w.item,w.key)}<span class="io">${plan.auto&&w.r.a?`★ ${esc(w.r.n)} · `:""}${esc(m.n)} · in: ${io(w.r,w.r.i,w.n)}</span></td>
+   <td>${options(w.item,w.key)}<span class="io">${w.r.a?`★ ${esc(w.r.n)} · `:""}${esc(m.n)} · in: ${io(w.r,w.r.i,w.n)}</span></td>
    <td class="n">${w.cnt} ×<span class="io">${fmt(w.clk*100)}% clock</span></td><td class="n">${fmt(w.mw)}<span class="io">MW</span></td></tr>`}).join("")}
   </tbody></table></div>`}
   ${R.sup.length?`<h2>Supplies</h2><div class="tw"><table><thead><tr><th>Item</th><th class="n">Usable</th><th class="n">Used</th><th class="n">Spare</th></tr></thead><tbody>
@@ -555,7 +551,7 @@ function render(){
   </tbody></table></div>`:""}
   <h2>Inputs per minute</h2><div class="tw"><table><thead><tr><th>Item</th><th class="n">Per min</th><th></th></tr></thead><tbody>
   ${ins.map(([i,q])=>`<tr><td><span class="it">${esc(D.items[i].n)}</span>${RAW.has(i)?`<span class="pill">raw</span>`:""}</td><td class="n">${fmt(q)}</td>
-   <td>${R.miss&&R.miss[i]?`<span class="pill" style="background:var(--red)">missing</span>`:""}${!RAW.has(i)&&BY[i]&&(plan.auto?plan.lock||{}:plan.choice)[i]==="import"?`<button class="lnk" data-make="${i}">Make it here instead</button>`:""}</td></tr>`).join("")}
+   <td>${R.miss&&R.miss[i]?`<span class="pill" style="background:var(--red)">missing</span>`:""}${!RAW.has(i)&&BY[i]&&(plan.lock||{})[i]==="import"?`<button class="lnk" data-make="${i}">Make it here instead</button>`:""}</td></tr>`).join("")}
   </tbody></table></div>
   ${sur.length?`<h2>Leftovers per minute</h2><div class="tw"><table><tbody>${sur.map(([i,q])=>`<tr><td><span class="it">${esc(D.items[i].n)}</span><span class="io">byproduct: sink it, store it or feed it into another line</span></td><td class="n">${fmt(q)}</td></tr>`).join("")}</tbody></table></div>`:""}
   <p class="io" style="margin-top:12px">Machine counts are rounded up; the clock shows how far to underclock them so the line runs evenly. Power assumes that underclock. ★ marks an alternate recipe.</p>`;
@@ -577,9 +573,9 @@ $("targets").addEventListener("change",e=>{const k=e.target.dataset.k;if(k==null
 $("targets").addEventListener("click",e=>{const m=e.target.closest("[data-max]");
  if(m){const t=plan.targets[+m.dataset.max];if(t[2])t.length=2;else t[2]=1;touch();const b=$("targets").querySelector(`[data-max="${m.dataset.max}"]`);if(b)b.focus();return}
  const k=e.target.dataset.del;if(k==null)return;plan.targets.splice(+k,1);touch()});
-const picks=()=>plan.auto?(plan.lock=plan.lock||{}):plan.choice;
+const picks=()=>plan.lock=plan.lock||{};
 $("screen").addEventListener("change",e=>{const it=e.target.dataset.item;if(!it)return;if(e.target.value)picks()[it]=e.target.value;else delete picks()[it];touch()});
-$("screen").addEventListener("click",e=>{const it=e.target.dataset.make;if(!it)return;if(plan.auto){delete picks()[it];touch();return}const r=defaultRecipe(it);if(r){plan.choice[it]=r.id;touch()}});
+$("screen").addEventListener("click",e=>{const it=e.target.dataset.make;if(!it)return;delete picks()[it];touch()});
 $("screen").addEventListener("click",e=>{
  const z=e.target.closest("[data-fz]");if(z){const f=z.closest(".flow"),c=z.dataset.fz;
   if(c==="in"||c==="out")zoomAt(f.clientWidth/2,f.clientHeight/2,c==="in"?1.25:.8);
@@ -664,15 +660,15 @@ $("save").onclick=()=>{
  S.plans[plan.id]={...clone(plan),updated:Date.now()};
  store.write(S)?say($("saveOut"),"Saved in this browser.",1):say($("saveOut"),"This browser blocks storage (private mode?). Use Export file instead.",0);render()};
 $("new").onclick=()=>{const b=plan.book||{},n=(b.on||[]).length,o=(b.off||[]).length;
- if(!n&&!o&&plan.auto&&(plan.prio||"res")==="res"){plan=blank();touch();return}
- $("newSum").textContent=`This plan: ${plan.auto?`Best mix, aiming for ${PRIO[plan.prio||"res"].toLowerCase()}`:"recipes by hand"}; ${n} extra recipe${n===1?"":"s"} ticked${o?`, ${o} base off`:""}.`;
+ if(!n&&!o&&(plan.prio||"res")==="res"){plan=blank();touch();return}
+ $("newSum").textContent=`This plan: aiming for ${PRIO[plan.prio||"res"].toLowerCase()}; ${n} extra recipe${n===1?"":"s"} ticked${o?`, ${o} base off`:""}.`;
  $("newDlg").showModal()};
 $("newDlg").addEventListener("click",e=>{const k=e.target.dataset.new;if(!k)return;const old=plan;plan=blank();
- if(k==="keep"){plan.auto=!!old.auto;plan.prio=old.prio||"res";plan.book=clone(old.book||{on:[],off:[]})}
+ if(k==="keep"){plan.prio=old.prio||"res";plan.book=clone(old.book||{on:[],off:[]})}
  $("newDlg").close();touch()});
 $("saves").addEventListener("click",e=>{
  const l=e.target.dataset.load,rm=e.target.dataset.rm;
- if(l){const p=clone(S.plans[l]);delete p.updated;plan={...blank(),auto:false,...p,supplies:p.supplies||[],bundle:{}};touch()}
+ if(l){const p=clone(S.plans[l]);delete p.updated;plan=upgrade({...blank(),...p,supplies:p.supplies||[],bundle:{}});if(plan.auto!==undefined||plan.choice!==undefined){delete plan.auto;delete plan.choice}touch()}
  const users=rm?Object.values(S.plans).filter(p=>(p.supplies||[]).some(x=>x.src===rm)).map(p=>p.name||"Untitled factory"):[];
  if(rm&&confirm(`Delete "${S.plans[rm].name||"Untitled factory"}"?${users.length?`\n\n${users.join(", ")} use${users.length===1?"s":""} it as a supply and will lose that.`:""}`)){delete S.plans[rm];S.gone=S.gone||{};S.gone[rm]=Date.now();if(plan.id===rm)plan.id=blank().id;touch()}});
 $("share").onclick=async()=>{
@@ -686,8 +682,7 @@ $("imp").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)re
 
 /* ---------- recipes: how they're picked, the aim, the recipe book ---------- */
 document.addEventListener("click",e=>{const c=e.target.closest("[data-close]");if(c)c.closest("dialog").close()});
-document.querySelector(".deck").addEventListener("click",e=>{const m=e.target.closest("[data-mode]"),pr=e.target.closest("[data-prio]");
- if(m){plan.auto=m.dataset.mode==="auto";touch()}else if(pr){plan.prio=pr.dataset.prio;touch()}});
+document.querySelector(".deck").addEventListener("click",e=>{const pr=e.target.closest("[data-prio]");if(pr){plan.prio=pr.dataset.prio;touch()}});
 let tab="alt";
 const tabOf=r=>optIn(r)?(r.a?"alt":"swap"):"base";
 function book(){const b=plan.book=plan.book||{on:[],off:[]},q=$("bookFind").value.trim().toLowerCase();

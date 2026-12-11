@@ -23,7 +23,7 @@ const store={
 /* ask the browser to keep this site's storage even when space runs low (Chrome grants it to sites you use) */
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persisted().then(p=>p||navigator.storage.persist())}catch(_){}
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-const blank=()=>({id:uid(),name:"",targets:[],choice:{},lock:{},supplies:[],bundle:{},layout:{},auto:true,prio:"res",book:{on:[],off:[]},lim:{},noraw:[]});
+const blank=()=>({id:uid(),name:"",targets:[],lock:{},supplies:[],bundle:{},layout:{},prio:"res",book:{on:[],off:[]},lim:{},noraw:[]});
 /* a supply: something this plan gets instead of building it.
    src "manual" = you typed the rate (q); otherwise src is the id of a saved plan and the rate follows that plan,
    from its targets, or from its leftovers when left is set. keep = how much to hold back (unit "min" or "pct"). */
@@ -37,8 +37,8 @@ const findPlan=(id,host)=>S.plans[id]||((host&&host.bundle)||{})[id]||(plan.bund
 /* every saved plan this one draws from, directly or through other plans */
 function linked(p,acc={}){for(const x of p.supplies||[])if(x.src!=="manual"&&x.src!==plan.id&&!acc[x.src]){const q=findPlan(x.src,p);if(q){acc[x.src]=q;linked(q,acc)}}return acc}
 /* layout: boxes moved by hand in the flow view, per orientation (h = left to right, v = top to bottom) */
-const packOne=p=>{const o={v:2,id:p.id,n:p.name,t:p.targets,c:p.choice,s:p.supplies||[]},l={};
- if(p.auto)o.a=1;if(Object.keys(p.lock||{}).length)o.lk=p.lock;if(p.prio&&p.prio!=="res")o.pr=p.prio;
+const packOne=p=>{p=upgrade(p);const o={v:2,id:p.id,n:p.name,t:p.targets,a:1,s:p.supplies||[]},l={};
+ if(Object.keys(p.lock||{}).length)o.lk=p.lock;if(p.prio&&p.prio!=="res")o.pr=p.prio;
  const b=p.book||{};if((b.on||[]).length||(b.off||[]).length)o.rb={on:b.on||[],off:b.off||[]};
  if(Object.keys(p.lim||{}).length)o.lm=p.lim;if((p.noraw||[]).length)o.nr=p.noraw;
  for(const k of["h","v"])if(p.layout&&p.layout[k]&&Object.keys(p.layout[k]).length)l[k]=p.layout[k];
@@ -47,13 +47,13 @@ const packOne=p=>{const o={v:2,id:p.id,n:p.name,t:p.targets,c:p.choice,s:p.suppl
 const pack=(p,withLinks)=>{const o=packOne(p);if(withLinks){const l=linked(p);if(Object.keys(l).length)o.b=Object.values(l).map(packOne)}return o};
 function unpackOne(o){if(!o||!Array.isArray(o.t))throw 0;const p=blank();if(o.id)p.id=String(o.id).slice(0,40);p.name=String(o.n||"").slice(0,60);
  p.targets=o.t.filter(t=>Array.isArray(t)&&D.items[t[0]]&&+t[1]>0).map(t=>t[2]?[t[0],+t[1],1]:[t[0],+t[1]]);
- p.auto=!!o.a;p.prio=PRIO[o.pr]?o.pr:"res";
+ p.prio=PRIO[o.pr]?o.pr:"res";
  const ids=new Set(D.recipes.map(r=>r.id)),rb=o.rb||{};
  p.book={on:(Array.isArray(rb.on)?rb.on:[]).filter(x=>ids.has(x)),off:(Array.isArray(rb.off)?rb.off:[]).filter(x=>ids.has(x))};
  p.lim={};for(const[k,v]of Object.entries(o.lm||{}))if(D.items[k]&&+v>=0)p.lim[k]=+v;
  p.noraw=(Array.isArray(o.nr)?o.nr:[]).filter(x=>RAW.has(x));
- for(const[k,v]of Object.entries(o.c||{}))if(D.items[k]&&(v==="import"||D.recipes.some(r=>r.id===v)))p.choice[k]=v;
- p.lock={};for(const[k,v]of Object.entries(o.lk||{}))if(D.items[k]&&(v==="import"||D.recipes.some(r=>r.id===v)))p.lock[k]=v;
+ /* plans from before Best mix (no a) picked one recipe per item by hand: those picks become its pins */
+ p.lock={};for(const[k,v]of Object.entries({...(o.a?{}:o.c||{}),...(o.lk||{})}))if(D.items[k]&&(v==="import"||D.recipes.some(r=>r.id===v)))p.lock[k]=v;
  p.supplies=(Array.isArray(o.s)?o.s:[]).filter(x=>x&&D.items[x.item]&&typeof x.src==="string").map(x=>({src:x.src.slice(0,40),item:x.item,q:Math.max(0,+x.q||0),keep:Math.max(0,+x.keep||0),unit:x.unit==="pct"?"pct":"min",left:!!x.left}));
  if(o.l&&typeof o.l==="object")for(const k of["h","v"]){const m=o.l[k];if(!m||typeof m!=="object")continue;p.layout[k]={};
   for(const[key,v]of Object.entries(m))if(Array.isArray(v)&&isFinite(v[0])&&isFinite(v[1]))p.layout[k][String(key).slice(0,80)]=[Math.round(+v[0]),Math.round(+v[1])]}
@@ -62,16 +62,6 @@ function unpack(o){const p=unpackOne(o);if(Array.isArray(o.b))for(const b of o.b
 
 /* ---------- solver ---------- */
 const perMin=(r,amt)=>amt*60/r.t;
-function defaultRecipe(item){
- const c=BY[item]||[];
- const ok=r=>!/^Unpackage/.test(r.n)&&!/^Packaged/.test(r.n);
- return (c.find(r=>!r.a&&r.p[0][0]===item&&ok(r))||c.find(r=>!r.a&&ok(r))||c.find(r=>r.p[0][0]===item&&ok(r))||c[0]||null);
-}
-function recipeFor(item,p=plan){
- const ch=p.choice[item];if(ch==="import")return null;
- if(ch){const r=D.recipes.find(r=>r.id===ch);if(r)return r}
- return RAW.has(item)?null:defaultRecipe(item);
-}
 /* what one supply row can give: available, held back, usable */
 function supplyInfo(x,p,seen){
  let avail=0,from="Typed in",missing=false,circular=false;
@@ -82,40 +72,9 @@ function supplyInfo(x,p,seen){
    from=(x.left?"Leftover of ":"From ")+(q.name||"Untitled factory")}}
  const keep=x.unit==="pct"?avail*Math.min(100,x.keep)/100:Math.min(avail,x.keep);
  return{avail,keep,usable:Math.max(0,avail-keep),from,missing,circular}}
-/* a plan needs the optimiser when it picks its own recipe mix, maximises something, or has limits */
-const needsLP=p=>!!(p.auto||p.targets.some(t=>t[2])||Object.keys(p.lim||{}).length||(p.noraw||[]).length);
-function solve(p=plan,seen=new Set()){return needsLP(p)?optimise(p,seen):solveSimple(p,seen)}
-function solveSimple(p=plan,seen=new Set()){
- /* edges: every flow of an item between two nodes. Node keys:
-    r:<recipe> a production step · in:<item> mined/imported · out:<item> a target · left:<item> a leftover · sup:<n> a supply */
- const rows=new Map(),inputs={},spare={},edges=new Map();let loops=false;
- const sup=(p.supplies||[]).map((x,k)=>({k,item:x.item,...supplyInfo(x,p,new Set([...seen,p.id])),used:0})),pool={};
- for(const x of sup)if(x.usable>1e-9)(pool[x.item]=pool[x.item]||[]).push(x);
- const edge=(src,dst,item,q)=>{const k=src+"|"+dst+"|"+item,e=edges.get(k)||{src,dst,item,q:0};e.q+=q;edges.set(k,e)};
- function need(item,qty,depth,dst){
-  for(const s of spare[item]||[]){if(qty<=1e-9)break;const u=Math.min(s.q,qty);if(u>1e-9){s.q-=u;qty-=u;edge(s.src,dst,item,u)}}
-  if(qty<=1e-9)return;
-  if(depth>0)for(const x of pool[item]||[]){if(qty<=1e-9)break;const u=Math.min(x.usable-x.used,qty);if(u>1e-9){x.used+=u;qty-=u;edge("sup:"+x.k,dst,item,u)}}
-  if(qty<=1e-9)return;
-  const r=recipeFor(item,p);
-  if(!r||depth>40){if(r)loops=true;inputs[item]=(inputs[item]||0)+qty;edge("in:"+item,dst,item,qty);return}
-  const out=r.p.find(p=>p[0]===item),n=qty/perMin(r,out[1]),key="r:"+r.id;
-  const row=rows.get(r.id)||{r,item,n:0,depth,key};row.n+=n;row.depth=Math.min(row.depth,depth);rows.set(r.id,row);
-  edge(key,dst,item,qty);
-  for(const p of r.p)if(p[0]!==item)(spare[p[0]]=spare[p[0]]||[]).push({src:key,q:perMin(r,p[1])*n});
-  for(const[i,a]of r.i)need(i,perMin(r,a)*n,depth+1,key);
- }
- p.targets.forEach(([it,q])=>need(it,q,0,"out:"+it));
- const surplus={};
- for(const[item,list]of Object.entries(spare))for(const s of list)if(s.q>1e-6){surplus[item]=(surplus[item]||0)+s.q;edge(s.src,"left:"+item,item,s.q)}
- let power=0,mach=0;
- for(const row of rows.values()){
-  const m=D.machines[row.r.m],base=row.r.pw??m.p,cnt=Math.ceil(row.n-1e-9),clk=cnt?row.n/cnt:0;
-  row.cnt=cnt;row.clk=clk;row.mw=cnt*base*Math.pow(clk,1.321929);power+=row.mw;mach+=cnt;
- }
- return{status:"ok",rows:[...rows.values()].sort((a,b)=>a.depth-b.depth),inputs,surplus,power,mach,loops,sup,edges:[...edges.values()]};
-}
-
+/* every plan picks its own mix now; older saves (made "by hand") keep their picks as pins */
+const upgrade=p=>p.auto===false||(p.choice&&Object.keys(p.choice).length&&p.auto==null)?{...p,lock:{...(p.choice||{}),...(p.lock||{})},choice:undefined,auto:undefined}:p;
+function solve(p=plan,seen=new Set()){return optimise(upgrade(p),seen)}
 
 /* ---------- linear programming: two-phase simplex on a dense tableau ----------
    minimise cost·x with x ≥ 0 and rows {a:[[col,val]…],op:"<="|">="|"=",b}. Dantzig's rule, switching to Bland's
@@ -178,12 +137,10 @@ function inBook(r,p){const b=p.book||{};return optIn(r)?(b.on||[]).includes(r.id
 function optimise(p=plan,seen=new Set()){
  const sup=(p.supplies||[]).map((x,k)=>({k,item:x.item,...supplyInfo(x,p,new Set([...seen,p.id])),used:0}));
  const supQ={};for(const x of sup)if(x.usable>1e-9)supQ[x.item]=(supQ[x.item]||0)+x.usable;
- /* by hand: one picked recipe per item (choice). Best mix: the book, except items you pinned to a recipe (lock) */
- const lim=p.lim||{},off=new Set(p.noraw||[]),choice=(p.auto?p.lock:p.choice)||{};
+ /* the book, except items you pinned to one recipe (lock) */
+ const lim=p.lim||{},off=new Set(p.noraw||[]),choice=p.lock||{};
  /* which recipes may run */
- let ok;
- if(p.auto)ok=r=>{const c=choice[r.p[0][0]];return c?c===r.id:inBook(r,p)};
- else{const pick=new Set();for(const i in D.items){const r=recipeFor(i,p);if(r)pick.add(r.id)}ok=r=>pick.has(r.id)}
+ const ok=r=>{const c=choice[r.p[0][0]];return c?c===r.id:inBook(r,p)};
  const make={};for(const r of D.recipes)if(ok(r))for(const[i]of r.p){if(choice[i]==="import"&&r.p[0][0]===i)continue;(make[i]=make[i]||[]).push(r)}
  /* scope: everything reachable from the targets */
  const items=new Set(),recs=new Set(),st=p.targets.map(t=>t[0]);
@@ -212,7 +169,7 @@ function optimise(p=plan,seen=new Set()){
    /* supplies feed machines, not the targets themselves */
    const u=[[c.sup,1]];for(const r of recs)for(const[j,n]of r.i)if(j===i)u.push([xr.get(r),-perMin(r,n)]);cons.push({a:u,op:"<=",b:0})}}
  const nv=V.length,costs=(res,pow,M)=>V.map(v=>v.type==="raw"?res*rawWeight(v.i):v.type==="r"?pow*recipePower(v.r)+1e-6:v.type==="miss"?(RAW.has(v.i)?M/1e3:M):0);
- const out={rows:[],inputs:{},surplus:{},power:0,mach:0,loops:false,sup,edges:[],auto:!!p.auto,prio:p.prio||"res",miss:{},status:"ok"};
+ const out={rows:[],inputs:{},surplus:{},power:0,mach:0,loops:false,sup,edges:[],prio:p.prio||"res",miss:{},status:"ok"};
  let base=cons;
  if(maxT.length){
   /* first keep anything missing as small as it can be (only fixed targets can need it), then push the max up */
