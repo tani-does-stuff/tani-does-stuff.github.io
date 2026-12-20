@@ -171,6 +171,7 @@ footer{font-size:13px;color:#cfc7ad;padding:0 max(3vw,16px) 24px;max-width:1800p
           <div><label for="reach">Max haul</label><select id="reach"><option value="50000">500 m</option><option value="100000" selected>1 km</option><option value="150000">1.5 km</option><option value="250000">2.5 km</option></select></div>
         </div>
         <label class="chk"><input type="checkbox" id="freeOnly" checked> Only use nodes I haven't tapped</label>
+        <label class="chk" id="nearBox" hidden><input type="checkbox" id="nearMe" checked> Prefer spots close to me and my buildings</label>
         <button class="btn go" id="find" style="margin-top:12px">Find a spot ▶︎</button>
         <p class="out" id="findOut" role="status"></p>
         <ul class="sites" id="sites"></ul>
@@ -244,6 +245,7 @@ const rname=r=>NAMES[r]||(D.items[r]?D.items[r].n:r);
 /* ---------- nodes + save state ---------- */
 function applySave(){
  for(const n of NODES){n.taken=null;n.r=n.r0;n.p=n.p0}
+ $("nearBox").hidden=!SAVE;
  if(!SAVE)return;
  for(const n of NODES){const o=SAVE.overrides[n.id];if(o){if(o[0])n.r=o[0];if(o[1]!=null)n.p=o[1]}
   const u=SAVE.used[n.id];if(u)n.taken=u}
@@ -506,22 +508,32 @@ $("plan").onchange=()=>{pref.plan=$("plan").value;keep();needs();SITES=[];SEL=-1
 $("needs").addEventListener("change",e=>{const i=e.target.dataset.need;if(!i)return;if(e.target.checked)delete pref.skip[i];else pref.skip[i]=1;keep();needs()});
 for(const id of ["miner","clock","belt","reach"]){$(id).value=pref[id]||$(id).value;$(id).onchange=()=>{pref[id]=$(id).value;keep();if(SITES.length)find(true);draw()}}
 $("freeOnly").onchange=()=>{pref.freeOnly=$("freeOnly").checked;keep();if(SITES.length)find(true)};
+$("nearMe").onchange=()=>{pref.nearMe=$("nearMe").checked;keep();if(SITES.length)find(true)};
+if(pref.nearMe===false)$("nearMe").checked=false;
 if(pref.freeOnly===false)$("freeOnly").checked=false;
 if(pref.hideTaken)$("showTaken").checked=false;
 
 /* score every node position as a possible base: for each resource, take the nearest nodes until the need is met.
-   cost = item-metres hauled per minute; anything not reachable within Max haul counts heavily against the spot. */
+   cost = item-metres hauled per minute; anything not reachable within Max haul counts heavily against the spot.
+   Many spots tie (one good node covers a small need, so the haul is 0 anywhere there is one), so with a save loaded
+   the distance from you or your nearest building counts too, as if half the line's items had to travel it. */
+function homeDist(s){if(!SAVE)return null;let b=Infinity;for(const p of SAVE.players||[])b=Math.min(b,Math.hypot(p[0]-s.x,p[1]-s.y));
+ if(SAVE.footprint.length)b=Math.min(b,nearestBase(s));return b<Infinity?b:null}
 function find(quiet){
- const want=NEEDS.filter(([i])=>!pref.skip[i]&&RAW.has(i)),reach=+$("reach").value,freeOnly=$("freeOnly").checked;
+ const want=NEEDS.filter(([i])=>!pref.skip[i]&&RAW.has(i)),reach=+$("reach").value,freeOnly=$("freeOnly").checked,near=!!SAVE&&$("nearMe").checked;
  if(!want.length){say($("findOut"),"Nothing to plan around: tick at least one resource.",0);SITES=[];renderSites();draw();return}
  const pool={};for(const[i]of want)pool[i]=NODES.filter(n=>n.r===i&&(n.t==="n"||n.t==="w")&&!(freeOnly&&n.taken)&&rate(n)>0);
  const cand=NODES.filter(n=>n.t==="n"||n.t==="w");const res=[];
  for(const c of cand){let cost=0,short=0;const use=[],per=[];
+  let room=0;
   for(const[i,q]of want){const near=pool[i].map(n=>({n,d:Math.hypot(n.x-c.x,n.y-c.y)})).filter(o=>o.d<=reach).sort((a,b)=>a.d-b.d);
+   room+=near.reduce((a,o)=>a+rate(o.n),0)/q;
    let got=0;const mine=[];for(const o of near){if(got>=q-1e-6)break;const r=Math.min(rate(o.n),q-got);got+=r;cost+=o.d*r;mine.push({n:o.n,d:o.d,r,full:rate(o.n)});use.push({n:o.n,d:o.d})}
    if(got<q-1e-6)short+=(q-got)/q;per.push({i,q,got,mine})}
-  res.push({x:c.x,y:c.y,cost:cost+short*1e9,short,use,per})}
- res.sort((a,b)=>a.cost-b.cost);
+  const home=near?homeDist(c):null,tot=want.reduce((a,[,q])=>a+q,0);
+  res.push({x:c.x,y:c.y,cost:cost+short*1e9+(home!=null?home*tot*.5:0),haul:cost,room,short,use,per,home})}
+ /* on a tie, the spot with more of the same resources in reach wins: room to grow */
+ res.sort((a,b)=>a.cost-b.cost||b.room-a.room);
  /* keep three spots that are at least ~400 m apart */
  SITES=[];for(const s of res){if(SITES.every(t=>Math.hypot(t.x-s.x,t.y-s.y)>40000))SITES.push(s);if(SITES.length===3)break}
  SEL=SITES.length?0:-1;renderSites();
@@ -531,9 +543,9 @@ function find(quiet){
 $("find").onclick=()=>find(false);
 function renderSites(){setTimeout(wpBox);
  $("sites").innerHTML=SITES.map((s,k)=>{const avg=s.per.reduce((a,p)=>a+p.mine.reduce((b,o)=>b+o.d*o.r,0),0)/Math.max(1,s.per.reduce((a,p)=>a+p.got,0));
-  const near=SAVE&&SAVE.footprint.length?nearestBase(s):null;
+  const near=homeDist(s);
   return `<li><button class="site" data-site="${k}" aria-pressed="${k===SEL}"><div class="hd"><b>Spot ${"ABC"[k]}</b><span>${m(s.x)}, ${m(s.y)}</span></div>
-  <div class="note" style="margin:2px 0 0">Average haul ${m(avg)}${near!=null?` · ${m(near)} from your nearest building`:""}</div>
+  <div class="note" style="margin:2px 0 0">Average haul ${m(avg)}${near!=null?` · ${m(near)} from you or your nearest building`:""}</div>
   <ul>${s.per.map(p=>{const byP=[0,0,0];p.mine.forEach(o=>byP[o.n.p]++);const parts=byP.map((c,i)=>c?`${c}× ${PUR[i].toLowerCase()}`:"").filter(Boolean).join(", ");
    return p.got<p.q-1e-6?`<li class="short">${esc(rname(p.i))}: only ${fmt(p.got)} of ${fmt(p.q)}/min in reach${parts?` (${parts})`:""}</li>`:`<li><b>${esc(rname(p.i))}</b> ${fmt(p.q)}/min · ${parts} · ${(d=>d<2000?"right here":"furthest "+m(d))(Math.max(...p.mine.map(o=>o.d)))}</li>`}).join("")}</ul></button></li>`}).join("")}
 function nearestBase(s){const f=SAVE.footprint,c=SAVE.cell;let b=1e12;for(let i=0;i<f.length;i+=2){const d=(f[i]*c-s.x)**2+(f[i+1]*c-s.y)**2;if(d<b)b=d}return Math.sqrt(b)}
