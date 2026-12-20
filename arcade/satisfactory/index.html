@@ -45,7 +45,7 @@ button,input,select{font:inherit}
 .deck h2,.screen h2{font:400 20px/1.1 "Archivo Black",sans-serif;margin:0}
 .deck section{padding:14px 16px;border-bottom:3px dashed #c7b58c}
 .deck section:last-child{border-bottom:0}
-.deck .hd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.deck .hd{display:flex;align-items:center;gap:8px;margin-bottom:10px}
 label{display:block;font-weight:600;font-size:13px;margin-bottom:3px}
 input,select{width:100%;background:#fffaf0;border:2px solid var(--ink);padding:9px 10px;color:var(--ink);font-size:16px}
 input:focus,select:focus{outline:3px solid var(--mus)}
@@ -71,6 +71,22 @@ input:focus,select:focus{outline:3px solid var(--mus)}
 .saves small{display:block;color:#6d5a40;font-size:12px}
 .note{font-size:13px;color:#5a4a36;margin:8px 0 0}
 .out{font-weight:600;font-size:14px;min-height:1.4em;margin:6px 0 0}
+.out:empty{min-height:0;margin:0}
+/* settings rows: label (with its ? help) on the left, the control on the right; they wrap on phones */
+.set{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:8px 0;border-bottom:2px dotted #c7b58c}
+.set:last-child{border-bottom:0}
+.set .lbl{font-weight:600;font-size:14px;display:inline-flex;align-items:center;gap:6px;margin-right:auto}
+.set .seg{margin:0}
+.set .sum{flex-basis:100%;margin:0;text-align:right}
+.deck section>.set:first-of-type{padding-top:0}
+.hlp{width:20px;height:20px;border-radius:50%;border:2px solid var(--ink);background:var(--board);color:var(--ink);font:400 12px/1 "Archivo Black",sans-serif;display:inline-grid;place-items:center;padding:0;cursor:help;flex:0 0 auto}
+.hlp:hover,.hlp[aria-expanded=true]{background:var(--ink);color:var(--mus)}
+.hlp:focus-visible{outline:3px solid var(--blu,#2a4fa8);outline-offset:2px}
+.hlp.dk{border-color:var(--dim);background:none;color:var(--dim);width:18px;height:18px;font-size:11px;vertical-align:middle;margin-left:4px}
+.hlp.dk:hover,.hlp.dk[aria-expanded=true]{background:var(--mus);border-color:var(--mus);color:var(--ink)}
+#tipbox{position:fixed;z-index:50;max-width:min(300px,calc(100vw - 16px));background:var(--ink);color:var(--board);border:2px solid #000;box-shadow:3px 3px 0 #000;padding:9px 11px;font:400 13.5px/1.45 Archivo,sans-serif;pointer-events:none}
+#tipbox b{color:var(--mus);font-weight:600}
+#tipbox[hidden]{display:none}
 .out.ok{color:var(--grn)}.out.err{color:var(--red)}
 
 /* screen: CRT */
@@ -211,7 +227,7 @@ footer{font-size:13px;color:#cfc7ad;padding:0 max(3vw,16px) 24px;max-width:1680p
   <div class="body">
     <div class="deck">
       <section>
-        <div class="hd"><h2>1 · What do you want?</h2></div>
+        <div class="hd"><h2>1 · What do you want?</h2><button class="hlp" type="button" data-help="max" aria-label="What is MAX?">?</button></div>
         <form id="add" class="row" autocomplete="off">
           <div><label for="item">Item</label><input id="item" list="items" placeholder="e.g. Modular Frame" required></div>
           <div><label for="rate">Per minute</label><input id="rate" type="number" min="0.01" step="any" value="10" required></div>
@@ -220,11 +236,9 @@ footer{font-size:13px;color:#cfc7ad;padding:0 max(3vw,16px) 24px;max-width:1680p
         <datalist id="items"></datalist>
         <p class="out" id="addOut" role="status"></p>
         <ul class="tgt" id="targets"></ul>
-        <p class="note" id="tgtNote" hidden>Press <b>MAX</b> on a target to make as much of it as your resource limits allow.</p>
       </section>
       <section>
-        <div class="hd"><h2>2 · What do you already have?</h2></div>
-        <p class="note" style="margin:0 0 10px">Supplies get used before anything new is built. Hold some back for storage with <b>Keep</b>.</p>
+        <div class="hd"><h2>2 · What do you already have?</h2><button class="hlp" type="button" data-help="have" aria-label="What is What do you already have?">?</button></div>
         <form id="supAdd" class="row" autocomplete="off">
           <div><label for="supItem">Item</label><input id="supItem" list="allitems" placeholder="e.g. Plastic" required></div>
           <div><label for="supRate">Per minute</label><input id="supRate" type="number" min="0.01" step="any" value="60" required></div>
@@ -237,16 +251,15 @@ footer{font-size:13px;color:#cfc7ad;padding:0 max(3vw,16px) 24px;max-width:1680p
         </div>
         <p class="out" id="supOut" role="status"></p>
         <ul class="sup" id="supplies"></ul>
-        <div class="bookrow" style="margin-top:14px"><button class="btn sm" type="button" id="limBtn">Resource limits</button><span class="note" id="limSum" style="margin:0"></span></div>
+        <div class="set"><span class="lbl">Resource limits <button class="hlp" type="button" data-help="limits" aria-label="What is Resource limits?">?</button></span><button class="btn sm" type="button" id="limBtn">Edit limits</button><span class="note sum" id="limSum"></span></div>
       </section>
       <section>
         <div class="hd"><h2>3 · Recipes and machines</h2></div>
-        <div id="aimBox"><label id="aimLbl">Aim for</label>
+        <div class="set" id="aimBox"><span class="lbl" id="aimLbl">Aim for <button class="hlp" type="button" data-help="aim" aria-label="What is Aim for?">?</button></span>
           <div class="seg" role="group" aria-labelledby="aimLbl"><button type="button" data-prio="res">Resources</button><button type="button" data-prio="power">Power</button><button type="button" data-prio="bal">Balanced</button></div></div>
-        <label id="clkLbl">Machine clocks</label>
-        <div class="seg" role="group" aria-labelledby="clkLbl"><button type="button" data-clock="fill">Fill up</button><button type="button" data-clock="even">Even</button></div>
-        <div class="bookrow"><button class="btn sm" type="button" id="bookBtn">Recipe book</button><span class="note" id="bookSum" style="margin:0"></span></div>
-        <p class="note" id="modeNote"></p>
+        <div class="set"><span class="lbl" id="clkLbl">Machine clocks <button class="hlp" type="button" data-help="clock" aria-label="What is Machine clocks?">?</button></span>
+          <div class="seg" role="group" aria-labelledby="clkLbl"><button type="button" data-clock="fill">Fill up</button><button type="button" data-clock="even">Even</button></div></div>
+        <div class="set"><span class="lbl">Recipes <button class="hlp" type="button" data-help="book" aria-label="What is the recipe book?">?</button></span><button class="btn sm" type="button" id="bookBtn">Recipe book</button><span class="note sum" id="bookSum"></span></div>
       </section>
       <section>
         <div class="hd"><h2>4 · Save slots</h2></div>
@@ -268,6 +281,7 @@ footer{font-size:13px;color:#cfc7ad;padding:0 max(3vw,16px) 24px;max-width:1680p
     <div class="screen" id="screen" aria-live="polite"></div>
   </div>
 </div>
+<div id="tipbox" role="tooltip" hidden></div>
 <dialog class="pop" id="bookDlg" aria-labelledby="bookTtl">
   <div class="ttl"><h2 id="bookTtl">Recipe book</h2><button class="x" type="button" data-close aria-label="Close">×</button></div>
   <div class="in">
@@ -507,14 +521,12 @@ function render(){
  $("targets").innerHTML=plan.targets.length?plan.targets.map(([it,q,mx],k)=>{const nm=esc(D.items[it].n);return `<li${mx?` class="mx"`:""}><span>${nm}</span>
   ${mx?`<b><small>MOST</small>${R&&R.status==="ok"&&R.z!=null?fmt(R.z)+"/min":"–"}</b>`:`<input type="number" min="0.01" step="any" value="${q}" data-k="${k}" aria-label="${nm} per minute">`}
   <button class="mxb" type="button" data-max="${k}" aria-pressed="${!!mx}" aria-label="Make as much ${nm} as possible">MAX</button>
-  <button class="x" data-del="${k}" aria-label="Remove ${nm}">×</button></li>`}).join(""):`<li class="empty" style="display:block;border:0">No targets yet. Add an item above.</li>`;
- $("tgtNote").hidden=!plan.targets.length||plan.targets.some(t=>t[2]);
+  <button class="x" data-del="${k}" aria-label="Remove ${nm}">×</button></li>`}).join(""):`<li class="empty" style="display:block;border:0">No targets yet. Add an item above, then press <b>MAX</b> on it to make as much as you can.</li>`;
  const lims=Object.entries(plan.lim||{}),offs=plan.noraw||[];
  $("limSum").innerHTML=!lims.length&&!offs.length?"Every raw resource unlimited.":`${lims.length?`Have ${lims.map(([i,q])=>`${fmt(q)} ${esc(D.items[i].n)}`).join(", ")}. `:""}${offs.length?`Off: ${offs.map(i=>esc(D.items[i].n)).join(", ")}.`:""}`;
  document.querySelectorAll("[data-prio]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.prio===(plan.prio||"res")));
  document.querySelectorAll("[data-clock]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.clock===(plan.clock==="even"?"even":"fill")));
  const bk=plan.book||{};$("bookSum").textContent=`${(bk.on||[]).length} extra ticked${(bk.off||[]).length?` · ${bk.off.length} base off`:""}`;
- $("modeNote").textContent="Each step picks the best of the recipes in your book, and can split an item over two recipes. Pick a recipe in the build list to use that one instead; set it back to Auto to let it choose again.";
  $("pname").value=plan.name;
  const others=Object.values(S.plans).filter(p=>p.id!==plan.id).sort((a,b)=>(a.name||"").localeCompare(b.name||""));
  $("linkSel").innerHTML=others.length?others.map(p=>`<option value="${p.id}">${esc(p.name||"Untitled factory")} (${p.targets.map(t=>D.items[t[0]].n).slice(0,2).map(esc).join(", ")}${p.targets.length>2?"…":""})</option>`).join(""):`<option value="">Save another plan first</option>`;
@@ -545,7 +557,7 @@ function render(){
   ${R.prio?`<p class="io" style="color:var(--dim);margin:0">Aiming for ${PRIO[R.prio].toLowerCase()} · ${R.rows.filter(w=>w.r.a).length} alternate${R.rows.filter(w=>w.r.a).length===1?"":"s"} in use${R.z!=null?` · made as much as the limits allow`:""}.</p>`:""}
   ${Object.keys(R.miss||{}).length?`<p class="alt">Missing: ${Object.entries(R.miss).map(([i,q])=>`${fmt(q)}/min ${esc(D.items[i].n)}`).join(", ")}. ${Object.keys(R.miss).some(i=>RAW.has(i))?"A raw resource is off or over its limit.":"No recipe you allowed makes it: tick one in the recipe book."} It's listed as an input for now.</p>`:""}
   <div class="seg" role="group" aria-label="View"><button data-view="list" aria-pressed="${view!=="flow"}">Build list</button><button data-view="flow" aria-pressed="${view==="flow"}">Flow</button></div>${view==="flow"?`<div class="seg" role="group" aria-label="Line style"><button data-lines="smooth" aria-pressed="${lines!=="jagged"}">Smooth</button><button data-lines="jagged" aria-pressed="${lines==="jagged"}">Jagged</button></div>`:""}
-  ${view==="flow"?flow(R):`<div class="tw"><table class="bl"><thead><tr><th>Makes</th><th>Recipe</th><th class="n">Machines</th><th class="n">MW</th></tr></thead><tbody>
+  ${view==="flow"?flow(R):`<div class="tw"><table class="bl"><thead><tr><th>Makes</th><th>Recipe</th><th class="n">Machines <button class="hlp dk" type="button" data-help="split" aria-label="What is Split by output?">?</button></th><th class="n">MW</th></tr></thead><tbody>
   ${R.rows.map(w=>{const m=D.machines[w.r.m];return `<tr><td><span class="it">${esc(D.items[w.item].n)}</span><span class="io">${io(w.r,w.r.p,w.n)} /min</span></td>
    <td>${options(w.item,w.key)}<span class="io">${w.r.a?`★ ${esc(w.r.n)} · `:""}${esc(m.n)} · in: ${io(w.r,w.r.i,w.n)}</span>${w.split?`<span class="io grp">${w.groups.map(g=>`${g.list.map(([c,k])=>`${c} × ${(k*100).toFixed(2).replace(/\.00$/,"")}%`).join(" + ")} → ${esc(g.to)}`).join("<br>")}</span>`:""}${w.canSplit?`<button class="lnk" type="button" data-split="${w.r.id}" aria-pressed="${!!w.split}">${w.split?"Don't split":"Split by output"}</button>`:""}</td>
    <td class="n">${w.cnt} ×${w.split?`<span class="io">split by output</span>`:w.groups[0].list.map(([c,k])=>`<span class="io">${c} × ${(k*100).toFixed(2).replace(/\.00$/,"")}%</span>`).join("")}</td><td class="n">${fmt(w.mw)}<span class="io">MW</span></td></tr>`}).join("")}
@@ -558,7 +570,7 @@ function render(){
    <td>${R.miss&&R.miss[i]?`<span class="pill" style="background:var(--red)">missing</span>`:""}${!RAW.has(i)&&BY[i]&&(plan.lock||{})[i]==="import"?`<button class="lnk" data-make="${i}">Make it here instead</button>`:""}</td></tr>`).join("")}
   </tbody></table></div>
   ${sur.length?`<h2>Leftovers per minute</h2><div class="tw"><table><tbody>${sur.map(([i,q])=>`<tr><td><span class="it">${esc(D.items[i].n)}</span><span class="io">byproduct: sink it, store it or feed it into another line</span></td><td class="n">${fmt(q)}</td></tr>`).join("")}</tbody></table></div>`:""}
-  <p class="io" style="margin-top:12px">Machine clocks: <b>Fill up</b> runs as many machines at 100% as fit and one for the rest; <b>Even</b> runs them all at the same clock. <b>Split by output</b> groups a step's machines per machine they feed. Power counts those clocks. ★ marks an alternate recipe.</p>`;
+  <p class="io" style="margin-top:12px">Power counts each machine's clock. ★ marks an alternate recipe.</p>`;
  initView();
  if(pin){if(FL&&FL.N&&FL.N.has(pin))hl(pin);else pin=null}
 }
@@ -684,7 +696,26 @@ $("exp").onclick=()=>{
 $("imp").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;
  try{plan=unpack(JSON.parse(await f.text()));touch();say($("saveOut"),"Imported. Press Save to keep it.",1)}catch(_){say($("saveOut"),"That file is not a Production Line plan.",0)}};
 
-/* ---------- recipes: how they're picked, the aim, the recipe book ---------- */
+/* ---------- ? help: hover, focus or tap shows a short note; Esc, tapping elsewhere or leaving hides it ---------- */
+const HELP={
+ max:"Add an item and a rate. Press <b>MAX</b> on a target instead to make as much of it as your resource limits allow; two MAX targets get the same amount each.",
+ have:"Things you already make somewhere else, typed in or linked from a saved plan. They get used before anything new is built. <b>Keep</b> holds some back for storage.",
+ limits:"What this plan can use. List raw resources you have a set amount of (say 300 crude oil) and turn off any you can't get. Raw resources you don't list are unlimited.",
+ aim:"What the best mix saves first. <b>Resources</b>: the fewest raw resources, rare ones (uranium, SAM) counting most. <b>Power</b>: the least power. <b>Balanced</b>: both, weighed equally.",
+ clock:"How machines share a step. <b>Fill up</b>: as many at 100% as fit, plus one for the rest (4.5 smelters = 4 × 100% + 1 × 50%). <b>Even</b>: all on the same clock (5 × 90%).",
+ book:"Tick the alternate recipes you've unlocked; untick a base recipe to keep it out. Each step uses the best ticked recipe (<b>Auto</b>). Pick one in the build list to use that one instead.",
+ split:"<b>Split by output</b> groups a step's machines per machine they feed, each group sized for that one machine: easy to build as separate lines."};
+let tipFor=null;
+function showTip(b){const t=$("tipbox");t.innerHTML=HELP[b.dataset.help]||"";t.hidden=false;tipFor=b;b.setAttribute("aria-expanded","true");t.id="tipbox";b.setAttribute("aria-describedby","tipbox");
+ const r=b.getBoundingClientRect(),w=t.offsetWidth,h=t.offsetHeight;let x=Math.min(Math.max(8,r.left+r.width/2-w/2),innerWidth-w-8),y=r.bottom+8;if(y+h>innerHeight-8)y=r.top-h-8;t.style.left=x+"px";t.style.top=y+"px"}
+function hideTip(){if(!tipFor)return;$("tipbox").hidden=true;tipFor.setAttribute("aria-expanded","false");tipFor.removeAttribute("aria-describedby");tipFor=null}
+document.addEventListener("pointerover",e=>{const b=e.target.closest&&e.target.closest(".hlp");if(b&&e.pointerType==="mouse")showTip(b)});
+document.addEventListener("pointerout",e=>{const b=e.target.closest&&e.target.closest(".hlp");if(b&&e.pointerType==="mouse"&&!b.contains(e.relatedTarget))hideTip()});
+document.addEventListener("focusin",e=>{const b=e.target.closest&&e.target.closest(".hlp");b?showTip(b):hideTip()});
+document.addEventListener("click",e=>{const b=e.target.closest(".hlp");if(b){e.preventDefault();e.stopPropagation();showTip(b);return}hideTip()},true);
+document.addEventListener("keydown",e=>{if(e.key==="Escape")hideTip()});
+addEventListener("scroll",hideTip,{passive:true});
+/* ---------- recipes: the aim, machine clocks, the recipe book ---------- */
 document.addEventListener("click",e=>{const c=e.target.closest("[data-close]");if(c)c.closest("dialog").close()});
 document.querySelector(".deck").addEventListener("click",e=>{const pr=e.target.closest("[data-prio]"),ck=e.target.closest("[data-clock]");if(pr){plan.prio=pr.dataset.prio;touch()}if(ck){plan.clock=ck.dataset.clock;touch()}});
 $("screen").addEventListener("click",e=>{const b=e.target.closest("[data-split]");if(!b)return;const id=b.dataset.split,l=new Set(plan.split||[]);l.has(id)?l.delete(id):l.add(id);plan.split=[...l];touch()});

@@ -50,6 +50,9 @@ input[type=checkbox]{width:auto;accent-color:var(--grn)}
 .note{font-size:13px;color:#5a4a36;margin:8px 0 0}
 .note b{overflow-wrap:anywhere}
 .out{font-weight:600;font-size:14px;min-height:1.4em;margin:6px 0 0}
+.out:empty{min-height:0;margin:0}
+#jsSize{display:grid;grid-template-columns:repeat(3,1fr)}
+.nodesoff .chips{opacity:.4}
 .out.ok{color:var(--grn)}.out.err{color:var(--red)}
 .drop{display:block;border:3px dashed var(--ink);background:#fffaf0;padding:14px;text-align:center;cursor:pointer;font-weight:600}
 .drop:hover,.drop:focus-within,.drop.over{background:#fff3c4;border-color:var(--red)}
@@ -152,8 +155,9 @@ footer{font-size:13px;color:#cfc7ad;padding:0 max(3vw,16px) 24px;max-width:1800p
       </section>
       <section>
         <h2>2 · Show</h2>
-        <div class="chips" id="resChips"></div>
-        <div class="chips" id="purChips" style="margin-top:8px"></div>
+        <label class="chk" style="margin:10px 0 10px"><input type="checkbox" id="showNodes" checked> Show resource nodes</label>
+        <div id="nodeBox"><div class="chips" id="resChips"></div>
+        <div class="chips" id="purChips" style="margin-top:8px"></div></div>
         <p class="note" style="margin:12px 0 6px">Map layers</p>
         <div class="chips" id="layChips"></div>
         <label class="chk"><input type="checkbox" id="showTaken" checked> Show nodes you've already tapped</label>
@@ -334,9 +338,12 @@ function glyphSvg(t,p){const c="#d9f5c9";
 $("resChips").addEventListener("click",e=>{const b=e.target.closest("[data-r]");if(!b)return;const r=b.dataset.r;pref.res[r]=pref.res[r]===0?1:0;b.setAttribute("aria-pressed",pref.res[r]!==0);keep();draw()});
 $("purChips").addEventListener("click",e=>{const b=e.target.closest("[data-p]");if(!b)return;const i=+b.dataset.p;pref.pur[i]=pref.pur[i]?0:1;b.setAttribute("aria-pressed",!!pref.pur[i]);keep();draw()});
 $("showTaken").onchange=e=>{pref.hideTaken=!e.target.checked;keep();draw()};
+/* one switch for every resource node (the chips below still pick which ones when it's on) */
+const nodesUI=()=>{$("showNodes").checked=!pref.noNodes;$("nodeBox").classList.toggle("nodesoff",!!pref.noNodes);$("showTaken").disabled=!!pref.noNodes};
+$("showNodes").onchange=e=>{pref.noNodes=!e.target.checked;keep();nodesUI();draw()};nodesUI();
 $("showLabels").onchange=e=>{pref.labels=e.target.checked?1:0;keep();draw()};
 if(pref.labels===0)$("showLabels").checked=false;
-const visible=n=>n.t!=="c"&&pref.res[n.r]!==0&&pref.pur[n.p]&&!(pref.hideTaken&&n.taken);
+const visible=n=>!pref.noNodes&&n.t!=="c"&&pref.res[n.r]!==0&&pref.pur[n.p]&&!(pref.hideTaken&&n.taken);
 
 /* ---------- map view: pan + zoom on a canvas ---------- */
 const cv=$("map"),cx2=cv.getContext("2d");let W=0,H=0,DPR=1;
