@@ -321,6 +321,22 @@ const IDB={db:null,open(){return this.db||(this.db=new Promise((ok,no)=>{try{con
  get(k){return this.op("readonly",s=>s.get(k)).catch(()=>null)},set(k,v){return this.op("readwrite",s=>s.put(v,k)).catch(()=>{})},del(k){return this.op("readwrite",s=>s.delete(k)).catch(()=>{})}};
 const prettify=n=>n.replace(/^Build_|_C$/g,"").replace(/_/g," ").replace(/([a-z])([A-Z])/g,"$1 $2");
 /* turn the save's geometry into ready-to-draw shapes: rotated footprints, curve bounds, a grid for hovering */
+/* Buildings that aren't simply turned on the ground: beams (their own length, along their x from the pivot) and
+   anything tilted (pillars and beams laid on their side). The 3D box is turned by the full rotation and laid flat;
+   the result is the tightest rectangle around it, lined up with one of the box's own edges. Returns world corners in
+   the same order as a flat box (x0y0, x1y0, x1y1, x0y1), or null when the plain heading is enough. */
+const ZEXT=k=>/^Pillar(Middle|_Small)/.test(k)?[0,400]:/^Beam/.test(k)?[-50,50]:[0,0];
+function tilted(Q,X,i,k,f,x,y){const qx=Q[i*4],qy=Q[i*4+1],qz=Q[i*4+2],qw=Q[i*4+3],len=X?X[i]:0;
+ if(Math.abs(qx)<1e-3&&Math.abs(qy)<1e-3&&!len)return null;
+ const[z0,z1]=ZEXT(k),bx=len?[0,len]:[f[0],f[2]],by=[f[1],f[3]];
+ const rot=(vx,vy,vz)=>{const ux=qy*vz-qz*vy,uy=qz*vx-qx*vz,uz=qx*vy-qy*vx;return[vx+2*(qw*ux+qy*uz-qz*uy),vy+2*(qw*uy+qz*ux-qx*uz)]};
+ const pts=[];for(const a of bx)for(const b of by)for(const c of[z0,z1]){const[wx,wy]=rot(a,b,c);pts.push([x+wx,y+wy])}
+ let best=null;
+ for(const ax of[rot(1,0,0),rot(0,1,0),rot(0,0,1)]){const L=Math.hypot(ax[0],ax[1]);if(L<.2)continue;const ux=ax[0]/L,uy=ax[1]/L;
+  let a0=1e12,a1=-1e12,b0=1e12,b1=-1e12;for(const[px,py]of pts){const pa=px*ux+py*uy,pb=-px*uy+py*ux;a0=Math.min(a0,pa);a1=Math.max(a1,pa);b0=Math.min(b0,pb);b1=Math.max(b1,pb)}
+  const area=(a1-a0)*(b1-b0);if(!best||area<best.area-1)best={area,ux,uy,a0,a1,b0:Math.min(b0,b1-1),b1}}
+ if(!best)return null;const{ux,uy,a0,a1,b0,b1}=best,W=(pa,pb)=>[pa*ux-pb*uy,pa*uy+pb*ux];
+ return[W(a0,b0),W(a1,b0),W(a1,b1),W(a0,b1)]}
 function prepGeom(g){
  if(!g||!g.B||!BLD)return null;
  const n=g.B.length/4,P=new Float32Array(n*8),C=new Uint8Array(n),A=new Float32Array(n*4),T=new Uint16Array(n),grid=new Map(),GC=5000;
@@ -329,7 +345,8 @@ function prepGeom(g){
  for(let i=0;i<n;i++){const ti=g.B[i*4],x=g.B[i*4+1],y=g.B[i*4+2],a=g.B[i*4+3],f=fp[ti]||[-100,-100,100,100,8,"?"],c=Math.cos(a),s=Math.sin(a);
   T[i]=ti;C[i]=f[4];if(/WaterPump/.test(g.types[ti]))water.push(x,y);
   let x0=1e12,x1=-1e12,y0=1e12,y1=-1e12;
-  [[f[0],f[1]],[f[2],f[1]],[f[2],f[3]],[f[0],f[3]]].forEach(([lx,ly],k)=>{const wx=x+lx*c-ly*s,wy=y+lx*s+ly*c;P[i*8+k*2]=wx;P[i*8+k*2+1]=wy;x0=Math.min(x0,wx);x1=Math.max(x1,wx);y0=Math.min(y0,wy);y1=Math.max(y1,wy)});
+  const box=g.Q&&tilted(g.Q,g.X,i,keys[ti],f,x,y);
+  (box||[[f[0],f[1]],[f[2],f[1]],[f[2],f[3]],[f[0],f[3]]].map(([lx,ly])=>[x+lx*c-ly*s,y+lx*s+ly*c])).forEach(([wx,wy],k)=>{P[i*8+k*2]=wx;P[i*8+k*2+1]=wy;x0=Math.min(x0,wx);x1=Math.max(x1,wx);y0=Math.min(y0,wy);y1=Math.max(y1,wy)});
   A[i*4]=x0;A[i*4+1]=y0;A[i*4+2]=x1;A[i*4+3]=y1;
   if(C[i]!==7&&C[i]!==8)for(let gx=Math.floor(x0/GC);gx<=Math.floor(x1/GC);gx++)for(let gy=Math.floor(y0/GC);gy<=Math.floor(y1/GC);gy++){const k=gx+","+gy;let l=grid.get(k);if(!l)grid.set(k,l=[]);l.push(i)}}
  const nl=g.LK.length,LA=new Float32Array(nl*4);
@@ -428,6 +445,8 @@ function footBox(){const f=SAVE.footprint,c=SAVE.cell;let x0=1e9,x1=-1e9,y0=1e9,
  const pad=30000;return{x0:x0-pad,x1:x1+pad,y0:y0-pad,y1:y1+pad}}
 function resize(){const r=cv.getBoundingClientRect();DPR=Math.min(2,devicePixelRatio||1);const first=!W;W=r.width;H=r.height;cv.width=W*DPR;cv.height=H*DPR;if(first)fitTo();else clampView();draw()}
 new ResizeObserver(resize).observe(cv);
+/* tests on localhost can move the view */
+if(location.hostname==="localhost")window.__map={V,draw:()=>{FL.v=null;draw()},geom:()=>GEOM};
 
 /* The factory is drawn into an off-screen layer a bit bigger than the view. While you pan or zoom, that layer is
    moved and scaled; once you stop, it's drawn again sharp. Big saves stay smooth this way. */

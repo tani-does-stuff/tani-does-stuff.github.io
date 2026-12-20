@@ -1,7 +1,7 @@
 /* Production Line save reader (Web Worker).
    Parses a Satisfactory .sav in the browser with @etothepii/satisfactory-file-parser (MIT)
    and posts back only what the map needs: tapped nodes, node overrides, players, and the factory's
-   geometry (every building's type, position and heading; belt, pipe, hypertube and rail curves; power lines).
+   geometry (every building's type, position, heading and full rotation, beam lengths; belt, pipe, hypertube and rail curves; power lines).
    The file never leaves the device. */
 import { Parser } from '@etothepii/satisfactory-file-parser/build/parser/parser.js';
 import { ByteReader } from '@etothepii/satisfactory-file-parser/build/parser/byte/byte-reader.class.js';
@@ -61,9 +61,10 @@ self.onmessage = e => {
     const used = {}, overrides = {}, players = [], cells = new Set();
     let buildings = 0;
     /* geometry */
-    const types = [], typeIx = new Map(), B = [], L = [], LO = [], LK = [], wires = [], pos = new Map();
+    const types = [], typeIx = new Map(), B = [], Q = [], X = [], L = [], LO = [], LK = [], wires = [], pos = new Map();
     const tix = n => { let k = typeIx.get(n); if (k == null) { k = types.length; types.push(n); typeIx.set(n, k) } return k };
-    const addB = (n, t, q) => { B.push(tix(n), t.x, t.y, q ? yaw(q) : 0) };
+    /* B: type, x, y, heading. Q: the full rotation (tilted pillars and beams lie on their side). X: a beam's length */
+    const addB = (n, t, q, len) => { B.push(tix(n), t.x, t.y, q ? yaw(q) : 0); Q.push(q ? q.x : 0, q ? q.y : 0, q ? q.z : 0, q ? q.w : 1); X.push(len || 0) };
     for (const level of Object.values(save.levels)) {
       for (const o of level.objects) {
         const tp = o.typePath;
@@ -83,7 +84,7 @@ self.onmessage = e => {
         const lw = o.specialProperties?.buildables;
         if (Array.isArray(lw)) for (const g of lw) {
           const n = short(g.typeReference?.pathName);
-          for (const inst of g.instances || []) { const tr = inst.transform; if (tr?.translation) { addB(n, tr.translation, tr.rotation); buildings++; cells.add(Math.round(tr.translation.x / CELL) + ',' + Math.round(tr.translation.y / CELL)) } }
+          for (const inst of g.instances || []) { const tr = inst.transform; if (tr?.translation) { addB(n, tr.translation, tr.rotation, inst.instanceSpecificData?.properties?.BeamLength?.value); buildings++; cells.add(Math.round(tr.translation.x / CELL) + ',' + Math.round(tr.translation.y / CELL)) } }
         }
         const t = o.transform?.translation;
         if (!t || !Number.isFinite(t.x)) continue;
@@ -110,7 +111,7 @@ self.onmessage = e => {
           } else if (o.specialProperties?.type === 'PowerLineSpecialProperties') {
             const s = o.specialProperties.source?.pathName, d = o.specialProperties.target?.pathName;
             if (s && d) wires.push(s.replace(/\.[^.]*$/, ''), d.replace(/\.[^.]*$/, ''));
-          } else addB(n, t, q);
+          } else addB(n, t, q, props.mLength?.value);
         }
       }
     }
@@ -118,11 +119,11 @@ self.onmessage = e => {
     const W = [];
     for (let k = 0; k < wires.length; k += 2) { const a = pos.get(wires[k]), b = pos.get(wires[k + 1]); if (a && b) W.push(a[0], a[1], b[0], b[1]) }
     LO.push(L.length / 2);
-    const geo = { types, B: new Float32Array(B), L: new Float32Array(L), LO: new Uint32Array(LO), LK: new Uint8Array(LK), W: new Float32Array(W) };
+    const geo = { types, B: new Float32Array(B), Q: new Float32Array(Q), X: new Float32Array(X), L: new Float32Array(L), LO: new Uint32Array(LO), LK: new Uint8Array(LK), W: new Float32Array(W) };
     const fp = new Int32Array(cells.size * 2); let i = 0;
     for (const c of cells) { const [x, y] = c.split(','); fp[i++] = +x; fp[i++] = +y; }
     self.postMessage({ type: 'done', name: save.header?.sessionName || name, playtime: save.header?.playDurationSeconds || 0,
-      used, overrides, players, buildings, cell: CELL, footprint: fp, geo }, [fp.buffer, geo.B.buffer, geo.L.buffer, geo.LO.buffer, geo.LK.buffer, geo.W.buffer]);
+      used, overrides, players, buildings, cell: CELL, footprint: fp, geo }, [fp.buffer, geo.B.buffer, geo.Q.buffer, geo.X.buffer, geo.L.buffer, geo.LO.buffer, geo.LK.buffer, geo.W.buffer]);
   } catch (err) {
     self.postMessage({ type: 'error', message: String(err && err.message || err) });
   }

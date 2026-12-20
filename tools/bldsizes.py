@@ -11,6 +11,9 @@ PATH = "arcade/satisfactory/buildings.json"
 API = "https://satisfactory.wiki.gg/api.php"
 # the wiki's size here is the whole well area, not the extractor
 SKIP = {"Resource Well Extractor"}
+# boxes that sit on the building's pivot (the clearance box leans to one side; foundation pads built around a Space
+# Elevator are centred on the pivot)
+CENTRE = {"Space Elevator"}
 
 def fetch(titles):
     q = urllib.parse.urlencode({"action": "query", "prop": "revisions", "rvprop": "content", "rvslots": "main",
@@ -48,7 +51,7 @@ def main():
             continue
         w, l = sizes[v[5]]
         x0, y0, x1, y1 = v[:4]
-        cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+        cx, cy = (0, 0) if v[5] in CENTRE else ((x0 + x1) / 2, (y0 + y1) / 2)
         a, b = sorted((w * 100, l * 100))
         sx, sy = (a, b) if (x1 - x0) <= (y1 - y0) else (b, a)
         nb = [round(cx - sx / 2), round(cy - sy / 2), round(cx + sx / 2), round(cy + sy / 2)]
