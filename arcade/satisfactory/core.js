@@ -23,7 +23,7 @@ const store={
 /* ask the browser to keep this site's storage even when space runs low (Chrome grants it to sites you use) */
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persisted().then(p=>p||navigator.storage.persist())}catch(_){}
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-const blank=()=>({id:uid(),name:"",targets:[],lock:{},supplies:[],bundle:{},layout:{},prio:"res",book:{on:[],off:[]},lim:{},noraw:[]});
+const blank=()=>({id:uid(),name:"",targets:[],lock:{},supplies:[],bundle:{},layout:{},prio:"res",clock:"fill",split:[],book:{on:[],off:[]},lim:{},noraw:[]});
 /* a supply: something this plan gets instead of building it.
    src "manual" = you typed the rate (q); otherwise src is the id of a saved plan and the rate follows that plan,
    from its targets, or from its leftovers when left is set. keep = how much to hold back (unit "min" or "pct"). */
@@ -38,7 +38,7 @@ const findPlan=(id,host)=>S.plans[id]||((host&&host.bundle)||{})[id]||(plan.bund
 function linked(p,acc={}){for(const x of p.supplies||[])if(x.src!=="manual"&&x.src!==plan.id&&!acc[x.src]){const q=findPlan(x.src,p);if(q){acc[x.src]=q;linked(q,acc)}}return acc}
 /* layout: boxes moved by hand in the flow view, per orientation (h = left to right, v = top to bottom) */
 const packOne=p=>{p=upgrade(p);const o={v:2,id:p.id,n:p.name,t:p.targets,a:1,s:p.supplies||[]},l={};
- if(Object.keys(p.lock||{}).length)o.lk=p.lock;if(p.prio&&p.prio!=="res")o.pr=p.prio;
+ if(Object.keys(p.lock||{}).length)o.lk=p.lock;if(p.clock==="even")o.ck="even";if((p.split||[]).length)o.sp=p.split;if(p.prio&&p.prio!=="res")o.pr=p.prio;
  const b=p.book||{};if((b.on||[]).length||(b.off||[]).length)o.rb={on:b.on||[],off:b.off||[]};
  if(Object.keys(p.lim||{}).length)o.lm=p.lim;if((p.noraw||[]).length)o.nr=p.noraw;
  for(const k of["h","v"])if(p.layout&&p.layout[k]&&Object.keys(p.layout[k]).length)l[k]=p.layout[k];
@@ -47,11 +47,12 @@ const packOne=p=>{p=upgrade(p);const o={v:2,id:p.id,n:p.name,t:p.targets,a:1,s:p
 const pack=(p,withLinks)=>{const o=packOne(p);if(withLinks){const l=linked(p);if(Object.keys(l).length)o.b=Object.values(l).map(packOne)}return o};
 function unpackOne(o){if(!o||!Array.isArray(o.t))throw 0;const p=blank();if(o.id)p.id=String(o.id).slice(0,40);p.name=String(o.n||"").slice(0,60);
  p.targets=o.t.filter(t=>Array.isArray(t)&&D.items[t[0]]&&+t[1]>0).map(t=>t[2]?[t[0],+t[1],1]:[t[0],+t[1]]);
- p.prio=PRIO[o.pr]?o.pr:"res";
+ p.prio=PRIO[o.pr]?o.pr:"res";p.clock=o.ck==="even"?"even":"fill";
  const ids=new Set(D.recipes.map(r=>r.id)),rb=o.rb||{};
  p.book={on:(Array.isArray(rb.on)?rb.on:[]).filter(x=>ids.has(x)),off:(Array.isArray(rb.off)?rb.off:[]).filter(x=>ids.has(x))};
  p.lim={};for(const[k,v]of Object.entries(o.lm||{}))if(D.items[k]&&+v>=0)p.lim[k]=+v;
  p.noraw=(Array.isArray(o.nr)?o.nr:[]).filter(x=>RAW.has(x));
+ p.split=(Array.isArray(o.sp)?o.sp:[]).filter(x=>ids.has(x));
  /* plans from before Best mix (no a) picked one recipe per item by hand: those picks become its pins */
  p.lock={};for(const[k,v]of Object.entries({...(o.a?{}:o.c||{}),...(o.lk||{})}))if(D.items[k]&&(v==="import"||D.recipes.some(r=>r.id===v)))p.lock[k]=v;
  p.supplies=(Array.isArray(o.s)?o.s:[]).filter(x=>x&&D.items[x.item]&&typeof x.src==="string").map(x=>({src:x.src.slice(0,40),item:x.item,q:Math.max(0,+x.q||0),keep:Math.max(0,+x.keep||0),unit:x.unit==="pct"?"pct":"min",left:!!x.left}));
@@ -214,11 +215,36 @@ function optimise(p=plan,seen=new Set()){
  for(const i of new Set([...Object.keys(src),...Object.keys(snk)])){
   const S2=(src[i]||[]).filter(e=>e.q>E).sort((a,b)=>dk(b.k)-dk(a.k)),K=(snk[i]||[]).filter(e=>e.q>E).sort((a,b)=>dk(b.k)-dk(a.k));
   for(const a of S2)for(const b of K){if(a.q<E)break;if(b.q<E||a.k===b.k)continue;const v=Math.min(a.q,b.q);out.edges.push({src:a.k,dst:b.k,item:i,q:v});a.q-=v;b.q-=v}}
- for(const row of out.rows){const m=D.machines[row.r.m],cnt=Math.ceil(row.n-1e-6),clk=cnt?row.n/cnt:0;
-  row.cnt=cnt;row.clk=clk;row.mw=cnt*recipePower(row.r)*Math.pow(clk,1.321929);out.power+=row.mw;out.mach+=cnt}
  out.rows.sort((a,b)=>a.depth-b.depth);
+ clocks(out,p);
  out.score=Object.entries(out.inputs).reduce((t,[i,q])=>t+(RAW.has(i)?rawWeight(i)*q:0),0);
  return out}
+
+/* ---------- machines and clocks ----------
+   Fill up (default): as many machines at 100% as fit, plus one for the rest (4.5 → 4 × 100% + 1 × 50%).
+   Even: every machine at the same clock (4.5 → 5 × 90%). A step in p.split gets its machines grouped by where
+   its main product goes: one group per machine it feeds, each sized for that machine (and clocked as above). */
+const clockList=(n,even)=>{if(n<1e-9)return[];
+ if(even){const c=Math.ceil(n-1e-6);return[[c,n/c]]}
+ let f=Math.floor(n+1e-6),r=n-f;if(r<1e-6)r=0;const l=[];if(f>0)l.push([f,1]);if(r)l.push([1,r]);return l};
+const flatClocks=g=>g.flatMap(x=>x.list.flatMap(([c,k])=>Array(c).fill(k)));
+function clocks(R,p){const even=p.clock==="even",split=new Set(p.split||[]),by=new Map(R.rows.map(w=>[w.key,w]));
+ for(const w of R.rows)w.groups=[{to:null,list:clockList(w.n,even)}];
+ for(const w of R.rows){const outs=R.edges.filter(e=>e.src===w.key&&e.item===w.item);
+  /* the machines this step feeds: one share per consumer machine, sized by that machine's clock */
+  const parts=[];
+  for(const e of outs){const c=by.get(e.dst);
+   if(!c){parts.push({to:e.dst.startsWith("out:")?"target":e.dst.startsWith("left:")?"leftover":D.items[e.item].n,q:e.q});continue}
+   const cl=flatClocks(c.groups),tot=cl.reduce((a,b)=>a+b,0)||1;
+   cl.forEach((k,j)=>parts.push({to:`${D.items[c.item].n}${cl.length>1?" "+(j+1):""}`,q:e.q*k/tot}))}
+  w.canSplit=parts.length>1;
+  if(!w.canSplit||!split.has(w.r.id))continue;
+  const rate=perMin(w.r,w.r.p.find(x=>x[0]===w.item)[1]);
+  w.groups=parts.map(x=>({to:x.to,list:clockList(x.q/rate,even)})).filter(g=>g.list.length);w.split=true}
+ R.power=0;R.mach=0;
+ for(const w of R.rows){const base=recipePower(w.r);w.cnt=0;w.mw=0;
+  for(const g of w.groups)for(const[c,k]of g.list){w.cnt+=c;w.mw+=c*base*Math.pow(k,1.321929)}
+  R.power+=w.mw;R.mach+=w.cnt}}
 
 /* load recipe data into the globals above */
 function loadData(d){D=d;RAW=new Set(d.raw);BY={};NAME2ID={};

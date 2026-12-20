@@ -93,6 +93,7 @@ td.n{font:400 22px/1 VT323,monospace;color:#fff;white-space:nowrap;text-align:ri
 th.n{text-align:right}
 td .it{font-weight:600;color:#fff}
 td .io{display:block;font-size:12.5px;color:var(--dim);margin-top:2px}
+td .io.grp{color:var(--ph);line-height:1.5}
 td select{background:#0f1f15;color:var(--ph);border:2px solid #2c4a37;padding:5px 6px;font-size:14px;max-width:260px}
 td select:focus{outline:3px solid var(--mus)}
 .alt{color:var(--mus)}
@@ -239,9 +240,11 @@ footer{font-size:13px;color:#cfc7ad;padding:0 max(3vw,16px) 24px;max-width:1680p
         <div class="bookrow" style="margin-top:14px"><button class="btn sm" type="button" id="limBtn">Resource limits</button><span class="note" id="limSum" style="margin:0"></span></div>
       </section>
       <section>
-        <div class="hd"><h2>3 · Recipes</h2></div>
+        <div class="hd"><h2>3 · Recipes and machines</h2></div>
         <div id="aimBox"><label id="aimLbl">Aim for</label>
           <div class="seg" role="group" aria-labelledby="aimLbl"><button type="button" data-prio="res">Resources</button><button type="button" data-prio="power">Power</button><button type="button" data-prio="bal">Balanced</button></div></div>
+        <label id="clkLbl">Machine clocks</label>
+        <div class="seg" role="group" aria-labelledby="clkLbl"><button type="button" data-clock="fill">Fill up</button><button type="button" data-clock="even">Even</button></div>
         <div class="bookrow"><button class="btn sm" type="button" id="bookBtn">Recipe book</button><span class="note" id="bookSum" style="margin:0"></span></div>
         <p class="note" id="modeNote"></p>
       </section>
@@ -509,6 +512,7 @@ function render(){
  const lims=Object.entries(plan.lim||{}),offs=plan.noraw||[];
  $("limSum").innerHTML=!lims.length&&!offs.length?"Every raw resource unlimited.":`${lims.length?`Have ${lims.map(([i,q])=>`${fmt(q)} ${esc(D.items[i].n)}`).join(", ")}. `:""}${offs.length?`Off: ${offs.map(i=>esc(D.items[i].n)).join(", ")}.`:""}`;
  document.querySelectorAll("[data-prio]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.prio===(plan.prio||"res")));
+ document.querySelectorAll("[data-clock]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.clock===(plan.clock==="even"?"even":"fill")));
  const bk=plan.book||{};$("bookSum").textContent=`${(bk.on||[]).length} extra ticked${(bk.off||[]).length?` · ${bk.off.length} base off`:""}`;
  $("modeNote").textContent="Each step picks the best of the recipes in your book, and can split an item over two recipes. Pick a recipe in the build list to use that one instead; set it back to Auto to let it choose again.";
  $("pname").value=plan.name;
@@ -543,8 +547,8 @@ function render(){
   <div class="seg" role="group" aria-label="View"><button data-view="list" aria-pressed="${view!=="flow"}">Build list</button><button data-view="flow" aria-pressed="${view==="flow"}">Flow</button></div>${view==="flow"?`<div class="seg" role="group" aria-label="Line style"><button data-lines="smooth" aria-pressed="${lines!=="jagged"}">Smooth</button><button data-lines="jagged" aria-pressed="${lines==="jagged"}">Jagged</button></div>`:""}
   ${view==="flow"?flow(R):`<div class="tw"><table class="bl"><thead><tr><th>Makes</th><th>Recipe</th><th class="n">Machines</th><th class="n">MW</th></tr></thead><tbody>
   ${R.rows.map(w=>{const m=D.machines[w.r.m];return `<tr><td><span class="it">${esc(D.items[w.item].n)}</span><span class="io">${io(w.r,w.r.p,w.n)} /min</span></td>
-   <td>${options(w.item,w.key)}<span class="io">${w.r.a?`★ ${esc(w.r.n)} · `:""}${esc(m.n)} · in: ${io(w.r,w.r.i,w.n)}</span></td>
-   <td class="n">${w.cnt} ×<span class="io">${(w.clk*100).toFixed(2).replace(/\.00$/,"")}% clock</span></td><td class="n">${fmt(w.mw)}<span class="io">MW</span></td></tr>`}).join("")}
+   <td>${options(w.item,w.key)}<span class="io">${w.r.a?`★ ${esc(w.r.n)} · `:""}${esc(m.n)} · in: ${io(w.r,w.r.i,w.n)}</span>${w.split?`<span class="io grp">${w.groups.map(g=>`${g.list.map(([c,k])=>`${c} × ${(k*100).toFixed(2).replace(/\.00$/,"")}%`).join(" + ")} → ${esc(g.to)}`).join("<br>")}</span>`:""}${w.canSplit?`<button class="lnk" type="button" data-split="${w.r.id}" aria-pressed="${!!w.split}">${w.split?"Don't split":"Split by output"}</button>`:""}</td>
+   <td class="n">${w.cnt} ×${w.split?`<span class="io">split by output</span>`:w.groups[0].list.map(([c,k])=>`<span class="io">${c} × ${(k*100).toFixed(2).replace(/\.00$/,"")}%</span>`).join("")}</td><td class="n">${fmt(w.mw)}<span class="io">MW</span></td></tr>`}).join("")}
   </tbody></table></div>`}
   ${R.sup.length?`<h2>Supplies</h2><div class="tw"><table><thead><tr><th>Item</th><th class="n">Usable</th><th class="n">Used</th><th class="n">Spare</th></tr></thead><tbody>
   ${R.sup.map(x=>`<tr><td><span class="it">${esc(D.items[x.item].n)}</span><span class="io">${esc(x.from)}${x.keep>1e-9?` · ${fmt(x.keep)} /min kept for storage`:""}</span></td><td class="n">${fmt(x.usable)}</td><td class="n">${fmt(x.used)}</td><td class="n">${fmt(Math.max(0,x.usable-x.used))}</td></tr>`).join("")}
@@ -554,7 +558,7 @@ function render(){
    <td>${R.miss&&R.miss[i]?`<span class="pill" style="background:var(--red)">missing</span>`:""}${!RAW.has(i)&&BY[i]&&(plan.lock||{})[i]==="import"?`<button class="lnk" data-make="${i}">Make it here instead</button>`:""}</td></tr>`).join("")}
   </tbody></table></div>
   ${sur.length?`<h2>Leftovers per minute</h2><div class="tw"><table><tbody>${sur.map(([i,q])=>`<tr><td><span class="it">${esc(D.items[i].n)}</span><span class="io">byproduct: sink it, store it or feed it into another line</span></td><td class="n">${fmt(q)}</td></tr>`).join("")}</tbody></table></div>`:""}
-  <p class="io" style="margin-top:12px">Machine counts are rounded up; the clock shows how far to underclock them so the line runs evenly. Power assumes that underclock. ★ marks an alternate recipe.</p>`;
+  <p class="io" style="margin-top:12px">Machine clocks: <b>Fill up</b> runs as many machines at 100% as fit and one for the rest; <b>Even</b> runs them all at the same clock. <b>Split by output</b> groups a step's machines per machine they feed. Power counts those clocks. ★ marks an alternate recipe.</p>`;
  initView();
  if(pin){if(FL&&FL.N&&FL.N.has(pin))hl(pin);else pin=null}
 }
@@ -664,7 +668,7 @@ $("new").onclick=()=>{const b=plan.book||{},n=(b.on||[]).length,o=(b.off||[]).le
  $("newSum").textContent=`This plan: aiming for ${PRIO[plan.prio||"res"].toLowerCase()}; ${n} extra recipe${n===1?"":"s"} ticked${o?`, ${o} base off`:""}.`;
  $("newDlg").showModal()};
 $("newDlg").addEventListener("click",e=>{const k=e.target.dataset.new;if(!k)return;const old=plan;plan=blank();
- if(k==="keep"){plan.prio=old.prio||"res";plan.book=clone(old.book||{on:[],off:[]})}
+ if(k==="keep"){plan.prio=old.prio||"res";plan.clock=old.clock||"fill";plan.book=clone(old.book||{on:[],off:[]})}
  $("newDlg").close();touch()});
 $("saves").addEventListener("click",e=>{
  const l=e.target.dataset.load,rm=e.target.dataset.rm;
@@ -682,7 +686,8 @@ $("imp").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)re
 
 /* ---------- recipes: how they're picked, the aim, the recipe book ---------- */
 document.addEventListener("click",e=>{const c=e.target.closest("[data-close]");if(c)c.closest("dialog").close()});
-document.querySelector(".deck").addEventListener("click",e=>{const pr=e.target.closest("[data-prio]");if(pr){plan.prio=pr.dataset.prio;touch()}});
+document.querySelector(".deck").addEventListener("click",e=>{const pr=e.target.closest("[data-prio]"),ck=e.target.closest("[data-clock]");if(pr){plan.prio=pr.dataset.prio;touch()}if(ck){plan.clock=ck.dataset.clock;touch()}});
+$("screen").addEventListener("click",e=>{const b=e.target.closest("[data-split]");if(!b)return;const id=b.dataset.split,l=new Set(plan.split||[]);l.has(id)?l.delete(id):l.add(id);plan.split=[...l];touch()});
 let tab="alt";
 const tabOf=r=>optIn(r)?(r.a?"alt":"swap"):"base";
 function book(){const b=plan.book=plan.book||{on:[],off:[]},q=$("bookFind").value.trim().toLowerCase();
