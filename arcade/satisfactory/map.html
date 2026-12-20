@@ -124,13 +124,21 @@ input[type=checkbox]{width:auto;accent-color:var(--grn)}
 .hud{position:absolute;left:10px;bottom:10px;z-index:2;font:400 18px VT323,monospace;color:var(--dim);background:rgba(7,17,11,.8);padding:2px 8px;border:1px solid #2c4a37;pointer-events:none}
 .legend{position:absolute;right:10px;bottom:10px;justify-content:flex-end;z-index:2;font-size:12px;color:var(--ph);background:rgba(7,17,11,.85);border:1px solid #2c4a37;padding:6px 8px;display:flex;flex-wrap:wrap;gap:4px 12px;max-width:calc(100% - 260px);pointer-events:none}
 /* filter strip across the top of the map: the node switch, then one chip per resource */
-.fstrip{position:absolute;left:10px;right:60px;top:10px;z-index:3;display:flex;gap:5px;overflow-x:auto;scrollbar-width:thin;padding-bottom:4px}
-.fstrip .chips{flex-wrap:nowrap;gap:5px}
-.fstrip .chip{flex:none;background:rgba(7,17,11,.9);color:var(--ph);border-color:#3c6a4c;min-height:32px;padding:4px 8px;font-size:12.5px}
-.fstrip .chip i{box-shadow:0 0 0 1.5px #000}
-.fstrip .chip small{color:var(--dim)}
+.fstrip{position:absolute;left:10px;right:60px;top:10px;z-index:3;display:flex;align-items:center;gap:6px;overflow-x:auto;scrollbar-width:none;padding:0 28px 2px 0;
+ -webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent)}
+.fstrip::-webkit-scrollbar{display:none}
+.fstrip .chips{flex-wrap:nowrap;gap:4px}
+.fstrip .chip{flex:none;gap:5px;background:rgba(7,17,11,.92);color:var(--ph);border:2px solid #2c4a37;min-height:30px;padding:3px 7px 3px 6px;font-size:12.5px;box-shadow:2px 2px 0 #000}
+.fstrip .chip i{width:11px;height:11px;box-shadow:none;border:2px solid var(--c);background:var(--c)}
+.fstrip .chip small{font:400 15px/1 VT323,monospace;color:var(--dim);margin-left:1px}
 .fstrip .chip:hover{border-color:var(--mus)}
-.fstrip .nodesw{background:var(--mus);color:var(--ink);border-color:#000;font-family:"Archivo Black",sans-serif;text-decoration:none}
+.fstrip .chip:active{transform:translate(1px,1px);box-shadow:1px 1px 0 #000}
+.fstrip #resChips .chip[aria-pressed=false]{text-decoration:none;opacity:1;color:#5f7a68;border-style:dashed}
+.fstrip #resChips .chip[aria-pressed=false] i{background:none;opacity:.6}
+.fall{display:flex;flex:none;border-right:2px solid #2c4a37;padding-right:6px}
+.fall .chip{box-shadow:none;border-color:transparent;background:none;color:var(--dim);font:400 11.5px "Archivo Black",sans-serif;padding:3px 6px;min-height:28px}
+.fall .chip:hover{color:var(--mus);border-color:transparent}
+.fstrip .nodesw{background:var(--mus);color:var(--ink);border-color:#000;font:400 12.5px "Archivo Black",sans-serif;text-decoration:none}
 .fstrip .nodesw[aria-pressed=false]{background:rgba(7,17,11,.9);color:var(--dim);opacity:1;text-decoration:none;border-color:#3c6a4c}
 /* the picked spot, as a card beside its pin */
 .spotcard{position:absolute;z-index:4;width:270px;background:var(--board);color:var(--ink);border:3px solid var(--ink);box-shadow:4px 4px 0 #000;padding:9px 11px;font-size:13px}
@@ -176,7 +184,7 @@ footer{font-size:13px;color:#cfc7ad;padding:0 max(3vw,16px) 24px;max-width:1800p
       <div class="legend" id="legend"></div>
       <button class="keybtn" id="keybtn" type="button" aria-controls="legend" aria-expanded="false">Key</button>
       <div class="tip" id="tip" role="status"></div>
-      <div class="fstrip" id="nodeStrip" role="group" aria-label="Which resources to show"><button class="chip nodesw" type="button" id="nodeSw" aria-pressed="true">Nodes</button><div class="chips" id="resChips"></div></div>
+      <div class="fstrip" id="nodeStrip" role="group" aria-label="Which resources to show"><button class="chip nodesw" type="button" id="nodeSw" aria-pressed="true">Nodes</button><span class="fall"><button class="chip" type="button" data-all="1">All</button><button class="chip" type="button" data-all="0">None</button></span><div class="chips" id="resChips"></div></div>
       <div class="spotcard" id="spotcard" hidden></div>
       <div class="loading" id="loading">LOADING…</div>
     </div>
@@ -372,7 +380,8 @@ for(const el of [$("drop"),$("screen")]){
 function chips(){
  const count={};for(const n of NODES)if(n.t!=="c")count[n.r]=(count[n.r]||0)+1;
  const order=Object.keys(COL).filter(r=>count[r]);
- $("resChips").innerHTML=order.map(r=>`<button class="chip" style="--c:${COL[r]}" data-r="${r}" aria-pressed="${pref.res[r]!==0}"><i></i>${esc(rname(r))} <small>${count[r]}</small></button>`).join("");
+ const short=r=>rname(r).replace(/^(Raw|Crude) | (Ore|Gas)$/g,"");
+ $("resChips").innerHTML=order.map(r=>`<button class="chip" type="button" style="--c:${COL[r]}" data-r="${r}" aria-pressed="${pref.res[r]!==0}" title="${esc(rname(r))}: ${count[r]} nodes" aria-label="${esc(rname(r))}, ${count[r]} nodes"><i></i>${esc(short(r))}<small>${count[r]}</small></button>`).join("");
  $("purChips").innerHTML=PUR.map((p,i)=>`<button class="chip" data-p="${i}" aria-pressed="${!!pref.pur[i]}">${p}</button>`).join("");
  $("legend").innerHTML=`<span>${glyphSvg("n",0)} impure</span><span>${glyphSvg("n",1)} normal</span><span>${glyphSvg("n",2)} pure</span><span>${glyphSvg("w",1)} well</span><span>${glyphSvg("g",1)} geyser</span><span>${glyphSvg("x",1)} tapped</span>${GEOM?CAT.slice(0,7).filter((_,c)=>GEOM.counts[c]).map(([t,c])=>`<span><svg width="12" height="12"><rect width="12" height="12" fill="${c}" fill-opacity=".7" stroke="${c}"/></svg> ${t.toLowerCase()}</span>`).join(""):SAVE?`<span><svg width="12" height="12"><rect width="12" height="12" fill="rgba(242,194,58,.5)"/></svg> your buildings</span>`:""}<span><svg width="16" height="10"><path d="M1 5H15" stroke="#8fb29a" stroke-dasharray="4 3" stroke-width="1.5"/></svg> ${pref.lay.terrain?"water and height lines (traced from the in-game map)":"coastline (approx.)"}</span><span style="color:#f2c23a;font-weight:600">ABC</span><span style="margin-left:-8px">starting area</span>`;
 }
@@ -384,6 +393,10 @@ function glyphSvg(t,p){const c="#d9f5c9";
  if(t==="g")return`<svg width="14" height="14" viewBox="-7 -7 14 14"><path d="M0-6 6 5H-6Z" fill="${c}"/></svg>`;
  if(t==="x")return`<svg width="14" height="14" viewBox="-7 -7 14 14"><circle r="5" fill="none" stroke="#777" stroke-width="2"/><path d="M-3-3 3 3M3-3-3 3" stroke="#ff8a70" stroke-width="2"/></svg>`;
  const r=[3,4.5,6][p];return`<svg width="14" height="14" viewBox="-7 -7 14 14"><circle r="${r}" fill="${p?c:"none"}" fill-opacity="${p===1?.55:1}" stroke="${c}" stroke-width="${p===2?2:1.6}"/></svg>`}
+document.querySelector(".fall").addEventListener("click",e=>{const b=e.target.closest("[data-all]");if(!b)return;const on=b.dataset.all==="1";
+ for(const r of Object.keys(COL))pref.res[r]=on?1:0;if(on&&pref.noNodes){pref.noNodes=false;nodesUI();badges()}keep();chips();draw()});
+/* a mouse wheel over the strip scrolls it sideways */
+$("nodeStrip").addEventListener("wheel",e=>{const f=$("nodeStrip");if(Math.abs(e.deltaY)>Math.abs(e.deltaX)&&f.scrollWidth>f.clientWidth){e.preventDefault();f.scrollLeft+=e.deltaY}},{passive:false});
 $("resChips").addEventListener("click",e=>{const b=e.target.closest("[data-r]");if(!b)return;const r=b.dataset.r;pref.res[r]=pref.res[r]===0?1:0;b.setAttribute("aria-pressed",pref.res[r]!==0);keep();draw()});
 $("purChips").addEventListener("click",e=>{const b=e.target.closest("[data-p]");if(!b)return;const i=+b.dataset.p;pref.pur[i]=pref.pur[i]?0:1;b.setAttribute("aria-pressed",!!pref.pur[i]);keep();draw()});
 $("showTaken").onchange=e=>{pref.hideTaken=!e.target.checked;keep();draw()};
@@ -441,13 +454,47 @@ function paintFactory(g){
   for(let k=0;k<G.LK.length;k++){if(G.LK[k]!==kind||!inView(G.LA,k))continue;any=1;
    for(let j=G.LO[k];j<G.LO[k+1];j++){const x=(G.L[j*2]-V.x)*s+W/2,y=(G.L[j*2+1]-V.y)*s+H/2;j===G.LO[k]?g.moveTo(x,y):g.lineTo(x,y)}}
   if(!any)return;g.strokeStyle=col;g.lineWidth=w;g.lineCap="round";g.lineJoin="round";if(dash)g.setLineDash(dash);g.stroke();g.setLineDash([])};
- if(pref.lay.rail){lines(3,"rgba(20,20,20,.7)",Math.max(2.5,420*s));lines(3,"#b8b8b8",Math.max(1.2,160*s))}
- if(pref.lay.pipe)lines(1,"rgba(79,163,255,.9)",Math.max(1,110*s));
- if(pref.lay.belt)lines(0,"rgba(232,197,106,.9)",Math.max(1,120*s));
- if(pref.lay.hyper)lines(2,"rgba(232,228,212,.75)",Math.max(1,150*s));
- if(pref.lay.bld){for(let c=0;c<7;c++)shapes(x=>x===c,CAT[c][1]+"b3",CAT[c][1],1);if(s>.004)shapes(c=>c===8,"rgba(138,138,138,.55)","",0)}
+ /* close up, belts, pipes and tubes get a dark casing; belts show which way they run */
+ const near=s>.006;
+ if(pref.lay.rail){lines(3,"rgba(20,20,20,.7)",Math.max(2.5,420*s));lines(3,"#b8b8b8",Math.max(1.2,160*s));if(s>.02)lines(3,"rgba(20,20,20,.8)",Math.max(1,50*s))}
+ if(pref.lay.pipe){if(near)lines(1,"rgba(8,20,40,.9)",110*s+2);lines(1,"rgba(79,163,255,.9)",Math.max(1,110*s));if(s>.015)lines(1,"rgba(200,230,255,.55)",Math.max(1,25*s))}
+ if(pref.lay.belt){if(near)lines(0,"rgba(30,20,8,.9)",120*s+2);lines(0,"rgba(232,197,106,.9)",Math.max(1,120*s));if(s>.012)chevrons(g,G,s,inView)}
+ if(pref.lay.hyper){if(near)lines(2,"rgba(20,20,20,.8)",150*s+2);lines(2,"rgba(232,228,212,.75)",Math.max(1,150*s))}
+ if(pref.lay.bld){
+  if(near&&!tiny){g.save();g.translate(2,2);shapes(c=>c<7,"rgba(0,0,0,.45)","",0);g.restore()}
+  for(let c=0;c<7;c++)shapes(x=>x===c,CAT[c][1]+(near?"e6":"b3"),near?"rgba(0,0,0,.8)":CAT[c][1],1);
+  if(s>.004)shapes(c=>c===8,"rgba(138,138,138,.55)",near?"rgba(0,0,0,.5)":"",.8);
+  if(near&&!tiny)roofs(g,G,s,inView)}
  if(pref.lay.power&&G.W.length){g.beginPath();for(let k=0;k<G.W.length;k+=4){const[x1,y1]=toS(G.W[k],G.W[k+1]),[x2,y2]=toS(G.W[k+2],G.W[k+3]);if(Math.max(x1,x2)<0||Math.min(x1,x2)>W||Math.max(y1,y2)<0||Math.min(y1,y2)>H)continue;g.moveTo(x1,y1);g.lineTo(x2,y2)}g.strokeStyle="rgba(255,210,122,.55)";g.lineWidth=1;g.stroke()}
 }
+/* building detail when zoomed in: a raised roof panel, a ridge along the long side, and the name when it fits */
+function roofs(g,G,s,inView){const sx=x=>(x-V.x)*s+W/2,sy=y=>(y-V.y)*s+H/2,lab=[];
+ g.lineWidth=1;
+ for(let i=0;i<G.n;i++){const c=G.C[i];if(c>6||!inView(G.A,i))continue;const o=i*8,X=[],Y=[];
+  for(let k=0;k<4;k++){X.push(sx(G.P[o+k*2]));Y.push(sy(G.P[o+k*2+1]))}
+  const a=Math.hypot(X[1]-X[0],Y[1]-Y[0]),b=Math.hypot(X[3]-X[0],Y[3]-Y[0]);if(Math.min(a,b)<9)continue;
+  const cx=(X[0]+X[2])/2,cy=(Y[0]+Y[2])/2,t=Math.min(.78,1-6/Math.min(a,b));
+  g.beginPath();for(let k=0;k<4;k++){const x=cx+(X[k]-cx)*t,y=cy+(Y[k]-cy)*t;k?g.lineTo(x,y):g.moveTo(x,y)}g.closePath();
+  g.fillStyle="rgba(255,246,220,.16)";g.fill();g.strokeStyle="rgba(0,0,0,.35)";g.stroke();
+  /* ridge: across the middle, along the longer side */
+  const[u0,u1,v0,v1]=a>=b?[[(X[0]+X[3])/2,(Y[0]+Y[3])/2],[(X[1]+X[2])/2,(Y[1]+Y[2])/2]]:[[(X[0]+X[1])/2,(Y[0]+Y[1])/2],[(X[3]+X[2])/2,(Y[3]+Y[2])/2]],q=t*.85;
+  g.beginPath();g.moveTo(cx+(u0-cx)*q,cy+(u1-cy)*q);g.lineTo(cx+(v0-cx)*q,cy+(v1-cy)*q);g.strokeStyle="rgba(0,0,0,.28)";g.stroke();
+  if(Math.min(a,b)>30)lab.push([i,cx,cy,Math.max(a,b),Math.min(a,b),Math.atan2(a>=b?Y[1]-Y[0]:Y[3]-Y[0],a>=b?X[1]-X[0]:X[3]-X[0])])}
+ /* names along the long side, kept upright; shortened, or left out, when they don't fit */
+ g.textAlign="center";g.textBaseline="middle";g.lineJoin="round";
+ for(const[i,cx,cy,len,wid,ang]of lab){const nm=G.fp[G.T[i]][5]||"";const fs=Math.max(9,Math.min(13,wid*.32));g.font=`600 ${fs}px Archivo,sans-serif`;
+  let t=nm;if(g.measureText(t).width>len-10)t=nm.replace(/\s*Mk\.?\s*/i," ").split(" ")[0];if(g.measureText(t).width>len-10)continue;
+  let r=ang;if(r>Math.PI/2)r-=Math.PI;if(r<-Math.PI/2)r+=Math.PI;
+  g.save();g.translate(cx,cy);g.rotate(r);g.lineWidth=3;g.strokeStyle="rgba(0,0,0,.75)";g.strokeText(t,0,0);g.fillStyle="#fff6dc";g.fillText(t,0,0);g.restore()}
+ g.textAlign="left";g.textBaseline="alphabetic"}
+/* small arrows along belts, in the direction the items move (the order the save stores the belt in) */
+function chevrons(g,G,s,inView){const step=Math.max(30,600*s),k2=Math.max(2,45*s);g.beginPath();
+ for(let k=0;k<G.LK.length;k++){if(G.LK[k]!==0||!inView(G.LA,k))continue;let left=step/2;
+  for(let j=G.LO[k];j<G.LO[k+1]-1;j++){const x1=(G.L[j*2]-V.x)*s+W/2,y1=(G.L[j*2+1]-V.y)*s+H/2,x2=(G.L[j*2+2]-V.x)*s+W/2,y2=(G.L[j*2+3]-V.y)*s+H/2;
+   const d=Math.hypot(x2-x1,y2-y1);if(!d)continue;const ux=(x2-x1)/d,uy=(y2-y1)/d;let p=left;
+   while(p<d){const x=x1+ux*p,y=y1+uy*p;if(x>-10&&y>-10&&x<W+10&&y<H+10){g.moveTo(x-ux*k2+uy*k2,y-uy*k2-ux*k2);g.lineTo(x,y);g.lineTo(x-ux*k2-uy*k2,y-uy*k2+ux*k2)}p+=step}
+   left=p-d}}
+ g.strokeStyle="rgba(40,26,8,.85)";g.lineWidth=Math.max(1.2,18*s);g.lineCap="round";g.lineJoin="round";g.stroke()}
 /* which building is under the pointer */
 function bldAt(sx,sy){if(!GEOM||!pref.lay.bld)return null;const[wx,wy]=toW(sx,sy),G=GEOM,l=G.grid.get(Math.floor(wx/G.GC)+","+Math.floor(wy/G.GC));if(!l)return null;
  for(let k=l.length-1;k>=0;k--){const i=l[k],o=i*8;let inside=false;
