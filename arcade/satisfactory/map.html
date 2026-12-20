@@ -261,10 +261,11 @@ footer{font-size:13px;color:#cfc7ad;padding:0 max(3vw,16px) 24px;max-width:1800p
     </div>
   </div>
 </div>
-<footer>Node positions from the open-source <a href="https://github.com/rockfactory/satisfactory-logistics">satisfactory-logistics</a> dataset (MIT), save reading by <a href="https://github.com/etothepii4/satisfactory-file-parser">satisfactory-file-parser</a> (MIT). Biome names and grid from the <a href="https://satisfactory.wiki.gg/wiki/World">Satisfactory Wiki</a> (CC BY-NC-SA 3.0); the water and height lines are traced from Satisfactory's in-game map (the map itself isn't included), and the fallback coastline is traced from node and pickup positions. Building footprints come from the game's data file as shipped in satisfactory-logistics. No game map art is used. Satisfactory is a game by Coffee Stain Studios; this fan tool is not affiliated with them.</footer>
+<footer>Node positions from the open-source <a href="https://github.com/rockfactory/satisfactory-logistics">satisfactory-logistics</a> dataset (MIT), save reading by <a href="https://github.com/etothepii4/satisfactory-file-parser">satisfactory-file-parser</a> (MIT). Biome names and grid from the <a href="https://satisfactory.wiki.gg/wiki/World">Satisfactory Wiki</a> (CC BY-NC-SA 3.0); the water and height lines are traced from Satisfactory's in-game map (the map itself isn't included), and the fallback coastline is traced from node and pickup positions. Building footprints come from the game's data file as shipped in satisfactory-logistics; most machine outlines in the traced view are from the <a href="https://satisfactory-calculator.com/en/interactive-map">Satisfactory Calculator</a> interactive map, used with its owner's permission. No game map art is used. Satisfactory is a game by Coffee Stain Studios; this fan tool is not affiliated with them.</footer>
 
 <script src="core.js"></script>
 <script src="sil.js"></script>
+<script src="sil-shapes.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -506,18 +507,28 @@ function paintFactory(g){
 }
 /* traced buildings: the body in the category colour over a light fill, then its details in thinner lines.
    Buildings too small on screen, or with no trace, fall back to the clipped-corner outline. */
+/* our details that sit inside an imported outline (the rest belonged to our own, different outline) */
+const DETFIT={};
+function fitDet(key,S,O){if(key in DETFIT)return DETFIT[key];
+ const inside=(x,y)=>O.b.some(q=>{let a=false;for(let i=0,j=q.length-2;i<q.length;j=i,i+=2){const xi=q[i],yi=q[i+1],xj=q[j],yj=q[j+1];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)a=!a}return a});
+ return DETFIT[key]=(S||[]).slice(1).filter(op=>{if(op[0]==="c"){const[,u,v,r]=op,k=r*.7;return inside(u,v)&&inside(u+k,v)&&inside(u-k,v)&&inside(u,v+k)&&inside(u,v-k)}
+  const q=op[1];for(let j=0;j<q.length;j+=2)if(!inside(q[j]*.98,q[j+1]*.98))return false;return true})}
 function traces(g,G,s,inView,lw,shapes){const sx=x=>(x-V.x)*s+W/2,sy=y=>(y-V.y)*s+H/2,rest=new Set();
- for(let c=0;c<7;c++){const col=CAT[c][1],body=new Path2D(),det=new Path2D(),dots=new Path2D();
-  for(let i=0;i<G.n;i++){if(G.C[i]!==c||!inView(G.A,i))continue;const S=SIL[G.keys[G.T[i]]];
+ for(let c=0;c<7;c++){const col=CAT[c][1],body=new Path2D(),det=new Path2D(),dots=new Path2D(),sock=new Path2D();
+  for(let i=0;i<G.n;i++){if(G.C[i]!==c||!inView(G.A,i))continue;const key=G.keys[G.T[i]],S=SIL[key],O=typeof SILO!=="undefined"&&SILO[key];
    const o=i*8,x0=sx(G.P[o]),y0=sy(G.P[o+1]),ux=sx(G.P[o+2])-x0,uy=sy(G.P[o+3])-y0,vx=sx(G.P[o+6])-x0,vy=sy(G.P[o+7])-y0;
    const f=G.fp[G.T[i]],w=(f[2]-f[0])/100,h=(f[3]-f[1])/100,ppm=Math.hypot(ux,uy)/w;
-   if(!S||Math.min(w,h)*ppm<14){rest.add(i);continue}
+   if(!S&&!O||Math.min(w,h)*ppm<14){rest.add(i);continue}
    const P=(u,v)=>{const a=u/w+.5,b=v/h+.5;return[x0+a*ux+b*vx,y0+a*uy+b*vy]};
-   S.forEach((op,k)=>{const path=k?(op[0]==="c"?dots:det):body;
+   /* with an outline from sil-shapes.js, that is the body (holes cut out) and ours adds the details on top */
+   if(O){for(const q of O.b.concat(O.h||[])){for(let j=0;j<q.length;j+=2){const[x,y]=P(q[j],q[j+1]);j?body.lineTo(x,y):body.moveTo(x,y)}body.closePath()}
+    if(O.pw){const[x,y]=P(O.pw[0],O.pw[1]),r=Math.max(1.5,Math.min(3.5,.35*ppm));sock.moveTo(x+r,y);sock.arc(x,y,r,0,7)}}
+   (O?[0].concat(fitDet(key,S,O)):S).forEach((op,k)=>{if(O&&!k)return;const path=k?(op[0]==="c"?dots:det):body;
     if(op[0]==="c"){const[x,y]=P(op[1],op[2]),r=op[3]*ppm;path.moveTo(x+r,y);path.arc(x,y,r,0,7);return}
     const q=op[1];for(let j=0;j<q.length;j+=2){const[x,y]=P(q[j],q[j+1]);j?path.lineTo(x,y):path.moveTo(x,y)}if(op[0]==="p")path.closePath()})}
-  g.lineJoin="round";g.fillStyle=col+"30";g.fill(body);g.strokeStyle=col;g.lineWidth=lw;g.stroke(body);
-  g.fillStyle=col+"2a";g.fill(dots);g.lineWidth=Math.max(1,lw*.6);g.globalAlpha=.9;g.stroke(dots);g.stroke(det);g.globalAlpha=1}
+  g.lineJoin="round";g.fillStyle=col+"30";g.fill(body,"evenodd");g.strokeStyle=col;g.lineWidth=lw;g.stroke(body);
+  g.fillStyle=col+"2a";g.fill(dots);g.lineWidth=Math.max(1,lw*.6);g.globalAlpha=.9;g.stroke(dots);g.stroke(det);g.globalAlpha=1;
+  g.fillStyle="#7aa4ff";g.fill(sock);g.strokeStyle="#0b1a3a";g.lineWidth=1;g.stroke(sock)}
  if(rest.size)for(let c=0;c<7;c++)shapes(x=>x===c,CAT[c][1]+"38",CAT[c][1],lw,true,i=>rest.has(i))}
 /* names of the bigger buildings when zoomed in, when they fit */
 function roofs(g,G,s,inView){const sx=x=>(x-V.x)*s+W/2,sy=y=>(y-V.y)*s+H/2,lab=[];
