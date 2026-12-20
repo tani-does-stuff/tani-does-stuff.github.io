@@ -462,7 +462,7 @@ function paintFactory(g){
  if(pref.lay.hyper){if(near)lines(2,"rgba(20,20,20,.8)",150*s+2);lines(2,"rgba(232,228,212,.75)",Math.max(1,150*s))}
  if(pref.lay.bld){
   if(near&&!tiny){g.save();g.translate(2,2);shapes(c=>c<7,"rgba(0,0,0,.45)","",0);g.restore()}
-  for(let c=0;c<7;c++)shapes(x=>x===c,CAT[c][1]+(near?"e6":"b3"),near?"rgba(0,0,0,.8)":CAT[c][1],1);
+  for(let c=0;c<7;c++)shapes(x=>x===c,CAT[c][1]+(near?"e6":"b3"),near?"#000":CAT[c][1],near?Math.min(2.5,Math.max(1.2,25*s)):1);
   if(s>.004)shapes(c=>c===8,"rgba(138,138,138,.55)",near?"rgba(0,0,0,.5)":"",.8);
   if(near&&!tiny)roofs(g,G,s,inView)}
  if(pref.lay.power&&G.W.length){g.beginPath();for(let k=0;k<G.W.length;k+=4){const[x1,y1]=toS(G.W[k],G.W[k+1]),[x2,y2]=toS(G.W[k+2],G.W[k+3]);if(Math.max(x1,x2)<0||Math.min(x1,x2)>W||Math.max(y1,y2)<0||Math.min(y1,y2)>H)continue;g.moveTo(x1,y1);g.lineTo(x2,y2)}g.strokeStyle="rgba(255,210,122,.55)";g.lineWidth=1;g.stroke()}
@@ -474,12 +474,17 @@ function roofs(g,G,s,inView){const sx=x=>(x-V.x)*s+W/2,sy=y=>(y-V.y)*s+H/2,lab=[
   for(let k=0;k<4;k++){X.push(sx(G.P[o+k*2]));Y.push(sy(G.P[o+k*2+1]))}
   const a=Math.hypot(X[1]-X[0],Y[1]-Y[0]),b=Math.hypot(X[3]-X[0],Y[3]-Y[0]);if(Math.min(a,b)<9)continue;
   const cx=(X[0]+X[2])/2,cy=(Y[0]+Y[2])/2,t=Math.min(.78,1-6/Math.min(a,b));
+  /* a thin light edge just inside the black outline, so neighbours read as separate blocks */
+  const e=1-5/Math.min(a,b);g.beginPath();for(let k=0;k<4;k++){const x=cx+(X[k]-cx)*e,y=cy+(Y[k]-cy)*e;k?g.lineTo(x,y):g.moveTo(x,y)}g.closePath();g.strokeStyle="rgba(255,246,220,.45)";g.stroke();
   g.beginPath();for(let k=0;k<4;k++){const x=cx+(X[k]-cx)*t,y=cy+(Y[k]-cy)*t;k?g.lineTo(x,y):g.moveTo(x,y)}g.closePath();
   g.fillStyle="rgba(255,246,220,.16)";g.fill();g.strokeStyle="rgba(0,0,0,.35)";g.stroke();
   /* ridge: across the middle, along the longer side */
   const[u0,u1,v0,v1]=a>=b?[[(X[0]+X[3])/2,(Y[0]+Y[3])/2],[(X[1]+X[2])/2,(Y[1]+Y[2])/2]]:[[(X[0]+X[1])/2,(Y[0]+Y[1])/2],[(X[3]+X[2])/2,(Y[3]+Y[2])/2]],q=t*.85;
   g.beginPath();g.moveTo(cx+(u0-cx)*q,cy+(u1-cy)*q);g.lineTo(cx+(v0-cx)*q,cy+(v1-cy)*q);g.strokeStyle="rgba(0,0,0,.28)";g.stroke();
-  if(Math.min(a,b)>30)lab.push([i,cx,cy,Math.max(a,b),Math.min(a,b),Math.atan2(a>=b?Y[1]-Y[0]:Y[3]-Y[0],a>=b?X[1]-X[0]:X[3]-X[0])])}
+  /* label along the long side; near-square buildings take whichever side is closest to level */
+  const A1=Math.atan2(Y[1]-Y[0],X[1]-X[0]),A3=Math.atan2(Y[3]-Y[0],X[3]-X[0]),lvl=r=>Math.abs(Math.sin(r)),sq=Math.max(a,b)/Math.min(a,b)<1.4;
+  const useA=sq?lvl(A1)<=lvl(A3):a>=b;
+  if(Math.min(a,b)>30)lab.push([i,cx,cy,useA?a:b,useA?b:a,useA?A1:A3])}
  /* names along the long side, kept upright; shortened, or left out, when they don't fit */
  g.textAlign="center";g.textBaseline="middle";g.lineJoin="round";
  for(const[i,cx,cy,len,wid,ang]of lab){const nm=G.fp[G.T[i]][5]||"";const fs=Math.max(9,Math.min(13,wid*.32));g.font=`600 ${fs}px Archivo,sans-serif`;
