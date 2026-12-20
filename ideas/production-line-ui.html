@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Draft · Production Line UI overhaul</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600&family=VT323&display=swap" rel="stylesheet">
+<style>
+/* Mock-ups only: three static directions for a Production Line (planner) redesign. Same palette, fonts and
+   hard-shadow shapes as the site; numbers are a real plan (8 Reinforced Iron Plate/min, fill-up clocks). */
+:root{--bg:#0b100d;--ink:#1d140c;--board:#f6ecd0;--cream:#fff6dc;--red:#d8321f;--mus:#f2c23a;--grn:#1f5a3a;--blu:#2a4fa8;--cab:#2a4fa8;
+ --scr:#07110b;--ph:#d9f5c9;--dim:#8fb29a;--line:#2c4a37;--txt:#efe9d8}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.45 Archivo,system-ui,sans-serif}
+.wrap{max-width:1500px;margin:0 auto;padding:16px max(2vw,10px) 60px}
+.intro{max-width:900px}
+.intro h1{font:400 30px "Archivo Black",sans-serif;color:var(--mus);margin:8px 0}
+.intro p{margin:6px 0;color:#cfc7ad}
+.draftlbl{display:flex;align-items:baseline;gap:12px;margin:46px 0 10px}
+.draftlbl b{font:400 15px "Archivo Black",sans-serif;background:var(--red);color:#fff;padding:5px 10px;transform:rotate(-2deg);display:inline-block;box-shadow:3px 3px 0 #000}
+.draftlbl h2{font:400 24px "Archivo Black",sans-serif;margin:0;color:var(--board)}
+.draftlbl span{color:#cfc7ad}
+.why{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin:0 0 14px}
+.why div{border:2px solid #333;padding:8px 10px;font-size:13.5px;color:#d6d0bc}
+.why b{color:var(--mus)}
+
+/* shared bits */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:38px;padding:0 12px;background:var(--ink);color:var(--mus);font:400 13px "Archivo Black",sans-serif;border:0;box-shadow:3px 3px 0 #000;white-space:nowrap}
+.btn.red{background:var(--red);color:#fff}.btn.mus{background:var(--mus);color:var(--ink)}.btn.ghost{background:var(--cream);color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink),3px 3px 0 #000}
+.inp{background:#fffaf0;border:2px solid var(--ink);padding:7px 9px;color:var(--ink);font-size:15px;min-height:38px;display:inline-flex;align-items:center}
+.seg{display:inline-flex;border:2px solid var(--ink)}
+.seg i{font:400 13px "Archivo Black",sans-serif;font-style:normal;padding:7px 11px;color:var(--ink)}
+.seg i.on{background:var(--ink);color:var(--mus)}
+.hlp{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;border:2px solid currentColor;font:400 11px/1 "Archivo Black",sans-serif;opacity:.8}
+.chip{display:inline-flex;align-items:center;gap:8px;background:var(--cream);color:var(--ink);border:2px solid var(--ink);box-shadow:2px 2px 0 #000;padding:5px 6px 5px 10px;font-weight:600;font-size:14px}
+.chip .q{font:400 20px/1 VT323,monospace;background:var(--ink);color:var(--mus);padding:2px 6px}
+.chip .mx{font:400 11px "Archivo Black",sans-serif;border:2px solid var(--ink);padding:2px 5px}
+.chip .mx.on{background:var(--ink);color:var(--mus)}
+.chip .x{color:var(--red);font:400 15px "Archivo Black",sans-serif;padding:0 4px}
+.vt{font-family:VT323,monospace}
+.crt{position:relative;background:var(--scr);color:var(--ph);border:12px solid #111;border-radius:16px;box-shadow:inset 0 0 60px rgba(0,0,0,.9),inset 0 0 0 2px #1c2b22,6px 6px 0 #000;overflow:hidden}
+.crt::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.22) 0 1px,transparent 1px 3px)}
+.tabs{display:flex;gap:0;border-bottom:2px solid var(--line)}
+.tabs i{font:400 14px "Archivo Black",sans-serif;font-style:normal;padding:9px 14px;color:var(--dim)}
+.tabs i.on{color:var(--ink);background:var(--mus)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.stat{border:2px solid var(--line);padding:6px 10px}
+.stat b{display:block;font:400 30px/1 VT323,monospace;color:#fff}
+.stat span{font-size:12px;color:var(--dim)}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th{font:600 11px Archivo;text-transform:uppercase;letter-spacing:.05em;color:var(--dim);text-align:left;padding:7px 10px;border-bottom:2px solid var(--line)}
+td{padding:7px 10px;border-bottom:1px solid #1d3326;vertical-align:top}
+td .it{font-weight:600;color:#fff}
+td .io{display:block;font-size:12px;color:var(--dim)}
+.sel{display:inline-block;border:2px solid var(--line);background:#0f1f15;padding:3px 8px;font-size:13px;color:var(--ph)}
+.clk{display:inline-block;font:400 15px/1 VT323,monospace;border:1px solid var(--line);padding:2px 5px;margin:0 3px 3px 0;color:#fff}
+.clk.p{color:var(--mus);border-color:#6b5a1d}
+.n{text-align:right;font:400 20px/1 VT323,monospace;color:#fff;white-space:nowrap}
+.star{color:var(--mus)}
+
+/* ---------- A · console: one order bar on top, results get the whole width ---------- */
+.A{background:var(--cab);border:6px solid #000;padding:12px}
+.A .top{display:flex;align-items:center;gap:12px;background:var(--ink);border:3px solid #000;box-shadow:inset 0 0 0 2px var(--mus);padding:8px 12px;margin:-12px -12px 12px}
+.A .top .brand{font:400 22px "Archivo Black",sans-serif;color:var(--mus);text-shadow:2px 2px 0 var(--red);letter-spacing:.02em}
+.A .top .mode{font:400 13px "Archivo Black",sans-serif;padding:6px 10px;border:2px solid var(--mus);color:var(--board)}
+.A .top .mode.on{background:var(--mus);color:var(--ink)}
+.A .top .sp{flex:1}
+.A .top .file{display:flex;gap:6px}
+.A .order{background:var(--board);color:var(--ink);border:4px solid var(--ink);box-shadow:5px 5px 0 #000;padding:10px 12px;display:grid;grid-template-columns:auto 1fr;gap:8px 14px;align-items:center}
+.A .order .lbl{font:400 14px "Archivo Black",sans-serif}
+.A .order .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.A .pill{display:inline-flex;align-items:center;gap:6px;border:2px solid var(--ink);padding:5px 9px;font-weight:600;font-size:13.5px;background:var(--cream);box-shadow:2px 2px 0 #000}
+.A .pill b{font:400 13px "Archivo Black",sans-serif}
+.A .pill .dd{font-size:10px}
+.A .main{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:12px;margin-top:12px}
+.A .crt{padding:14px}
+.A .side{display:grid;gap:12px;align-content:start}
+.A .card{background:var(--board);color:var(--ink);border:4px solid var(--ink);box-shadow:5px 5px 0 #000;padding:10px 12px}
+.A .card h3{font:400 15px "Archivo Black",sans-serif;margin:0 0 6px;display:flex;align-items:center;gap:6px}
+.A .card .li{display:flex;justify-content:space-between;border-bottom:2px dotted #c7b58c;padding:4px 0;font-size:13.5px}
+.A .card .li b{font:400 18px/1 VT323,monospace}
+
+/* ---------- B · tabbed deck: the left board shows one step at a time ---------- */
+.B{background:var(--cab);border:6px solid #000;padding:14px;display:grid;grid-template-columns:380px minmax(0,1fr);gap:14px;align-items:start}
+.B .deck{background:var(--board);color:var(--ink);border:4px solid var(--ink);box-shadow:6px 6px 0 #000}
+.B .dtabs{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:3px solid var(--ink)}
+.B .dtabs i{font:400 13px "Archivo Black",sans-serif;font-style:normal;text-align:center;padding:10px 4px 8px;border-right:2px solid var(--ink);position:relative}
+.B .dtabs i:last-child{border-right:0}
+.B .dtabs i.on{background:var(--ink);color:var(--mus)}
+.B .dtabs i small{display:block;font:600 11px Archivo;opacity:.7}
+.B .pane{padding:14px 16px}
+.B .pane h3{font:400 18px "Archivo Black",sans-serif;margin:0 0 10px;display:flex;gap:8px;align-items:center}
+.B .add{display:grid;grid-template-columns:1fr 80px 44px;gap:8px}
+.B .tg{display:grid;grid-template-columns:1fr auto auto auto;gap:8px;align-items:center;padding:8px 0;border-bottom:2px dotted #c7b58c}
+.B .tg b{font-weight:600}
+.B .tg .q{font:400 22px/1 VT323,monospace;background:var(--ink);color:var(--mus);padding:3px 8px;min-width:64px;text-align:right}
+.B .tg .mx{font:400 11px "Archivo Black",sans-serif;border:2px solid var(--ink);padding:4px 6px}
+.B .tg .mx.on{background:var(--ink);color:var(--mus)}
+.B .peek{margin-top:12px;display:grid;gap:6px}
+.B .peek div{display:flex;justify-content:space-between;align-items:center;font-size:13px;background:var(--cream);border:2px solid var(--ink);padding:6px 8px}
+.B .peek div b{font:400 12px "Archivo Black",sans-serif}
+.B .crt{padding:0}
+.B .sbar{display:flex;gap:18px;align-items:center;padding:10px 16px;border-bottom:2px solid var(--line)}
+.B .sbar .s b{font:400 26px/1 VT323,monospace;color:#fff;margin-right:4px}
+.B .sbar .s{color:var(--dim);font-size:12px}
+.B .sbar .sp{flex:1}
+.B .steps{padding:14px 16px;display:grid;gap:10px}
+.B .tier{display:grid;grid-template-columns:90px 1fr;gap:10px;align-items:start}
+.B .tier .t{font:400 12px "Archivo Black",sans-serif;color:var(--dim);padding-top:10px;text-transform:uppercase}
+.B .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
+.B .sc{border:2px solid var(--line);padding:9px 10px;background:rgba(217,245,201,.03)}
+.B .sc .h{display:flex;justify-content:space-between;align-items:baseline}
+.B .sc .h b{color:#fff}
+.B .sc .h .n{font-size:22px}
+.B .sc .m{font-size:12px;color:var(--dim);margin:2px 0 6px}
+.B .sc .split{font-size:12px;color:var(--mus);text-decoration:underline;margin-top:4px;display:inline-block}
+
+/* ---------- C · results first: one sentence sets it up, steps read like a chain ---------- */
+.C{background:var(--cab);border:6px solid #000;padding:16px}
+.C .ticket{background:var(--board);color:var(--ink);border:4px solid var(--ink);box-shadow:6px 6px 0 #000;padding:16px 18px;position:relative}
+.C .ticket::before{content:"ORDER";position:absolute;right:14px;top:-14px;background:var(--mus);border:3px solid var(--ink);font:400 13px "Archivo Black",sans-serif;padding:2px 10px;transform:rotate(3deg)}
+.C .say{font:400 clamp(18px,2.2vw,26px)/1.7 "Archivo Black",sans-serif}
+.C .say .f{display:inline-flex;align-items:center;gap:6px;border-bottom:4px solid var(--red);padding:0 4px;background:var(--cream);font-family:Archivo;font-weight:600;font-size:.8em}
+.C .say .f.n{font:400 1.05em/1 VT323,monospace;border-color:var(--ink);background:var(--ink);color:var(--mus);padding:2px 8px}
+.C .say .plus{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--red);color:#fff;font-size:20px;vertical-align:middle;box-shadow:2px 2px 0 #000}
+.C .say2{font-size:15px;margin-top:8px;color:#5a4a36}
+.C .say2 .f{border-bottom:3px solid var(--ink);font-weight:600;color:var(--ink);padding:0 3px}
+.C .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.C .res{margin-top:16px}
+.C .crt{padding:16px}
+.C .bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin-bottom:12px}
+.C .big{font:400 46px/1 VT323,monospace;color:#fff}
+.C .big small{font:600 13px Archivo;color:var(--dim);margin-left:4px}
+.C .chain{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(200px,1fr);gap:28px;overflow-x:auto;padding:6px 2px 10px}
+.C .col{display:grid;gap:10px;align-content:center;position:relative}
+.C .col:not(:last-child)::after{content:"→";position:absolute;right:-22px;top:50%;transform:translateY(-50%);color:var(--mus);font:400 20px "Archivo Black"}
+.C .k{border:2px solid var(--line);padding:9px 10px;background:rgba(217,245,201,.03)}
+.C .k.tg{border-color:var(--mus);background:rgba(242,194,58,.08)}
+.C .k .h{display:flex;justify-content:space-between;align-items:baseline;gap:6px}
+.C .k .h b{color:#fff;font-size:14px}
+.C .k .m{font-size:12px;color:var(--dim)}
+.C .k .n{font-size:24px}
+.C .rawk{border-style:dashed}
+.C .foot{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:14px}
+.C .foot div{border:2px solid var(--line);padding:8px 10px;font-size:13px;color:var(--dim)}
+.C .foot b{display:block;color:var(--mus);font:400 13px "Archivo Black";margin-bottom:4px}
+
+@media(max-width:900px){
+ .A .main,.B{grid-template-columns:1fr}.A .order{grid-template-columns:1fr}.A .top .file{display:none}
+ .stats{grid-template-columns:repeat(2,1fr)}.B .tier{grid-template-columns:1fr}.C .foot{grid-template-columns:1fr}
+ .C .chain{grid-auto-flow:row;gap:22px}.C .col:not(:last-child)::after{content:"↓";right:auto;left:50%;top:auto;bottom:-22px;transform:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="intro">
+  <h1>Production Line · UI overhaul drafts</h1>
+  <p>Three directions for the planner, same plan in each: <b>8 Reinforced Iron Plate per minute</b>, fill-up clocks, Auto recipes. Same colours, fonts and chunky shadows as now; what changes is where things live.</p>
+</div>
+
+<!-- ======================= A ======================= -->
+<section id="draftA">
+<div class="draftlbl"><b>A</b><h2>Console</h2><span>one order bar on top, the screen gets the whole width</span></div>
+<div class="why"><div><b>Good:</b> results are the page. Build list and flow get ~1100px instead of ~850px. Settings are one-tap pills with a drop-down each.</div><div><b>Moves:</b> targets become chips in the bar. Supplies, limits and saves go to a slim side column. Save/Share/Export move to a File menu in the header.</div><div><b>Phone:</b> the bar stacks, the side column drops under the screen.</div></div>
+<div class="A">
+  <div class="top"><span class="brand">PRODUCTION LINE</span><span class="mode on">Planner</span><span class="mode">Node map</span><span class="sp"></span><span class="file"><span class="btn mus">Save</span><span class="btn ghost">New</span><span class="btn ghost">Share ▾</span></span></div>
+  <div class="order">
+    <span class="lbl">I want</span>
+    <div class="row"><span class="chip">Reinforced Iron Plate <span class="q">8</span><span class="mx">MAX</span><span class="x">×</span></span><span class="chip">Modular Frame <span class="q">MAX</span><span class="mx on">MAX</span><span class="x">×</span></span><span class="inp" style="width:220px;color:#8a7a60">Add an item…</span><span class="inp" style="width:70px">10</span><span class="btn red" style="width:38px;padding:0">+</span></div>
+    <span class="lbl">Settings</span>
+    <div class="row"><span class="pill">Aim <b>Resources</b> <span class="dd">▼</span></span><span class="pill">Clocks <b>Fill up</b> <span class="dd">▼</span></span><span class="pill">Recipe book <b>3 alternates</b></span><span class="pill">Limits <b>300 crude oil</b></span><span class="hlp" style="color:var(--ink)">?</span></div>
+  </div>
+  <div class="main">
+    <div class="crt">
+      <div class="stats"><div class="stat"><b>14</b><span>machines</span></div><div class="stat"><b>59.5</b><span>MW power</span></div><div class="stat"><b>5</b><span>steps</span></div><div class="stat"><b>96</b><span>iron ore /min</span></div></div>
+      <div class="tabs" style="margin-top:12px"><i class="on">Build list</i><i>Flow</i><i>Inputs &amp; leftovers</i></div>
+      <table><thead><tr><th>Makes</th><th>Recipe</th><th>Machines</th><th class="n" style="font:600 11px Archivo">MW</th></tr></thead><tbody>
+      <tr><td><span class="it">Reinforced Iron Plate</span><span class="io">8 /min · Assembler</span></td><td><span class="sel">Auto · Reinforced Iron Plate ▾</span><span class="io">in: 48 Iron Plate, 96 Screw</span></td><td><span class="clk">1×100%</span><span class="clk p">1×60%</span></td><td class="n">22.6</td></tr>
+      <tr><td><span class="it">Screw</span><span class="io">96 /min · Constructor</span></td><td><span class="sel">Auto · Screw ▾</span><span class="io">in: 24 Iron Rod · <u style="color:var(--mus)">split by output</u></span></td><td><span class="clk">2×100%</span><span class="clk p">1×40%</span></td><td class="n">9.19</td></tr>
+      <tr><td><span class="it">Iron Plate</span><span class="io">48 /min · Constructor</span></td><td><span class="sel">Auto · Iron Plate ▾</span><span class="io">in: 72 Iron Ingot</span></td><td><span class="clk">2×100%</span><span class="clk p">1×40%</span></td><td class="n">9.19</td></tr>
+      <tr><td><span class="it">Iron Rod</span><span class="io">24 /min · Constructor</span></td><td><span class="sel">Auto · Iron Rod ▾</span><span class="io">in: 24 Iron Ingot</span></td><td><span class="clk">1×100%</span><span class="clk p">1×60%</span></td><td class="n">6.04</td></tr>
+      <tr><td><span class="it">Iron Ingot</span><span class="io">96 /min · Smelter</span></td><td><span class="sel">Auto · Iron Ingot ▾</span><span class="io">in: 96 Iron Ore</span></td><td><span class="clk">3×100%</span><span class="clk p">1×20%</span></td><td class="n">12.5</td></tr>
+      </tbody></table>
+    </div>
+    <div class="side">
+      <div class="card"><h3>Already have <span class="hlp">?</span></h3><div class="li"><span>Copper Ingot · typed in</span><b>20</b></div><div class="li"><span>Steel Plant · leftovers</span><b>45</b></div><span class="btn ghost" style="margin-top:8px">+ Add or link</span></div>
+      <div class="card"><h3>Saved plans</h3><div class="li"><span>Iron starter</span><span>today</span></div><div class="li"><span>Steel Plant</span><span>2 d ago</span></div><div class="li"><span>Oil island</span><span>1 w ago</span></div></div>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ======================= B ======================= -->
+<section id="draftB">
+<div class="draftlbl"><b>B</b><h2>Tabbed deck</h2><span>today's layout, but the cream board shows one step at a time</span></div>
+<div class="why"><div><b>Good:</b> closest to now, least to relearn. The left board is short (no long scroll), and tab badges show what's set in the others.</div><div><b>Moves:</b> four tabs: Make · Have · Recipes · Saves. Results become cards grouped by stage (raw → parts → target), each with its clock tags.</div><div><b>Phone:</b> tabs stay on top, cards stack one per row.</div></div>
+<div class="B">
+  <div class="deck">
+    <div class="dtabs"><i class="on">Make<small>2 targets</small></i><i>Have<small>2 · limits</small></i><i>Recipes<small>3 alts</small></i><i>Saves<small>3</small></i></div>
+    <div class="pane">
+      <h3>What do you want? <span class="hlp">?</span></h3>
+      <div class="add"><span class="inp" style="color:#8a7a60">e.g. Modular Frame</span><span class="inp">10</span><span class="btn red" style="padding:0;border-radius:50%">+</span></div>
+      <div class="tg"><b>Reinforced Iron Plate</b><span class="q">8</span><span class="mx">MAX</span><span style="color:var(--red);font:400 15px 'Archivo Black'">×</span></div>
+      <div class="tg"><b>Modular Frame</b><span class="q">4.2</span><span class="mx on">MAX</span><span style="color:var(--red);font:400 15px 'Archivo Black'">×</span></div>
+      <div class="peek"><div><span>Aim</span><b>Resources</b></div><div><span>Machine clocks</span><b>Fill up</b></div><div><span>Limits</span><b>300 crude oil · coal off</b></div></div>
+    </div>
+  </div>
+  <div class="crt">
+    <div class="sbar"><span class="s"><b>14</b>machines</span><span class="s"><b>59.5</b>MW</span><span class="s"><b>96</b>ore/min</span><span class="sp"></span><div class="tabs" style="border:0"><i class="on">Steps</i><i>Flow</i><i>Inputs</i></div></div>
+    <div class="steps">
+      <div class="tier"><span class="t">Target</span><div class="cards"><div class="sc"><div class="h"><b>Reinforced Iron Plate</b><span class="n">2×</span></div><div class="m">Assembler · 8 /min · 22.6 MW</div><span class="clk">1×100%</span><span class="clk p">1×60%</span></div></div></div>
+      <div class="tier"><span class="t">Parts</span><div class="cards"><div class="sc"><div class="h"><b>Screw</b><span class="n">3×</span></div><div class="m">Constructor · 96 /min · 9.19 MW</div><span class="clk">2×100%</span><span class="clk p">1×40%</span><br><span class="split">Split by output</span></div><div class="sc"><div class="h"><b>Iron Plate</b><span class="n">3×</span></div><div class="m">Constructor · 48 /min · 9.19 MW</div><span class="clk">2×100%</span><span class="clk p">1×40%</span></div><div class="sc"><div class="h"><b>Iron Rod</b><span class="n">2×</span></div><div class="m">Constructor · 24 /min · 6.04 MW</div><span class="clk">1×100%</span><span class="clk p">1×60%</span></div></div></div>
+      <div class="tier"><span class="t">Smelting</span><div class="cards"><div class="sc"><div class="h"><b>Iron Ingot</b><span class="n">4×</span></div><div class="m">Smelter · 96 /min · 12.5 MW</div><span class="clk">3×100%</span><span class="clk p">1×20%</span></div></div></div>
+      <div class="tier"><span class="t">Raw</span><div class="cards"><div class="sc" style="border-style:dashed"><div class="h"><b>Iron Ore</b><span class="n">96</span></div><div class="m">per minute · mine it</div></div></div></div>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ======================= C ======================= -->
+<section id="draftC">
+<div class="draftlbl"><b>C</b><h2>Order ticket</h2><span>set it up in one sentence, read the factory left to right</span></div>
+<div class="why"><div><b>Good:</b> friendliest. Every setting is a word you tap in a sentence, so the ? notes are hardly needed. The chain shows the line the way you'd build it.</div><div><b>Moves:</b> one column. Supplies, limits and saves sit in three small boxes under the screen. The table stays one tap away (Flow · Chain · Table).</div><div><b>Phone:</b> the sentence wraps naturally; the chain turns into a top-to-bottom list.</div></div>
+<div class="C">
+  <div class="ticket">
+    <div class="say">I want <span class="f n">8</span> <span class="f">Reinforced Iron Plate ▾</span> per minute <span class="plus">+</span></div>
+    <div class="say2">Aiming for <span class="f">fewest resources</span>, machines <span class="f">filled up</span>, using <span class="f">base recipes + 3 alternates</span>, with <span class="f">300 crude oil</span> and <span class="f">coal off</span>.</div>
+    <div class="chips"><span class="chip">Reinforced Iron Plate <span class="q">8</span><span class="mx">MAX</span><span class="x">×</span></span><span class="chip">Modular Frame <span class="q">MAX</span><span class="mx on">MAX</span><span class="x">×</span></span></div>
+  </div>
+  <div class="res crt">
+    <div class="bar"><span class="big">14<small>machines</small></span><span class="big">59.5<small>MW</small></span><span class="big">96<small>iron ore/min</small></span><span style="flex:1"></span><div class="tabs" style="border:0"><i>Flow</i><i class="on">Chain</i><i>Table</i></div></div>
+    <div class="chain">
+      <div class="col"><div class="k rawk"><div class="h"><b>Iron Ore</b><span class="n">96</span></div><div class="m">/min · mine</div></div></div>
+      <div class="col"><div class="k"><div class="h"><b>Iron Ingot</b><span class="n">4×</span></div><div class="m">Smelter</div><span class="clk">3×100%</span><span class="clk p">1×20%</span></div></div>
+      <div class="col"><div class="k"><div class="h"><b>Iron Plate</b><span class="n">3×</span></div><div class="m">Constructor</div><span class="clk">2×100%</span><span class="clk p">1×40%</span></div><div class="k"><div class="h"><b>Iron Rod</b><span class="n">2×</span></div><div class="m">Constructor</div><span class="clk">1×100%</span><span class="clk p">1×60%</span></div></div>
+      <div class="col"><div class="k"><div class="h"><b>Screw</b><span class="n">3×</span></div><div class="m">Constructor</div><span class="clk">2×100%</span><span class="clk p">1×40%</span></div></div>
+      <div class="col"><div class="k tg"><div class="h"><b>Reinforced Iron Plate</b><span class="n">2×</span></div><div class="m">Assembler · target 8/min</div><span class="clk">1×100%</span><span class="clk p">1×60%</span></div></div>
+    </div>
+    <div class="foot"><div><b>Already have</b>20 copper ingot · 45 from Steel Plant</div><div><b>Limits</b>300 crude oil · coal off</div><div><b>Saved plans</b>Iron starter · Steel Plant · Oil island</div></div>
+  </div>
+</div>
+</section>
+</div>
+</body>
+</html>
