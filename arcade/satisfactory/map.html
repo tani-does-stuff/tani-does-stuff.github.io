@@ -78,7 +78,8 @@ input[type=checkbox]{width:auto;accent-color:var(--grn)}
 .savecard{display:none;background:var(--ink);color:var(--board);padding:10px 12px;margin-top:10px}
 .savecard b{color:var(--mus)}
 .wpbox{margin-top:8px;border:2px solid var(--ink);background:#fffaf0;color:var(--ink);padding:10px;font-size:14px}
-#jsSize .chip[aria-pressed=false]{opacity:1;text-decoration:none}
+#jsSize .chip[aria-pressed=false],#bStyle .chip[aria-pressed=false]{opacity:1;text-decoration:none}
+#bStyle .chip[aria-pressed=true]{background:var(--ink);color:var(--mus)}
 #jsSize .chip[aria-pressed=true]{background:var(--ink);color:var(--mus)}#jsSize .chip[aria-pressed=true] small{color:var(--board)}
 .kit{list-style:none;margin:10px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:4px 10px;font-size:13px}
 .kit li{display:flex;justify-content:space-between;gap:6px;border-bottom:1px dotted #b9a888;padding:2px 0}
@@ -215,6 +216,8 @@ footer{font-size:13px;color:#cfc7ad;padding:0 max(3vw,16px) 24px;max-width:1800p
         <div class="chips" id="purChips"></div>
         <p class="note" style="margin:12px 0 6px">Map layers</p>
         <div class="chips" id="layChips"></div>
+        <p class="note" style="margin:12px 0 6px">Buildings close up</p>
+        <div class="chips" id="bStyle" role="group" aria-label="Buildings close up"><button class="chip" type="button" data-bs="traced">Traced machines</button><button class="chip" type="button" data-bs="box">Simple outlines</button></div>
         <label class="chk"><input type="checkbox" id="showTaken" checked> Show nodes you've already tapped</label>
         <label class="chk"><input type="checkbox" id="showLabels" checked> Show biome names</label>
       </section>
@@ -261,6 +264,7 @@ footer{font-size:13px;color:#cfc7ad;padding:0 max(3vw,16px) 24px;max-width:1800p
 <footer>Node positions from the open-source <a href="https://github.com/rockfactory/satisfactory-logistics">satisfactory-logistics</a> dataset (MIT), save reading by <a href="https://github.com/etothepii4/satisfactory-file-parser">satisfactory-file-parser</a> (MIT). Biome names and grid from the <a href="https://satisfactory.wiki.gg/wiki/World">Satisfactory Wiki</a> (CC BY-NC-SA 3.0); the water and height lines are traced from Satisfactory's in-game map (the map itself isn't included), and the fallback coastline is traced from node and pickup positions. Building footprints come from the game's data file as shipped in satisfactory-logistics. No game map art is used. Satisfactory is a game by Coffee Stain Studios; this fan tool is not affiliated with them.</footer>
 
 <script src="core.js"></script>
+<script src="sil.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -320,7 +324,7 @@ const prettify=n=>n.replace(/^Build_|_C$/g,"").replace(/_/g," ").replace(/([a-z]
 function prepGeom(g){
  if(!g||!g.B||!BLD)return null;
  const n=g.B.length/4,P=new Float32Array(n*8),C=new Uint8Array(n),A=new Float32Array(n*4),T=new Uint16Array(n),grid=new Map(),GC=5000;
- const fp=g.types.map(t=>{const k=t.replace(/^Build_|_C$/g,""),b=BLD.b[k];return b?b:[-100,-100,100,100,8,prettify(t)]});
+ const keys=g.types.map(t=>t.replace(/^Build_|_C$/g,"")),fp=keys.map((k,j)=>BLD.b[k]||[-100,-100,100,100,8,prettify(g.types[j])]);
  let water=[];
  for(let i=0;i<n;i++){const ti=g.B[i*4],x=g.B[i*4+1],y=g.B[i*4+2],a=g.B[i*4+3],f=fp[ti]||[-100,-100,100,100,8,"?"],c=Math.cos(a),s=Math.sin(a);
   T[i]=ti;C[i]=f[4];if(/WaterPump/.test(g.types[ti]))water.push(x,y);
@@ -330,7 +334,7 @@ function prepGeom(g){
   if(C[i]!==7&&C[i]!==8)for(let gx=Math.floor(x0/GC);gx<=Math.floor(x1/GC);gx++)for(let gy=Math.floor(y0/GC);gy<=Math.floor(y1/GC);gy++){const k=gx+","+gy;let l=grid.get(k);if(!l)grid.set(k,l=[]);l.push(i)}}
  const nl=g.LK.length,LA=new Float32Array(nl*4);
  for(let k=0;k<nl;k++){let x0=1e12,x1=-1e12,y0=1e12,y1=-1e12;for(let j=g.LO[k];j<g.LO[k+1];j++){const x=g.L[j*2],y=g.L[j*2+1];if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}LA.set([x0,y0,x1,y1],k*4)}
- return{n,P,C,A,T,fp,grid,GC,L:g.L,LO:g.LO,LK:g.LK,LA,W:g.W,water,counts:Array.from({length:CAT.length},(_,c)=>C.reduce((t,v)=>t+(v===c),0))}}
+ return{n,P,C,A,T,fp,keys,grid,GC,L:g.L,LO:g.LO,LK:g.LK,LA,W:g.W,water,counts:Array.from({length:CAT.length},(_,c)=>C.reduce((t,v)=>t+(v===c),0))}}
 /* the main base: the 400 m square with the most buildings in it */
 function baseBox(){if(!GEOM)return SAVE&&SAVE.footprint.length?footBox():null;
  const G=GEOM,C=40000,cnt=new Map();let best=null,bn=0;
@@ -386,6 +390,8 @@ function chips(){
  $("legend").innerHTML=`<span>${glyphSvg("n",0)} impure</span><span>${glyphSvg("n",1)} normal</span><span>${glyphSvg("n",2)} pure</span><span>${glyphSvg("w",1)} well</span><span>${glyphSvg("g",1)} geyser</span><span>${glyphSvg("x",1)} tapped</span>${GEOM?CAT.slice(0,7).filter((_,c)=>GEOM.counts[c]).map(([t,c])=>`<span><svg width="12" height="12"><rect width="12" height="12" fill="${c}" fill-opacity=".7" stroke="${c}"/></svg> ${t.toLowerCase()}</span>`).join(""):SAVE?`<span><svg width="12" height="12"><rect width="12" height="12" fill="rgba(242,194,58,.5)"/></svg> your buildings</span>`:""}<span><svg width="16" height="10"><path d="M1 5H15" stroke="#8fb29a" stroke-dasharray="4 3" stroke-width="1.5"/></svg> ${pref.lay.terrain?"water and height lines (traced from the in-game map)":"coastline (approx.)"}</span><span style="color:#f2c23a;font-weight:600">ABC</span><span style="margin-left:-8px">starting area</span>`;
 }
 $("keybtn").onclick=()=>{const o=$("legend").classList.toggle("open");$("keybtn").setAttribute("aria-expanded",o);$("keybtn").textContent=o?"Hide key":"Key"};
+const bsUI=()=>document.querySelectorAll("[data-bs]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.bs===(pref.bstyle==="box"?"box":"traced")));
+$("bStyle").addEventListener("click",e=>{const b=e.target.closest("[data-bs]");if(!b)return;pref.bstyle=b.dataset.bs;keep();bsUI();draw()});bsUI();
 function layChips(){$("layChips").innerHTML=LAYERS.map(([k,t,c,sh])=>`<button class="chip" style="--c:${c}" data-lay="${k}" aria-pressed="${!!pref.lay[k]}"><i class="${sh}"></i>${t}</button>`).join("")}
 $("layChips").addEventListener("click",e=>{const b=e.target.closest("[data-lay]");if(!b)return;const k=b.dataset.lay;pref.lay[k]=pref.lay[k]?0:1;b.setAttribute("aria-pressed",!!pref.lay[k]);keep();chips();draw()});
 function glyphSvg(t,p){const c="#d9f5c9";
@@ -427,7 +433,7 @@ new ResizeObserver(resize).observe(cv);
    moved and scaled; once you stop, it's drawn again sharp. Big saves stay smooth this way. */
 const FL={cv:document.createElement("canvas"),v:null,key:"",t:0};
 function factoryLayer(g){
- const key=JSON.stringify(pref.lay)+W+"x"+H+DPR,cur=FL.v,fresh=cur&&FL.key===key&&Math.abs(cur.s/V.s-1)<1e-6&&Math.abs((V.x-cur.x)*V.s)<W*.25&&Math.abs((V.y-cur.y)*V.s)<H*.25;
+ const key=JSON.stringify(pref.lay)+pref.bstyle+W+"x"+H+DPR,cur=FL.v,fresh=cur&&FL.key===key&&Math.abs(cur.s/V.s-1)<1e-6&&Math.abs((V.x-cur.x)*V.s)<W*.25&&Math.abs((V.y-cur.y)*V.s)<H*.25;
  if(!fresh){
   if(cur&&FL.key===key){/* show the old layer moved/scaled now, redraw sharp when the view settles */
    blitLayer(g);clearTimeout(FL.t);FL.t=setTimeout(()=>{FL.v=null;draw()},140);return}
@@ -445,8 +451,8 @@ function paintFactory(g){
  const G=GEOM,[vx0,vy0]=toW(-20,-20),[vx1,vy1]=toW(W+20,H+20),s=V.s,tiny=s*500<1.2;
  const inView=(A,i)=>A[i*4+2]>=vx0&&A[i*4]<=vx1&&A[i*4+3]>=vy0&&A[i*4+1]<=vy1;
  /* cut: close up, buildings get clipped corners (a machine outline rather than a plain box) */
- const shapes=(want,fill,stroke,lw,cut)=>{g.beginPath();let any=0;
-  for(let i=0;i<G.n;i++){if(!want(G.C[i])||!inView(G.A,i))continue;any=1;
+ const shapes=(want,fill,stroke,lw,cut,only)=>{g.beginPath();let any=0;
+  for(let i=0;i<G.n;i++){if(!want(G.C[i])||!inView(G.A,i)||only&&!only(i))continue;any=1;
    if(tiny){const[x,y]=toS((G.A[i*4]+G.A[i*4+2])/2,(G.A[i*4+1]+G.A[i*4+3])/2);g.rect(x-.6,y-.6,1.2,1.2);continue}
    const o=i*8,X=[],Y=[];for(let k=0;k<4;k++){X.push((G.P[o+k*2]-V.x)*s+W/2);Y.push((G.P[o+k*2+1]-V.y)*s+H/2)}
    const m=cut?Math.min(Math.hypot(X[1]-X[0],Y[1]-Y[0]),Math.hypot(X[3]-X[0],Y[3]-Y[0])):0;
@@ -468,15 +474,32 @@ function paintFactory(g){
  if(pref.lay.belt){if(near)lines(0,"rgba(30,20,8,.9)",120*s+2);lines(0,"rgba(232,197,106,.9)",Math.max(1,120*s));if(s>.012)chevrons(g,G,s,inView)}
  if(pref.lay.hyper){if(near)lines(2,"rgba(20,20,20,.8)",150*s+2);lines(2,"rgba(232,228,212,.75)",Math.max(1,150*s))}
  if(pref.lay.bld){
-  /* close up: coloured outlines over a light see-through fill, so belts and floors show through */
+  /* close up: coloured outlines over a light see-through fill, so belts and floors show through; or, with
+     Traced on, each machine's own top-down trace (sil.js) */
   const lw=Math.min(3,Math.max(1.5,22*s));
-  for(let c=0;c<7;c++)shapes(x=>x===c,CAT[c][1]+(near?"38":"b3"),CAT[c][1],near?lw:1,near);
+  if(near&&pref.bstyle!=="box")traces(g,G,s,inView,lw,shapes);
+  else for(let c=0;c<7;c++)shapes(x=>x===c,CAT[c][1]+(near?"38":"b3"),CAT[c][1],near?lw:1,near);
   if(s>.004)shapes(c=>c===8,near?"rgba(160,160,150,.25)":"rgba(138,138,138,.55)",near?"rgba(190,190,180,.8)":"",near?1.2:.8,near);
   if(near&&!tiny)roofs(g,G,s,inView)}
  if(pref.lay.power&&G.W.length){g.beginPath();for(let k=0;k<G.W.length;k+=4){const[x1,y1]=toS(G.W[k],G.W[k+1]),[x2,y2]=toS(G.W[k+2],G.W[k+3]);if(Math.max(x1,x2)<0||Math.min(x1,x2)>W||Math.max(y1,y2)<0||Math.min(y1,y2)>H)continue;g.moveTo(x1,y1);g.lineTo(x2,y2)}g.strokeStyle="rgba(255,210,122,.55)";g.lineWidth=near?1.5:1;g.stroke();
   /* close up, the poles: a dot at each end of a line */
   if(near){g.beginPath();const r=Math.max(2,Math.min(4,40*s));for(let k=0;k<G.W.length;k+=2){const[x,y]=toS(G.W[k],G.W[k+1]);if(x<-5||y<-5||x>W+5||y>H+5)continue;g.moveTo(x+r,y);g.arc(x,y,r,0,7)}g.fillStyle="#7aa4ff";g.fill();g.strokeStyle="#0b1a3a";g.lineWidth=1;g.stroke()}}
 }
+/* traced buildings: the body in the category colour over a light fill, then its details in thinner lines.
+   Buildings too small on screen, or with no trace, fall back to the clipped-corner outline. */
+function traces(g,G,s,inView,lw,shapes){const sx=x=>(x-V.x)*s+W/2,sy=y=>(y-V.y)*s+H/2,rest=new Set();
+ for(let c=0;c<7;c++){const col=CAT[c][1],body=new Path2D(),det=new Path2D(),dots=new Path2D();
+  for(let i=0;i<G.n;i++){if(G.C[i]!==c||!inView(G.A,i))continue;const S=SIL[G.keys[G.T[i]]];
+   const o=i*8,x0=sx(G.P[o]),y0=sy(G.P[o+1]),ux=sx(G.P[o+2])-x0,uy=sy(G.P[o+3])-y0,vx=sx(G.P[o+6])-x0,vy=sy(G.P[o+7])-y0;
+   const f=G.fp[G.T[i]],w=(f[2]-f[0])/100,h=(f[3]-f[1])/100,ppm=Math.hypot(ux,uy)/w;
+   if(!S||Math.min(w,h)*ppm<14){rest.add(i);continue}
+   const P=(u,v)=>{const a=u/w+.5,b=v/h+.5;return[x0+a*ux+b*vx,y0+a*uy+b*vy]};
+   S.forEach((op,k)=>{const path=k?(op[0]==="c"?dots:det):body;
+    if(op[0]==="c"){const[x,y]=P(op[1],op[2]),r=op[3]*ppm;path.moveTo(x+r,y);path.arc(x,y,r,0,7);return}
+    const q=op[1];for(let j=0;j<q.length;j+=2){const[x,y]=P(q[j],q[j+1]);j?path.lineTo(x,y):path.moveTo(x,y)}if(op[0]==="p")path.closePath()})}
+  g.lineJoin="round";g.fillStyle=col+"30";g.fill(body);g.strokeStyle=col;g.lineWidth=lw;g.stroke(body);
+  g.fillStyle=col+"2a";g.fill(dots);g.lineWidth=Math.max(1,lw*.6);g.globalAlpha=.9;g.stroke(dots);g.stroke(det);g.globalAlpha=1}
+ if(rest.size)for(let c=0;c<7;c++)shapes(x=>x===c,CAT[c][1]+"38",CAT[c][1],lw,true,i=>rest.has(i))}
 /* names of the bigger buildings when zoomed in, when they fit */
 function roofs(g,G,s,inView){const sx=x=>(x-V.x)*s+W/2,sy=y=>(y-V.y)*s+H/2,lab=[];
  g.lineWidth=1;
@@ -487,7 +510,8 @@ function roofs(g,G,s,inView){const sx=x=>(x-V.x)*s+W/2,sy=y=>(y-V.y)*s+H/2,lab=[
   /* label along the long side; near-square buildings take whichever side is closest to level */
   const A1=Math.atan2(Y[1]-Y[0],X[1]-X[0]),A3=Math.atan2(Y[3]-Y[0],X[3]-X[0]),lvl=r=>Math.abs(Math.sin(r)),sq=Math.max(a,b)/Math.min(a,b)<1.4;
   const useA=sq?lvl(A1)<=lvl(A3):a>=b;
-  if(Math.min(a,b)>40)lab.push([i,cx,cy,useA?a:b,useA?b:a,useA?A1:A3])}
+  /* traced machines carry their own detail, so only the big ones get a name */
+  if(Math.min(a,b)>(pref.bstyle==="box"?40:90))lab.push([i,cx,cy,useA?a:b,useA?b:a,useA?A1:A3])}
  /* names along the long side, kept upright; left out when they don't fit */
  g.textAlign="center";g.textBaseline="middle";g.lineJoin="round";
  for(const[i,cx,cy,len,wid,ang]of lab){const nm=G.fp[G.T[i]][5]||"";const fs=Math.max(9,Math.min(13,wid*.32));g.font=`600 ${fs}px Archivo,sans-serif`;
