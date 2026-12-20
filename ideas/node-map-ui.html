@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Draft · Node map UI overhaul</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600&family=VT323&display=swap" rel="stylesheet">
+<style>
+/* Mock-ups only: three directions for the Production Line node map, all built on the planner's chosen
+   "tabbed deck" (draft B in production-line-ui.html). The map is a fake drawn by the script at the bottom. */
+:root{--bg:#0b100d;--ink:#1d140c;--board:#f6ecd0;--cream:#fff6dc;--red:#d8321f;--mus:#f2c23a;--grn:#1f5a3a;--blu:#2a4fa8;--cab:#2a4fa8;
+ --scr:#07110b;--ph:#d9f5c9;--dim:#8fb29a;--line:#2c4a37}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:#efe9d8;font:15px/1.45 Archivo,system-ui,sans-serif}
+.wrap{max-width:1500px;margin:0 auto;padding:16px max(2vw,10px) 60px}
+.intro h1{font:400 30px "Archivo Black",sans-serif;color:var(--mus);margin:8px 0}
+.intro p{margin:6px 0;color:#cfc7ad;max-width:900px}
+.draftlbl{display:flex;align-items:baseline;flex-wrap:wrap;gap:12px;margin:46px 0 10px}
+.draftlbl b{font:400 15px "Archivo Black",sans-serif;background:var(--red);color:#fff;padding:5px 10px;transform:rotate(-2deg);display:inline-block;box-shadow:3px 3px 0 #000}
+.draftlbl h2{font:400 24px "Archivo Black",sans-serif;margin:0;color:var(--board)}
+.draftlbl span{color:#cfc7ad}
+.why{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin:0 0 14px}
+.why div{border:2px solid #333;padding:8px 10px;font-size:13.5px;color:#d6d0bc}
+.why b{color:var(--mus)}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:38px;padding:0 12px;background:var(--red);color:#fff;font:400 14px "Archivo Black",sans-serif;border:0;box-shadow:3px 3px 0 #000;white-space:nowrap}
+.btn.sm{min-height:30px;font-size:12px;background:var(--ink);color:var(--mus)}
+.btn.ghost{background:var(--cream);color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink),3px 3px 0 #000}
+.cab{background:var(--cab);border:6px solid #000;padding:14px}
+.deck{background:var(--board);color:var(--ink);border:4px solid var(--ink);box-shadow:6px 6px 0 #000}
+.dtabs{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:3px solid var(--ink)}
+.dtabs i{font:400 13px "Archivo Black",sans-serif;font-style:normal;text-align:center;padding:10px 4px 8px;border-right:2px solid var(--ink)}
+.dtabs i:last-child{border-right:0}
+.dtabs i.on{background:var(--ink);color:var(--mus)}
+.dtabs i small{display:block;font:600 11px Archivo;opacity:.7}
+.pane{padding:14px 16px}
+.pane h3{font:400 17px "Archivo Black",sans-serif;margin:0 0 8px;display:flex;gap:8px;align-items:center}
+.hlp{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;border:2px solid currentColor;font:400 11px/1 "Archivo Black",sans-serif;opacity:.8}
+.sub{font:600 11px Archivo;text-transform:uppercase;letter-spacing:.05em;color:#6d5a40;margin:12px 0 6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:6px;border:2px solid var(--ink);background:var(--cream);padding:4px 8px;font-size:13px;font-weight:600}
+.chip i{width:11px;height:11px;border-radius:50%;background:var(--c);border:1.5px solid #000}
+.chip small{font:400 15px/1 VT323,monospace;opacity:.7}
+.chip.off{opacity:.4;text-decoration:line-through}
+.chip.on{background:var(--ink);color:var(--mus)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;border-bottom:2px dotted #c7b58c;font-size:14px}
+.sw{width:38px;height:22px;border:2px solid var(--ink);background:var(--cream);position:relative;flex:none}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;background:var(--ink)}
+.sw.on{background:var(--grn)}.sw.on::after{left:18px;background:var(--mus)}
+.seg{display:inline-flex;border:2px solid var(--ink)}
+.seg i{font:400 12px "Archivo Black",sans-serif;font-style:normal;padding:5px 9px}
+.seg i.on{background:var(--ink);color:var(--mus)}
+.crt{position:relative;background:var(--scr);color:var(--ph);border:12px solid #111;border-radius:16px;box-shadow:inset 0 0 60px rgba(0,0,0,.9),6px 6px 0 #000;overflow:hidden}
+.crt::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.2) 0 1px,transparent 1px 3px)}
+.map{display:block;width:100%;height:100%}
+.hudtop{position:absolute;left:10px;top:10px;right:10px;display:flex;gap:8px;align-items:center;z-index:2}
+.hudtop .read{font:400 18px/1 VT323,monospace;background:rgba(7,17,11,.85);border:1px solid var(--line);padding:4px 8px}
+.zoom{position:absolute;right:10px;top:50px;display:grid;gap:6px;z-index:2}
+.zoom i{display:grid;place-items:center;width:34px;height:34px;border:2px solid var(--line);background:rgba(7,17,11,.85);font:400 16px "Archivo Black";font-style:normal}
+.key{position:absolute;left:10px;bottom:10px;z-index:2;font-size:12px;background:rgba(7,17,11,.85);border:1px solid var(--line);padding:5px 8px;display:flex;flex-wrap:wrap;gap:4px 12px}
+.spot{position:absolute;z-index:2;font:400 13px "Archivo Black";background:var(--mus);color:var(--ink);border:2px solid #000;padding:1px 6px;box-shadow:2px 2px 0 #000}
+.vt{font-family:VT323,monospace}
+.sc{display:grid;grid-template-columns:auto 1fr auto;gap:4px 10px;align-items:center;border:2px solid var(--ink);background:var(--cream);padding:8px 10px;margin-top:8px}
+.sc.sel{box-shadow:inset 0 0 0 2px var(--mus),3px 3px 0 #000;background:#fff2c4}
+.sc .L{font:400 22px "Archivo Black";grid-row:span 2}
+.sc .d{font:400 20px/1 VT323,monospace}
+.sc small{grid-column:2/4;color:#5a4a36;font-size:12px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.fld{font-size:12px;font-weight:600}.fld span{display:block;border:2px solid var(--ink);background:#fffaf0;padding:6px 8px;font-size:14px;font-weight:400;margin-top:3px}
+
+/* ---- A · deck + map: planner's twin ---- */
+.A{display:grid;grid-template-columns:380px minmax(0,1fr);gap:14px;align-items:start}
+.A .crt{height:640px}
+
+/* ---- B · big map, deck docks over it ---- */
+.B .crt{height:720px}
+.B .dock{position:absolute;left:14px;top:56px;width:360px;z-index:3;max-height:calc(100% - 70px)}
+.B .dock .bar{display:flex;align-items:center;justify-content:space-between;background:var(--ink);color:var(--mus);font:400 13px "Archivo Black";padding:6px 10px}
+.B .filters{position:absolute;left:390px;right:56px;top:10px;z-index:3;display:flex;gap:5px;flex-wrap:wrap}
+.B .filters .chip{background:rgba(7,17,11,.88);color:var(--ph);border-color:var(--line);font-size:12px;padding:3px 7px}
+.B .filters .chip.off{opacity:.35}
+.B .spotcard{position:absolute;z-index:3;width:250px;background:var(--board);color:var(--ink);border:3px solid var(--ink);box-shadow:4px 4px 0 #000;padding:9px 11px;font-size:13px}
+.B .spotcard h4{margin:0 0 4px;font:400 15px "Archivo Black";display:flex;justify-content:space-between}
+.B .spotcard ul{margin:4px 0 8px;padding:0;list-style:none}
+.B .spotcard li{display:flex;justify-content:space-between;border-bottom:1px dotted #c7b58c;padding:2px 0}
+
+/* ---- C · map on top, tools in a strip below ---- */
+.C .crt{height:560px}
+.C .chipbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;background:var(--board);color:var(--ink);border:4px solid var(--ink);box-shadow:5px 5px 0 #000;padding:8px 10px;margin-bottom:12px}
+.C .chipbar b{font:400 13px "Archivo Black";margin-right:4px}
+.C .below{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-top:14px}
+.C .dtabs{grid-template-columns:repeat(3,1fr)}
+.C .results{background:var(--scr);border:4px solid #111;box-shadow:5px 5px 0 #000;padding:12px 14px;color:var(--ph)}
+.C .results h3{font:400 15px "Archivo Black";color:var(--mus);margin:0 0 8px}
+.C table{width:100%;border-collapse:collapse;font-size:13px}
+.C th{font:600 11px Archivo;color:var(--dim);text-transform:uppercase;text-align:left;padding:5px 6px;border-bottom:2px solid var(--line)}
+.C td{padding:6px;border-bottom:1px solid #1d3326}
+.C td.n{font:400 19px/1 VT323,monospace;color:#fff;text-align:right}
+.C tr.sel td{background:rgba(242,194,58,.1)}
+
+@media(max-width:900px){
+ .A{grid-template-columns:1fr}.A .crt{height:420px;order:-1}.B .key{display:none}
+ .B .crt{height:auto}.B .map{height:440px}.B .dock{position:static;width:auto;margin:0;max-height:none}.B .filters{left:10px;right:56px;flex-wrap:nowrap;overflow-x:auto}.B .filters .chip{flex:none}.B .spotcard{display:none}.B .outside{display:block!important}
+ .C .crt{height:400px}.C .below{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="intro">
+  <h1>Node map · UI overhaul drafts</h1>
+  <p>Three directions for the node map, all using the planner's new <b>tabbed deck</b> (draft B) so the two tabs feel like one tool. Same example in each: a save loaded, "Iron starter" picked in Find a spot, three spots found.</p>
+</div>
+
+<!-- ===================== A ===================== -->
+<section id="draftA">
+<div class="draftlbl"><b>A</b><h2>Twin deck</h2><span>exactly the planner's layout: tabs left, map right</span></div>
+<div class="why"><div><b>Good:</b> one look across both pages. The long four-section column becomes four short tabs: <b>Save · Show · Find a spot · Jump-start</b>. The map stays in view while you change anything.</div><div><b>Changes:</b> the 15 resource chips get a compact two-column grid with All / None, purity becomes a toggle, layers become switches. Spots are lettered pins on the map and cards in the tab.</div><div><b>Phone:</b> the map comes first, the deck sits under it.</div></div>
+<div class="cab A">
+  <div class="deck">
+    <div class="dtabs"><i>Save<small>Paradise Rock</small></i><i>Show<small>608 nodes</small></i><i class="on">Find a spot<small>3 found</small></i><i>Jump-start<small>new game</small></i></div>
+    <div class="pane">
+      <h3>Where should I build? <span class="hlp">?</span></h3>
+      <div class="fld">Factory<span>Iron starter · 96 iron ore, 45 limestone ▾</span></div>
+      <div class="sub">Miners and belts</div>
+      <div class="grid2"><div class="fld">Miners<span>Mk.2 ▾</span></div><div class="fld">Clock<span>100% ▾</span></div><div class="fld">Belts<span>Mk.3 · 270 ▾</span></div><div class="fld">Max haul<span>1 km ▾</span></div></div>
+      <div class="row" style="margin-top:6px"><span>Only untapped nodes</span><span class="sw on"></span></div>
+      <div class="row"><span>Close to me and my buildings</span><span class="sw on"></span></div>
+      <button class="btn" style="width:100%;margin-top:12px">Find a spot ▶</button>
+      <div class="sc sel"><span class="L">A</span><b>Rocky Desert</b><span class="d">189 m</span><small>2 iron pure, 1 limestone normal · everything in 340 m</small></div>
+      <div class="sc"><span class="L">B</span><b>Grass Fields</b><span class="d">1.4 km</span><small>3 iron normal, 2 limestone · in 410 m</small></div>
+    </div>
+  </div>
+  <div class="crt"><svg class="map" data-map="A" data-spots="1"></svg>
+    <div class="hudtop"><span class="read">grid 1 km · 608 shown</span></div>
+    <div class="zoom"><i>+</i><i>−</i><i>⌂</i></div>
+    <div class="key"><span>○ impure</span><span>◍ normal</span><span>● pure</span><span>◆ well</span><span>▲ geyser</span><span>⊗ tapped</span></div>
+  </div>
+</div>
+</section>
+
+<!-- ===================== B ===================== -->
+<section id="draftB">
+<div class="draftlbl"><b>B</b><h2>Big map, floating deck</h2><span>the map fills the cabinet; the same tabbed deck floats over it</span></div>
+<div class="why"><div><b>Good:</b> the most map. Resource filters sit as a chip strip on top of the map, so the deck only holds Save · Find · Jump-start. Tap a spot pin and a small card pops up beside it.</div><div><b>Changes:</b> the deck window can be folded to just its title bar (▾) to see the whole map. Filters are one row of dark chips, tap to hide a resource.</div><div><b>Phone:</b> the deck drops below the map; spot cards show in the deck.</div></div>
+<div class="cab B">
+  <div class="crt"><svg class="map" data-map="B" data-spots="1"></svg>
+    <div class="filters" id="bf"></div>
+    <div class="zoom"><i>+</i><i>−</i><i>⌂</i></div>
+    <div class="deck dock">
+      <div class="bar"><span>PLANNER TOOLS</span><span>▾ fold</span></div>
+      <div class="dtabs" style="grid-template-columns:repeat(3,1fr)"><i>Save<small>loaded</small></i><i class="on">Find a spot<small>3 found</small></i><i>Jump-start<small>new game</small></i></div>
+      <div class="pane">
+        <div class="fld">Factory<span>Iron starter ▾</span></div>
+        <div class="row"><span>Mk.2 miners · Mk.3 belts · 1 km haul</span><span class="btn sm">Change</span></div>
+        <div class="row"><span>Only untapped nodes</span><span class="sw on"></span></div>
+        <button class="btn" style="width:100%;margin-top:10px">Find a spot ▶</button>
+        <div class="chips" style="margin-top:10px"><span class="chip on">A · 189 m</span><span class="chip">B · 1.4 km</span><span class="chip">C · 2.1 km</span></div>
+      </div>
+    </div>
+    <div class="spotcard" style="left:58%;top:30%"><h4><span>Spot A · Rocky Desert</span><span class="vt" style="font-size:20px">189 m</span></h4>
+      <ul><li><span>Iron Ore · 2 pure</span><b>240</b></li><li><span>Limestone · 1 normal</span><b>60</b></li></ul>
+      <span class="btn sm">Add waypoint</span> <span class="btn sm" style="background:var(--cream);color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)">Zoom here</span></div>
+    <div class="key"><span>○ impure</span><span>◍ normal</span><span>● pure</span><span>⊗ tapped</span><span style="color:var(--mus)">A B C spots</span></div>
+  </div>
+</div>
+</section>
+
+<!-- ===================== C ===================== -->
+<section id="draftC">
+<div class="draftlbl"><b>C</b><h2>Map first, tools below</h2><span>full-width map, filter bar above, deck and results side by side under it</span></div>
+<div class="why"><div><b>Good:</b> the widest map without hiding anything behind windows. Spot results are a CRT table you can compare at a glance (distance, nodes, spread, ore/min).</div><div><b>Changes:</b> filters move to a cream bar above the map (resources, purity, layers in drop-downs). The deck under the map has three tabs: Save · Find a spot · Jump-start.</div><div><b>Phone:</b> filter bar wraps, deck and results stack.</div></div>
+<div class="cab C">
+  <div class="chipbar"><b>Show</b><span class="chip" style="--c:#d8dde6"><i></i>Iron <small>127</small></span><span class="chip" style="--c:#e07040"><i></i>Copper <small>55</small></span><span class="chip" style="--c:#efe6c8"><i></i>Limestone <small>94</small></span><span class="chip" style="--c:#888"><i></i>Coal <small>62</small></span><span class="chip off" style="--c:#f2c23a"><i></i>Caterium</span><span class="chip off" style="--c:#e88ad8"><i></i>Quartz</span><span class="chip">+9 more ▾</span><span style="flex:1"></span><span class="seg"><i>Impure</i><i class="on">Normal</i><i class="on">Pure</i></span><span class="chip">Layers ▾</span><span class="sw on" title="Nodes on"></span></div>
+  <div class="crt"><svg class="map" data-map="C" data-spots="1"></svg>
+    <div class="hudtop"><span class="read">grid 1 km · 288 shown</span></div>
+    <div class="zoom"><i>+</i><i>−</i><i>⌂</i></div>
+  </div>
+  <div class="below">
+    <div class="deck">
+      <div class="dtabs"><i>Save<small>loaded</small></i><i class="on">Find a spot<small>3 found</small></i><i>Jump-start<small>new game</small></i></div>
+      <div class="pane">
+        <div class="fld">Factory<span>Iron starter · 96 iron ore, 45 limestone ▾</span></div>
+        <div class="grid2" style="margin-top:8px"><div class="fld">Miners<span>Mk.2 · 100% ▾</span></div><div class="fld">Belts / haul<span>Mk.3 · 1 km ▾</span></div></div>
+        <div class="row"><span>Only untapped · close to me</span><span class="sw on"></span></div>
+        <button class="btn" style="width:100%;margin-top:10px">Find a spot ▶</button>
+      </div>
+    </div>
+    <div class="results"><h3>SPOTS</h3>
+      <table><thead><tr><th></th><th>Where</th><th>Nodes</th><th style="text-align:right">Spread</th><th style="text-align:right">From you</th></tr></thead><tbody>
+      <tr class="sel"><td><span class="spot" style="position:static">A</span></td><td>Rocky Desert</td><td>2 iron ●, 1 lime ◍</td><td class="n">340 m</td><td class="n">189 m</td></tr>
+      <tr><td><span class="spot" style="position:static">B</span></td><td>Grass Fields</td><td>3 iron ◍, 2 lime</td><td class="n">410 m</td><td class="n">1.4 km</td></tr>
+      <tr><td><span class="spot" style="position:static">C</span></td><td>Spire Coast</td><td>1 iron ●, 2 lime ●</td><td class="n">520 m</td><td class="n">2.1 km</td></tr>
+      </tbody></table>
+      <div style="margin-top:10px;display:flex;gap:8px"><span class="btn sm">Add waypoints for A</span></div>
+    </div>
+  </div>
+</div>
+</section>
+</div>
+<script>
+// Fake map: a blobby island with contour rings, coastline and pseudo-random nodes (same seed in every draft).
+const RES=[["#d8dde6",.3],["#e07040",.13],["#efe6c8",.22],["#888",.12],["#f2c23a",.05],["#e88ad8",.04],["#4fa3ff",.06],["#9aff7a",.04],["#b98de8",.04]];
+function rnd(s){return()=>(s=(s*16807)%2147483647)/2147483647}
+function blob(cx,cy,r,n,seed,amp){const R=rnd(seed),pts=[];const ph=[R()*6,R()*6,R()*6];
+ for(let i=0;i<n;i++){const a=i/n*Math.PI*2;const k=1+amp*(Math.sin(a*3+ph[0])*.5+Math.sin(a*5+ph[1])*.3+Math.sin(a*9+ph[2])*.2);pts.push([cx+Math.cos(a)*r*k*1.25,cy+Math.sin(a)*r*k*.95])}
+ return "M"+pts.map(p=>p.map(v=>v.toFixed(1)).join(",")).join("L")+"Z"}
+document.querySelectorAll("svg.map").forEach(svg=>{
+ const W=1000,H=620;svg.setAttribute("viewBox",`0 0 ${W} ${H}`);svg.setAttribute("preserveAspectRatio","xMidYMid slice");
+ let s=`<rect width="${W}" height="${H}" fill="#0a1a24"/>`;
+ for(let x=0;x<W;x+=62)s+=`<line x1="${x}" y1="0" x2="${x}" y2="${H}" stroke="#16323a" stroke-width="1"/>`;
+ for(let y=0;y<H;y+=62)s+=`<line x1="0" y1="${y}" x2="${W}" y2="${y}" stroke="#16323a" stroke-width="1"/>`;
+ const fills=["#13241a","#182b1f","#1e3324","#253b2a","#2d4431"];
+ [[260,.22],[215,.25],[165,.3],[110,.35],[60,.4]].forEach(([r,a],i)=>s+=`<path d="${blob(500,310,r,90,7+i*3,a)}" fill="${fills[i]}" stroke="${i?"#3c5a42":"#5ac8e8"}" stroke-width="${i?1:2}" opacity="${i?.95:1}"/>`);
+ const R=rnd(42),spots=[[690,190,"A"],[380,470,"B"],[800,330,"C"]];
+ for(let i=0;i<230;i++){const a=R()*Math.PI*2,d=Math.sqrt(R())*.92;const x=500+Math.cos(a)*d*300,y=310+Math.sin(a)*d*230;
+  let u=R(),c=RES[0][0];for(const [col,p] of RES){if((u-=p)<0){c=col;break}}const pur=R(),r=pur<.3?4:pur<.75?6:8;
+  if(svg.dataset.map==="C"&&["#f2c23a","#e88ad8","#4fa3ff","#9aff7a","#b98de8"].includes(c))continue;
+  s+=pur<.3?`<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="${c}" stroke-width="2"/>`:`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" stroke="#000" stroke-width="1.5"/>`}
+ [["DUNE DESERT",280,240],["ROCKY DESERT",700,240],["GRASS FIELDS",400,500],["NORTHERN FOREST",520,280]].forEach(([t,x,y])=>s+=`<text x="${x}" y="${y}" fill="#e8c56a" font-family="Archivo Black" font-size="14" opacity=".75">${t}</text>`);
+ if(svg.dataset.spots)spots.forEach(([x,y,l],i)=>{s+=`<circle cx="${x}" cy="${y}" r="${i?42:52}" fill="rgba(242,194,58,.12)" stroke="#f2c23a" stroke-width="${i?1.5:3}" stroke-dasharray="${i?"6 5":""}"/><rect x="${x-12}" y="${y-64-(i?-10:0)}" width="24" height="22" fill="#f2c23a" stroke="#000" stroke-width="2"/><text x="${x}" y="${y-47-(i?-10:0)}" text-anchor="middle" font-family="Archivo Black" font-size="15" fill="#1d140c">${l}</text>`});
+ s+=`<g transform="translate(560,250)"><polygon points="0,-9 7,7 -7,7" fill="#fff" stroke="#000" stroke-width="2"/></g>`;
+ svg.innerHTML=s});
+document.getElementById("bf").innerHTML=[["Iron","#d8dde6",127],["Copper","#e07040",55],["Limestone","#efe6c8",94],["Coal","#888",62],["Caterium","#f2c23a",17,1],["Quartz","#e88ad8",17,1],["Sulfur","#9aff7a",16,1],["Bauxite","#c0503a",17,1],["Oil","#a07850",48,1],["Water","#4fa3ff",55,1],["+5","#666",""]]
+ .map(([n,c,k,off])=>`<span class="chip${off?" off":""}" style="--c:${c}"><i></i>${n} <small>${k}</small></span>`).join("");
+</script>
+</body>
+</html>
