@@ -32,12 +32,28 @@ button,input,select{font:inherit}
 .modes a[aria-current=page]{background:var(--mus);color:var(--ink)}
 .modes a:hover:not([aria-current]),.modes a:focus-visible{color:var(--mus);outline:none}
 .body{background:var(--cab);border:6px solid #000;padding:14px;display:grid;gap:14px;background-image:linear-gradient(90deg,rgba(0,0,0,.25),transparent 12%,transparent 88%,rgba(0,0,0,.25))}
-@media(min-width:1000px){.body{grid-template-columns:minmax(320px,380px) minmax(0,1fr);align-items:start}.deck{order:0}.body .screen{order:1;position:sticky;top:12px}}
+/* the map fills the cabinet; on wide screens the tools float over its left side in a window that folds away */
+.stage{position:relative}
+@media(min-width:1000px){.dock{position:absolute;left:26px;top:68px;width:372px;max-height:calc(100% - 120px);display:flex;flex-direction:column;z-index:5}
+ .dock .dbody{overflow:auto;overscroll-behavior:contain}
+ .dock.folded{max-height:none}}
+@media(max-width:999px){.dock{margin-top:14px}.dock .fold{display:none}.dock.folded .dtabs,.dock.folded .dbody{display:flex}}
 
 .deck{background:var(--board);color:var(--ink);border:4px solid var(--ink);box-shadow:6px 6px 0 #000}
 .deck h2{font:400 20px/1.1 "Archivo Black",sans-serif;margin:0 0 10px}
-.deck section{padding:14px 16px;border-bottom:3px dashed #c7b58c}
-.deck section:last-child{border-bottom:0}
+.deck section{padding:14px 16px}
+.deck section[hidden]{display:none}
+.dbar{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--ink);color:var(--mus);font:400 13px "Archivo Black",sans-serif;padding:4px 4px 4px 12px;letter-spacing:.04em}
+.fold{background:none;border:2px solid var(--mus);color:var(--mus);font:400 12px "Archivo Black",sans-serif;padding:4px 9px;min-height:32px;cursor:pointer}
+.fold:hover,.fold:focus-visible{background:var(--mus);color:var(--ink);outline:none}
+.dock.folded .dtabs,.dock.folded .dbody{display:none}
+.dtabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-bottom:3px solid var(--ink);flex:none}
+.dtabs button{background:none;border:0;border-right:2px solid var(--ink);color:var(--ink);font:400 13.5px/1.15 "Archivo Black",sans-serif;padding:9px 3px 7px;cursor:pointer;min-height:50px}
+.dtabs button:last-child{border-right:0}
+.dtabs button small{display:block;font:600 11px/1.2 Archivo,sans-serif;opacity:.75;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dtabs button[aria-selected=true]{background:var(--ink);color:var(--mus)}
+.dtabs button:hover:not([aria-selected=true]){background:#efe0b8}
+.dtabs button:focus-visible{outline:3px solid #2a4fa8;outline-offset:-3px}
 label{display:block;font-weight:600;font-size:13px;margin-bottom:3px}
 input,select{width:100%;background:#fffaf0;border:2px solid var(--ink);padding:9px 10px;color:var(--ink);font-size:16px}
 input:focus,select:focus{outline:3px solid var(--mus)}
@@ -52,7 +68,7 @@ input[type=checkbox]{width:auto;accent-color:var(--grn)}
 .out{font-weight:600;font-size:14px;min-height:1.4em;margin:6px 0 0}
 .out:empty{min-height:0;margin:0}
 #jsSize{display:grid;grid-template-columns:repeat(3,1fr)}
-.nodesoff .chips{opacity:.4}
+.nodesoff #resChips{opacity:.35}
 .out.ok{color:var(--grn)}.out.err{color:var(--red)}
 .drop{display:block;border:3px dashed var(--ink);background:#fffaf0;padding:14px;text-align:center;cursor:pointer;font-weight:600}
 .drop:hover,.drop:focus-within,.drop.over{background:#fff3c4;border-color:var(--red)}
@@ -98,26 +114,46 @@ input[type=checkbox]{width:auto;accent-color:var(--grn)}
 .empty{color:#6d5a40;font-style:italic;margin:6px 0 0}
 
 /* the screen */
-.screen{position:relative;background:var(--scr);border:14px solid #111;border-radius:18px;box-shadow:inset 0 0 60px rgba(0,0,0,.9),inset 0 0 0 2px #1c2b22,6px 6px 0 #000;overflow:hidden;height:min(calc(100svh - 40px),860px);min-height:460px}
+.screen{position:relative;background:var(--scr);border:14px solid #111;border-radius:18px;box-shadow:inset 0 0 60px rgba(0,0,0,.9),inset 0 0 0 2px #1c2b22,6px 6px 0 #000;overflow:hidden;height:min(calc(100svh - 30px),900px);min-height:560px}
 .screen canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
 .screen canvas.grab{cursor:grabbing}
 .screen::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.2) 0 1px,transparent 1px 3px);mix-blend-mode:multiply}
 .zoom{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px;z-index:2}
 .zoom button{width:40px;height:40px;background:#0f1f15;border:2px solid #3c6a4c;color:var(--ph);font:400 20px "Archivo Black",sans-serif;cursor:pointer}
 .zoom button:hover,.zoom button:focus-visible{border-color:var(--mus);outline:none}
-.hud{position:absolute;left:10px;top:10px;z-index:2;font:400 18px VT323,monospace;color:var(--dim);background:rgba(7,17,11,.8);padding:2px 8px;border:1px solid #2c4a37;pointer-events:none}
-.legend{position:absolute;left:10px;bottom:10px;z-index:2;font-size:12px;color:var(--ph);background:rgba(7,17,11,.85);border:1px solid #2c4a37;padding:6px 8px;display:flex;flex-wrap:wrap;gap:4px 12px;max-width:calc(100% - 20px);pointer-events:none}
+.hud{position:absolute;left:10px;bottom:10px;z-index:2;font:400 18px VT323,monospace;color:var(--dim);background:rgba(7,17,11,.8);padding:2px 8px;border:1px solid #2c4a37;pointer-events:none}
+.legend{position:absolute;right:10px;bottom:10px;justify-content:flex-end;z-index:2;font-size:12px;color:var(--ph);background:rgba(7,17,11,.85);border:1px solid #2c4a37;padding:6px 8px;display:flex;flex-wrap:wrap;gap:4px 12px;max-width:calc(100% - 260px);pointer-events:none}
+/* filter strip across the top of the map: the node switch, then one chip per resource */
+.fstrip{position:absolute;left:10px;right:60px;top:10px;z-index:3;display:flex;gap:5px;overflow-x:auto;scrollbar-width:thin;padding-bottom:4px}
+.fstrip .chips{flex-wrap:nowrap;gap:5px}
+.fstrip .chip{flex:none;background:rgba(7,17,11,.9);color:var(--ph);border-color:#3c6a4c;min-height:32px;padding:4px 8px;font-size:12.5px}
+.fstrip .chip i{box-shadow:0 0 0 1.5px #000}
+.fstrip .chip small{color:var(--dim)}
+.fstrip .chip:hover{border-color:var(--mus)}
+.fstrip .nodesw{background:var(--mus);color:var(--ink);border-color:#000;font-family:"Archivo Black",sans-serif;text-decoration:none}
+.fstrip .nodesw[aria-pressed=false]{background:rgba(7,17,11,.9);color:var(--dim);opacity:1;text-decoration:none;border-color:#3c6a4c}
+/* the picked spot, as a card beside its pin */
+.spotcard{position:absolute;z-index:4;width:270px;background:var(--board);color:var(--ink);border:3px solid var(--ink);box-shadow:4px 4px 0 #000;padding:9px 11px;font-size:13px}
+.spotcard[hidden]{display:none}
+.spotcard .hd{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.spotcard .hd b{font:400 16px "Archivo Black",sans-serif}
+.spotcard .hd span{font:400 19px VT323,monospace}
+.spotcard ul{list-style:none;margin:6px 0 8px;padding:0}
+.spotcard li{padding:2px 0;border-bottom:1px dotted #c7b58c}
+.spotcard li.short{color:var(--red);font-weight:600}
+.spotcard .btns{display:flex;gap:6px}
+@media(max-width:999px){.spotcard{display:none}}
 .legend span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
 .legend svg{display:block}
 .keybtn{display:none;position:absolute;left:10px;bottom:10px;z-index:3;min-height:36px;padding:0 12px;background:#0f1f15;border:2px solid #3c6a4c;color:var(--ph);font:600 13px Archivo,sans-serif;cursor:pointer}
-@media(max-width:700px){.legend{display:none;bottom:54px}.legend.open{display:flex}.keybtn{display:block}}
+@media(max-width:700px){.legend{display:none;bottom:54px;left:10px;right:auto;max-width:calc(100% - 20px);justify-content:flex-start}.legend.open{display:flex}.keybtn{display:block}.hud{bottom:auto;top:54px}}
 .tip{position:absolute;z-index:3;min-width:200px;max-width:260px;background:#0f1f15;border:2px solid var(--mus);color:var(--ph);padding:8px 10px;font-size:13px;pointer-events:none;display:none;box-shadow:4px 4px 0 #000}
 .tip b{display:block;color:#fff;font-size:15px}
 .tip .k{color:var(--dim)}
 .tip .free{color:#7fe0a0;font-weight:600}.tip .taken{color:#ff8a70;font-weight:600}
 .loading{position:absolute;inset:0;display:grid;place-items:center;font:400 40px VT323,monospace;color:var(--mus);z-index:4;background:var(--scr)}
 footer{font-size:13px;color:#cfc7ad;padding:0 max(3vw,16px) 24px;max-width:1800px;margin:0 auto}
-@media(max-width:999px){.screen{height:62svh;min-height:380px}}
+@media(max-width:999px){.screen{height:66svh;min-height:400px}}
 @media(max-width:520px){.screen{border-width:8px;border-radius:12px}.body{padding:8px}.back .long{display:none}.bar{padding-left:12px;padding-right:12px}.modes a{padding:8px 11px 7px;font-size:14px}}
 @media(max-width:360px){.brand{font-size:14px;padding:7px 9px}}
 </style>
@@ -132,6 +168,7 @@ footer{font-size:13px;color:#cfc7ad;padding:0 max(3vw,16px) 24px;max-width:1800p
   <div class="marquee"><h1>PRODUCTION LINE</h1><p>Every resource node, no fog of war · drop in your save · find a spot to build</p>
     <nav class="modes" aria-label="Cabinet mode"><a href="./">Planner</a><a href="map.html" aria-current="page">Node map</a></nav></div>
   <div class="body">
+    <div class="stage">
     <div class="screen" id="screen">
       <canvas id="map" aria-label="Map of resource nodes. Drag to move, scroll or pinch to zoom." role="img"></canvas>
       <div class="hud" id="hud"></div>
@@ -139,12 +176,22 @@ footer{font-size:13px;color:#cfc7ad;padding:0 max(3vw,16px) 24px;max-width:1800p
       <div class="legend" id="legend"></div>
       <button class="keybtn" id="keybtn" type="button" aria-controls="legend" aria-expanded="false">Key</button>
       <div class="tip" id="tip" role="status"></div>
+      <div class="fstrip" id="nodeStrip" role="group" aria-label="Which resources to show"><button class="chip nodesw" type="button" id="nodeSw" aria-pressed="true">Nodes</button><div class="chips" id="resChips"></div></div>
+      <div class="spotcard" id="spotcard" hidden></div>
       <div class="loading" id="loading">LOADING…</div>
     </div>
 
-    <div class="deck">
-      <section>
-        <h2>1 · Your save (optional)</h2>
+    <div class="deck dock" id="dock">
+      <div class="dbar"><span>MAP TOOLS</span><button class="fold" type="button" id="fold" aria-expanded="true" aria-controls="dbody">▾ Fold</button></div>
+      <div class="dtabs" role="tablist" aria-label="Map tools">
+        <button type="button" role="tab" id="t-save" aria-controls="p-save" data-dtab="save">Save<small id="bSave"></small></button>
+        <button type="button" role="tab" id="t-show" aria-controls="p-show" data-dtab="show">Show<small id="bShow"></small></button>
+        <button type="button" role="tab" id="t-find" aria-controls="p-find" data-dtab="find">Find a spot<small id="bFind"></small></button>
+        <button type="button" role="tab" id="t-js" aria-controls="p-js" data-dtab="js">Jump-start<small>new game</small></button>
+      </div>
+      <div class="dbody" id="dbody">
+      <section role="tabpanel" id="p-save" aria-labelledby="t-save">
+        <h2>Your save (optional)</h2>
         <label class="drop" id="drop" tabindex="0">Drop a .sav here or tap to pick one
           <small>Read in your browser. Nothing is uploaded.</small>
           <input type="file" id="file" accept=".sav" hidden></label>
@@ -153,18 +200,18 @@ footer{font-size:13px;color:#cfc7ad;padding:0 max(3vw,16px) 24px;max-width:1800p
         <div class="savecard" id="savecard"></div>
         <p class="note">Saves live in <b>%LOCALAPPDATA%\FactoryGame\Saved\SaveGames\</b> on Windows. The map shows which nodes you've already tapped and draws your factory: buildings at their real size, foundations, belts, pipes, hypertubes, rails and (if you switch them on) power lines.</p>
       </section>
-      <section>
-        <h2>2 · Show</h2>
-        <label class="chk" style="margin:10px 0 10px"><input type="checkbox" id="showNodes" checked> Show resource nodes</label>
-        <div id="nodeBox"><div class="chips" id="resChips"></div>
-        <div class="chips" id="purChips" style="margin-top:8px"></div></div>
+      <section role="tabpanel" id="p-show" aria-labelledby="t-show" hidden>
+        <h2>Show</h2>
+        <p class="note" style="margin:0 0 6px">Pick resources in the strip along the top of the map. <b>Nodes</b> there turns them all off or on.</p>
+        <p class="note" style="margin:10px 0 6px">Purity</p>
+        <div class="chips" id="purChips"></div>
         <p class="note" style="margin:12px 0 6px">Map layers</p>
         <div class="chips" id="layChips"></div>
         <label class="chk"><input type="checkbox" id="showTaken" checked> Show nodes you've already tapped</label>
         <label class="chk"><input type="checkbox" id="showLabels" checked> Show biome names</label>
       </section>
-      <section>
-        <h2>3 · Base planner</h2>
+      <section role="tabpanel" id="p-find" aria-labelledby="t-find" hidden>
+        <h2>Where should I build?</h2>
         <label for="plan">Factory</label>
         <select id="plan"></select>
         <ul class="needs" id="needs"></ul>
@@ -182,13 +229,13 @@ footer{font-size:13px;color:#cfc7ad;padding:0 max(3vw,16px) 24px;max-width:1800p
         <label class="chk"><input type="checkbox" id="wpOn"> Add in-game waypoints for the spot you pick</label>
         <div class="wpbox" id="wpBox" hidden></div>
       </section>
-      <section>
-        <h2>4 · Jump-start a new game</h2>
+      <section role="tabpanel" id="p-js" aria-labelledby="t-js" hidden>
+        <h2>Jump-start a new game</h2>
         <p class="note" style="margin-top:0">Skip the slow early game: a copy of a fresh save with every Tier 1–3 milestone done (steel included) and Storage Containers full of parts to build with.</p>
         <ol class="steps">
           <li>Start a new game with <b>Skip Onboarding</b> on.</li>
           <li>Stand on flat, open ground and save. The containers go in a row about 15 m in front of you.</li>
-          <li>Drop that save in step 1, pick a kit, and press the button.</li>
+          <li>Drop that save in the Save tab, pick a kit, and press the button.</li>
           <li>Put the new file in your save folder and load it.</li>
         </ol>
         <p class="note" style="margin:12px 0 6px">Kit</p>
@@ -198,6 +245,8 @@ footer{font-size:13px;color:#cfc7ad;padding:0 max(3vw,16px) 24px;max-width:1800p
         <p class="out" id="jsOut" role="status"></p>
         <p class="note">Your own save isn't changed. Keep a backup anyway. Logistics Mk.2 (Tier 2) stays in the HUB to buy; its belts are unlocked already.</p>
       </section>
+      </div>
+    </div>
     </div>
   </div>
 </div>
@@ -279,7 +328,7 @@ function baseBox(){if(!GEOM)return SAVE&&SAVE.footprint.length?footBox():null;
  const G=GEOM,C=40000,cnt=new Map();let best=null,bn=0;
  for(let i=0;i<G.n;i++){if(G.C[i]===8)continue;const k=Math.floor((G.A[i*4]+G.A[i*4+2])/2/C)+","+Math.floor((G.A[i*4+1]+G.A[i*4+3])/2/C);const v=(cnt.get(k)||0)+1;cnt.set(k,v);if(v>bn){bn=v;best=k}}
  if(!best)return null;const[a,b]=best.split(",").map(Number);return{x0:(a-1)*C,x1:(a+2)*C,y0:(b-1)*C,y1:(b+2)*C}}
-function saveCard(){
+function saveCard(){badges();
  const c=$("savecard");if(!SAVE){c.style.display="none";return}
  const tapped=NODES.filter(n=>n.taken).length,h=Math.floor(SAVE.playtime/3600),rnd=NODES.filter(n=>n.r!==n.r0||n.p!==n.p0).length;
  c.style.display="block";
@@ -339,8 +388,8 @@ $("resChips").addEventListener("click",e=>{const b=e.target.closest("[data-r]");
 $("purChips").addEventListener("click",e=>{const b=e.target.closest("[data-p]");if(!b)return;const i=+b.dataset.p;pref.pur[i]=pref.pur[i]?0:1;b.setAttribute("aria-pressed",!!pref.pur[i]);keep();draw()});
 $("showTaken").onchange=e=>{pref.hideTaken=!e.target.checked;keep();draw()};
 /* one switch for every resource node (the chips below still pick which ones when it's on) */
-const nodesUI=()=>{$("showNodes").checked=!pref.noNodes;$("nodeBox").classList.toggle("nodesoff",!!pref.noNodes);$("showTaken").disabled=!!pref.noNodes};
-$("showNodes").onchange=e=>{pref.noNodes=!e.target.checked;keep();nodesUI();draw()};nodesUI();
+const nodesUI=()=>{$("nodeSw").setAttribute("aria-pressed",!pref.noNodes);$("nodeSw").textContent=pref.noNodes?"Nodes off":"Nodes";$("nodeStrip").classList.toggle("nodesoff",!!pref.noNodes);$("showTaken").disabled=!!pref.noNodes};
+$("nodeSw").onclick=()=>{pref.noNodes=!pref.noNodes;keep();nodesUI();badges();draw()};nodesUI();
 $("showLabels").onchange=e=>{pref.labels=e.target.checked?1:0;keep();draw()};
 if(pref.labels===0)$("showLabels").checked=false;
 const visible=n=>!pref.noNodes&&n.t!=="c"&&pref.res[n.r]!==0&&pref.pur[n.p]&&!(pref.hideTaken&&n.taken);
@@ -349,8 +398,10 @@ const visible=n=>!pref.noNodes&&n.t!=="c"&&pref.res[n.r]!==0&&pref.pur[n.p]&&!(p
 const cv=$("map"),cx2=cv.getContext("2d");let W=0,H=0,DPR=1;
 const V={x:(BOUNDS.x0+BOUNDS.x1)/2,y:(BOUNDS.y0+BOUNDS.y1)/2,s:.001};
 const toS=(x,y)=>[(x-V.x)*V.s+W/2,(y-V.y)*V.s+H/2],toW=(sx,sy)=>[(sx-W/2)/V.s+V.x,(sy-H/2)/V.s+V.y];
-function fitTo(b){b=b||BOUNDS;const pad=b===BOUNDS?.96:.7;
- V.x=(b.x0+b.x1)/2;V.y=(b.y0+b.y1)/2;V.s=Math.min(W/(b.x1-b.x0),H/(b.y1-b.y0))*pad;clampView()}
+/* the open tools window covers the map's left side on wide screens: fit into the part you can see */
+const inset=()=>{const d=$("dock");return matchMedia("(min-width:1000px)").matches&&!d.classList.contains("folded")?Math.min(W*.5,d.offsetWidth+30):0};
+function fitTo(b){b=b||BOUNDS;const pad=b===BOUNDS?.96:.7,L=b===BOUNDS?0:inset();
+ V.s=Math.min((W-L)/(b.x1-b.x0),H/(b.y1-b.y0))*pad;V.x=(b.x0+b.x1)/2-L/2/V.s;V.y=(b.y0+b.y1)/2;clampView()}
 const minS=()=>Math.min(W/(BOUNDS.x1-BOUNDS.x0),H/(BOUNDS.y1-BOUNDS.y0))*.8;
 function clampView(){V.s=Math.max(minS(),Math.min(.08,V.s));V.x=Math.max(BOUNDS.x0,Math.min(BOUNDS.x1,V.x));V.y=Math.max(BOUNDS.y0,Math.min(BOUNDS.y1,V.y))}
 function footBox(){const f=SAVE.footprint,c=SAVE.cell;let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
@@ -455,7 +506,11 @@ function paint(){raf=0;if(!W||!D)return;const g=cx2;g.setTransform(DPR,0,0,DPR,0
   g.beginPath();g.moveTo(x,y);g.lineTo(x-11,y-20);g.lineTo(x+11,y-20);g.closePath();g.fill();g.stroke();
   g.beginPath();g.arc(x,y-24,13,0,7);g.fill();g.stroke();g.fillStyle=on?"#fff":"#1d140c";g.font='400 15px "Archivo Black",sans-serif';g.textAlign="center";g.fillText("ABC"[i],x,y-19);g.textAlign="left"});
  $("hud").textContent=`grid ${m(step)} · ${NODES.filter(visible).length} shown`;
+ placeSpot();
 }
+/* keep the spot card next to its pin (right of it if there's room, else left), inside the screen */
+function placeSpot(){const c=$("spotcard");if(SEL<0||!SITES[SEL]||c.hidden)return;const[x,y]=toS(SITES[SEL].x,SITES[SEL].y),w=c.offsetWidth,h=c.offsetHeight;
+ let l=x+26;if(l+w>W-56)l=x-26-w;c.style.left=Math.max(8,Math.min(W-w-8,l))+"px";c.style.top=Math.max(52,Math.min(H-h-8,y-h/2-12))+"px"}
 
 /* pointer: drag to pan, wheel / pinch to zoom, tap a node for details */
 const P=new Map();let moved=0,pinch=null,tipNode=null;
@@ -548,7 +603,17 @@ function find(quiet){
   say($("findOut"),SITES[0].short?"No spot covers everything within your max haul. Best partial matches:":"Three spots, best first. Tap one to see its nodes.",!SITES[0].short)}
  draw()}
 $("find").onclick=()=>find(false);
-function renderSites(){setTimeout(wpBox);
+function spotCard(){const c=$("spotcard"),s=SITES[SEL];c.hidden=!s;if(!s)return;const near=homeDist(s);
+ c.innerHTML=`<div class="hd"><b>Spot ${"ABC"[SEL]}</b><span>${near!=null?m(near)+" away":`${m(s.x)}, ${m(s.y)}`}</span></div>
+  <ul>${s.per.map(p=>{const byP=[0,0,0];p.mine.forEach(o=>byP[o.n.p]++);const parts=byP.map((k,i)=>k?`${k}× ${PUR[i].toLowerCase()}`:"").filter(Boolean).join(", ");
+   return p.got<p.q-1e-6?`<li class="short">${esc(rname(p.i))}: ${fmt(p.got)} of ${fmt(p.q)}/min</li>`:`<li><b>${esc(rname(p.i))}</b> ${fmt(p.q)}/min · ${parts}</li>`}).join("")}</ul>
+  <div class="btns"><button class="btn sm" type="button" data-sc="zoom">Zoom here</button><button class="btn sm" type="button" data-sc="list" style="background:#fffaf0;color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)">Details</button><button class="btn sm" type="button" data-sc="close" aria-label="Close" style="margin-left:auto;background:none;color:var(--red);box-shadow:inset 0 0 0 2px var(--ink)">×</button></div>`;
+ requestAnimationFrame(placeSpot)}
+$("spotcard").addEventListener("click",e=>{const b=e.target.closest("[data-sc]");if(!b)return;const k=b.dataset.sc,s=SITES[SEL];
+ if(k==="zoom"&&s){const r=+$("reach").value*1.3;fitTo({x0:s.x-r,x1:s.x+r,y0:s.y-r,y1:s.y+r});draw()}
+ if(k==="list"){unfold();showTab("find");const el=$("sites").querySelector(`[data-site="${SEL}"]`);if(el)el.focus()}
+ if(k==="close"){SEL=-1;renderSites();draw()}});
+function renderSites(){setTimeout(wpBox);spotCard();$("bFind").textContent=SITES.length?`${SITES.length} found`:"pick a plan";
  $("sites").innerHTML=SITES.map((s,k)=>{const avg=s.per.reduce((a,p)=>a+p.mine.reduce((b,o)=>b+o.d*o.r,0),0)/Math.max(1,s.per.reduce((a,p)=>a+p.got,0));
   const near=homeDist(s);
   return `<li><button class="site" data-site="${k}" aria-pressed="${k===SEL}"><div class="hd"><b>Spot ${"ABC"[k]}</b><span>${m(s.x)}, ${m(s.y)}</span></div>
@@ -572,7 +637,7 @@ function wpBox(){const box=$("wpBox"),on=$("wpOn").checked;box.hidden=!on;if(!on
  const w=waypoints();
  if(!w.length){box.innerHTML=`Pick a spot above (press <b>Find a spot</b>, then tap one) to see its waypoints.`;return}
  box.innerHTML=`<b>${w.length} waypoints</b>, grouped under "${esc(w[0].category)}" in the game's map menu:<ul>${w.map(x=>`<li>${esc(x.name)}</li>`).join("")}</ul>
-  ${SAVEFILE?`<button class="btn sm" id="wpGo">Download a copy of ${esc(SAVEFILE.name)} with these waypoints</button>`:`<span class="note">Load your save in step 1 first (this session): the waypoints are written into a copy of it.</span>`}
+  ${SAVEFILE?`<button class="btn sm" id="wpGo">Download a copy of ${esc(SAVEFILE.name)} with these waypoints</button>`:`<span class="note">Load your save in the Save tab first (this session): the waypoints are written into a copy of it.</span>`}
   <p class="note" style="margin:6px 0 0">Your own save isn't changed. Put the new file in your save folder and load it in the game. Keep a backup of your save, just in case.</p><p class="out" id="wpOut" role="status"></p>`;
  if($("wpGo"))$("wpGo").onclick=writeWaypoints}
 function writeWaypoints(){
@@ -598,7 +663,7 @@ function jsKit(){const k=KITS.find(x=>x[0]===(pref.kit||"standard"))||KITS[1];
  $("jsKit").innerHTML=KIT.map(([t,n])=>`<li><span>${t}</span><b>${(n*k[2]).toLocaleString("en-GB")}</b></li>`).join("")}
 $("jsSize").onclick=e=>{const b=e.target.closest("[data-kit]");if(!b)return;pref.kit=b.dataset.kit;keep();jsKit()};
 $("jsGo").onclick=()=>{const f=SAVEFILE;
- if(!f){say($("jsOut"),"Load your fresh save in step 1 first.",0);return}
+ if(!f){say($("jsOut"),"Load your fresh save in the Save tab first.",0);return}
  say($("jsOut"),"Writing your jump-started copy…",1);$("jsGo").disabled=true;
  const wk=new Worker("save-worker.js");
  wk.onmessage=e=>{const d=e.data;if(d.type==="progress")return;wk.terminate();$("jsGo").disabled=false;
@@ -610,6 +675,16 @@ $("jsGo").onclick=()=>{const f=SAVEFILE;
  f.arrayBuffer().then(buf=>wk.postMessage({type:"jumpstart",buffer:buf,name:f.name.replace(/\.sav$/i,""),size:pref.kit||"standard"},[buf]))};
 jsKit();
 
+/* ---------- the tools window: tabs (remembered) and fold ---------- */
+function showTab(t,focus){pref.tab=t;keep();
+ document.querySelectorAll("[data-dtab]").forEach(b=>{const on=b.dataset.dtab===t;b.setAttribute("aria-selected",on);b.tabIndex=on?0:-1;$("p-"+b.dataset.dtab).hidden=!on;if(on&&focus)b.focus()})}
+document.querySelector(".dtabs").addEventListener("click",e=>{const b=e.target.closest("[data-dtab]");if(b)showTab(b.dataset.dtab)});
+document.querySelector(".dtabs").addEventListener("keydown",e=>{const T=["save","show","find","js"],i=T.indexOf(pref.tab),d={ArrowRight:1,ArrowLeft:-1}[e.key];if(!d)return;e.preventDefault();showTab(T[(i+d+4)%4],true)});
+const foldUI=()=>{const f=!!pref.fold;$("dock").classList.toggle("folded",f);$("fold").setAttribute("aria-expanded",!f);$("fold").textContent=f?"▸ Open":"▾ Fold"};
+function unfold(){if(pref.fold){pref.fold=0;keep();foldUI()}}
+$("fold").onclick=()=>{pref.fold=pref.fold?0:1;keep();foldUI()};
+function badges(){$("bSave").textContent=SAVE?"loaded":"optional";$("bShow").textContent=pref.noNodes?"nodes off":"filters"}
+showTab(["save","show","find","js"].includes(pref.tab)?pref.tab:"find");foldUI();badges();
 /* ---------- boot ---------- */
 fetch("geo.json").then(r=>r.json()).then(g=>{GEO=g;draw()}).catch(()=>{});
 Promise.all([fetch("data.json").then(r=>r.json()),fetch("nodes.json").then(r=>r.json()),fetch("buildings.json").then(r=>r.json()).catch(()=>null)]).then(async([d,nd,bl])=>{
@@ -618,7 +693,7 @@ Promise.all([fetch("data.json").then(r=>r.json()),fetch("nodes.json").then(r=>r.
  NODES=nd.nodes.map(([id,r,p,x,y,z,t])=>({id,r0:r,p0:p,r,p,x,y,z,t,taken:null}));
  try{const s=JSON.parse(localStorage.getItem(MKEY+".save"));if(s&&s.used)SAVE=s}catch(_){}
  if(SAVE){const g=await IDB.get("geo");GEOM=prepGeom(g)}
- applySave();saveCard();chips();layChips();planSelect();$("loading").remove();draw();
+ applySave();saveCard();chips();layChips();planSelect();badges();renderSites();$("loading").remove();draw();
 }).catch(()=>{$("loading").textContent="OUT OF ORDER · refresh to try again"});
 addEventListener("storage",e=>{if(e.key===KEY){S=store.read();planSelect()}});
 }
