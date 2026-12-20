@@ -14,6 +14,7 @@ Setup once per session: `cd tools && npm install`, then serve the site from the 
 | `coventable.js` | Coven Supper at the bar: host, a guest and 2 bots play a whole supper online (`?net=local`), screenshots desktop + 390px phone; exits 1 on page errors. |
 | `covendraft.js [players]` | Coven Supper rough draft page: plays to round 3 and to the end, screenshots desktop + phone; exits 1 on page errors. |
 | `flowshot.js tag [width] [smooth\|jagged]` | Production Line flow diagram: screenshots the whole diagram for 5 test plans (steel, aluminium, recycle loop, oil) into `out/`. Width under 640 = phone layout. |
+| `maptrace.py map.png out.json [levels]` | Traces the node map's terrain (`arcade/satisfactory/terrain.json`: water, out of bounds, height levels) from a top-down map image covering the playable square. Needs scipy, scikit-image, Pillow (pip). The image isn't kept in the repo. |
 | `zfight.js [page]` | Lists near-coplanar surfaces (z-fighting) in the site's 3D scenes. `GAP=0.04` for tighter. |
 | `browser.js` | Playwright helpers for new tests: `launch`, `backRoom`, `joinGuests`, `startHexGame`, `shot`. |
 

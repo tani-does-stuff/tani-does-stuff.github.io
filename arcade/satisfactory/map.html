@@ -222,8 +222,9 @@ function paintTerrain(g){
  g.save();g.setTransform(DPR*V.s,0,0,DPR*V.s,DPR*(W/2-V.x*V.s),DPR*(H/2-V.y*V.s));
  g.fillStyle="#0b2230";g.fillRect(BOUNDS.x0,BOUNDS.y0,BOUNDS.x1-BOUNDS.x0,BOUNDS.y1-BOUNDS.y0);
  g.fillStyle="#0f1d14";g.fill(TERR.land,"evenodd");
- const fills=["#14261a","#1a2e20","#213626"];
- TERR.h.forEach((P,k)=>{g.fillStyle=fills[k];g.fill(P,"evenodd");g.strokeStyle=`rgba(150,205,160,${.22+k*.1})`;g.lineWidth=1/V.s;g.stroke(P)});
+ /* height levels, low to high: each a shade lighter, with a faint contour line */
+ const fills=["#13241a","#182b1f","#1e3324","#253b2a","#2d4431"],nH=TERR.h.length;
+ TERR.h.forEach((P,k)=>{g.fillStyle=fills[Math.min(fills.length-1,k)];g.fill(P,"evenodd");g.strokeStyle=`rgba(150,205,160,${.18+k*.3/Math.max(1,nH-1)})`;g.lineWidth=1/V.s;g.stroke(P)});
  g.fillStyle="#0b2230";g.fill(TERR.water,"evenodd");
  /* shorelines, but not along the map's outer edge */
  const m=2500;g.save();g.beginPath();g.rect(BOUNDS.x0+m,BOUNDS.y0+m,BOUNDS.x1-BOUNDS.x0-2*m,BOUNDS.y1-BOUNDS.y0-2*m);g.clip();
