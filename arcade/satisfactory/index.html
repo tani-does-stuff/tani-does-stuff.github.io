@@ -544,7 +544,7 @@ function render(){
   ${view==="flow"?flow(R):`<div class="tw"><table class="bl"><thead><tr><th>Makes</th><th>Recipe</th><th class="n">Machines</th><th class="n">MW</th></tr></thead><tbody>
   ${R.rows.map(w=>{const m=D.machines[w.r.m];return `<tr><td><span class="it">${esc(D.items[w.item].n)}</span><span class="io">${io(w.r,w.r.p,w.n)} /min</span></td>
    <td>${options(w.item,w.key)}<span class="io">${w.r.a?`★ ${esc(w.r.n)} · `:""}${esc(m.n)} · in: ${io(w.r,w.r.i,w.n)}</span></td>
-   <td class="n">${w.cnt} ×<span class="io">${fmt(w.clk*100)}% clock</span></td><td class="n">${fmt(w.mw)}<span class="io">MW</span></td></tr>`}).join("")}
+   <td class="n">${w.cnt} ×<span class="io">${(w.clk*100).toFixed(2).replace(/\.00$/,"")}% clock</span></td><td class="n">${fmt(w.mw)}<span class="io">MW</span></td></tr>`}).join("")}
   </tbody></table></div>`}
   ${R.sup.length?`<h2>Supplies</h2><div class="tw"><table><thead><tr><th>Item</th><th class="n">Usable</th><th class="n">Used</th><th class="n">Spare</th></tr></thead><tbody>
   ${R.sup.map(x=>`<tr><td><span class="it">${esc(D.items[x.item].n)}</span><span class="io">${esc(x.from)}${x.keep>1e-9?` · ${fmt(x.keep)} /min kept for storage`:""}</span></td><td class="n">${fmt(x.usable)}</td><td class="n">${fmt(x.used)}</td><td class="n">${fmt(Math.max(0,x.usable-x.used))}</td></tr>`).join("")}
