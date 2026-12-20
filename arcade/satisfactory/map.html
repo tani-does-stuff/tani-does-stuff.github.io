@@ -444,10 +444,17 @@ function blitLayer(g){const v=FL.v;if(!v)return;const k=V.s/v.s,ox=(v.x-V.x)*V.s
 function paintFactory(g){
  const G=GEOM,[vx0,vy0]=toW(-20,-20),[vx1,vy1]=toW(W+20,H+20),s=V.s,tiny=s*500<1.2;
  const inView=(A,i)=>A[i*4+2]>=vx0&&A[i*4]<=vx1&&A[i*4+3]>=vy0&&A[i*4+1]<=vy1;
- const shapes=(want,fill,stroke,lw)=>{g.beginPath();let any=0;
+ /* cut: close up, buildings get clipped corners (a machine outline rather than a plain box) */
+ const shapes=(want,fill,stroke,lw,cut)=>{g.beginPath();let any=0;
   for(let i=0;i<G.n;i++){if(!want(G.C[i])||!inView(G.A,i))continue;any=1;
    if(tiny){const[x,y]=toS((G.A[i*4]+G.A[i*4+2])/2,(G.A[i*4+1]+G.A[i*4+3])/2);g.rect(x-.6,y-.6,1.2,1.2);continue}
-   const o=i*8;g.moveTo((G.P[o]-V.x)*s+W/2,(G.P[o+1]-V.y)*s+H/2);for(let k=1;k<4;k++)g.lineTo((G.P[o+k*2]-V.x)*s+W/2,(G.P[o+k*2+1]-V.y)*s+H/2);g.closePath()}
+   const o=i*8,X=[],Y=[];for(let k=0;k<4;k++){X.push((G.P[o+k*2]-V.x)*s+W/2);Y.push((G.P[o+k*2+1]-V.y)*s+H/2)}
+   const m=cut?Math.min(Math.hypot(X[1]-X[0],Y[1]-Y[0]),Math.hypot(X[3]-X[0],Y[3]-Y[0])):0;
+   if(m<8){g.moveTo(X[0],Y[0]);for(let k=1;k<4;k++)g.lineTo(X[k],Y[k]);g.closePath();continue}
+   const cl=Math.min(m*.2,3+m*.08);
+   for(let k=0;k<4;k++){const p=(k+3)%4,n=(k+1)%4,ax=X[k]+(X[p]-X[k])*cl/Math.hypot(X[p]-X[k],Y[p]-Y[k]),ay=Y[k]+(Y[p]-Y[k])*cl/Math.hypot(X[p]-X[k],Y[p]-Y[k]),
+    bx=X[k]+(X[n]-X[k])*cl/Math.hypot(X[n]-X[k],Y[n]-Y[k]),by=Y[k]+(Y[n]-Y[k])*cl/Math.hypot(X[n]-X[k],Y[n]-Y[k]);k?g.lineTo(ax,ay):g.moveTo(ax,ay);g.lineTo(bx,by)}
+   g.closePath()}
   if(!any)return;g.fillStyle=fill;g.fill();if(stroke&&!tiny){g.strokeStyle=stroke;g.lineWidth=lw;g.stroke()}};
  if(pref.lay.found)shapes(c=>c===7,"rgba(200,200,186,.22)","rgba(225,225,210,.34)",.8);
  const lines=(kind,col,w,dash)=>{g.beginPath();let any=0;
@@ -461,34 +468,30 @@ function paintFactory(g){
  if(pref.lay.belt){if(near)lines(0,"rgba(30,20,8,.9)",120*s+2);lines(0,"rgba(232,197,106,.9)",Math.max(1,120*s));if(s>.012)chevrons(g,G,s,inView)}
  if(pref.lay.hyper){if(near)lines(2,"rgba(20,20,20,.8)",150*s+2);lines(2,"rgba(232,228,212,.75)",Math.max(1,150*s))}
  if(pref.lay.bld){
-  if(near&&!tiny){g.save();g.translate(2,2);shapes(c=>c<7,"rgba(0,0,0,.45)","",0);g.restore()}
-  for(let c=0;c<7;c++)shapes(x=>x===c,CAT[c][1]+(near?"e6":"b3"),near?"#000":CAT[c][1],near?Math.min(2.5,Math.max(1.2,25*s)):1);
-  if(s>.004)shapes(c=>c===8,"rgba(138,138,138,.55)",near?"rgba(0,0,0,.5)":"",.8);
+  /* close up: coloured outlines over a light see-through fill, so belts and floors show through */
+  const lw=Math.min(3,Math.max(1.5,22*s));
+  for(let c=0;c<7;c++)shapes(x=>x===c,CAT[c][1]+(near?"38":"b3"),CAT[c][1],near?lw:1,near);
+  if(s>.004)shapes(c=>c===8,near?"rgba(160,160,150,.25)":"rgba(138,138,138,.55)",near?"rgba(190,190,180,.8)":"",near?1.2:.8,near);
   if(near&&!tiny)roofs(g,G,s,inView)}
- if(pref.lay.power&&G.W.length){g.beginPath();for(let k=0;k<G.W.length;k+=4){const[x1,y1]=toS(G.W[k],G.W[k+1]),[x2,y2]=toS(G.W[k+2],G.W[k+3]);if(Math.max(x1,x2)<0||Math.min(x1,x2)>W||Math.max(y1,y2)<0||Math.min(y1,y2)>H)continue;g.moveTo(x1,y1);g.lineTo(x2,y2)}g.strokeStyle="rgba(255,210,122,.55)";g.lineWidth=1;g.stroke()}
+ if(pref.lay.power&&G.W.length){g.beginPath();for(let k=0;k<G.W.length;k+=4){const[x1,y1]=toS(G.W[k],G.W[k+1]),[x2,y2]=toS(G.W[k+2],G.W[k+3]);if(Math.max(x1,x2)<0||Math.min(x1,x2)>W||Math.max(y1,y2)<0||Math.min(y1,y2)>H)continue;g.moveTo(x1,y1);g.lineTo(x2,y2)}g.strokeStyle="rgba(255,210,122,.55)";g.lineWidth=near?1.5:1;g.stroke();
+  /* close up, the poles: a dot at each end of a line */
+  if(near){g.beginPath();const r=Math.max(2,Math.min(4,40*s));for(let k=0;k<G.W.length;k+=2){const[x,y]=toS(G.W[k],G.W[k+1]);if(x<-5||y<-5||x>W+5||y>H+5)continue;g.moveTo(x+r,y);g.arc(x,y,r,0,7)}g.fillStyle="#7aa4ff";g.fill();g.strokeStyle="#0b1a3a";g.lineWidth=1;g.stroke()}}
 }
-/* building detail when zoomed in: a raised roof panel, a ridge along the long side, and the name when it fits */
+/* names of the bigger buildings when zoomed in, when they fit */
 function roofs(g,G,s,inView){const sx=x=>(x-V.x)*s+W/2,sy=y=>(y-V.y)*s+H/2,lab=[];
  g.lineWidth=1;
  for(let i=0;i<G.n;i++){const c=G.C[i];if(c>6||!inView(G.A,i))continue;const o=i*8,X=[],Y=[];
   for(let k=0;k<4;k++){X.push(sx(G.P[o+k*2]));Y.push(sy(G.P[o+k*2+1]))}
   const a=Math.hypot(X[1]-X[0],Y[1]-Y[0]),b=Math.hypot(X[3]-X[0],Y[3]-Y[0]);if(Math.min(a,b)<9)continue;
-  const cx=(X[0]+X[2])/2,cy=(Y[0]+Y[2])/2,t=Math.min(.78,1-6/Math.min(a,b));
-  /* a thin light edge just inside the black outline, so neighbours read as separate blocks */
-  const e=1-5/Math.min(a,b);g.beginPath();for(let k=0;k<4;k++){const x=cx+(X[k]-cx)*e,y=cy+(Y[k]-cy)*e;k?g.lineTo(x,y):g.moveTo(x,y)}g.closePath();g.strokeStyle="rgba(255,246,220,.45)";g.stroke();
-  g.beginPath();for(let k=0;k<4;k++){const x=cx+(X[k]-cx)*t,y=cy+(Y[k]-cy)*t;k?g.lineTo(x,y):g.moveTo(x,y)}g.closePath();
-  g.fillStyle="rgba(255,246,220,.16)";g.fill();g.strokeStyle="rgba(0,0,0,.35)";g.stroke();
-  /* ridge: across the middle, along the longer side */
-  const[u0,u1,v0,v1]=a>=b?[[(X[0]+X[3])/2,(Y[0]+Y[3])/2],[(X[1]+X[2])/2,(Y[1]+Y[2])/2]]:[[(X[0]+X[1])/2,(Y[0]+Y[1])/2],[(X[3]+X[2])/2,(Y[3]+Y[2])/2]],q=t*.85;
-  g.beginPath();g.moveTo(cx+(u0-cx)*q,cy+(u1-cy)*q);g.lineTo(cx+(v0-cx)*q,cy+(v1-cy)*q);g.strokeStyle="rgba(0,0,0,.28)";g.stroke();
+  const cx=(X[0]+X[2])/2,cy=(Y[0]+Y[2])/2;
   /* label along the long side; near-square buildings take whichever side is closest to level */
   const A1=Math.atan2(Y[1]-Y[0],X[1]-X[0]),A3=Math.atan2(Y[3]-Y[0],X[3]-X[0]),lvl=r=>Math.abs(Math.sin(r)),sq=Math.max(a,b)/Math.min(a,b)<1.4;
   const useA=sq?lvl(A1)<=lvl(A3):a>=b;
-  if(Math.min(a,b)>30)lab.push([i,cx,cy,useA?a:b,useA?b:a,useA?A1:A3])}
- /* names along the long side, kept upright; shortened, or left out, when they don't fit */
+  if(Math.min(a,b)>40)lab.push([i,cx,cy,useA?a:b,useA?b:a,useA?A1:A3])}
+ /* names along the long side, kept upright; left out when they don't fit */
  g.textAlign="center";g.textBaseline="middle";g.lineJoin="round";
  for(const[i,cx,cy,len,wid,ang]of lab){const nm=G.fp[G.T[i]][5]||"";const fs=Math.max(9,Math.min(13,wid*.32));g.font=`600 ${fs}px Archivo,sans-serif`;
-  let t=nm;if(g.measureText(t).width>len-10)t=nm.replace(/\s*Mk\.?\s*/i," ").split(" ")[0];if(g.measureText(t).width>len-10)continue;
+  const t=nm;if(g.measureText(t).width>len-10)continue;
   let r=ang;if(r>Math.PI/2)r-=Math.PI;if(r<-Math.PI/2)r+=Math.PI;
   g.save();g.translate(cx,cy);g.rotate(r);g.lineWidth=3;g.strokeStyle="rgba(0,0,0,.75)";g.strokeText(t,0,0);g.fillStyle="#fff6dc";g.fillText(t,0,0);g.restore()}
  g.textAlign="left";g.textBaseline="alphabetic"}
