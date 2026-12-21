@@ -436,7 +436,7 @@ function flow(R){
  const all=[...nodes];nodes.forEach(n=>{n.up=[];n.dn=[];layers[n.L].push(n)});
  const maxQ=Math.max(...edges.map(e=>e.q),1e-9);
  for(const e of edges){e.vs=[];if(e.bk)continue;const a=N.get(e.src),b=N.get(e.dst),w=.3+Math.sqrt(e.q/maxQ);let u=a;
-  for(let L=a.L+1;L<b.L;L++){const d={dummy:true,L,up:[],dn:[],th:2+7*Math.sqrt(e.q/maxQ)};layers[L].push(d);all.push(d);e.vs.push(d);u.dn.push([d,w]);d.up.push([u,w]);u=d}
+  for(let L=a.L+1;L<b.L;L++){const d={dummy:true,L,up:[],dn:[],th:3.5};layers[L].push(d);all.push(d);e.vs.push(d);u.dn.push([d,w]);d.up.push([u,w]);u=d}
   u.dn.push([b,w]);b.up.push([u,w])}
  /* 4 · order inside each layer: sweep back and forth putting each box at the average of its neighbours, keep the
     order with the fewest crossings */
@@ -472,7 +472,7 @@ function flow(R){
  for(const n of nodes)if(LY[n.key]){[n.x,n.y]=LY[n.key];n.hand=true}
  edges.filter(e=>e.bk).forEach((e,i)=>e.k=i);
  for(const e of edges){const a=N.get(e.src),multi=a.kind==="make"&&rows.get(a.key).r.p.length>1;
-  e.txt=`${e.bk?"↩ ":""}${fmt(e.q)}${multi||e.bk?" "+cut(D.items[e.item].n,14):"/min"}`;e.tw=e.txt.length*6.2+10;e.w=2+7*Math.sqrt(e.q/maxQ)}
+  e.txt=`${e.bk?"↩ ":""}${fmt(e.q)}${multi||e.bk?" "+cut(D.items[e.item].n,14):"/min"}`;e.tw=e.txt.length*6.2+10;e.w=3.5}
  FL={N,nodes,edges,W,H,vert,o,LY,DA,DB};ports();placeLabels();
  let paths="",labels="";
  edges.forEach((e,i)=>{const b=N.get(e.dst),liq=D.items[e.item].l,da=`data-i="${i}" data-a="${esc(e.src)}" data-b="${esc(e.dst)}"`;
@@ -484,7 +484,7 @@ function flow(R){
  const moved=Object.keys(LY).length,rc=edges.some(e=>e.bk);
  return `<div class="flow"><svg role="img" aria-label="Flow diagram of the production line"><g class="vp">${paths}${labels}${boxes}</g></svg>
   <div class="fz"><button data-fz="in" aria-label="Zoom in" title="Zoom in">+</button><button data-fz="out" aria-label="Zoom out" title="Zoom out">−</button><button data-fz="fit" aria-label="Fit the whole line" title="Fit the whole line">⤢</button><button data-fz="reset" aria-label="Reset layout" title="Reset layout"${moved?"":" disabled"}>↺</button></div><span class="zl"></span></div>
-  <p class="io">${vert?"Inputs at the top, targets below what makes them.":"Inputs on the left, each target right after what makes it."} Line thickness follows the rate; blue lines are fluids, dashed red goes to leftovers, purple boxes are supplies.${rc?" Lines marked ↩ loop round the outside: a byproduct recycled into an earlier step.":""}<br>Drag the background to move around, ${matchMedia("(pointer:coarse)").matches?"pinch":"scroll"} to zoom, drag a box to move it (↺ puts them back). ${matchMedia("(pointer:coarse)").matches?"Tap":"Click"} a box to keep its lines lit (again to let go); double-${matchMedia("(pointer:coarse)").matches?"tap":"click"} a machine to change its recipe.</p>`;
+  <p class="io">${vert?"Inputs at the top, targets below what makes them.":"Inputs on the left, each target right after what makes it."} Blue lines are fluids, dashed red goes to leftovers, purple boxes are supplies.${rc?" Lines marked ↩ loop round the outside: a byproduct recycled into an earlier step.":""}<br>Drag the background to move around, ${matchMedia("(pointer:coarse)").matches?"pinch":"scroll"} to zoom, drag a box to move it (↺ puts them back). ${matchMedia("(pointer:coarse)").matches?"Tap":"Click"} a box to keep its lines lit (again to let go); double-${matchMedia("(pointer:coarse)").matches?"tap":"click"} a machine to change its recipe.</p>`;
 }
 let FL=null,VW=null,pin=null,lastTap={k:null,t:0};
 /* layout coords: a along the flow, b across it */
