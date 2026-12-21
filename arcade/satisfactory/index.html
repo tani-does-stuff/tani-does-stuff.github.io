@@ -312,6 +312,8 @@ footer{font-size:13px;color:#cfc7ad;padding:0 max(3vw,16px) 24px;max-width:1680p
           <div class="seg" role="group" aria-labelledby="aimLbl"><button type="button" data-prio="res">Resources</button><button type="button" data-prio="power">Power</button><button type="button" data-prio="bal">Balanced</button></div></div>
         <div class="set"><span class="lbl" id="clkLbl">Machine clocks <button class="hlp" type="button" data-help="clock" aria-label="What is Machine clocks?">?</button></span>
           <div class="seg" role="group" aria-labelledby="clkLbl"><button type="button" data-clock="fill">Fill up</button><button type="button" data-clock="even">Even</button></div></div>
+        <div class="set"><span class="lbl" id="watLbl">Byproduct water <button class="hlp" type="button" data-help="water" aria-label="What is Byproduct water?">?</button></span>
+          <div class="seg" role="group" aria-labelledby="watLbl"><button type="button" data-water="loop">Loop back</button><button type="button" data-water="left">Leftover</button></div></div>
         <div class="set"><span class="lbl">Recipes <button class="hlp" type="button" data-help="book" aria-label="What is the recipe book?">?</button></span><button class="btn sm" type="button" id="bookBtn">Recipe book</button><span class="note sum" id="bookSum"></span></div>
       </section>
       <section role="tabpanel" id="p-saves" aria-labelledby="t-saves" hidden>
@@ -596,7 +598,7 @@ function inputsView(R,ins,sur){return `${R.sup.length?`<h2>Supplies</h2><div cla
   ${ins.map(([i,q])=>`<tr><td><span class="it">${esc(D.items[i].n)}</span>${RAW.has(i)?`<span class="pill">raw</span>`:""}</td><td class="n">${fmt(q)}</td>
    <td>${R.miss&&R.miss[i]?`<span class="pill" style="background:var(--red)">missing</span>`:""}${!RAW.has(i)&&BY[i]&&(plan.lock||{})[i]==="import"?`<button class="lnk" data-make="${i}">Make it here instead</button>`:""}</td></tr>`).join("")}
   </tbody></table></div>
-  ${sur.length?`<h2>Leftovers per minute</h2><div class="tw"><table><tbody>${sur.map(([i,q])=>`<tr><td><span class="it">${esc(D.items[i].n)}</span><span class="io">byproduct: sink it, store it or feed it into another line</span></td><td class="n">${fmt(q)}</td></tr>`).join("")}</tbody></table></div>`:""}`}
+  ${sur.length?`<h2>Leftovers per minute</h2><div class="tw"><table><tbody>${sur.map(([i,q])=>`<tr><td><span class="it">${esc(D.items[i].n)}</span><span class="io">byproduct: ${i==="Water"?"make wet concrete with it, or package or store it":D.items[i].l?"package it, store it or feed it into another line":"sink it, store it or feed it into another line"}</span></td><td class="n">${fmt(q)}</td></tr>`).join("")}</tbody></table></div>`:""}`}
 /* deck tabs: remembered per browser; badges say what's set in each */
 let dtab=(()=>{try{return localStorage.getItem(KEY+".tab")||"make"}catch(_){return "make"}})();
 function showTab(t,focus){dtab=t;try{localStorage.setItem(KEY+".tab",t)}catch(_){}
@@ -613,13 +615,14 @@ function render(){
  $("limSum").innerHTML=!lims.length&&!offs.length?"Every raw resource unlimited.":`${lims.length?`Have ${lims.map(([i,q])=>`${fmt(q)} ${esc(D.items[i].n)}`).join(", ")}. `:""}${offs.length?`Off: ${offs.map(i=>esc(D.items[i].n)).join(", ")}.`:""}`;
  document.querySelectorAll("[data-prio]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.prio===(plan.prio||"res")));
  document.querySelectorAll("[data-clock]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.clock===(plan.clock==="even"?"even":"fill")));
+ document.querySelectorAll("[data-water]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.water===(plan.water==="left"?"left":"loop")));
  const bk=plan.book||{};$("bookSum").textContent=`${(bk.on||[]).length} extra ticked${(bk.off||[]).length?` · ${bk.off.length} base off`:""}`;
  const nT=plan.targets.length,nS=(plan.supplies||[]).length,nL=lims.length+offs.length,nB=(bk.on||[]).length;
  $("bMake").textContent=nT?`${nT} target${nT===1?"":"s"}`:"start here";
  $("bHave").textContent=nS||nL?[nS?`${nS} suppl${nS===1?"y":"ies"}`:"",nL?"limits":""].filter(Boolean).join(" · "):"nothing";
  $("bRec").textContent=nB?`${nB} extra`:"base only";
  $("bSaves").textContent=`${Object.keys(S.plans).length} saved`;
- $("peek").innerHTML=nT?`<button type="button" data-go="rec">Aim for<b>${PRIO[plan.prio||"res"]}</b></button><button type="button" data-go="rec">Machine clocks<b>${plan.clock==="even"?"Even":"Fill up"}</b></button><button type="button" data-go="have">Resource limits<b>${nL?`${lims.length?lims.map(([i,q])=>`${fmt(q)} ${esc(D.items[i].n)}`).join(", "):""}${lims.length&&offs.length?" · ":""}${offs.length?`${offs.length} off`:""}`:"none"}</b></button>`:"";
+ $("peek").innerHTML=nT?`<button type="button" data-go="rec">Aim for<b>${PRIO[plan.prio||"res"]}</b></button><button type="button" data-go="rec">Machine clocks<b>${plan.clock==="even"?"Even":"Fill up"}</b></button>${plan.water==="left"?`<button type="button" data-go="rec">Byproduct water<b>Leftover</b></button>`:""}<button type="button" data-go="have">Resource limits<b>${nL?`${lims.length?lims.map(([i,q])=>`${fmt(q)} ${esc(D.items[i].n)}`).join(", "):""}${lims.length&&offs.length?" · ":""}${offs.length?`${offs.length} off`:""}`:"none"}</b></button>`:"";
  $("pname").value=plan.name;
  const others=Object.values(S.plans).filter(p=>p.id!==plan.id).sort((a,b)=>(a.name||"").localeCompare(b.name||""));
  $("linkSel").innerHTML=others.length?others.map(p=>`<option value="${p.id}">${esc(p.name||"Untitled factory")} (${p.targets.map(t=>D.items[t[0]].n).slice(0,2).map(esc).join(", ")}${p.targets.length>2?"…":""})</option>`).join(""):`<option value="">Save another plan first</option>`;
@@ -761,7 +764,7 @@ $("new").onclick=()=>{const b=plan.book||{},n=(b.on||[]).length,o=(b.off||[]).le
  $("newSum").textContent=`This plan: aiming for ${PRIO[plan.prio||"res"].toLowerCase()}; ${n} extra recipe${n===1?"":"s"} ticked${o?`, ${o} base off`:""}.`;
  $("newDlg").showModal()};
 $("newDlg").addEventListener("click",e=>{const k=e.target.dataset.new;if(!k)return;const old=plan;plan=blank();
- if(k==="keep"){plan.prio=old.prio||"res";plan.clock=old.clock||"fill";plan.book=clone(old.book||{on:[],off:[]})}
+ if(k==="keep"){plan.prio=old.prio||"res";plan.clock=old.clock||"fill";plan.water=old.water||"loop";plan.book=clone(old.book||{on:[],off:[]})}
  $("newDlg").close();touch()});
 $("saves").addEventListener("click",e=>{
  const l=e.target.dataset.load,rm=e.target.dataset.rm;
@@ -785,6 +788,7 @@ const HELP={
  aim:"What the best mix saves first. <b>Resources</b>: the fewest raw resources, rare ones (uranium, SAM) counting most. <b>Power</b>: the least power. <b>Balanced</b>: both, weighed equally.",
  clock:"How machines share a step. <b>Fill up</b>: as many at 100% as fit, plus one for the rest (4.5 smelters = 4 × 100% + 1 × 50%). <b>Even</b>: all on the same clock (5 × 90%).",
  book:"Tick the alternate recipes you've unlocked; untick a base recipe to keep it out. Each step uses the best ticked recipe (<b>Auto</b>). Pick one in the build list to use that one instead.",
+ water:"Some steps give off water (aluminium scrap, batteries). <b>Loop back</b>: it feeds the steps that need water, so you pump less. <b>Leftover</b>: it all comes out as a leftover (to make wet concrete, say) and the steps that need water get fresh water.",
  split:"<b>Split by output</b> groups a step's machines per machine they feed, each group sized for that one machine: easy to build as separate lines."};
 let tipFor=null;
 function showTip(b){const t=$("tipbox");t.innerHTML=HELP[b.dataset.help]||"";t.hidden=false;tipFor=b;b.setAttribute("aria-expanded","true");t.id="tipbox";b.setAttribute("aria-describedby","tipbox");
@@ -798,7 +802,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape")hideTip()});
 addEventListener("scroll",hideTip,{passive:true});
 /* ---------- recipes: the aim, machine clocks, the recipe book ---------- */
 document.addEventListener("click",e=>{const c=e.target.closest("[data-close]");if(c)c.closest("dialog").close()});
-document.querySelector(".deck").addEventListener("click",e=>{const pr=e.target.closest("[data-prio]"),ck=e.target.closest("[data-clock]");if(pr){plan.prio=pr.dataset.prio;touch()}if(ck){plan.clock=ck.dataset.clock;touch()}});
+document.querySelector(".deck").addEventListener("click",e=>{const pr=e.target.closest("[data-prio]"),ck=e.target.closest("[data-clock]"),wt=e.target.closest("[data-water]");if(pr){plan.prio=pr.dataset.prio;touch()}if(ck){plan.clock=ck.dataset.clock;touch()}if(wt){plan.water=wt.dataset.water;touch()}});
 $("screen").addEventListener("click",e=>{const b=e.target.closest("[data-split]");if(!b)return;const id=b.dataset.split,l=new Set(plan.split||[]);l.has(id)?l.delete(id):l.add(id);plan.split=[...l];touch()});
 let tab="alt";
 const tabOf=r=>optIn(r)?(r.a?"alt":"swap"):"base";

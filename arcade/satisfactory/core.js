@@ -160,9 +160,14 @@ function optimise(p=plan,seen=new Set()){
   c.left=col("left",{i});
   c.miss=col("miss",{i})}
  const cons=[];
- for(const i of I){const a=[],c=ix[i];
-  for(const r of recs){let v=0;for(const[j,n]of r.p)if(j===i)v+=perMin(r,n);for(const[j,n]of r.i)if(j===i)v-=perMin(r,n);if(v)a.push([xr.get(r),v])}
-  for(const k of["raw","imp","sup","miss"])if(c[k]!=null)a.push([c[k],1]);a.push([c.left,-1]);
+ /* p.water "left": byproduct water isn't fed back into other steps; it all goes to leftovers (for wet concrete,
+    say) and the machines that need water get fresh water. Two balances instead of one. */
+ const noLoop=new Set(p.water==="left"?["Water"]:[]);
+ for(const i of I){const a=[],c=ix[i],sep=noLoop.has(i),made=[];
+  for(const r of recs){let v=0,m=0;for(const[j,n]of r.p)if(j===i)m+=perMin(r,n);for(const[j,n]of r.i)if(j===i)v-=perMin(r,n);
+   if(sep){if(m)made.push([xr.get(r),m])}else v+=m;if(v)a.push([xr.get(r),v])}
+  for(const k of["raw","imp","sup","miss"])if(c[k]!=null)a.push([c[k],1]);
+  if(sep)cons.push({a:[...made,[c.left,-1]],op:"=",b:0});else a.push([c.left,-1]);
   for(const t of maxT)if(t[0]===i)a.push([z,-1]);
   cons.push({a,op:"=",b:fixed[i]||0});
   const cap=lim[i];if(cap!=null){const k=c.raw!=null?c.raw:c.imp;if(k!=null)cons.push({a:[[k,1]],op:"<=",b:cap})}
@@ -214,7 +219,8 @@ function optimise(p=plan,seen=new Set()){
  /* match makers to users, item by item: deep sources to deep sinks, skipping a step feeding itself */
  for(const i of new Set([...Object.keys(src),...Object.keys(snk)])){
   const S2=(src[i]||[]).filter(e=>e.q>E).sort((a,b)=>dk(b.k)-dk(a.k)),K=(snk[i]||[]).filter(e=>e.q>E).sort((a,b)=>dk(b.k)-dk(a.k));
-  for(const a of S2)for(const b of K){if(a.q<E)break;if(b.q<E||a.k===b.k)continue;const v=Math.min(a.q,b.q);out.edges.push({src:a.k,dst:b.k,item:i,q:v});a.q-=v;b.q-=v}}
+  const sep=noLoop.has(i);
+  for(const a of S2)for(const b of K){if(a.q<E)break;if(b.q<E||a.k===b.k||sep&&a.k.startsWith("r:")&&b.k.startsWith("r:"))continue;const v=Math.min(a.q,b.q);out.edges.push({src:a.k,dst:b.k,item:i,q:v});a.q-=v;b.q-=v}}
  out.rows.sort((a,b)=>a.depth-b.depth);
  clocks(out,p);
  out.score=Object.entries(out.inputs).reduce((t,[i,q])=>t+(RAW.has(i)?rawWeight(i)*q:0),0);
