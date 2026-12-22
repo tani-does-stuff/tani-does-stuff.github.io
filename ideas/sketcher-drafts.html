@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Drafts · Factory sketcher, take two</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600&family=VT323&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0b100d;--ink:#1d140c;--board:#f6ecd0;--mus:#f2c23a;--red:#d8321f;--grn:#1f5a3a;--blu:#2a4fa8;--scr:#07110b;--ph:#d9f5c9;--dim:#8fb29a;--line:#2c4a37}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:#efe9d8;font:15px/1.45 Archivo,system-ui,sans-serif}
+.wrap{max-width:1100px;margin:0 auto;padding:14px 10px 50px}
+h1{font:400 26px/1.1 "Archivo Black",sans-serif;color:var(--mus);margin:6px 0 10px}
+button{cursor:pointer;font-family:Archivo,sans-serif}
+button:focus-visible,input:focus-visible{outline:3px solid var(--blu);outline-offset:1px}
+.crt button:focus-visible{outline-color:var(--mus)}
+.bar{background:var(--board);color:var(--ink);border:3px solid #000;box-shadow:4px 4px 0 #000;padding:10px 12px;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:end}
+.bar label,.bar .lbl{display:block;font-weight:600;font-size:12px;margin-bottom:3px}
+input{width:100%;background:#fffaf0;border:2px solid var(--ink);padding:7px 9px;color:var(--ink);font:16px Archivo,sans-serif}
+.seg{display:flex;border:2px solid var(--ink)}
+.seg button{background:none;border:0;color:var(--ink);font:400 13px "Archivo Black",sans-serif;padding:8px 11px;min-height:38px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--mus)}
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0 0}
+.tabs button{background:#fff6dc;border:3px solid #000;box-shadow:3px 3px 0 #000;padding:8px;color:var(--ink);text-align:left}
+.tabs b{display:block;font:400 15px "Archivo Black",sans-serif}
+.tabs span{display:block;font-size:12.5px}
+.tabs button[aria-selected=true]{background:var(--mus)}
+@media(max-width:560px){.tabs span{display:none}.tabs b{font-size:13px;text-align:center}}
+.crt{background:var(--scr);color:var(--ph);border:8px solid #111;border-radius:12px;box-shadow:5px 5px 0 #000;padding:12px;margin-top:12px}
+@media(max-width:520px){.crt{border-width:5px;padding:8px}}
+.big{background:var(--mus);color:var(--ink);border:2px solid #000;box-shadow:3px 3px 0 #000;font:400 15px "Archivo Black",sans-serif;padding:10px 18px;min-height:44px}
+.big:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #000}.big:disabled{opacity:.35;cursor:default}
+h2{font:400 19px "Archivo Black",sans-serif;color:#fff;margin:4px 0}
+.sub{color:var(--dim);font-size:13.5px;margin:0 0 8px}
+.dots{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.dots button{width:38px;height:38px;background:none;border:2px solid var(--line);color:var(--ph);font:400 20px VT323,monospace}
+.dots button.done{background:var(--grn)}.dots button[aria-current=step]{border-color:var(--mus);color:var(--mus)}
+.nav{display:flex;justify-content:space-between;gap:8px;margin-top:10px;flex-wrap:wrap}
+.flow{display:grid;gap:5px;margin:0;padding:0;list-style:none}
+.flow li{border-left:6px solid var(--c);background:rgba(217,245,201,.06);padding:7px 10px;font-size:14px}
+.flow b{color:#fff}
+.t{font:400 16px/1 VT323,monospace;color:#111;background:var(--c);padding:0 5px;white-space:nowrap}
+svg{display:block;width:100%;height:auto;font-family:Archivo,sans-serif}
+.rowpic{max-width:760px;margin:6px auto}
+/* B: blocks */
+.map{position:relative;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:54px;align-items:center;padding:6px}
+.col{display:grid;gap:22px;position:relative;z-index:1}
+.blk{background:#102219;border:2px solid var(--line);color:var(--dim);padding:8px;text-align:left;font-size:12.5px;line-height:1.35}
+.blk b{display:block;color:#fff;font:400 13px "Archivo Black",sans-serif}
+.blk.raw{border-style:dashed}.blk.on{border-color:var(--mus);box-shadow:0 0 0 2px var(--mus)}.blk.off{opacity:.3}
+.map>svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+@media(max-width:700px){.map{grid-auto-flow:row;grid-auto-columns:auto;gap:40px;padding:6px 14px}.col{grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}}
+/* C: tree */
+.tree,.tree ul{list-style:none;margin:0;padding:0}
+.tree ul{margin-left:14px;padding-left:14px;border-left:3px solid var(--line)}
+.tree li{position:relative;padding-top:8px}
+.tree ul>li::before{content:"";position:absolute;left:-14px;top:30px;width:14px;border-top:3px solid var(--line)}
+.node{display:flex;gap:10px;align-items:center;width:100%;max-width:560px;text-align:left;background:#102219;border:2px solid var(--line);color:var(--dim);padding:7px 10px;font-size:13px}
+.node b{display:block;color:#fff;font:400 14px "Archivo Black",sans-serif}
+.node i{font:400 26px/1 VT323,monospace;font-style:normal;color:var(--mus);width:38px;text-align:right;flex:none}
+.node .chev{margin-left:auto;color:var(--mus);font:400 18px "Archivo Black",sans-serif}
+div.node{border-style:dashed}
+</style></head><body><div class="wrap">
+<h1>Factory sketcher, take two</h1>
+<div class="bar">
+ <div style="flex:1 1 200px"><label for="item">Item</label><input id="item" list="items" value="Reinforced Iron Plate"></div>
+ <div style="width:88px"><label for="rate">Per min</label><input id="rate" type="number" min="0.1" step="any" value="12"></div><datalist id="items"></datalist>
+ <div><span class="lbl">Best belt (Mk.)</span><div class="seg" data-set="belt"></div></div>
+ <div id="feedBox"><span class="lbl">Feed with</span><div class="seg" data-set="feed"><button type="button" data-v="man">Manifold</button><button type="button" data-v="bal">Balancer</button></div></div>
+</div>
+<div class="tabs" role="tablist">
+ <button type="button" role="tab" data-tab="a"><b>A · Step by step</b><span>One row at a time, like building instructions.</span></button>
+ <button type="button" role="tab" data-tab="b"><b>B · Block map</b><span>The whole factory as a few boxes. Tap one for details.</span></button>
+ <button type="button" role="tab" data-tab="c"><b>C · Work backwards</b><span>A tree from the product down to the ore. Nothing crosses.</span></button>
+</div>
+<div class="crt" id="out" aria-live="polite"></div>
+</div>
+<script src="../arcade/satisfactory/core.js"></script>
+<script src="../arcade/satisfactory/sketch.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const get=f=>window.INLINE?Promise.resolve(window.INLINE[f]):fetch("../arcade/satisfactory/"+f).then(r=>r.json());
+const TC=["#c8b48a","#86d79a","#6fb0ff","#cf8fe6","#f2c23a","#ff7f5e"],IC=["#f2c23a","#6fb0ff","#86d79a","#ff7f5e","#cf8fe6","#39c2d7","#e8a0b8","#c8b48a","#a8d14a","#ff9f43"];
+const o={belt:3,pipe:1,feed:"man",odd:"round",max:8,tiers:"fit"};let tab="a",SZ={},R,K,ic={},step=0,done=new Set(),pick=null,shut=new Set();
+const nm=i=>D.items[i].n,r1=v=>Math.round(v*10)/10;
+const tier=(i,q)=>{const fl=!!D.items[i].l,T=fl?PIPES:BELTS,t=T.findIndex(c=>q<=c+1e-3)+1||T.length;return{t,fl,word:`${fl?"pipe":"belt"} Mk.${t}`,c:fl?"#39c2d7":TC[t-1]}};
+const chip=(i,q)=>{const t=tier(i,q);return`<span class="t" style="--c:${t.c}">${t.word}</span>`};
+const clk=c=>{const m=new Map();for(const v of c){const k=r1(v*100);m.set(k,(m.get(k)||0)+1)}return[...m].map(([k,n])=>`${n} at ${k}%`).join(", ")};
+/* where a row's ingredients come from and where its products go */
+const froms=(b,x)=>[...new Set(x.links.map(l=>l.s.c?`step ${K.banks.indexOf(l.s.c.bank)+1}`:l.s.kind==="sup"?"your supply":"the miners"))].join(" and ");
+const tos=c=>[...new Set((K.lanes.find(s=>s.c===c)?.taps||[]).map(l=>l.k.end==="out"?"storage":l.k.end?"leftovers":`step ${K.banks.indexOf(l.k.b)+1}`))].join(" and ");
+/* ---- one row, drawn on its own ---- */
+function rowPic(b){const n=b.clocks.length,P=78,L=26,W=L*2+n*P,g=[],X=j=>L+j*P+P/2;let y=8;
+ const txt=(x,yy,t,c,s,a)=>g.push(`<text x="${x}" y="${yy}" fill="${c}" font-size="${s||13}" text-anchor="${a||"start"}" font-weight="600">${esc(t)}</text>`);
+ const line=(d,c)=>g.push(`<path d="${d}" stroke="${c}" stroke-width="5" fill="none" stroke-linejoin="round"/>`);
+ const box=(x,yy,c)=>g.push(`<rect x="${x-8}" y="${yy-8}" width="16" height="16" fill="#102219" stroke="${c}" stroke-width="2.5"/>`);
+ const ni=b.ins.length,dx=k=>(k-(ni-1)/2)*Math.min(16,50/ni);
+ const ins=b.ins.map((x,k)=>{const c=ic[x.i],ly=y+27;txt(2,y+10,`IN  ${nm(x.i)} ${fmt(x.q)}/min`,c);
+  const tree=o.feed==="bal"&&!D.items[x.i].l&&n>1;y=ly+(tree?24*cleanCount(n).f.length+12:18);return{c,ly,dx:dx(k),tree}});
+ const my=y+14,mh=54;
+ for(const z of ins){const x=j=>X(j)+z.dx;
+  if(!z.tree){line(`M2 ${z.ly}H${x(n-1)}V${my}`,z.c);for(let j=0;j<n-1;j++){line(`M${x(j)} ${z.ly}V${my}`,z.c);box(x(j),z.ly,"#7ff0c0")}}
+  else{const f=cleanCount(n).f,split=(lo,hi,lv,yy)=>{if(hi-lo===1){if(lo<n)line(`M${x(lo)} ${yy}V${my}`,z.c);return x(lo)}
+     const w=(hi-lo)/f[lv],ny=yy+24,kids=[];for(let j=0;j<f[lv];j++){const a=lo+j*w;if(a<n)kids.push([a,a+w])}
+     const mids=kids.map(([a,e])=>(x(a)+x(Math.min(e,n)-1))/2),m=(Math.min(...mids)+Math.max(...mids))/2;
+     kids.forEach(([a,e],j)=>{line(`M${m} ${yy}H${mids[j]}V${ny}`,z.c);const c=split(a,e,lv+1,ny);if(c!==mids[j])line(`M${mids[j]} ${ny}H${c}`,z.c)});box(m,yy,"#7ff0c0");return m};
+   const m=(x(0)+x(n-1))/2;line(`M2 ${z.ly}H${m}`,z.c);split(0,cleanCount(n).m,0,z.ly)}}
+ b.clocks.forEach((c,j)=>{g.push(`<rect x="${X(j)-31}" y="${my}" width="62" height="${mh}" fill="#3a2413" stroke="#e0803c" stroke-width="2"/>`);txt(X(j),my+32,`${r1(c*100)}%`,c<.999?"#f2c23a":"#fff",15,"middle")});
+ y=my+mh;
+ for(const u of b.outs){for(const ch of u.chunks){const c=ic[u.i];y+=22;line(`M${X(ch.b)} ${my+mh}V${y}H2`,c);for(let j=ch.a;j<ch.b;j++){line(`M${X(j)} ${my+mh}V${y}`,c);box(X(j),y,"#ffb03a")}
+   y+=18;txt(2,y,`OUT ${nm(u.i)} ${fmt(ch.q)}/min`,c)}}
+ return`<div class="rowpic" style="max-width:${Math.max(360,W*1.15)}px"><svg viewBox="0 0 ${Math.max(W,330)} ${y+8}" role="img" aria-label="${n} machines making ${esc(b.r.n)}">${g.join("")}</svg></div>`}
+const rowList=b=>`<ul class="flow">${b.ins.map(x=>`<li style="--c:${ic[x.i]}">Bring <b>${fmt(x.q)} ${esc(nm(x.i))}</b>/min from <b>${froms(b,x)}</b> on a ${chip(x.i,x.q)}</li>`).join("")}${b.outs.flatMap(u=>u.chunks.map(c=>`<li style="--c:${ic[u.i]}">Send <b>${fmt(c.q)} ${esc(nm(u.i))}</b>/min to <b>${tos(c)}</b> on a ${chip(u.i,c.q)}</li>`)).join("")}</ul>`;
+const rowHead=(b,n)=>`<h2>Step ${n+1}: ${esc(b.r.n)}${b.of>1?` (row ${b.no} of ${b.of})`:""}</h2><p class="sub">Place ${b.clocks.length} × ${esc(D.machines[b.r.m].n)}: ${clk(b.clocks)}.</p>`;
+/* ---- A ---- */
+function drawA(){const N=K.banks.length;step=Math.max(0,Math.min(N-1,step));const b=K.banks[step];
+ $("out").innerHTML=`<div class="dots">${K.banks.map((x,i)=>`<button type="button" data-step="${i}" class="${done.has(i)?"done":""}" ${i===step?'aria-current="step"':""} aria-label="Step ${i+1}, ${esc(x.r.n)}${done.has(i)?", built":""}">${i+1}</button>`).join("")}</div>${rowHead(b,step)}${rowPic(b)}${rowList(b)}
+ <div class="nav"><button type="button" class="big" data-step="${step-1}" ${step?"":"disabled"}>Back</button><button type="button" class="big" data-done>${done.size>=N?"All built":step<N-1?"Built it, next":"Built it"}</button></div>`}
+/* ---- B ---- */
+function graph(){const st=K.steps.map((w,i)=>({w,i,key:w.key,banks:K.banks.filter(b=>b.w===w),stage:1}));const by=new Map(st.map(s=>[s.key,s]));
+ const E=R.edges.filter(e=>by.has(e.dst));for(let n=0;n<st.length;n++)for(const e of E){const a=by.get(e.src),z=by.get(e.dst);if(a&&a!==z&&a.i<z.i)z.stage=Math.max(z.stage,a.stage+1)}
+ const raw=[...new Set(E.filter(e=>!by.has(e.src)).map(e=>e.item))];return{st,raw,E:E.map(e=>({a:by.has(e.src)?e.src:"raw:"+e.item,z:e.dst,i:e.item,q:e.q}))}}
+function drawB(){const G=graph(),top=Math.max(...G.st.map(s=>s.stage)),near=pick?new Set([pick,...G.E.filter(e=>e.a===pick||e.z===pick).flatMap(e=>[e.a,e.z])]):null;
+ const cls=k=>!pick?"":k===pick?" on":near.has(k)?"":" off";
+ const cols=[G.raw.map(i=>`<button type="button" class="blk raw${cls("raw:"+i)}" data-blk="raw:${i}" style="border-color:${ic[i]}"><b>${esc(nm(i))}</b>comes in</button>`)];
+ for(let s=1;s<=top;s++)cols.push(G.st.filter(z=>z.stage===s).map(z=>`<button type="button" class="blk${cls(z.key)}" data-blk="${z.key}" aria-pressed="${z.key===pick}"><b>${esc(z.w.r.n)}</b>${z.banks.reduce((t,b)=>t+b.clocks.length,0)} × ${esc(D.machines[z.w.r.m].n)}${z.banks.length>1?`<br>${z.banks.length} rows`:""}</button>`));
+ const p=G.st.find(s=>s.key===pick),mine=pick?G.E.filter(e=>e.a===pick||e.z===pick):[],who=k=>k.startsWith("raw:")?"outside":G.st.find(s=>s.key===k).w.r.n;
+ $("out").innerHTML=`<p class="sub">Build from ${innerWidth>700?"left to right":"top to bottom"}. Tap a box to see what goes in and out.</p><div class="map" id="map">${cols.filter(c=>c.length).map(c=>`<div class="col">${c.join("")}</div>`).join("")}</div>
+ ${pick?`<ul class="flow">${mine.map(e=>`<li style="--c:${ic[e.i]}"><b>${fmt(e.q)} ${esc(nm(e.i))}</b>/min: ${esc(who(e.a))} → ${esc(who(e.z))} ${chip(e.i,e.q)}</li>`).join("")}</ul>`:""}
+ ${p?p.banks.map(b=>rowHead(b,K.banks.indexOf(b))+rowPic(b)).join(""):""}`;wires(G)}
+function wires(G){const m=$("map");if(!m)return;const M=m.getBoundingClientRect(),wide=innerWidth>700,at=k=>m.querySelector(`[data-blk="${k}"]`)?.getBoundingClientRect();let d="";
+ for(const e of G.E){const a=at(e.a),z=at(e.z);if(!a||!z)continue;const on=!pick||e.a===pick||e.z===pick;
+  const[x1,y1,x2,y2]=wide?[a.right-M.left,a.top+a.height/2-M.top,z.left-M.left,z.top+z.height/2-M.top]:[a.left+a.width/2-M.left,a.bottom-M.top,z.left+z.width/2-M.left,z.top-M.top];
+  d+=`<g opacity="${on?1:.1}" fill="none" stroke="${ic[e.i]}" stroke-width="3"><path d="${wide?`M${x1} ${y1}C${x1+40} ${y1} ${x2-40} ${y2} ${x2} ${y2}`:`M${x1} ${y1}C${x1} ${y1+30} ${x2} ${y2-30} ${x2} ${y2}`}"/><path d="${wide?`M${x2-8} ${y2-5}L${x2} ${y2}L${x2-8} ${y2+5}`:`M${x2-5} ${y2-8}L${x2} ${y2}L${x2+5} ${y2-8}`}"/></g>`}
+ m.insertAdjacentHTML("afterbegin",`<svg aria-hidden="true">${d}</svg>`)}
+/* ---- C: every ingredient gets its own little line, so nothing is shared and nothing crosses ---- */
+function node(i,q,path,seen){const w=R.rows.find(w=>w.item===i);
+ if(!w||seen.has(i))return`<li><div class="node"><i style="color:${ic[i]||"#f2c23a"}">▲</i><span><b>${esc(nm(i))}</b>${fmt(q)}/min ${w?"looped back from further up":"straight from "+(RAW.has(i)?"a miner or pump":"your supply")} · ${chip(i,q)}</span></div></li>`;
+ const r=w.r,out=r.p.find(p=>p[0]===i)[1],one=perMin(r,out),n=q/one,N=Math.ceil(n-1e-6),open=!shut.has(path),next=new Set([...seen,i]);
+ const last=n-(N-1),count=N<2||last>.999?`${N} ${N>1?"machines":"machine"} at ${r1((N===1?n:1)*100)}%`:`${N-1} at 100%, 1 at ${r1(last*100)}%`;
+ return`<li><button type="button" class="node" data-node="${path}" aria-expanded="${open}"><i>${N}×</i><span><b>${esc(nm(i))}</b>${esc(D.machines[r.m].n)} · ${count}<br>${fmt(q)}/min out on a ${chip(i,q)}</span><span class="chev">${open?"−":"+"}</span></button>${open?`<ul>${r.i.map(([j,a],k)=>node(j,q*a/out,path+"."+k,next)).join("")}</ul>`:""}</li>`}
+function drawC(){$("out").innerHTML=`<p class="sub">Read it upwards: build the deepest branches first, and run each one straight into the box above it. A part used twice gets two small lines of its own.</p><ul class="tree">${R.edges.filter(e=>e.dst.startsWith("out:")).map((e,k)=>node(e.item,e.q,"t"+k,new Set())).join("")}</ul>`}
+function draw(){document.querySelectorAll("[data-tab]").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===tab));
+ document.querySelectorAll("[data-set]").forEach(s=>s.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(o[s.dataset.set])===b.dataset.v)));
+ $("feedBox").hidden=tab==="c";
+ if(K)({a:drawA,b:drawB,c:drawC})[tab]()}
+function run(){const id=NAME2ID[$("item").value.trim().toLowerCase()],q=+$("rate").value,no=t=>{K=null;$("out").textContent=t};
+ if(!id||!BY[id]||!(q>0))return no("Pick an item from the list and a rate above 0.");
+ R=solve({...blank(),targets:[[id,q]]});if(R.status!=="ok"||!R.rows.length)return no("That can't be made as it is.");if(R.mach>600)return no("That needs more than 600 machines. Try a lower rate.");
+ K=sketch(R,o,SZ);ic={};[...new Set([...K.segs.map(s=>s.i),...R.edges.map(e=>e.item)])].forEach((i,n)=>ic[i]=IC[n%IC.length]);step=0;done=new Set();pick=null;shut=new Set();draw()}
+document.querySelector('[data-set=belt]').innerHTML=BELTS.map((q,i)=>`<button type="button" data-v="${i+1}" aria-label="Mark ${i+1}, ${q} per minute">${i+1}</button>`).join("");
+document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
+ if(d.tab){tab=d.tab;draw()}else if(d.v){const k=b.closest("[data-set]").dataset.set;o[k]=isNaN(+d.v)?d.v:+d.v;if(k==="belt")o.pipe=o.belt>3?2:1;run()}
+ else if(d.step!=null){step=+d.step;draw()}else if(b.hasAttribute("data-done")){done.add(step);const n=K.banks.findIndex((_,i)=>!done.has(i));if(n>=0)step=n;draw()}
+ else if(d.blk){pick=pick===d.blk||d.blk.startsWith("raw:")&&pick===d.blk?null:d.blk;draw()}else if(d.node){shut.has(d.node)?shut.delete(d.node):shut.add(d.node);draw()}});
+$("item").addEventListener("change",run);$("rate").addEventListener("change",run);addEventListener("resize",()=>tab==="b"&&draw());
+Promise.all([get("data.json"),get("buildings.json")]).then(([d,b])=>{loadData(d);SZ=b.b;$("items").innerHTML=Object.keys(BY).filter(i=>!RAW.has(i)).map(nm).sort().map(n=>`<option value="${esc(n)}">`).join("");run()}).catch(e=>{$("out").textContent="The recipe data didn't load. Refresh to try again.";throw e});
+}
+</script></body></html>
