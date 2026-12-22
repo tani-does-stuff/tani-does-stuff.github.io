@@ -17,7 +17,6 @@ Setup once per session: `cd tools && npm install`, then serve the site from the 
 | `maptrace.py map.png out.json [levels]` | Traces the node map's terrain (`arcade/satisfactory/terrain.json`: water, out of bounds, height levels) from a top-down map image covering the playable square. Needs scipy, scikit-image, Pillow (pip). The image isn't kept in the repo. |
 | `bldsizes.py [--dry]` | Corrects building footprints in `arcade/satisfactory/buildings.json` with the sizes on the Satisfactory Wiki (needs network to satisfactory.wiki.gg). |
 | `silimport.py [file.json]` | Rebuilds `arcade/satisfactory/sil-shapes.js` (machine outlines for the map's traced view) from the Satisfactory Calculator map's shapes, used with its owner's permission (needs network to static.satisfactory-calculator.com). |
-| `sketchcheck.js [items] [shard/of]` | Factory sketcher (`arcade/satisfactory/sketch.js`): lays out many items on several belt tiers, manifold and balancer, and checks flow, belt limits and overlaps. `150 1/4` … `150 4/4` side by side covers every item. |
 | `zfight.js [page]` | Lists near-coplanar surfaces (z-fighting) in the site's 3D scenes. `GAP=0.04` for tighter. |
 | `browser.js` | Playwright helpers for new tests: `launch`, `backRoom`, `joinGuests`, `startHexGame`, `shot`. |
 

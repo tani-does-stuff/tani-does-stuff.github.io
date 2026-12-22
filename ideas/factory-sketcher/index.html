@@ -71,12 +71,12 @@ button:focus-visible,input:focus-visible,select:focus-visible,.view:focus-visibl
   <h3>What you'll lay down</h3><div class="bom" id="bom"></div>
  </div>
 </div></div>
-<script src="../arcade/satisfactory/core.js"></script>
-<script src="../arcade/satisfactory/sil-shapes.js"></script>
-<script src="../arcade/satisfactory/sketch.js"></script>
+<script src="../../arcade/satisfactory/core.js"></script>
+<script src="../../arcade/satisfactory/sil-shapes.js"></script>
+<script src="sketch.js"></script>
 <script>
 {
-const $=id=>document.getElementById(id),BASE="../arcade/satisfactory/";
+const $=id=>document.getElementById(id),BASE="../../arcade/satisfactory/";
 const get=f=>window.INLINE?Promise.resolve(window.INLINE[f]):fetch(BASE+f).then(r=>r.json());
 const TC=["#c8b48a","#86d79a","#6fb0ff","#cf8fe6","#f2c23a","#ff7f5e"],PC=["#39c2d7","#2f86ff"],IC=["#f2c23a","#6fb0ff","#86d79a","#ff7f5e","#cf8fe6","#39c2d7","#e8a0b8","#c8b48a","#a8d14a","#ff9f43"];
 const o={belt:3,pipe:1,tiers:"fit",feed:"man",odd:"round",max:8,col:"tier"};let K=null,R=null,SZ={},V=null,box=null,sel=null,ic={};

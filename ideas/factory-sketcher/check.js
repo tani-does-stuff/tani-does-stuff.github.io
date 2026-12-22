@@ -1,9 +1,9 @@
-/* Checks the factory sketcher (arcade/satisfactory/sketch.js) on many items, belt tiers and feeds:
+/* Checks the factory sketcher (sketch.js here) on many items, belt tiers and feeds:
    every machine gets what it needs, no belt over its tier, no two belts or machines on the same spot.
-     node tools/sketchcheck.js [items] [shard/of]   (default 60; e.g. 60 1/4 runs a quarter, so shards can run side by side) */
-const fs=require("fs"),path=require("path"),vm=require("vm"),dir=path.join(__dirname,"../arcade/satisfactory/");
+     node ideas/factory-sketcher/check.js [items] [shard/of]   (default 60; e.g. 60 1/4 runs a quarter, so shards can run side by side) */
+const fs=require("fs"),path=require("path"),vm=require("vm"),dir=path.join(__dirname,"../../arcade/satisfactory/");
 const ctx={console,localStorage:{getItem:()=>null,setItem(){}}};vm.createContext(ctx);
-vm.runInContext(["core.js","sketch.js"].map(f=>fs.readFileSync(dir+f,"utf8")).join("\n")+";this.A={solve,sketch,blank,loadData,get BY(){return BY},get D(){return D}}",ctx);
+vm.runInContext([dir+"core.js",path.join(__dirname,"sketch.js")].map(f=>fs.readFileSync(f,"utf8")).join("\n")+";this.A={solve,sketch,blank,loadData,get BY(){return BY},get D(){return D}}",ctx);
 const A=ctx.A;A.loadData(JSON.parse(fs.readFileSync(dir+"data.json")));const B=JSON.parse(fs.readFileSync(dir+"buildings.json")).b;
 const max=+process.argv[2]||60,[sh,of]=(process.argv[3]||"1/1").split("/").map(Number),ids=Object.keys(A.BY).filter(i=>!A.D.raw.includes(i)),pick=ids.filter((_,k)=>k%Math.max(1,Math.floor(ids.length/max))===0).filter((_,k)=>k%of===sh-1);
 const lo=s=>[Math.min(s.x1,s.x2),Math.max(s.x1,s.x2),Math.min(s.y1,s.y2),Math.max(s.y1,s.y2)];

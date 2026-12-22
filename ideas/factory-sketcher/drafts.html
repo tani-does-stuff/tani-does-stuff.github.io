@@ -72,12 +72,12 @@ div.node{border-style:dashed}
 </div>
 <div class="crt" id="out" aria-live="polite"></div>
 </div>
-<script src="../arcade/satisfactory/core.js"></script>
-<script src="../arcade/satisfactory/sketch.js"></script>
+<script src="../../arcade/satisfactory/core.js"></script>
+<script src="sketch.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
-const get=f=>window.INLINE?Promise.resolve(window.INLINE[f]):fetch("../arcade/satisfactory/"+f).then(r=>r.json());
+const get=f=>window.INLINE?Promise.resolve(window.INLINE[f]):fetch("../../arcade/satisfactory/"+f).then(r=>r.json());
 const TC=["#c8b48a","#86d79a","#6fb0ff","#cf8fe6","#f2c23a","#ff7f5e"],IC=["#f2c23a","#6fb0ff","#86d79a","#ff7f5e","#cf8fe6","#39c2d7","#e8a0b8","#c8b48a","#a8d14a","#ff9f43"];
 const o={belt:3,pipe:1,feed:"man",odd:"round",max:8,tiers:"fit"};let tab="a",SZ={},R,K,ic={},step=0,done=new Set(),pick=null,shut=new Set();
 const nm=i=>D.items[i].n,r1=v=>Math.round(v*10)/10;
