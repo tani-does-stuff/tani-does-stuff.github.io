@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Draft · Factory sketcher</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600&family=VT323&display=swap" rel="stylesheet">
+<style>
+/* Working draft of the Production Line factory sketcher. The layout itself is arcade/satisfactory/sketch.js. */
+:root{--bg:#0b100d;--ink:#1d140c;--board:#f6ecd0;--mus:#f2c23a;--red:#d8321f;--grn:#1f5a3a;--blu:#2a4fa8;--scr:#07110b;--ph:#d9f5c9;--dim:#8fb29a;--line:#2c4a37}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:#efe9d8;font:15px/1.45 Archivo,system-ui,sans-serif}
+.wrap{max-width:1680px;margin:0 auto;padding:14px max(2vw,8px) 50px}
+h1{font:400 28px/1.1 "Archivo Black",sans-serif;color:var(--mus);margin:6px 0}
+.lead{margin:0 0 12px;color:#cfc7ad;max-width:900px}
+.cab{background:var(--blu);border:6px solid #000;padding:12px;display:grid;gap:14px;grid-template-columns:340px minmax(0,1fr);align-items:start}
+@media(max-width:900px){.cab{grid-template-columns:minmax(0,1fr);padding:8px}}
+.deck{background:var(--board);color:var(--ink);border:4px solid var(--ink);box-shadow:5px 5px 0 #000;padding:12px 14px}
+.deck h2{font:400 18px "Archivo Black",sans-serif;margin:0 0 6px}
+label,.lbl{display:block;font-weight:600;font-size:13px;margin:10px 0 3px}
+input,select{width:100%;background:#fffaf0;border:2px solid var(--ink);padding:8px 9px;color:var(--ink);font:16px Archivo,sans-serif}
+.two{display:grid;grid-template-columns:minmax(0,1fr) 92px;gap:8px}
+.seg{display:flex;border:2px solid var(--ink)}
+.seg button{flex:1;background:none;border:0;color:var(--ink);font:400 13px "Archivo Black",sans-serif;padding:8px 3px;min-height:40px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--mus)}
+.seg button i{display:block;height:5px;margin:3px 5px 0;background:var(--c);border:1px solid #000}
+button:focus-visible,input:focus-visible,select:focus-visible,.view:focus-visible{outline:3px solid var(--blu);outline-offset:1px}
+.crt button:focus-visible,.view:focus-visible{outline-color:var(--mus)}
+.note{font-size:12.5px;color:#5a4a36;margin:4px 0 0}
+.crt{background:var(--scr);color:var(--ph);border:10px solid #111;border-radius:14px;box-shadow:inset 0 0 0 2px #1c2b22,5px 5px 0 #000;padding:12px}
+@media(max-width:520px){.crt{border-width:6px;padding:8px}}
+.stats{display:flex;flex-wrap:wrap;gap:4px 16px;color:var(--dim);font-size:13px;margin-bottom:8px}
+.stats b{font:400 25px/1 VT323,monospace;color:#fff;margin-right:4px}
+.view{position:relative;height:min(700px,74vh);border:2px solid var(--line);overflow:hidden;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+.view svg{display:block;width:100%;height:100%;font-family:Archivo,sans-serif}
+.zm{position:absolute;right:8px;top:8px;display:grid;gap:6px}
+.zm button{width:40px;height:40px;background:var(--scr);border:2px solid var(--line);color:var(--ph);font:400 18px "Archivo Black",sans-serif;cursor:pointer}
+.info{min-height:44px;border:2px solid var(--line);border-top:0;padding:8px 10px;font-size:13.5px}
+.info b{color:var(--mus)}
+.warn{color:#ff8a75;font-size:13.5px;margin:0 0 8px}
+.crt h3{font:400 16px "Archivo Black",sans-serif;color:var(--mus);margin:16px 0 6px}
+.key{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--dim);margin-top:8px}
+.key i{display:inline-block;width:18px;height:6px;background:var(--c);margin-right:5px;vertical-align:middle}
+.key i.sq{width:10px;height:10px;background:none;border:2px solid var(--c)}
+.rows{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr));gap:8px}
+.rows button{display:block;width:100%;text-align:left;background:rgba(217,245,201,.03);border:2px solid var(--line);color:var(--dim);padding:8px 10px;font:400 12.5px/1.5 Archivo,sans-serif;cursor:pointer}
+.rows button:hover{border-color:var(--mus)}
+.rows b{display:block;color:#fff;font:400 14px "Archivo Black",sans-serif}
+.rows span{display:block}
+.t{font:400 16px/1 VT323,monospace;color:#111;background:var(--c);padding:0 5px;margin-left:4px}
+.bom{display:flex;flex-wrap:wrap;gap:6px}
+.bom span{border:1px solid var(--line);padding:3px 9px;font-size:13px}.bom b{font:400 19px/1 VT323,monospace;color:#fff;margin-right:4px}
+</style></head><body><div class="wrap">
+<h1>Factory sketcher</h1>
+<p class="lead">Working draft: pick any item and it lays out the whole factory. Belts run down a <b>main bus</b> on the left; every step is a row of machines on the right, numbered in build order.</p>
+<div class="cab">
+ <div class="deck"><h2>What to sketch</h2>
+  <div id="saved" hidden><label for="plan">Saved plan</label><select id="plan"></select></div>
+  <div class="two"><div><label for="item">Item</label><input id="item" list="items" value="Reinforced Iron Plate"></div><div><label for="rate">Per min</label><input id="rate" type="number" min="0.1" step="any" value="12"></div></div><datalist id="items"></datalist>
+  <span class="lbl" id="l1">Best belt you have</span><div class="seg" role="group" aria-labelledby="l1" data-set="belt"></div>
+  <span class="lbl" id="l2">Best pipe you have</span><div class="seg" role="group" aria-labelledby="l2" data-set="pipe"></div>
+  <span class="lbl" id="l3">Build belts as</span><div class="seg" role="group" aria-labelledby="l3" data-set="tiers"><button type="button" data-v="fit">Cheapest that fits</button><button type="button" data-v="best">All the best</button></div>
+  <span class="lbl" id="l4">Feed the machines with</span><div class="seg" role="group" aria-labelledby="l4" data-set="feed"><button type="button" data-v="man">Manifold</button><button type="button" data-v="bal">Load balancer</button></div>
+  <p class="note" id="feedNote"></p>
+  <div id="oddBox"><span class="lbl" id="l5">Awkward counts (5, 7, 10…)</span><div class="seg" role="group" aria-labelledby="l5" data-set="odd"><button type="button" data-v="round">Add machines</button><button type="button" data-v="loop">Loop spares back</button></div><p class="note" id="oddNote"></p></div>
+  <span class="lbl" id="l6">Longest row</span><div class="seg" role="group" aria-labelledby="l6" data-set="max"><button type="button" data-v="4">4</button><button type="button" data-v="8">8</button><button type="button" data-v="12">12</button><button type="button" data-v="99">No limit</button></div>
+  <span class="lbl" id="l7">Colour belts by</span><div class="seg" role="group" aria-labelledby="l7" data-set="col"><button type="button" data-v="tier">Tier</button><button type="button" data-v="item">Item</button></div>
+ </div>
+ <div class="crt"><div class="stats" id="stats"></div><div id="warn"></div>
+  <div class="view" id="view" tabindex="0" role="group" aria-label="Floor plan. Drag to move, scroll or pinch to zoom, arrow keys and plus or minus also work."><div id="draw" style="height:100%"></div><div class="zm"><button type="button" data-z="1.4" aria-label="Zoom in">+</button><button type="button" data-z="0.7" aria-label="Zoom out">−</button><button type="button" data-z="fit" aria-label="Show it all">⤢</button></div></div>
+  <div class="info" id="info" aria-live="polite"></div>
+  <div class="key" id="key"></div>
+  <h3>Build order</h3><div class="rows" id="rows"></div>
+  <h3>What you'll lay down</h3><div class="bom" id="bom"></div>
+ </div>
+</div></div>
+<script src="../arcade/satisfactory/core.js"></script>
+<script src="../arcade/satisfactory/sil-shapes.js"></script>
+<script src="../arcade/satisfactory/sketch.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id),BASE="../arcade/satisfactory/";
+const get=f=>window.INLINE?Promise.resolve(window.INLINE[f]):fetch(BASE+f).then(r=>r.json());
+const TC=["#c8b48a","#86d79a","#6fb0ff","#cf8fe6","#f2c23a","#ff7f5e"],PC=["#39c2d7","#2f86ff"],IC=["#f2c23a","#6fb0ff","#86d79a","#ff7f5e","#cf8fe6","#39c2d7","#e8a0b8","#c8b48a","#a8d14a","#ff9f43"];
+const o={belt:3,pipe:1,tiers:"fit",feed:"man",odd:"round",max:8,col:"tier"};let K=null,R=null,SZ={},V=null,box=null,sel=null,ic={};
+document.querySelector('[data-set=belt]').innerHTML=BELTS.map((q,i)=>`<button type="button" data-v="${i+1}" aria-label="Mark ${i+1}, ${q} per minute" title="${q}/min" style="--c:${TC[i]}">${i+1}<i></i></button>`).join("");
+document.querySelector('[data-set=pipe]').innerHTML=PIPES.map((q,i)=>`<button type="button" data-v="${i+1}" style="--c:${PC[i]}">Mk.${i+1} · ${q}<i></i></button>`).join("");
+/* middle of an outline: lopsided machines are drawn centred on their box */
+const mid={},midOf=k=>mid[k]||(mid[k]=[0,1].map(a=>{const v=SILO[k].b.flatMap(q=>q.filter((_,j)=>j%2===a));return(Math.min(...v)+Math.max(...v))/2}));
+const nm=i=>D.items[i].n,tn=s=>`Mk.${s.t}`,tcol=s=>s.over?"#ff3b2a":s.fl?PC[s.t-1]:TC[s.t-1],col=s=>o.col==="item"?ic[s.i]:tcol(s);
+const f1=v=>v.toFixed(2).replace(/\.?0+$/,"");
+function clkTxt(c){const m=new Map();for(const v of c){const k=(v*100).toFixed(1).replace(/\.0$/,"");m.set(k,(m.get(k)||0)+1)}return[...m].map(([k,n])=>`${n} × ${k}%`).join(" + ")}
+function tierOf(i,q){const T=D.items[i].l?PIPES:BELTS,b=D.items[i].l?o.pipe:o.belt,t=T.findIndex(c=>q<=c+1e-3)+1||T.length;return{t:o.tiers==="best"?Math.max(b,t):t,fl:!!D.items[i].l,over:t>b,i}}
+const chip=(i,q)=>{const s=tierOf(i,q);return`<i class="t" style="--c:${tcol(s)};font-style:normal">${s.fl?"pipe ":""}${tn(s)}</i>`};
+function run(keep){
+ const sp=$("plan").value&&S.plans[$("plan").value];let p;
+ if(sp)p={...blank(),...sp};else{const id=NAME2ID[$("item").value.trim().toLowerCase()],q=+$("rate").value;if(!id||!(q>0)||!BY[id]){$("info").textContent="Pick an item from the list and a rate above 0.";return}p={...blank(),targets:[[id,q]]}}
+ R=solve(p);if(R.status!=="ok"||!R.rows.length){$("info").textContent="That plan can't be made as it is. Check it in the planner.";return}
+ if(R.mach>600){$("info").textContent=`That needs ${R.mach} machines. The sketch goes up to 600: try a lower rate.`;return}
+ K=sketch(R,o,SZ);ic={};[...new Set(K.segs.map(s=>s.i))].forEach((i,n)=>ic[i]=IC[n%IC.length]);sel=null;draw(keep)}
+function draw(keep){
+ const g=[],T=(x,y,s,t,c,ex)=>g.push(`<text x="${f1(x)}" y="${f1(y)}" font-size="${s}" fill="${c||"#d9f5c9"}" ${ex||""}>${esc(t)}</text>`),TOP=34,BOT=36,RT=52;
+ let gr="";for(let x=0;x<=K.W;x+=8)gr+=`M${x} 0V${K.H}`;for(let y=0;y<=K.H;y+=8)gr+=`M0 ${y}H${K.W}`;
+ g.push(`<rect width="${K.W}" height="${K.H}" fill="#0c1a12"/><path d="${gr}" stroke="#1b3224" stroke-width=".2" fill="none"/>`);
+ /* row strips */
+ K.banks.forEach((b,n)=>{const h=(K.banks[n+1]?K.banks[n+1].top:K.H-6)-b.top;g.push(`<rect x="${K.RX-5}" y="${b.top-1}" width="${f1(K.W-K.RX+4)}" height="${f1(h-1)}" fill="rgba(217,245,201,${n%2?.025:.05})"/>`)});
+ const path=(l,w,c)=>l.length&&g.push(`<path d="${l.map(s=>`M${f1(s.x1)} ${f1(s.y1)}L${f1(s.x2)} ${f1(s.y2)}`).join("")}" stroke="${c}" stroke-width="${w}" fill="none" stroke-linecap="square"/>`);
+ const by=l=>{const m=new Map();for(const s of l){const k=col(s)+"|"+s.fl+"|"+(sel?+(s.i===sel):1);(m.get(k)||m.set(k,[]).get(k)).push(s)}return m};
+ const paint=l=>{for(const[k,v]of by(l)){const[c,fl,on]=k.split("|");g.push(`<g opacity="${on==="1"?1:.18}">`);path(v,fl==="true"?1.7:1.3,c);if(fl==="true")path(v,.45,"rgba(255,255,255,.65)");g.push("</g>")}};
+ const hz=K.segs.filter(s=>s.y1===s.y2),vt=K.segs.filter(s=>s.x1===s.x2);
+ paint(hz);
+ /* where belts cross, the up-and-down one goes over: a gap shows it */
+ g.push(`<path d="${K.cross.map(c=>`M${f1(c.x-1.25)} ${f1(c.y)}h2.5`).join("")}" stroke="#0c1a12" stroke-width="2"/>`);paint(vt);
+ /* arrows */
+ g.push(`<path d="${K.segs.map(s=>{const L=Math.hypot(s.x2-s.x1,s.y2-s.y1);if(L<4)return"";const ux=Math.sign(Math.round((s.x2-s.x1)*100)),uy=Math.sign(Math.round((s.y2-s.y1)*100)),n=Math.max(1,Math.floor(L/14));let d="";for(let k=0;k<n;k++){const t=(k+.5)/n*L,x=s.x1+ux*t,y=s.y1+uy*t;d+=`M${f1(x-ux*.5+uy*.55)} ${f1(y-uy*.5-ux*.55)}L${f1(x+ux*.35)} ${f1(y+uy*.35)}L${f1(x-ux*.5-uy*.55)} ${f1(y-uy*.5+ux*.55)}`}return d}).join("")}" stroke="#10160f" stroke-width=".35" fill="none"/>`);
+ for(const n of K.nodes){const c=n.t==="split"?"#7ff0c0":n.t==="merge"?"#ffb03a":"#39c2d7";g.push(n.t==="join"?`<circle cx="${f1(n.x)}" cy="${f1(n.y)}" r="1.6" fill="#0f2a33" stroke="${c}" stroke-width=".4"/>`:`<rect x="${f1(n.x-1.9)}" y="${f1(n.y-1.9)}" width="3.8" height="3.8" fill="#102219" stroke="${c}" stroke-width=".4"/><path d="${n.t==="split"?`M${f1(n.x-1)} ${f1(n.y+.7)}L${f1(n.x)} ${f1(n.y-.7)}L${f1(n.x+1)} ${f1(n.y+.7)}`:`M${f1(n.x-1)} ${f1(n.y-.7)}L${f1(n.x)} ${f1(n.y+.7)}L${f1(n.x+1)} ${f1(n.y-.7)}`}" stroke="${c}" stroke-width=".45" fill="none"/>`)}
+ for(const m of K.machines){const O=SILO[m.b.r.m],cx=m.x+m.w/2,cy=m.y+m.h/2,low=m.clock<.999;
+  g.push(`<rect x="${f1(m.x)}" y="${f1(m.y)}" width="${m.w}" height="${m.h}" fill="#24170c" stroke="#7a4a22" stroke-width=".25"/>`);
+  if(O)g.push(`<path transform="translate(${f1(cx-midOf(m.b.r.m)[0])} ${f1(cy-midOf(m.b.r.m)[1])})" fill-rule="evenodd" d="${O.b.concat(O.h||[]).map(q=>{let d="";for(let j=0;j<q.length;j+=2)d+=(j?"L":"M")+q[j]+" "+q[j+1];return d+"Z"}).join("")}" fill="rgba(224,128,60,.28)" stroke="#e0803c" stroke-width=".3"/>`);
+  T(cx,cy+.7,Math.min(2.4,m.w/3),`${(m.clock*100).toFixed(1).replace(/\.0$/,"")}%`,low?"#f2c23a":"#fff",'text-anchor="middle" font-weight="600"')}
+ K.banks.forEach((b,n)=>{T(K.RX-4,b.top+3.2,3.4,`${n+1}. ${b.clocks.length} × ${D.machines[b.r.m].n} · ${b.r.n}${b.of>1?` (row ${b.no} of ${b.of})`:""}`,"#fff",'font-weight="600"');
+  const lab=(y,a,i,q)=>{const s=tierOf(i,q);T(b.right+1.5,y+.8,2.3,`${a} ${nm(i)} ${fmt(q)}/min · ${s.fl?"pipe ":""}${tn(s)}`,col(s))};
+  for(const x of b.ins)lab(x.y,"in:",x.i,x.q);for(const u of b.outs)for(const c of u.chunks)lab(c.y,"out:",u.i,c.q)});
+ for(const e of K.ends){const s=tierOf(e.i,e.q),t=`${nm(e.i)} ${fmt(e.q)}/min · ${tn(s)}`;if(e.kind==="out"||e.kind==="left")T(0,0,2.6,(e.kind==="left"?"leftover: ":"done: ")+t,e.kind==="left"?"#ff8a75":"#f2c23a",`transform="translate(${f1(e.x+.9)} ${f1(e.y+3)}) rotate(90)"`);
+  else T(0,0,2.6,t,col(s),`transform="translate(${f1(e.x+.9)} ${f1(e.y-2)}) rotate(-90)"`)}
+ box={x:-4,y:-TOP,w:K.W+RT,h:K.H+TOP+BOT};
+ $("draw").innerHTML=`<svg role="img" aria-label="Floor plan with ${K.machines.length} machines in ${K.banks.length} rows">${g.join("")}</svg>`;
+ if(!keep||!V)fit(true);else apply();side()}
+function side(){
+ $("stats").innerHTML=`<span><b>${K.machines.length}</b>machines</span><span><b>${K.banks.length}</b>rows</span><span><b>${K.W/8}×${K.H/8}</b>foundations</span><span><b>${fmt(K.power)}</b>MW</span>`;
+ $("warn").innerHTML=K.warn.map(w=>`<p class="warn">${esc(w)} It's drawn in red.</p>`).join("");
+ const other=sketch(R,{...o,feed:o.feed==="man"?"bal":"man"},SZ),dl=(a,b)=>a===b?"the same":a>b?`${a-b} more`:`${b-a} fewer`;
+ $("feedNote").textContent=o.feed==="man"?`One belt along each row with a splitter per machine. Compact, but the last machines wait while the first ones fill up. A load balancer here: ${other.H/8} foundations long instead of ${K.H/8}, ${dl(other.bom.split,K.bom.split)} splitters.`
+  :`A splitter tree gives every machine an equal share from the start. Outputs are only merged. A manifold here: ${other.H/8} foundations long instead of ${K.H/8}, ${dl(other.bom.split,K.bom.split)} splitters.`;
+ $("oddBox").hidden=o.feed!=="bal";$("oddNote").textContent=o.odd==="round"?"Splitters only divide by 2 and 3, so rows round up to a count they can feed, with every machine clocked down to match.":"Keeps the machine count. The tree's unused outputs go back round to the start of the row.";
+ $("rows").innerHTML=K.banks.map((b,n)=>`<button type="button" data-row="${n}"><b>${n+1}. ${esc(b.r.n)}${b.of>1?` · row ${b.no} of ${b.of}`:""}</b><span>${esc(D.machines[b.r.m].n)}: ${clkTxt(b.clocks)}</span>${b.ins.map(x=>`<span>in ${fmt(x.q)} ${esc(nm(x.i))}${chip(x.i,x.q)}${x.links.length>1?` from ${x.links.length} feeds`:""}</span>`).join("")}${b.outs.map(u=>u.chunks.map((c,j)=>`<span>out ${fmt(c.q)} ${esc(nm(u.i))}${chip(u.i,c.q)}${u.chunks.length>1?` belt ${j+1} of ${u.chunks.length}`:""}</span>`).join("")).join("")}</button>`).join("");
+ const B=K.bom,m=(o2,t,c)=>Object.entries(o2).map(([k,v])=>`<span style="border-color:${c[k-1]}"><b>${Math.ceil(v)}</b>m ${t} Mk.${k}</span>`).join("");
+ $("bom").innerHTML=m(B.belts,"belt",TC)+m(B.pipes,"pipe",PC)+[["splitters",B.split],["mergers",B.merge],["pipe junctions",B.join],["crossings to lift over",B.cross],["foundations",K.W*K.H/64]].filter(x=>x[1]).map(([t,v])=>`<span><b>${v}</b>${t}</span>`).join("");
+ const used=[...new Set(K.segs.map(s=>(s.fl?"p":"b")+s.t))].sort();
+ $("key").innerHTML=(o.col==="tier"?used.map(k=>`<span><i style="--c:${(k[0]==="p"?PC:TC)[k[1]-1]}"></i>${k[0]==="p"?"Pipe":"Belt"} Mk.${k[1]} (${(k[0]==="p"?PIPES:BELTS)[k[1]-1]}/min)</span>`).join(""):Object.entries(ic).map(([i,c])=>`<span><i style="--c:${c}"></i>${esc(nm(i))}</span>`).join(""))+`<span><i class="sq" style="--c:#7ff0c0"></i>splitter</span><span><i class="sq" style="--c:#ffb03a"></i>merger</span>`;
+ $("info").innerHTML="Tap a belt or a machine to see what it carries. One grid square is one 8 m foundation.";
+ document.querySelectorAll("[data-set]").forEach(s=>s.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(o[s.dataset.set])===b.dataset.v)))}
+/* view */
+const el=$("view"),size=()=>[el.clientWidth,el.clientHeight];
+function apply(){const s=$("draw").firstChild,[w,h]=size();if(s&&V)s.setAttribute("viewBox",`${V.x} ${V.y} ${w/V.k} ${h/V.k}`)}
+function fit(first){const[w,h]=size(),all=Math.min(w/box.w,h/box.h);
+ /* tall plans open on the top rows at a readable size; the fit button shows everything */
+ const k=first?Math.max(all,Math.min(w/box.w,6)):all;V={k,x:box.x-(w/k-box.w)/2,y:first&&k>all?box.y:box.y-(h/k-box.h)/2};apply()}
+function zoom(f,px,py){const[w,h]=size();px??=w/2;py??=h/2;const k=Math.min(40,Math.max(.3,V.k*f));V.x+=px/V.k-px/k;V.y+=py/V.k-py/k;V.k=k;apply()}
+function goRow(n){const b=K.banks[n],[w,h]=size(),e=K.banks[n+1]?K.banks[n+1].top:K.H,k=Math.min(w/(b.right+48),h/(e-b.top+6));V={k,x:-4,y:b.top-3-(h/k-(e-b.top+6))/2};apply()}
+const pts=new Map();let mv=false;
+el.addEventListener("pointerdown",e=>{if(e.target.closest(".zm"))return;el.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);if(pts.size===1)mv=false});
+el.addEventListener("pointermove",e=>{const p=pts.get(e.pointerId);if(!p||!V)return;const q=[e.clientX,e.clientY];
+ if(pts.size===1){if(!mv&&Math.hypot(q[0]-p[0],q[1]-p[1])<5)return;mv=true;V.x-=(q[0]-p[0])/V.k;V.y-=(q[1]-p[1])/V.k;apply()}
+ else{mv=true;const r=el.getBoundingClientRect(),z=[...pts].find(([i])=>i!==e.pointerId)[1],d0=Math.hypot(p[0]-z[0],p[1]-z[1])||1,d1=Math.hypot(q[0]-z[0],q[1]-z[1]);zoom(d1/d0,(q[0]+z[0])/2-r.left,(q[1]+z[1])/2-r.top)}
+ pts.set(e.pointerId,q)});
+el.addEventListener("pointerup",e=>{if(!pts.delete(e.pointerId)||mv||!V)return;const r=el.getBoundingClientRect(),x=V.x+(e.clientX-r.left)/V.k,y=V.y+(e.clientY-r.top)/V.k;pick(x,y)});
+el.addEventListener("pointercancel",e=>pts.delete(e.pointerId));
+el.addEventListener("wheel",e=>{if(!V)return;e.preventDefault();const r=el.getBoundingClientRect();zoom(Math.exp(-e.deltaY*(e.deltaMode?.05:.0015)),e.clientX-r.left,e.clientY-r.top)},{passive:false});
+el.addEventListener("keydown",e=>{const m={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(!V)return;if(m){e.preventDefault();V.x+=m[0]*60/V.k;V.y+=m[1]*60/V.k;apply()}else if(e.key==="+"||e.key==="=")zoom(1.3);else if(e.key==="-")zoom(.77)});
+el.addEventListener("click",e=>{const z=e.target.closest("[data-z]");if(z)z.dataset.z==="fit"?fit():zoom(+z.dataset.z)});
+function pick(x,y){const m=K.machines.find(m=>x>m.x&&x<m.x+m.w&&y>m.y&&y<m.y+m.h),txt=t=>$("info").innerHTML=t;
+ if(m){const b=m.b;txt(`<b>${esc(D.machines[b.r.m].n)}</b> · ${esc(b.r.n)} at ${(m.clock*100).toFixed(1).replace(/\.0$/,"")}% · takes ${b.ins.map(z=>`${fmt(z.each[m.j])} ${esc(nm(z.i))}`).join(" + ")} · makes ${b.outs.map(u=>`${fmt(u.each[m.j])} ${esc(nm(u.i))}`).join(" + ")} per minute`);return}
+ let best=null,bd=Math.max(1.4,12/V.k);for(const s of K.segs){const px=Math.min(Math.max(x,Math.min(s.x1,s.x2)),Math.max(s.x1,s.x2)),py=Math.min(Math.max(y,Math.min(s.y1,s.y2)),Math.max(s.y1,s.y2)),d=Math.hypot(px-x,py-y);if(d<bd){bd=d;best=s}}
+ const was=sel;sel=best?(best.i):null;if(sel!==was)draw(true);
+ if(best)txt(`<b>${esc(nm(best.i))}</b> · ${fmt(best.q)}/min on a ${best.fl?"pipe":"belt"} ${tn(best)} (carries ${(best.fl?PIPES:BELTS)[best.t-1]}/min)${best.over?" · too fast for what you have":""}. Every belt with it is lit; tap empty floor to clear.`)}
+document.querySelector(".deck").addEventListener("click",e=>{const b=e.target.closest("[data-v]");if(!b||!K)return;const k=b.closest("[data-set]").dataset.set,v=b.dataset.v;o[k]=isNaN(+v)?v:+v;k==="col"?draw(true):run()});
+$("rows").addEventListener("click",e=>{const b=e.target.closest("[data-row]");if(b){goRow(+b.dataset.row);el.scrollIntoView({block:"nearest"})}});
+$("item").addEventListener("change",()=>{$("plan").value="";run()});$("rate").addEventListener("input",()=>{$("plan").value="";run()});$("plan").addEventListener("change",()=>run());
+addEventListener("resize",apply);
+Promise.all([get("data.json"),get("buildings.json")]).then(([d,b])=>{loadData(d);SZ=b.b;
+ $("items").innerHTML=Object.keys(BY).filter(i=>!RAW.has(i)).map(nm).sort().map(n=>`<option value="${esc(n)}">`).join("");
+ const P=Object.values(S.plans).filter(p=>p.targets.length);$("saved").hidden=!P.length;$("plan").innerHTML=`<option value="">None, use the item below</option>`+P.map(p=>`<option value="${esc(p.id)}">${esc(p.name||"Untitled plan")}</option>`).join("");
+ run()}).catch(e=>{$("info").textContent="The recipe data didn't load. Refresh to try again.";throw e});
+}
+</script></body></html>
