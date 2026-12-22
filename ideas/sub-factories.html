@@ -1,0 +1,95 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Draft · Sub-factories</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600&family=VT323&display=swap" rel="stylesheet">
+<style>
+/* Mock-ups only: three directions for the Production Line node map, all built on the planner's chosen
+   "tabbed deck" (draft B in production-line-ui.html). The map is a fake drawn by the script at the bottom. */
+:root{--bg:#0b100d;--ink:#1d140c;--board:#f6ecd0;--cream:#fff6dc;--red:#d8321f;--mus:#f2c23a;--grn:#1f5a3a;--blu:#2a4fa8;--cab:#2a4fa8;
+ --scr:#07110b;--ph:#d9f5c9;--dim:#8fb29a;--line:#2c4a37}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:#efe9d8;font:15px/1.45 Archivo,system-ui,sans-serif}
+.wrap{max-width:1500px;margin:0 auto;padding:16px max(2vw,10px) 60px}
+.intro h1{font:400 30px "Archivo Black",sans-serif;color:var(--mus);margin:8px 0}
+.intro p{margin:6px 0;color:#cfc7ad;max-width:900px}
+.draftlbl{display:flex;align-items:baseline;flex-wrap:wrap;gap:12px;margin:46px 0 10px}
+.draftlbl b{font:400 15px "Archivo Black",sans-serif;background:var(--red);color:#fff;padding:5px 10px;transform:rotate(-2deg);display:inline-block;box-shadow:3px 3px 0 #000}
+.draftlbl h2{font:400 24px "Archivo Black",sans-serif;margin:0;color:var(--board)}
+.draftlbl span{color:#cfc7ad}
+.why{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin:0 0 14px}
+.why div{border:2px solid #333;padding:8px 10px;font-size:13.5px;color:#d6d0bc}
+.why b{color:var(--mus)}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:38px;padding:0 12px;background:var(--red);color:#fff;font:400 14px "Archivo Black",sans-serif;border:0;box-shadow:3px 3px 0 #000;white-space:nowrap}
+.btn.sm{min-height:30px;font-size:12px;background:var(--ink);color:var(--mus)}
+.btn.ghost{background:var(--cream);color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink),3px 3px 0 #000}
+.cab{background:var(--cab);border:6px solid #000;padding:14px}
+.deck{background:var(--board);color:var(--ink);border:4px solid var(--ink);box-shadow:6px 6px 0 #000}
+.dtabs{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:3px solid var(--ink)}
+.dtabs i{font:400 13px "Archivo Black",sans-serif;font-style:normal;text-align:center;padding:10px 4px 8px;border-right:2px solid var(--ink)}
+.dtabs i:last-child{border-right:0}
+.dtabs i.on{background:var(--ink);color:var(--mus)}
+.dtabs i small{display:block;font:600 11px Archivo;opacity:.7}
+.pane{padding:14px 16px}
+.pane h3{font:400 17px "Archivo Black",sans-serif;margin:0 0 8px;display:flex;gap:8px;align-items:center}
+.hlp{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;border:2px solid currentColor;font:400 11px/1 "Archivo Black",sans-serif;opacity:.8}
+.sub{font:600 11px Archivo;text-transform:uppercase;letter-spacing:.05em;color:#6d5a40;margin:12px 0 6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:6px;border:2px solid var(--ink);background:var(--cream);padding:4px 8px;font-size:13px;font-weight:600}
+.chip i{width:11px;height:11px;border-radius:50%;background:var(--c);border:1.5px solid #000}
+.chip small{font:400 15px/1 VT323,monospace;opacity:.7}
+.chip.off{opacity:.4;text-decoration:line-through}
+.chip.on{background:var(--ink);color:var(--mus)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;border-bottom:2px dotted #c7b58c;font-size:14px}
+.sw{width:38px;height:22px;border:2px solid var(--ink);background:var(--cream);position:relative;flex:none}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;background:var(--ink)}
+.sw.on{background:var(--grn)}.sw.on::after{left:18px;background:var(--mus)}
+.seg{display:inline-flex;border:2px solid var(--ink)}
+.seg i{font:400 12px "Archivo Black",sans-serif;font-style:normal;padding:5px 9px}
+.seg i.on{background:var(--ink);color:var(--mus)}
+.crt{position:relative;background:var(--scr);color:var(--ph);border:12px solid #111;border-radius:16px;box-shadow:inset 0 0 60px rgba(0,0,0,.9),6px 6px 0 #000;overflow:hidden}
+.crt::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.2) 0 1px,transparent 1px 3px)}
+.map{display:block;width:100%;height:100%}
+.hudtop{position:absolute;left:10px;top:10px;right:10px;display:flex;gap:8px;align-items:center;z-index:2}
+.hudtop .read{font:400 18px/1 VT323,monospace;background:rgba(7,17,11,.85);border:1px solid var(--line);padding:4px 8px}
+.zoom{position:absolute;right:10px;top:50px;display:grid;gap:6px;z-index:2}
+.zoom i{display:grid;place-items:center;width:34px;height:34px;border:2px solid var(--line);background:rgba(7,17,11,.85);font:400 16px "Archivo Black";font-style:normal}
+.key{position:absolute;left:10px;bottom:10px;z-index:2;font-size:12px;background:rgba(7,17,11,.85);border:1px solid var(--line);padding:5px 8px;display:flex;flex-wrap:wrap;gap:4px 12px}
+.spot{position:absolute;z-index:2;font:400 13px "Archivo Black";background:var(--mus);color:var(--ink);border:2px solid #000;padding:1px 6px;box-shadow:2px 2px 0 #000}
+.vt{font-family:VT323,monospace}
+.sc{display:grid;grid-template-columns:auto 1fr auto;gap:4px 10px;align-items:center;border:2px solid var(--ink);background:var(--cream);padding:8px 10px;margin-top:8px}
+.sc.sel{box-shadow:inset 0 0 0 2px var(--mus),3px 3px 0 #000;background:#fff2c4}
+.sc .L{font:400 22px "Archivo Black";grid-row:span 2}
+.sc .d{font:400 20px/1 VT323,monospace}
+.sc small{grid-column:2/4;color:#5a4a36;font-size:12px}
+
+.two{display:grid;grid-template-columns:330px 1fr;gap:14px;align-items:start}
+@media(max-width:760px){.two{grid-template-columns:1fr}}
+.crt{padding:14px;border-width:8px}
+.stats{display:flex;flex-wrap:wrap;gap:14px;font:600 12px Archivo;color:var(--dim);border-bottom:2px solid var(--line);padding-bottom:8px;margin-bottom:12px}
+.stats b{font:400 24px/1 VT323,monospace;color:var(--ph);margin-right:4px}
+.tree{list-style:none;margin:0;padding:0}
+.tree li{display:flex;align-items:center;gap:8px;border:2px solid var(--ink);background:var(--cream);padding:7px 8px;margin-bottom:6px;font-weight:600}
+.tree li.top{background:var(--ink);color:var(--mus);font-family:"Archivo Black";font-weight:400}
+.tree li.sub1{margin-left:18px}
+.tree li.on{box-shadow:inset 0 0 0 3px var(--mus),3px 3px 0 #000}
+.tree li small{margin-left:auto;font:400 16px/1 VT323,monospace;white-space:nowrap}
+.dot{width:12px;height:12px;border:2px solid #000;background:var(--c);flex:none}
+.warn{color:var(--red)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.pc{border:2px solid var(--line);border-top:8px solid var(--c);padding:8px 10px;background:rgba(217,245,201,.05)}
+.pc h4{margin:0 0 4px;font:400 15px "Archivo Black"}
+.pc div{font-size:12.5px;color:var(--dim)}.pc div b{color:var(--ph);font-weight:600}
+.pc .bad{color:#ff8a75}
+.board{width:100%;height:auto;display:block}
+.board text{font:600 13px Archivo;fill:#d9f5c9}.board .h{font:400 15px "Archivo Black"}.board .m{font:400 17px VT323,monospace;fill:#f2c23a}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td,th{padding:7px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{color:var(--dim);font-weight:600}td:first-child,th:first-child{text-align:left}
+.scroll{overflow-x:auto}
+.crumb{font:400 14px "Archivo Black";margin-bottom:10px;color:var(--mus)}
+</style></head><body><div class="wrap"><div class="intro"><h1>Sub-factories: three drafts</h1>
+<p>A <b>factory</b> holds <b>sub-factories</b>. A sub-factory is a plan like today's, so your saved plans carry over. All three drafts share the tree on the left (the Saves tab becomes Factory); they differ in how the factory overview looks. Click a sub-factory to open it in the normal planner; click the factory name to come back here.</p>
+<p>Inside a factory, outputs feed the other parts, and each item is <b>shared out once</b>: if two parts want more than one makes, it shows as a shortfall. Numbers here are made up.</p></div>
+<div class="draftlbl"><b>A</b><h2>Cards</h2><span>One card per part. Easiest on a phone.</span></div><div class="cab"><div class="two"><div class="deck"><div class="dtabs"><i class="">Make<small>2 targets</small></i><i class="">Have<small>3 links</small></i><i class="">Recipes<small>2 alts</small></i><i class="on">Factory<small>4 parts</small></i></div><div class="pane"><h3>My factories <span class="hlp">?</span></h3><ul class="tree"><li class="top">▾ Northern base<small>4</small></li><li class="sub1" style="--c:#e0803c"><span class="dot"></span>Iron works<small class="">34 m</small></li><li class="sub1" style="--c:#f2c23a"><span class="dot"></span>Copper & electronics<small class="">22 m</small></li><li class="sub1" style="--c:#8fb29a"><span class="dot"></span>Steel yard<small class="">18 m</small></li><li class="sub1 on" style="--c:#6f9be8"><span class="dot"></span>Assembly hall<small class="warn">! 12 m</small></li><li class="top">▸ Coast oil<small>2</small></li></ul><p style="margin:10px 0 0;display:flex;flex-wrap:wrap;gap:8px"><span class="btn sm">+ Sub-factory</span><span class="btn sm">+ Factory</span><span class="btn ghost" style="min-height:30px;font-size:12px">Move to…</span></p></div></div><div class="crt"><div class="stats"><span><b>86</b>machines</span><span><b>1 240</b>MW</span><span><b>4</b>sub-factories</span><span><b>1</b>shortfall</span></div><div class="crumb">Northern base</div><div class="cards"><div class="pc" style="--c:#e0803c"><h4>Iron works</h4><div>Makes <b>Iron Plate 120, Screw 240</b></div><div>Takes <b>Iron Ore 480</b></div><div><b>34</b> machines · <b>310</b> MW</div></div><div class="pc" style="--c:#f2c23a"><h4>Copper & electronics</h4><div>Makes <b>Circuit Board 30</b></div><div>Takes <b>Copper Ore 210, Oil 90</b></div><div><b>22</b> machines · <b>285</b> MW</div></div><div class="pc" style="--c:#8fb29a"><h4>Steel yard</h4><div>Makes <b>Steel Beam 60</b></div><div>Takes <b>Iron Ore 240, Coal 240</b></div><div><b>18</b> machines · <b>240</b> MW</div></div><div class="pc" style="--c:#6f9be8"><h4>Assembly hall</h4><div>Makes <b>Heavy Frame 4, Computer 2</b></div><div>Takes <b>from the other three</b></div><div><b>12</b> machines · <b>405</b> MW</div><div class="bad">! short 20 Screw/min</div></div></div></div></div></div>
+<div class="draftlbl"><b>B</b><h2>Flow board</h2><span>Parts as boxes, with what moves between them.</span></div><div class="cab"><div class="two"><div class="deck"><div class="dtabs"><i class="">Make<small>2 targets</small></i><i class="">Have<small>3 links</small></i><i class="">Recipes<small>2 alts</small></i><i class="on">Factory<small>4 parts</small></i></div><div class="pane"><h3>My factories <span class="hlp">?</span></h3><ul class="tree"><li class="top">▾ Northern base<small>4</small></li><li class="sub1" style="--c:#e0803c"><span class="dot"></span>Iron works<small class="">34 m</small></li><li class="sub1" style="--c:#f2c23a"><span class="dot"></span>Copper & electronics<small class="">22 m</small></li><li class="sub1" style="--c:#8fb29a"><span class="dot"></span>Steel yard<small class="">18 m</small></li><li class="sub1 on" style="--c:#6f9be8"><span class="dot"></span>Assembly hall<small class="warn">! 12 m</small></li><li class="top">▸ Coast oil<small>2</small></li></ul><p style="margin:10px 0 0;display:flex;flex-wrap:wrap;gap:8px"><span class="btn sm">+ Sub-factory</span><span class="btn sm">+ Factory</span><span class="btn ghost" style="min-height:30px;font-size:12px">Move to…</span></p></div></div><div class="crt"><div class="stats"><span><b>86</b>machines</span><span><b>1 240</b>MW</span><span><b>4</b>sub-factories</span><span><b>1</b>shortfall</span></div><div class="crumb">Northern base</div><div class="scroll"><svg class="board" viewBox="0 0 840 290" style="min-width:620px"><path d="M250 43 C 420 43, 420 120, 590 120" fill="none" stroke="#ff6a52" stroke-width="3"/><text x="300" y="35">Iron Plate 120 · Screw 240 (short 20)</text><path d="M250 143 C 420 143, 420 143, 590 143" fill="none" stroke="#e8c56a" stroke-width="3"/><text x="300" y="135">Circuit Board 30</text><path d="M250 243 C 420 243, 420 166, 590 166" fill="none" stroke="#e8c56a" stroke-width="3"/><text x="300" y="235">Steel Beam 60</text><rect x="20" y="10" width="230" height="66" fill="#0d1f14" stroke="#e0803c" stroke-width="2"/><rect x="20" y="10" width="230" height="8" fill="#e0803c"/><text class="h" x="30" y="42">Iron works</text><text class="m" x="30" y="64">34 machines · 310 MW</text><rect x="20" y="110" width="230" height="66" fill="#0d1f14" stroke="#f2c23a" stroke-width="2"/><rect x="20" y="110" width="230" height="8" fill="#f2c23a"/><text class="h" x="30" y="142">Copper & electronics</text><text class="m" x="30" y="164">22 machines · 285 MW</text><rect x="20" y="210" width="230" height="66" fill="#0d1f14" stroke="#8fb29a" stroke-width="2"/><rect x="20" y="210" width="230" height="8" fill="#8fb29a"/><text class="h" x="30" y="242">Steel yard</text><text class="m" x="30" y="264">18 machines · 240 MW</text><rect x="590" y="110" width="230" height="66" fill="#0d1f14" stroke="#ff6a52" stroke-width="2"/><rect x="590" y="110" width="230" height="8" fill="#6f9be8"/><text class="h" x="600" y="142">Assembly hall</text><text class="m" x="600" y="164">Heavy Frame 4 · Computer 2</text></svg></div></div></div></div>
+<div class="draftlbl"><b>C</b><h2>Ledger</h2><span>Every item: who makes it, who uses it, what's left.</span></div><div class="cab"><div class="two"><div class="deck"><div class="dtabs"><i class="">Make<small>2 targets</small></i><i class="">Have<small>3 links</small></i><i class="">Recipes<small>2 alts</small></i><i class="on">Factory<small>4 parts</small></i></div><div class="pane"><h3>My factories <span class="hlp">?</span></h3><ul class="tree"><li class="top">▾ Northern base<small>4</small></li><li class="sub1" style="--c:#e0803c"><span class="dot"></span>Iron works<small class="">34 m</small></li><li class="sub1" style="--c:#f2c23a"><span class="dot"></span>Copper & electronics<small class="">22 m</small></li><li class="sub1" style="--c:#8fb29a"><span class="dot"></span>Steel yard<small class="">18 m</small></li><li class="sub1 on" style="--c:#6f9be8"><span class="dot"></span>Assembly hall<small class="warn">! 12 m</small></li><li class="top">▸ Coast oil<small>2</small></li></ul><p style="margin:10px 0 0;display:flex;flex-wrap:wrap;gap:8px"><span class="btn sm">+ Sub-factory</span><span class="btn sm">+ Factory</span><span class="btn ghost" style="min-height:30px;font-size:12px">Move to…</span></p></div></div><div class="crt"><div class="stats"><span><b>86</b>machines</span><span><b>1 240</b>MW</span><span><b>4</b>sub-factories</span><span><b>1</b>shortfall</span></div><div class="crumb">Northern base</div><div class="scroll"><table><tr><th>Item /min</th><th>Iron works</th><th>Copper</th><th>Steel</th><th>Assembly</th><th>Factory net</th></tr><tr><td>Iron Ore</td><td>−480</td><td></td><td>−240</td><td></td><td style="color:#ff8a75">−720</td></tr><tr><td>Coal</td><td></td><td></td><td>−240</td><td></td><td style="color:#ff8a75">−240</td></tr><tr><td>Screw</td><td>+240</td><td></td><td></td><td>−260</td><td style="color:#ff8a75">−20</td></tr><tr><td>Iron Plate</td><td>+120</td><td></td><td></td><td>−100</td><td style="color:#f2c23a">+20</td></tr><tr><td>Circuit Board</td><td></td><td>+30</td><td></td><td>−30</td><td style="color:#f2c23a">0</td></tr><tr><td>Steel Beam</td><td></td><td></td><td>+60</td><td>−48</td><td style="color:#f2c23a">+12</td></tr><tr><td>Heavy Frame</td><td></td><td></td><td></td><td>+4</td><td style="color:#f2c23a">+4</td></tr><tr><td>Computer</td><td></td><td></td><td></td><td>+2</td><td style="color:#f2c23a">+2</td></tr></table></div></div></div></div>
+</div></body></html>
