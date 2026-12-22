@@ -83,6 +83,16 @@ input:focus,select:focus{outline:3px solid var(--mus)}
 .saves li.on b{color:var(--red)}
 .saves small{display:block;color:#6d5a40;font-size:12px}
 .note{font-size:13px;color:#5a4a36;margin:8px 0 0}
+/* factory tree: a factory row, its sub-factories indented under it */
+.saves{max-height:380px}
+.saves li.fac{display:grid;grid-template-columns:minmax(0,1fr) auto auto;background:var(--ink);color:var(--mus);padding:5px 6px;border:0;margin-top:6px}
+.saves li.fac button.nm{background:none;border:0;color:inherit;font:400 15px "Archivo Black",sans-serif;text-align:left;cursor:pointer;min-height:36px;padding:0 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.saves li.fac button.nm:hover,.saves li.fac button.nm:focus-visible{color:#fff;outline:none;text-decoration:underline}
+.saves li.fac .btn{background:var(--mus);color:var(--ink)}
+.saves li.fac .x{border-color:var(--mus)}
+.saves li.part{margin-left:14px}
+.saves li.grp{display:block;font:600 11.5px Archivo,sans-serif;text-transform:uppercase;letter-spacing:.05em;color:#6d5a40;border:0;margin-top:8px}
+.dot{display:inline-block;width:11px;height:11px;border:2px solid #000;background:var(--c);margin-right:6px}
 .out{font-weight:600;font-size:14px;min-height:1.4em;margin:6px 0 0}
 .out:empty{min-height:0;margin:0}
 /* settings rows: label (with its ? help) on the left, the control on the right; they wrap on phones */
@@ -115,6 +125,40 @@ input:focus,select:focus{outline:3px solid var(--mus)}
 .vtabs button:hover:not([aria-pressed=true]){color:var(--mus)}
 .vtabs button:focus-visible{outline:3px solid var(--mus);outline-offset:2px}
 .note2{font-size:13px;color:var(--dim);margin:0 0 8px}
+/* factory board */
+.fhead{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.fhead input{flex:1 1 200px;width:auto;background:#0f1f15;color:var(--mus);border-color:#2c4a37;font:400 18px "Archivo Black",sans-serif}
+.scb{background:none;border:2px solid #2c4a37;color:var(--ph);font:400 13px "Archivo Black",sans-serif;padding:6px 12px;min-height:40px;cursor:pointer}
+.scb:hover,.scb:focus-visible{border-color:var(--mus);color:var(--mus);outline:none}
+.board{overflow-x:auto;border:2px solid #2c4a37;background:rgba(217,245,201,.03);padding:8px}
+.board svg{display:block;margin:0 auto;font-family:Archivo,sans-serif}
+.board .nd{cursor:pointer;outline:none}
+.board .nd rect.bx{fill:#0f1f15;stroke:#3c6a4c;stroke-width:2}
+.board .nd:hover rect.bx,.board .nd:focus-visible rect.bx{stroke:var(--mus)}
+.board .nd.short rect.bx{stroke:#ff6a52}
+.board .t{fill:#fff;font:400 14px "Archivo Black",sans-serif}
+.board .s{fill:var(--dim);font-size:12px}
+.board .m{fill:var(--mus);font:400 16px VT323,monospace}
+.board .e{fill:none;stroke:var(--mus);stroke-width:3;opacity:.75}
+.board .e.bad{stroke:#ff6a52}
+.board .lb rect{fill:#07110b;stroke:#2c4a37}
+.board .lb text{fill:var(--ph);font:400 15px VT323,monospace;text-anchor:middle}
+.board .lb text.bad{fill:#ff8a75}
+.fcards{display:grid;gap:10px}
+.fc{display:block;width:100%;text-align:left;background:#0f1f15;border:2px solid #2c4a37;border-top:8px solid var(--c);color:var(--dim);padding:9px 11px;cursor:pointer;font:400 13px/1.5 Archivo,sans-serif}
+.fc b{display:block;color:#fff;font:400 15px "Archivo Black",sans-serif}
+.fc span{display:block}
+.fc .bad{color:#ff8a75}
+.fc:hover,.fc:focus-visible{border-left-color:var(--mus);border-right-color:var(--mus);border-bottom-color:var(--mus);outline:none}
+.fsum{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-top:12px}
+.fsum div{border:2px solid #2c4a37;padding:8px 10px;font-size:13.5px}
+.fsum h3{margin:0 0 4px;font:400 12px "Archivo Black",sans-serif;text-transform:uppercase;letter-spacing:.04em;color:var(--dim)}
+.fsum p{display:flex;justify-content:space-between;gap:8px;margin:0}
+.fsum p b{font:400 19px/1.2 VT323,monospace;color:#fff;white-space:nowrap}
+.fsum .bad h3,.fsum .bad b{color:#ff8a75}
+.partof{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;border:2px solid #2c4a37;padding:7px 10px;margin:0 0 12px;font-size:13px}
+.partof b{color:var(--mus);font-weight:600}
+.partof .bad{color:#ff8a75}
 /* steps: cards in stages, targets first */
 .tier{display:grid;grid-template-columns:96px minmax(0,1fr);gap:10px;align-items:start;margin-bottom:12px}
 .tier>h3{font:400 12px "Archivo Black",sans-serif;color:var(--dim);text-transform:uppercase;letter-spacing:.04em;margin:10px 0 0}
@@ -276,7 +320,7 @@ footer{font-size:13px;color:#cfc7ad;padding:0 max(3vw,16px) 24px;max-width:1680p
         <button type="button" role="tab" id="t-make" aria-controls="p-make" data-dtab="make">Make<small id="bMake"></small></button>
         <button type="button" role="tab" id="t-have" aria-controls="p-have" data-dtab="have">Have<small id="bHave"></small></button>
         <button type="button" role="tab" id="t-rec" aria-controls="p-rec" data-dtab="rec">Recipes<small id="bRec"></small></button>
-        <button type="button" role="tab" id="t-saves" aria-controls="p-saves" data-dtab="saves">Saves<small id="bSaves"></small></button>
+        <button type="button" role="tab" id="t-saves" aria-controls="p-saves" data-dtab="saves">Factory<small id="bSaves"></small></button>
       </div>
       <section role="tabpanel" id="p-make" aria-labelledby="t-make">
         <div class="hd"><h2>What do you want?</h2><button class="hlp" type="button" data-help="max" aria-label="What is MAX?">?</button></div>
@@ -317,9 +361,11 @@ footer{font-size:13px;color:#cfc7ad;padding:0 max(3vw,16px) 24px;max-width:1680p
         <div class="set"><span class="lbl">Recipes <button class="hlp" type="button" data-help="book" aria-label="What is the recipe book?">?</button></span><button class="btn sm" type="button" id="bookBtn">Recipe book</button><span class="note sum" id="bookSum"></span></div>
       </section>
       <section role="tabpanel" id="p-saves" aria-labelledby="t-saves" hidden>
-        <div class="hd"><h2>Save slots</h2></div>
-        <label for="pname">Plan name</label>
-        <input id="pname" maxlength="60" placeholder="Untitled factory">
+        <div class="hd"><h2>Factories and plans</h2><button class="hlp" type="button" data-help="factory" aria-label="What is a factory?">?</button></div>
+        <div class="row" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+          <div><label for="pname">Plan name</label><input id="pname" maxlength="60" placeholder="Untitled factory"></div>
+          <div><label for="pfac">In factory</label><select id="pfac"></select></div>
+        </div>
         <div class="btns" style="margin-top:10px">
           <button class="btn sm" id="save">Save</button>
           <button class="btn sm" id="new">New plan</button>
@@ -328,6 +374,7 @@ footer{font-size:13px;color:#cfc7ad;padding:0 max(3vw,16px) 24px;max-width:1680p
           <label class="btn sm" style="margin:0">Import file<input id="imp" type="file" accept="application/json,.json" hidden></label>
         </div>
         <p class="out" id="saveOut" role="status"></p>
+        <div class="btns" style="margin-top:10px"><button class="btn sm ghost" type="button" id="facNew">+ Factory</button></div>
         <ul class="saves" id="saves"></ul>
         <p class="note">Saved in this browser only (localStorage). Nothing is sent to a server and there are no cookies. To move a plan to another device, use a share link or a file.</p>
       </section>
@@ -574,6 +621,7 @@ const clkTags=list=>`<div class="clks">${list.map(([c,k])=>`<span class="clk${k<
 function flowView(R){return `<div class="seg" role="group" aria-label="Line style" style="margin-top:0"><button data-lines="smooth" aria-pressed="${lines!=="jagged"}">Smooth</button><button data-lines="jagged" aria-pressed="${lines==="jagged"}">Jagged</button></div>${flow(R)}`}
 /* steps: one card per production step, in stages from the targets back to the raw resources */
 function stepsView(R,ins,sur){
+ const sib=siblingMakes(plan);
  const tg=new Set(plan.targets.map(t=>t[0])),top=R.rows.filter(w=>tg.has(w.item)),rest=R.rows.filter(w=>!tg.has(w.item));
  const deps=[...new Set(rest.map(w=>w.depth))].sort((a,b)=>a-b),last=deps[deps.length-1];
  const card=w=>{const m=D.machines[w.r.m],q=perMin(w.r,w.r.p[0][1])*w.n;
@@ -588,20 +636,83 @@ function stepsView(R,ins,sur){
   deps.map((d,k)=>`<div class="tier"><h3>${name(d,k)}</h3><div class="cards">${rest.filter(w=>w.depth===d).map(card).join("")}</div></div>`).join("");
  html+=`<div class="tier"><h3>Inputs</h3><div class="cards">${ins.map(([i,q])=>`<div class="sc rw"><div class="h"><b>${esc(D.items[i].n)}</b><span class="n">${fmt(q)}</span></div>
   <div class="m">per minute · ${RAW.has(i)?"mine it":"bring it in"}${R.miss&&R.miss[i]?` · <span class="pill" style="background:var(--red)">missing</span>`:""}</div>
-  ${!RAW.has(i)&&BY[i]&&(plan.lock||{})[i]==="import"?`<button class="lnk" data-make="${i}">Make it here instead</button>`:""}</div>`).join("")}</div></div>`;
+  ${!sib[i]&&!RAW.has(i)&&BY[i]&&(plan.lock||{})[i]==="import"?`<button class="lnk" data-make="${i}">Make it here instead</button>`:""}</div>`).join("")}</div></div>`;
  if(sur.length)html+=`<div class="tier"><h3>Leftovers</h3><div class="cards">${sur.map(([i,q])=>`<div class="sc lo"><div class="h"><b>${esc(D.items[i].n)}</b><span class="n">${fmt(q)}</span></div><div class="m">per minute · sink it, store it or feed another line</div></div>`).join("")}</div></div>`;
  return `<p class="note2">Pick a recipe on any card to use it instead of the best one (Auto). <button class="hlp dk" type="button" data-help="split" aria-label="What is Split by output?">?</button></p>`+html}
-function inputsView(R,ins,sur){return `${R.sup.length?`<h2>Supplies</h2><div class="tw"><table><thead><tr><th>Item</th><th class="n">Usable</th><th class="n">Used</th><th class="n">Spare</th></tr></thead><tbody>
+function inputsView(R,ins,sur){const sib=siblingMakes(plan);return `${R.sup.length?`<h2>Supplies</h2><div class="tw"><table><thead><tr><th>Item</th><th class="n">Usable</th><th class="n">Used</th><th class="n">Spare</th></tr></thead><tbody>
   ${R.sup.map(x=>`<tr><td><span class="it">${esc(D.items[x.item].n)}</span><span class="io">${esc(x.from)}${x.keep>1e-9?` · ${fmt(x.keep)} /min kept for storage`:""}</span></td><td class="n">${fmt(x.usable)}</td><td class="n">${fmt(x.used)}</td><td class="n">${fmt(Math.max(0,x.usable-x.used))}</td></tr>`).join("")}
   </tbody></table></div>`:""}
   <h2>Inputs per minute</h2><div class="tw"><table><thead><tr><th>Item</th><th class="n">Per min</th><th></th></tr></thead><tbody>
   ${ins.map(([i,q])=>`<tr><td><span class="it">${esc(D.items[i].n)}</span>${RAW.has(i)?`<span class="pill">raw</span>`:""}</td><td class="n">${fmt(q)}</td>
-   <td>${R.miss&&R.miss[i]?`<span class="pill" style="background:var(--red)">missing</span>`:""}${!RAW.has(i)&&BY[i]&&(plan.lock||{})[i]==="import"?`<button class="lnk" data-make="${i}">Make it here instead</button>`:""}</td></tr>`).join("")}
+   <td>${sib[i]?`<span class="io" style="margin:0">from ${sib[i].map(q=>esc(pName(q))).join(", ")}</span><button class="lnk" data-own="${i}">Make it here instead</button>`:""}${R.miss&&R.miss[i]?`<span class="pill" style="background:var(--red)">missing</span>`:""}${!sib[i]&&!RAW.has(i)&&BY[i]&&(plan.lock||{})[i]==="import"?`<button class="lnk" data-make="${i}">Make it here instead</button>`:""}</td></tr>`).join("")}
   </tbody></table></div>
   ${sur.length?`<h2>Leftovers per minute</h2><div class="tw"><table><tbody>${sur.map(([i,q])=>`<tr><td><span class="it">${esc(D.items[i].n)}</span><span class="io">byproduct: ${i==="Water"?"make wet concrete with it, or package or store it":D.items[i].l?"package it, store it or feed it into another line":"sink it, store it or feed it into another line"}</span></td><td class="n">${fmt(q)}</td></tr>`).join("")}</tbody></table></div>`:""}`}
+/* ---------- factory board: sub-factories as boxes, with what moves between them ---------- */
+let board=null;
+const PART=["#e0803c","#f2c23a","#8fb29a","#6f9be8","#c58ad8","#6fd0c8","#e87a8f","#a8c84a"];
+const pName=p=>p.name||"Untitled plan";
+const list=(o,max)=>Object.entries(o).sort((a,b)=>b[1]-a[1]).slice(0,max||99);
+const partMakes=p=>p.targets.length?p.targets.map(t=>D.items[t[0]].n).join(", "):"nothing yet";
+function boardSvg(F){
+ const P=F.parts,at=new Map(P.map((x,i)=>[x.p.id,i])),dep=P.map(()=>0);
+ /* columns: a part sits right of everything it takes from (parts that trade both ways stop climbing) */
+ for(let k=1;k<P.length;k++)for(const e of F.edges){const a=at.get(e.from),b=at.get(e.to);if(dep[b]<=dep[a]&&dep[a]+1<P.length)dep[b]=dep[a]+1}
+ const used=[...new Set(dep)].sort((a,b)=>a-b),W=220,H=78,GX=170,GY=26,pos=[];
+ const cols=used.map(d=>P.map((_,i)=>i).filter(i=>dep[i]===d)),tall=Math.max(...cols.map(c=>c.length));
+ const width=cols.length*W+(cols.length-1)*GX+4,height=tall*H+(tall-1)*GY+4;
+ cols.forEach((c,x)=>c.forEach((i,y)=>pos[i]=[2+x*(W+GX),2+(tall-c.length)*(H+GY)/2+y*(H+GY)]));
+ const pairs=new Map();for(const e of F.edges){const k=e.from+">"+e.to;if(!pairs.has(k))pairs.set(k,{a:at.get(e.from),b:at.get(e.to),items:[]});pairs.get(k).items.push(e)}
+ /* spread the ends of the lines along each box, in the order of the box at the other end */
+ const E=[...pairs.values()],port=(side,me,other)=>{for(let i=0;i<P.length;i++){const l=E.filter(e=>e[me]===i).sort((p,q)=>pos[p[other]][1]-pos[q[other]][1]);l.forEach((e,n)=>e[side]=pos[i][1]+H*(n+1)/(l.length+1))}};
+ port("y1","a","b");port("y2","b","a");
+ let paths="",labels="";const taken=[];
+ for(const e of E){const fwd=pos[e.b][0]>pos[e.a][0],x1=pos[e.a][0]+W,x2=fwd?pos[e.b][0]:pos[e.b][0]+W,y1=e.y1,y2=e.y2,bend=fwd?(x2-x1)/2:60;
+  const c1=x1+bend,c2=fwd?x2-bend:x2+bend,bad=e.items.some(i=>i.short);
+  paths+=`<path class="e${bad?" bad":""}" d="M${x1} ${y1}C${c1} ${y1} ${c2} ${y2} ${x2} ${y2}"/>`;
+  const txt=e.items.map(i=>i.short?`${cut(D.items[i.item].n,18)}: short ${fmt(i.short)}`:`${fmt(i.q)} ${cut(D.items[i.item].n,18)}`);
+  const w=Math.max(...txt.map(t=>t.length))*7+12,h=txt.length*15+5;
+  /* the label sits on the line, near the box it feeds, stepping down past any label already there */
+  const t=fwd?.6:.5,u=1-t,cx=u*u*u*x1+3*u*u*t*c1+3*u*t*t*c2+t*t*t*x2;let cy=u*u*(u+3*t)*y1+t*t*(t+3*u)*y2;
+  for(let n=0;n<20&&taken.some(r=>Math.abs(r[0]-cx)<(r[2]+w)/2&&Math.abs(r[1]-cy)<(r[3]+h)/2);n++)cy+=8;
+  taken.push([cx,cy,w,h]);
+  labels+=`<g class="lb"><rect x="${cx-w/2}" y="${cy-h/2}" width="${w}" height="${h}"/>${txt.map((s,n)=>`<text class="${e.items[n].short?"bad":""}" x="${cx}" y="${cy-h/2+15+n*15}">${esc(s)}</text>`).join("")}</g>`}
+ const total=Math.max(height,...taken.map(r=>r[1]+r[3]/2+2));
+ const boxes=P.map((x,i)=>{const[X,Y]=pos[i],c=PART[i%PART.length],short=x.needs.some(n=>n.short),bad=x.R&&x.R.status!=="ok";
+  return `<g class="nd${short||bad?" short":""}" data-part="${esc(x.p.id)}" tabindex="0" role="button" aria-label="Open ${esc(pName(x.p))}"><title>Makes ${esc(partMakes(x.p))}</title>
+   <rect class="bx" x="${X}" y="${Y}" width="${W}" height="${H}"/><rect x="${X}" y="${Y}" width="${W}" height="7" fill="${c}"/>
+   <text class="t" x="${X+10}" y="${Y+28}">${esc(cut(pName(x.p),22))}</text><text class="s" x="${X+10}" y="${Y+47}">${esc(cut(partMakes(x.p),32))}</text>
+   <text class="m" x="${X+10}" y="${Y+67}">${bad?"can't be made":x.R?`${x.R.mach} machines · ${fmt(x.R.power)} MW`:"add a target"}</text></g>`}).join("");
+ return `<div class="board"><svg viewBox="0 0 ${width} ${total}" width="${width}" height="${total}" style="max-width:100%;height:auto;min-width:${Math.round(width*.75)}px">${paths}${boxes}${labels}</svg></div>`}
+/* phones: the same facts as a column of cards, suppliers first */
+function boardCards(F){const name=new Map(F.parts.map(x=>[x.p.id,pName(x.p)]));
+ return `<div class="fcards">${F.parts.map((x,i)=>{const into=F.edges.filter(e=>e.to===x.p.id);
+  return `<button type="button" class="fc" style="--c:${PART[i%PART.length]}" data-part="${esc(x.p.id)}"><b>${esc(pName(x.p))}</b><span>Makes ${esc(partMakes(x.p))}</span>
+  ${into.map(e=>e.short?`<span class="bad">Short ${fmt(e.short)} ${esc(D.items[e.item].n)} from ${esc(name.get(e.from))}</span>`:`<span>Takes ${fmt(e.q)} ${esc(D.items[e.item].n)} from ${esc(name.get(e.from))}</span>`).join("")}
+  <span>${x.R&&x.R.status!=="ok"?`<span class="bad">Can't be made with its limits</span>`:x.R?`${x.R.mach} machines · ${fmt(x.R.power)} MW`:"Add a target"}</span></button>`}).join("")}</div>`}
+function boardView(fid,sc){const F=factorySolve(fid),f=S.factories[fid],n=F.parts.length,ns=Object.keys(F.short).length;
+ const col=(title,o,cls)=>Object.keys(o).length?`<div class="${cls||""}"><h3>${title}</h3>${list(o).map(([i,q])=>`<p><span>${esc(D.items[i].n)}</span><b>${fmt(q)}/min</b></p>`).join("")}</div>`:"";
+ return `<div class="sbar"><span class="s"><b>${F.mach}</b>machines</span><span class="s"><b>${fmt(F.power)}</b>MW</span><span class="s"><b>${n}</b>sub-factor${n===1?"y":"ies"}</span><span class="s"><b>${ns}</b>shortfall${ns===1?"":"s"}</span></div>
+  <div class="fhead"><input id="fname" maxlength="60" value="${esc(f.name)}" aria-label="Factory name"><button type="button" class="scb" data-newpart="${esc(fid)}">+ Sub-factory</button><button type="button" class="scb" data-back>Back to plan</button></div>
+  ${!n?`<div class="idle"><b>EMPTY LOT</b><p>Press <b>+ Sub-factory</b>, or open a saved plan and pick this factory under <b>In factory</b>.</p></div>`
+  :`${sc.clientWidth<640?boardCards(F):boardSvg(F)}<p class="note2" style="margin-top:8px">Parts feed each other on their own, and each output is shared out once. Pick a box to open it.</p>
+  <div class="fsum">${col("Short",F.short,"bad")}${col("Needs from outside",F.raw)}${col("Leaves the factory",F.spare)}</div>`}`}
+/* on a sub-factory's own plan: where it sits and what it takes */
+function partOf(){if(!inFactory(plan)||!S.plans[plan.id])return"";
+ const x=factorySolve(plan.factory).parts.find(z=>z.p.id===plan.id);if(!x)return"";
+ const takes=x.needs.map(n=>`${fmt(n.want)} ${esc(D.items[n.item].n)}${n.short?` <span class="bad">(short ${fmt(n.short)})</span>`:""}`).join(", ");
+ return `<div class="partof"><span>Part of <b>${esc(S.factories[plan.factory].name)}</b>${takes?` · from other parts: ${takes}`:""}</span>${(plan.own||[]).map(i=>`<button class="lnk" data-unown="${i}">${esc(D.items[i].n)}: built here, take from the factory instead</button>`).join("")}<button class="lnk" data-board="${esc(plan.factory)}" style="margin-left:auto">Factory board</button></div>`}
+function renderTree(){
+ const facs=Object.values(S.factories).sort((a,b)=>a.name.localeCompare(b.name)),loose=Object.values(S.plans).filter(p=>!inFactory(p)).sort((a,b)=>b.updated-a.updated);
+ const row=(p,part,i)=>`<li class="${part?"part ":""}${p.id===plan.id?"on":""}"><span>${part?`<span class="dot" style="--c:${PART[i%PART.length]}"></span>`:""}<b>${esc(pName(p))}</b><small>${p.targets.length} target${p.targets.length===1?"":"s"}${part?"":` · ${new Date(p.updated).toLocaleString()}`}</small></span>
+  <button class="btn sm" data-load="${p.id}">Open</button><button class="x" data-rm="${p.id}" aria-label="Delete ${esc(pName(p))}">×</button></li>`;
+ $("saves").innerHTML=facs.map(f=>`<li class="fac"><button type="button" class="nm" data-board="${esc(f.id)}">${esc(f.name)}</button><button class="btn sm" data-newpart="${esc(f.id)}">+ Sub</button><button class="x" data-rmfac="${esc(f.id)}" aria-label="Delete factory ${esc(f.name)}">×</button></li>${partsOf(f.id).map((p,i)=>row(p,true,i)).join("")}`).join("")+
+  (facs.length&&loose.length?`<li class="grp">Not in a factory</li>`:"")+loose.map(p=>row(p)).join("")||`<li class="empty" style="display:block;border:0">No saved plans yet.</li>`;
+ $("pfac").innerHTML=`<option value="">None</option>`+facs.map(f=>`<option value="${esc(f.id)}"${plan.factory===f.id?" selected":""}>${esc(f.name)}</option>`).join("");
+ $("pfac").disabled=!facs.length;
+ $("bSaves").textContent=facs.length?`${facs.length} factor${facs.length===1?"y":"ies"}`:`${Object.keys(S.plans).length} saved`}
 /* deck tabs: remembered per browser; badges say what's set in each */
 let dtab=(()=>{try{return localStorage.getItem(KEY+".tab")||"make"}catch(_){return "make"}})();
-function showTab(t,focus){dtab=t;try{localStorage.setItem(KEY+".tab",t)}catch(_){}
+function showTab(t,focus){dtab=t;if(board&&t!=="saves"){board=null;render()}try{localStorage.setItem(KEY+".tab",t)}catch(_){}
  document.querySelectorAll("[data-dtab]").forEach(b=>{const on=b.dataset.dtab===t;b.setAttribute("aria-selected",on);b.tabIndex=on?0:-1;$("p-"+b.dataset.dtab).hidden=!on;if(on&&focus)b.focus()})}
 function saveDraft(){S.draft=pack(plan,Object.keys(plan.bundle||{}).length>0);store.write(S)}
 function render(){
@@ -621,10 +732,9 @@ function render(){
  $("bMake").textContent=nT?`${nT} target${nT===1?"":"s"}`:"start here";
  $("bHave").textContent=nS||nL?[nS?`${nS} suppl${nS===1?"y":"ies"}`:"",nL?"limits":""].filter(Boolean).join(" · "):"nothing";
  $("bRec").textContent=nB?`${nB} extra`:"base only";
- $("bSaves").textContent=`${Object.keys(S.plans).length} saved`;
  $("peek").innerHTML=nT?`<button type="button" data-go="rec">Aim for<b>${PRIO[plan.prio||"res"]}</b></button><button type="button" data-go="rec">Machine clocks<b>${plan.clock==="even"?"Even":"Fill up"}</b></button>${plan.water==="left"?`<button type="button" data-go="rec">Byproduct water<b>Leftover</b></button>`:""}<button type="button" data-go="have">Resource limits<b>${nL?`${lims.length?lims.map(([i,q])=>`${fmt(q)} ${esc(D.items[i].n)}`).join(", "):""}${lims.length&&offs.length?" · ":""}${offs.length?`${offs.length} off`:""}`:"none"}</b></button>`:"";
  $("pname").value=plan.name;
- const others=Object.values(S.plans).filter(p=>p.id!==plan.id).sort((a,b)=>(a.name||"").localeCompare(b.name||""));
+ const others=Object.values(S.plans).filter(p=>p.id!==plan.id&&p.targets.length&&!(inFactory(plan)&&p.factory===plan.factory)).sort((a,b)=>(a.name||"").localeCompare(b.name||""));
  $("linkSel").innerHTML=others.length?others.map(p=>`<option value="${p.id}">${esc(p.name||"Untitled factory")} (${p.targets.map(t=>D.items[t[0]].n).slice(0,2).map(esc).join(", ")}${p.targets.length>2?"…":""})</option>`).join(""):`<option value="">Save another plan first</option>`;
  $("linkSel").disabled=$("linkBtn").disabled=!others.length;
  const SI=(plan.supplies||[]).map(x=>supplyInfo(x,plan,new Set([plan.id])));
@@ -635,10 +745,10 @@ function render(){
    <label style="margin:0">Keep <input type="number" min="0" step="any" value="${x.keep}" data-sk="${k}" aria-label="Amount of ${esc(nm)} to hold back"></label>
    <select data-su="${k}" aria-label="Keep unit"><option value="min"${x.unit!=="pct"?" selected":""}>/min</option><option value="pct"${x.unit==="pct"?" selected":""}>%</option></select>
    <span class="use">${fmt(i.usable)} usable</span></div></li>`}).join(""):`<li class="empty" style="border:0">Nothing yet. Add an item, or link a plan that makes it.</li>`;
- const saves=Object.values(S.plans).sort((a,b)=>b.updated-a.updated);
- $("saves").innerHTML=saves.length?saves.map(p=>`<li class="${p.id===plan.id?"on":""}"><span><b>${esc(p.name||"Untitled factory")}</b><small>${p.targets.length} target${p.targets.length===1?"":"s"} · ${new Date(p.updated).toLocaleString()}</small></span>
-  <button class="btn sm" data-load="${p.id}">Load</button><button class="x" data-rm="${p.id}" aria-label="Delete ${esc(p.name||"plan")}">×</button></li>`).join(""):`<li class="empty" style="display:block;border:0">No saved plans yet.</li>`;
- if(!plan.targets.length){sc.innerHTML=`<div class="idle"><b>INSERT TARGET</b><p>Pick an item and a rate per minute. The screen shows every machine, the power draw and the raw resources you need.</p></div>`;return}
+ renderTree();
+ if(board&&S.factories[board]){sc.innerHTML=boardView(board,sc);return}
+ board=null;
+ if(!plan.targets.length){sc.innerHTML=partOf()+`<div class="idle"><b>INSERT TARGET</b><p>Pick an item and a rate per minute. The screen shows every machine, the power draw and the raw resources you need.</p></div>`;return}
  if(R.status!=="ok"){sc.innerHTML=`<div class="idle"><b>${R.status==="unbounded"?"NO LIMIT":"CAN'T BE DONE"}</b><p>${R.status==="unbounded"
   ?`${esc(R.maxItems.map(i=>D.items[i].n).join(" and "))} can be made without end from what's turned on. Open <b>Resource limits</b> (in the Have tab) and list what you have, or turn raw resources off.`
   :"These targets can't be met with the limits you set. Raise a limit, or turn a raw resource back on."}</p></div>`;return}
@@ -647,6 +757,7 @@ function render(){
  const nAlt=R.rows.filter(w=>w.r.a).length,v=view==="flow"||view==="inputs"?view:"list";
  sc.innerHTML=`<div class="sbar"><span class="s"><b>${R.mach}</b>machines</span><span class="s"><b>${fmt(R.power)}</b>MW</span><span class="s"><b>${R.rows.length}</b>steps</span><span class="s"><b>${ins.length}</b>inputs</span>
   <div class="vtabs" role="group" aria-label="View"><button data-view="list" aria-pressed="${v==="list"}">Steps</button><button data-view="flow" aria-pressed="${v==="flow"}">Flow</button><button data-view="inputs" aria-pressed="${v==="inputs"}">Inputs</button></div></div>
+  ${partOf()}
   ${R.loops?`<p class="alt note2">These recipes loop into each other, so part of the line is shown as an input.</p>`:""}
   ${Object.keys(R.miss||{}).length?`<p class="alt note2">Missing: ${Object.entries(R.miss).map(([i,q])=>`${fmt(q)}/min ${esc(D.items[i].n)}`).join(", ")}. ${Object.keys(R.miss).some(i=>RAW.has(i))?"A raw resource is off or over its limit.":"No recipe you allowed makes it: tick one in the recipe book."} It's listed as an input for now.</p>`:""}
   ${v==="flow"?flowView(R):v==="inputs"?inputsView(R,ins,sur):stepsView(R,ins,sur)}
@@ -660,7 +771,9 @@ document.querySelector(".dtabs").addEventListener("keydown",e=>{const T=["make",
 $("peek").addEventListener("click",e=>{const b=e.target.closest("[data-go]");if(b)showTab(b.dataset.go,true)});
 showTab(dtab);
 /* ---------- autosave the working plan; explicit Save puts it in a slot ---------- */
-function touch(){S.cur=plan.id;S.draft=pack(plan,Object.keys(plan.bundle||{}).length>0);S.draftId=plan.id;store.write(S);render()}
+/* sub-factories save themselves: the board and their siblings read the saved copy */
+const keepPlan=()=>{S.plans[plan.id]={...clone(plan),bundle:{},updated:Date.now()}};
+function touch(){if(plan.factory&&S.plans[plan.id])keepPlan();S.cur=plan.id;S.draft=pack(plan,Object.keys(plan.bundle||{}).length>0);S.draftId=plan.id;store.write(S);render()}
 const say=(el,t,ok)=>{el.className="out "+(ok?"ok":"err");el.textContent=t;clearTimeout(el._t);el._t=setTimeout(()=>{el.textContent=""},4000)};
 
 $("add").addEventListener("submit",e=>{e.preventDefault();
@@ -735,7 +848,7 @@ $("screen").addEventListener("keydown",e=>{const nd=e.target.closest&&e.target.c
  const m={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(!m)return;e.preventDefault();
  const n=FL.N.get(nd.dataset.k),st=e.shiftKey?60:15;n.x+=m[0]*st;n.y+=m[1]*st;n.hand=true;unstack(n);relink();FL.LY[n.key]=[Math.round(n.x),Math.round(n.y)];saveDraft();
  const r=$("screen").querySelector('[data-fz="reset"]');if(r)r.disabled=false});
-let rz;addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(()=>{if(view==="flow"&&plan.targets.length)render()},200)});
+let rz;addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(()=>{if(board||view==="flow"&&plan.targets.length)render()},200)});
 $("supAdd").addEventListener("submit",e=>{e.preventDefault();
  const id=NAME2ID[$("supItem").value.trim().toLowerCase()],q=+$("supRate").value;
  if(!id){say($("supOut"),"Pick an item from the list.",0);return}
@@ -750,7 +863,24 @@ $("linkBtn").onclick=()=>{const q=S.plans[$("linkSel").value];if(!q)return;
 $("supplies").addEventListener("change",e=>{const d=e.target.dataset,v=+e.target.value;
  if(d.sq!=null&&v>=0)plan.supplies[d.sq].q=v;else if(d.sk!=null&&v>=0)plan.supplies[d.sk].keep=v;else if(d.su!=null)plan.supplies[d.su].unit=e.target.value;else return;setTimeout(touch)});
 $("supplies").addEventListener("click",e=>{const k=e.target.dataset.sdel;if(k==null)return;plan.supplies.splice(+k,1);touch()});
-$("pname").addEventListener("input",e=>{plan.name=e.target.value;S.draft=pack(plan,Object.keys(plan.bundle||{}).length>0);store.write(S)});
+$("pname").addEventListener("input",e=>{plan.name=e.target.value;if(plan.factory&&S.plans[plan.id]){keepPlan();renderTree()}S.draft=pack(plan,Object.keys(plan.bundle||{}).length>0);store.write(S)});
+$("pfac").addEventListener("change",e=>{const f=e.target.value;if(f){plan.factory=f;plan.ord=Date.now()}else delete plan.factory;keepPlan();touch();say($("saveOut"),f?`Moved into ${S.factories[f].name}. Sub-factories save themselves.`:"Taken out of the factory.",1)});
+/* ---------- factories ---------- */
+function openPlan(id){if(!S.plans[id])return;const p=clone(S.plans[id]);delete p.updated;board=null;plan=upgrade({...blank(),...p,supplies:p.supplies||[],bundle:{}});if(plan.auto!==undefined||plan.choice!==undefined){delete plan.auto;delete plan.choice}touch()}
+function openBoard(id){board=id;showTab("saves");render();if(innerWidth<960)$("screen").scrollIntoView({block:"start"})}
+function newPart(fid){const old=plan;board=null;plan=blank();plan.factory=fid;plan.ord=Date.now();plan.name=`Part ${partsOf(fid).length+1}`;
+ /* the new part starts with the recipes and settings you were using */
+ plan.book=clone(old.book||{on:[],off:[]});plan.prio=old.prio||"res";plan.clock=old.clock||"fill";plan.water=old.water||"loop";
+ keepPlan();touch();showTab("make",true);say($("addOut"),`${plan.name} is in ${S.factories[fid].name}. Add what it makes.`,1)}
+$("facNew").onclick=()=>{const id=uid();S.factories[id]={id,name:`Factory ${Object.keys(S.factories).length+1}`,updated:Date.now()};store.write(S);openBoard(id);const n=$("fname");if(n){n.focus();n.select()}};
+document.querySelector(".body").addEventListener("click",e=>{const t=e.target.closest("[data-board],[data-newpart],[data-part],[data-back],[data-own],[data-unown],[data-rmfac]");if(!t)return;const d=t.dataset;
+ if(d.board!=null)openBoard(d.board);else if(d.newpart!=null)newPart(d.newpart);else if(d.part!=null)openPlan(d.part);else if(d.back!=null){board=null;render()}
+ else if(d.own!=null){plan.own=[...new Set([...(plan.own||[]),d.own])];if((plan.lock||{})[d.own]==="import")delete plan.lock[d.own];touch()}
+ else if(d.unown!=null){plan.own=(plan.own||[]).filter(x=>x!==d.unown);touch()}
+ else{const f=S.factories[d.rmfac];if(!f||!confirm(`Delete the factory "${f.name}"? Its plans are kept, outside any factory.`))return;
+  for(const p of partsOf(f.id)){delete p.factory;p.updated=Date.now()}if(plan.factory===f.id)delete plan.factory;delete S.factories[f.id];S.gone=S.gone||{};S.gone[f.id]=Date.now();board=null;touch()}});
+$("screen").addEventListener("keydown",e=>{const n=e.target.closest&&e.target.closest(".board .nd");if(n&&(e.key==="Enter"||e.key===" ")){e.preventDefault();openPlan(n.dataset.part)}});
+$("screen").addEventListener("input",e=>{if(e.target.id!=="fname"||!board)return;const f=S.factories[board];f.name=e.target.value.trim()||"Factory";f.updated=Date.now();store.write(S);renderTree()});
 
 $("save").onclick=()=>{
  if(!plan.targets.length){say($("saveOut"),"Add a target before saving.",0);return}
@@ -768,9 +898,9 @@ $("newDlg").addEventListener("click",e=>{const k=e.target.dataset.new;if(!k)retu
  $("newDlg").close();touch()});
 $("saves").addEventListener("click",e=>{
  const l=e.target.dataset.load,rm=e.target.dataset.rm;
- if(l){const p=clone(S.plans[l]);delete p.updated;plan=upgrade({...blank(),...p,supplies:p.supplies||[],bundle:{}});if(plan.auto!==undefined||plan.choice!==undefined){delete plan.auto;delete plan.choice}touch()}
+ if(l)openPlan(l);
  const users=rm?Object.values(S.plans).filter(p=>(p.supplies||[]).some(x=>x.src===rm)).map(p=>p.name||"Untitled factory"):[];
- if(rm&&confirm(`Delete "${S.plans[rm].name||"Untitled factory"}"?${users.length?`\n\n${users.join(", ")} use${users.length===1?"s":""} it as a supply and will lose that.`:""}`)){delete S.plans[rm];S.gone=S.gone||{};S.gone[rm]=Date.now();if(plan.id===rm)plan.id=blank().id;touch()}});
+ if(rm&&confirm(`Delete "${S.plans[rm].name||"Untitled factory"}"?${users.length?`\n\n${users.join(", ")} use${users.length===1?"s":""} it as a supply and will lose that.`:""}`)){delete S.plans[rm];S.gone=S.gone||{};S.gone[rm]=Date.now();if(plan.id===rm){plan.id=blank().id;delete plan.factory}touch()}});
 $("share").onclick=async()=>{
  const url=location.href.split("#")[0]+"#p="+b64e(pack(plan,true));
  try{await navigator.clipboard.writeText(url);say($("saveOut"),"Share link copied.",1)}catch(_){prompt("Copy this link:",url)}};
@@ -789,6 +919,7 @@ const HELP={
  clock:"How machines share a step. <b>Fill up</b>: as many at 100% as fit, plus one for the rest (4.5 smelters = 4 × 100% + 1 × 50%). <b>Even</b>: all on the same clock (5 × 90%).",
  book:"Tick the alternate recipes you've unlocked; untick a base recipe to keep it out. Each step uses the best ticked recipe (<b>Auto</b>). Pick one in the build list to use that one instead.",
  water:"Some steps give off water (aluminium scrap, batteries). <b>Loop back</b>: it feeds the steps that need water, so you pump less. <b>Leftover</b>: it all comes out as a leftover (to make wet concrete, say) and the steps that need water get fresh water.",
+ factory:"A <b>factory</b> groups plans as <b>sub-factories</b>. They feed each other: what one makes as a target, the others bring in. Press a factory's name for its board. Sub-factories save themselves.",
  split:"<b>Split by output</b> groups a step's machines per machine they feed, each group sized for that one machine: easy to build as separate lines."};
 let tipFor=null;
 function showTip(b){const t=$("tipbox");t.innerHTML=HELP[b.dataset.help]||"";t.hidden=false;tipFor=b;b.setAttribute("aria-expanded","true");t.id="tipbox";b.setAttribute("aria-describedby","tipbox");
@@ -847,7 +978,7 @@ $("maxGo").onclick=()=>{
  plan.lim=MX.lim;plan.noraw=[...MX.off];$("maxDlg").close();touch()};
 
 /* another tab saved or deleted a plan: take its list, keep the plan you're editing */
-addEventListener("storage",e=>{if(e.key!==KEY)return;const n=store.read();S.plans=n.plans;S.gone=n.gone;render()});
+addEventListener("storage",e=>{if(e.key!==KEY)return;const n=store.read();S.plans=n.plans;S.gone=n.gone;S.factories=n.factories;render()});
 /* ---------- boot ---------- */
 fetch("data.json").then(r=>r.json()).then(d=>{
  loadData(d);
@@ -856,6 +987,7 @@ fetch("data.json").then(r=>r.json()).then(d=>{
  $("allitems").innerHTML=Object.keys(d.items).sort((a,b)=>d.items[a].n.localeCompare(d.items[b].n)).map(i=>`<option value="${esc(d.items[i].n)}">`).join("");
  const h=location.hash.match(/^#p=([\w-]+)/);
  if(h){try{plan=unpack(b64d(h[1]));history.replaceState(null,"",location.pathname);say($("saveOut"),"Opened a shared plan. Press Save to keep it.",1)}catch(_){say($("saveOut"),"That share link is broken.",0)}}
+ else if(S.plans[S.draftId]&&S.plans[S.draftId].factory){const p=clone(S.plans[S.draftId]);delete p.updated;plan={...blank(),...p}}
  else if(S.draft){try{plan=unpack(S.draft);if(S.draftId)plan.id=S.draftId}catch(_){}}
  /* saves from before supplies existed */
  for(const p of Object.values(S.plans)){p.supplies=p.supplies||[];p.bundle=p.bundle||{}}

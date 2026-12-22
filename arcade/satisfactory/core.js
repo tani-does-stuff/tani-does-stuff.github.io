@@ -11,13 +11,15 @@ let D,BY={},RAW=new Set(),NAME2ID={};
    memory, so a write never just overwrites: it merges with what's stored now. For each plan the newest version
    wins, and deleted plans are remembered (gone: id -> time) so a merge can't bring them back. */
 const store={
- read(){try{const s=JSON.parse(localStorage.getItem(KEY))||{};s.plans=s.plans||{};s.gone=s.gone||{};return s}catch(_){return{plans:{},gone:{},cur:null}}},
+ read(){try{const s=JSON.parse(localStorage.getItem(KEY))||{};s.plans=s.plans||{};s.gone=s.gone||{};s.factories=s.factories||{};return s}catch(_){return{plans:{},gone:{},factories:{},cur:null}}},
  merge(s){const cur=this.read(),gone={...cur.gone,...(s.gone||{})},plans={};
   for(const src of [cur.plans,s.plans||{}])for(const[id,p]of Object.entries(src)){const old=plans[id];if(!old||(p.updated||0)>=(old.updated||0))plans[id]=p}
   for(const[id,t]of Object.entries(gone)){if(plans[id]&&(plans[id].updated||0)<=t)delete plans[id];else if(plans[id])delete gone[id]}
   /* forget deletions after 60 days */
   for(const[id,t]of Object.entries(gone))if(Date.now()-t>5184e6)delete gone[id];
-  s.plans=plans;s.gone=gone;return s},
+  const facs={};for(const src of [cur.factories,s.factories||{}])for(const[id,f]of Object.entries(src)){const old=facs[id];if(!old||(f.updated||0)>=(old.updated||0))facs[id]=f}
+  for(const id in facs)if(gone[id]&&(facs[id].updated||0)<=gone[id])delete facs[id];
+  s.factories=facs;s.plans=plans;s.gone=gone;return s},
  write(s){try{this.merge(s);localStorage.setItem(KEY,JSON.stringify(s));return true}catch(_){return false}}
 };
 /* ask the browser to keep this site's storage even when space runs low (Chrome grants it to sites you use) */
@@ -42,7 +44,7 @@ const packOne=p=>{p=upgrade(p);const o={v:2,id:p.id,n:p.name,t:p.targets,a:1,s:p
  const b=p.book||{};if((b.on||[]).length||(b.off||[]).length)o.rb={on:b.on||[],off:b.off||[]};
  if(Object.keys(p.lim||{}).length)o.lm=p.lim;if((p.noraw||[]).length)o.nr=p.noraw;
  for(const k of["h","v"])if(p.layout&&p.layout[k]&&Object.keys(p.layout[k]).length)l[k]=p.layout[k];
- if(Object.keys(l).length)o.l=l;return o};
+ if(Object.keys(l).length)o.l=l;if(p.factory){o.f=p.factory;o.fo=p.ord||0}if((p.own||[]).length)o.ow=p.own;return o};
 /* withLinks bundles the linked plans so a share link or file carries the whole chain */
 const pack=(p,withLinks)=>{const o=packOne(p);if(withLinks){const l=linked(p);if(Object.keys(l).length)o.b=Object.values(l).map(packOne)}return o};
 function unpackOne(o){if(!o||!Array.isArray(o.t))throw 0;const p=blank();if(o.id)p.id=String(o.id).slice(0,40);p.name=String(o.n||"").slice(0,60);
@@ -56,6 +58,8 @@ function unpackOne(o){if(!o||!Array.isArray(o.t))throw 0;const p=blank();if(o.id
  /* plans from before Best mix (no a) picked one recipe per item by hand: those picks become its pins */
  p.lock={};for(const[k,v]of Object.entries({...(o.a?{}:o.c||{}),...(o.lk||{})}))if(D.items[k]&&(v==="import"||D.recipes.some(r=>r.id===v)))p.lock[k]=v;
  p.supplies=(Array.isArray(o.s)?o.s:[]).filter(x=>x&&D.items[x.item]&&typeof x.src==="string").map(x=>({src:x.src.slice(0,40),item:x.item,q:Math.max(0,+x.q||0),keep:Math.max(0,+x.keep||0),unit:x.unit==="pct"?"pct":"min",left:!!x.left}));
+ if(typeof o.f==="string"){p.factory=o.f.slice(0,40);p.ord=+o.fo||0}
+ p.own=(Array.isArray(o.ow)?o.ow:[]).filter(x=>D.items[x]);
  if(o.l&&typeof o.l==="object")for(const k of["h","v"]){const m=o.l[k];if(!m||typeof m!=="object")continue;p.layout[k]={};
   for(const[key,v]of Object.entries(m))if(Array.isArray(v)&&isFinite(v[0])&&isFinite(v[1]))p.layout[k][String(key).slice(0,80)]=[Math.round(+v[0]),Math.round(+v[1])]}
  return p}
@@ -75,7 +79,48 @@ function supplyInfo(x,p,seen){
  return{avail,keep,usable:Math.max(0,avail-keep),from,missing,circular}}
 /* every plan picks its own mix now; older saves (made "by hand") keep their picks as pins */
 const upgrade=p=>p.auto===false||(p.choice&&Object.keys(p.choice).length&&p.auto==null)?{...p,lock:{...(p.choice||{}),...(p.lock||{})},choice:undefined,auto:undefined}:p;
-function solve(p=plan,seen=new Set()){return optimise(upgrade(p),seen)}
+function solve(p=plan,seen=new Set()){return optimise(inParts(upgrade(p),seen),seen)}
+
+/* ---------- factories ----------
+   A factory groups saved plans (its sub-factories): S.factories[id] = {id,name,updated}, plan.factory = id.
+   Inside one, a part brings in whatever another part makes as a target, unless it targets that item itself,
+   pins a recipe for it, or lists it in own ("make it here"). Each output is shared out once, in part order. */
+const inFactory=p=>!!(p.factory&&S.factories&&S.factories[p.factory]);
+const partsOf=fid=>Object.values(S.plans).filter(p=>p.factory===fid).sort((a,b)=>(a.ord||0)-(b.ord||0)||a.id.localeCompare(b.id));
+/* item -> the sibling parts that make it */
+function siblingMakes(p){const m={};if(!inFactory(p))return m;const mine=new Set(p.targets.map(t=>t[0])),own=new Set(p.own||[]),lock=p.lock||{};
+ for(const q of partsOf(p.factory))if(q.id!==p.id)for(const[i]of q.targets)
+  if(!mine.has(i)&&!own.has(i)&&!RAW.has(i)&&(!lock[i]||lock[i]==="import")&&!(m[i]=m[i]||[]).includes(q))m[i].push(q);
+ return m}
+/* how much of an item those parts make (a MAX target has to be solved to know) */
+const madeBy=(i,parts,seen)=>parts.reduce((sum,q)=>sum+q.targets.filter(t=>t[0]===i).reduce((s,t)=>s+(t[2]?(seen.has(q.id)?0:solve(q,seen).z||0):t[1]),0),0);
+/* the plan as the solver should see it inside its factory */
+function inParts(p,seen){if(!inFactory(p))return p;
+ const sib=siblingMakes(p),mx=p.targets.some(t=>t[2]),lock={...p.lock},lim={...p.lim},next=new Set([...seen,p.id]);
+ /* a MAX target only gets what the factory makes and the other (fixed-rate) parts leave over */
+ const rest=mx?partsOf(p.factory).filter(q=>q.id!==p.id&&!seen.has(q.id)&&q.targets.length&&!q.targets.some(t=>t[2])).map(q=>[siblingMakes(q),solve(q,next)]):[];
+ for(const i in sib){lock[i]="import";if(mx){const used=rest.reduce((s,[m,R])=>s+(m[i]?(R.inputs||{})[i]||0:0),0);
+  lim[i]=Math.min(lim[i]??Infinity,Math.max(0,madeBy(i,sib[i],next)-used))}}
+ /* hand-made links to siblings are replaced by the automatic feed */
+ const supplies=(p.supplies||[]).map(x=>x.src!=="manual"&&(S.plans[x.src]||{}).factory===p.factory?{...x,src:"manual",q:0}:x);
+ return{...p,lock,lim,supplies}}
+/* every part solved, and who sends what to whom */
+function factorySolve(fid){
+ const parts=partsOf(fid).map(p=>({p,R:p.targets.length?solve(p):null,needs:[],spare:[]}));
+ const ok=x=>x.R&&x.R.status==="ok",pool={},edges=[],raw={},short={};
+ for(const x of parts)if(ok(x))for(const t of x.p.targets){const q=t[2]?x.R.z||0:t[1];if(q>1e-6)(pool[t[0]]=pool[t[0]]||[]).push({x,left:q})}
+ let mach=0,power=0;
+ for(const x of parts){if(!ok(x))continue;mach+=x.R.mach;power+=x.R.power;const sib=siblingMakes(x.p);
+  for(const[i,q]of Object.entries(x.R.inputs)){if(q<1e-6)continue;
+   if(!sib[i]){raw[i]=(raw[i]||0)+q;continue}
+   let need=q;for(const s of pool[i]||[]){if(s.x===x)continue;const v=Math.min(need,s.left);if(v>1e-6){edges.push({from:s.x.p.id,to:x.p.id,item:i,q:v});s.left-=v;need-=v}}
+   if(need<=1e-4)need=0;else{short[i]=(short[i]||0)+need;edges.push({from:sib[i][0].id,to:x.p.id,item:i,q:0,short:need})}
+   x.needs.push({item:i,want:q,short:need,from:sib[i]})}}
+ /* what leaves the factory: unused targets and every part's leftovers */
+ const spare={};const add=(x,i,q)=>{if(q>1e-4){spare[i]=(spare[i]||0)+q;x.spare.push([i,q])}};
+ for(const i in pool)for(const s of pool[i])add(s.x,i,s.left);
+ for(const x of parts)if(ok(x))for(const[i,q]of Object.entries(x.R.surplus))add(x,i,q);
+ return{parts,edges,raw,short,spare,mach,power}}
 
 /* ---------- linear programming: two-phase simplex on a dense tableau ----------
    minimise cost·x with x ≥ 0 and rows {a:[[col,val]…],op:"<="|">="|"=",b}. Dantzig's rule, switching to Bland's

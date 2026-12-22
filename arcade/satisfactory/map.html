@@ -660,7 +660,7 @@ function hover(sx,sy,pinned){let best=null,bd=14*14;
  t.style.left=Math.min(W-tw-8,Math.max(8,x+12))+"px";t.style.top=Math.min(H-th-8,Math.max(8,y+12))+"px";tipNode={n,pinned}}
 
 /* ---------- base planner ---------- */
-function plans(){const list=Object.values(S.plans).sort((a,b)=>(a.name||"").localeCompare(b.name||""));
+function plans(){const list=Object.values(S.plans).filter(p=>p.targets.length).sort((a,b)=>(a.name||"").localeCompare(b.name||""));
  let draft=null;try{if(S.draft){draft=unpack(S.draft);draft.name=(draft.name||"Untitled factory")+" (open in planner)";if(S.draftId)draft.id=S.draftId}}catch(_){}
  if(draft&&!S.plans[draft.id])list.unshift(draft);return list}
 let NEEDS=[];
