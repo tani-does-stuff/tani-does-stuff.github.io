@@ -1,0 +1,187 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Draft · Layout, belt check, hard drives</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600&family=VT323&display=swap" rel="stylesheet">
+<style>
+/* Mock-ups only: three directions for the Production Line node map, all built on the planner's chosen
+   "tabbed deck" (draft B in production-line-ui.html). The map is a fake drawn by the script at the bottom. */
+:root{--bg:#0b100d;--ink:#1d140c;--board:#f6ecd0;--cream:#fff6dc;--red:#d8321f;--mus:#f2c23a;--grn:#1f5a3a;--blu:#2a4fa8;--cab:#2a4fa8;
+ --scr:#07110b;--ph:#d9f5c9;--dim:#8fb29a;--line:#2c4a37}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:#efe9d8;font:15px/1.45 Archivo,system-ui,sans-serif}
+.wrap{max-width:1500px;margin:0 auto;padding:16px max(2vw,10px) 60px}
+.intro h1{font:400 30px "Archivo Black",sans-serif;color:var(--mus);margin:8px 0}
+.intro p{margin:6px 0;color:#cfc7ad;max-width:900px}
+.draftlbl{display:flex;align-items:baseline;flex-wrap:wrap;gap:12px;margin:46px 0 10px}
+.draftlbl b{font:400 15px "Archivo Black",sans-serif;background:var(--red);color:#fff;padding:5px 10px;transform:rotate(-2deg);display:inline-block;box-shadow:3px 3px 0 #000}
+.draftlbl h2{font:400 24px "Archivo Black",sans-serif;margin:0;color:var(--board)}
+.draftlbl span{color:#cfc7ad}
+.why{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin:0 0 14px}
+.why div{border:2px solid #333;padding:8px 10px;font-size:13.5px;color:#d6d0bc}
+.why b{color:var(--mus)}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:38px;padding:0 12px;background:var(--red);color:#fff;font:400 14px "Archivo Black",sans-serif;border:0;box-shadow:3px 3px 0 #000;white-space:nowrap}
+.btn.sm{min-height:30px;font-size:12px;background:var(--ink);color:var(--mus)}
+.btn.ghost{background:var(--cream);color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink),3px 3px 0 #000}
+.cab{background:var(--cab);border:6px solid #000;padding:14px}
+.deck{background:var(--board);color:var(--ink);border:4px solid var(--ink);box-shadow:6px 6px 0 #000}
+.dtabs{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:3px solid var(--ink)}
+.dtabs i{font:400 13px "Archivo Black",sans-serif;font-style:normal;text-align:center;padding:10px 4px 8px;border-right:2px solid var(--ink)}
+.dtabs i:last-child{border-right:0}
+.dtabs i.on{background:var(--ink);color:var(--mus)}
+.dtabs i small{display:block;font:600 11px Archivo;opacity:.7}
+.pane{padding:14px 16px}
+.pane h3{font:400 17px "Archivo Black",sans-serif;margin:0 0 8px;display:flex;gap:8px;align-items:center}
+.hlp{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;border:2px solid currentColor;font:400 11px/1 "Archivo Black",sans-serif;opacity:.8}
+.sub{font:600 11px Archivo;text-transform:uppercase;letter-spacing:.05em;color:#6d5a40;margin:12px 0 6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:6px;border:2px solid var(--ink);background:var(--cream);padding:4px 8px;font-size:13px;font-weight:600}
+.chip i{width:11px;height:11px;border-radius:50%;background:var(--c);border:1.5px solid #000}
+.chip small{font:400 15px/1 VT323,monospace;opacity:.7}
+.chip.off{opacity:.4;text-decoration:line-through}
+.chip.on{background:var(--ink);color:var(--mus)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;border-bottom:2px dotted #c7b58c;font-size:14px}
+.sw{width:38px;height:22px;border:2px solid var(--ink);background:var(--cream);position:relative;flex:none}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;background:var(--ink)}
+.sw.on{background:var(--grn)}.sw.on::after{left:18px;background:var(--mus)}
+.seg{display:inline-flex;border:2px solid var(--ink)}
+.seg i{font:400 12px "Archivo Black",sans-serif;font-style:normal;padding:5px 9px}
+.seg i.on{background:var(--ink);color:var(--mus)}
+.crt{position:relative;background:var(--scr);color:var(--ph);border:12px solid #111;border-radius:16px;box-shadow:inset 0 0 60px rgba(0,0,0,.9),6px 6px 0 #000;overflow:hidden}
+.crt::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.2) 0 1px,transparent 1px 3px)}
+.map{display:block;width:100%;height:100%}
+.hudtop{position:absolute;left:10px;top:10px;right:10px;display:flex;gap:8px;align-items:center;z-index:2}
+.hudtop .read{font:400 18px/1 VT323,monospace;background:rgba(7,17,11,.85);border:1px solid var(--line);padding:4px 8px}
+.zoom{position:absolute;right:10px;top:50px;display:grid;gap:6px;z-index:2}
+.zoom i{display:grid;place-items:center;width:34px;height:34px;border:2px solid var(--line);background:rgba(7,17,11,.85);font:400 16px "Archivo Black";font-style:normal}
+.key{position:absolute;left:10px;bottom:10px;z-index:2;font-size:12px;background:rgba(7,17,11,.85);border:1px solid var(--line);padding:5px 8px;display:flex;flex-wrap:wrap;gap:4px 12px}
+.spot{position:absolute;z-index:2;font:400 13px "Archivo Black";background:var(--mus);color:var(--ink);border:2px solid #000;padding:1px 6px;box-shadow:2px 2px 0 #000}
+.vt{font-family:VT323,monospace}
+.sc{display:grid;grid-template-columns:auto 1fr auto;gap:4px 10px;align-items:center;border:2px solid var(--ink);background:var(--cream);padding:8px 10px;margin-top:8px}
+.sc.sel{box-shadow:inset 0 0 0 2px var(--mus),3px 3px 0 #000;background:#fff2c4}
+.sc .L{font:400 22px "Archivo Black";grid-row:span 2}
+.sc .d{font:400 20px/1 VT323,monospace}
+.sc small{grid-column:2/4;color:#5a4a36;font-size:12px}
+
+.two{display:grid;grid-template-columns:330px minmax(0,1fr);gap:14px;align-items:start}
+@media(max-width:760px){.two{grid-template-columns:1fr}}
+.crt{padding:14px;border-width:8px}
+.seg button{background:none;border:0;font:400 13px "Archivo Black",sans-serif;padding:8px 11px;min-height:40px;cursor:pointer;color:var(--ink)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--mus)}
+.seg{flex-wrap:wrap}
+.pane label{display:block;font-weight:600;font-size:13px;margin:10px 0 4px}
+.pane input{width:100%;background:#fffaf0;border:2px solid var(--ink);padding:8px 10px;font-size:16px;color:var(--ink)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--blu)}
+.stats{display:flex;flex-wrap:wrap;gap:6px 16px;font:600 12px Archivo;color:var(--dim);border-bottom:2px solid var(--line);padding-bottom:8px;margin-bottom:10px}
+.stats b{font:400 24px/1 VT323,monospace;color:#fff;margin-right:4px}
+.plan{overflow:auto;max-height:640px;border:2px solid var(--line)}
+.plan svg{display:block;font-family:Archivo,sans-serif}
+.hd2{display:grid;grid-template-columns:auto 1fr auto;gap:4px 12px;align-items:center;border:2px solid var(--line);padding:10px 12px;background:rgba(217,245,201,.04)}
+.hd2 h4{margin:0;font:400 15px "Archivo Black";color:#fff}.hd2 small{color:var(--dim);display:block}
+.rank{font:400 30px VT323,monospace;color:var(--mus)}
+.pct{text-align:right}.pct b{font:400 28px/1 VT323,monospace;color:var(--mus)}
+.bar{grid-column:1/-1;height:8px;border:1px solid var(--line)}.bar i{display:block;height:100%;background:var(--mus)}
+.facts{grid-column:1/3;display:flex;flex-wrap:wrap;gap:4px 8px;font-size:12.5px}
+.facts span{border:1px solid var(--line);padding:1px 6px}.good{color:#9be29b}.worse{color:#ff8a75}
+.hd2 .btn{grid-column:3;justify-self:end}
+.drives{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(330px,100%),1fr));gap:10px}
+table{width:100%;border-collapse:collapse;font-size:13.5px}td,th{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left}
+th{color:var(--dim)}td.n{font:400 19px VT323,monospace;color:#fff;white-space:nowrap}
+tr.over td{color:#ff8a75}.fix{display:block;font-size:12px;color:var(--mus)}
+.note{font-size:13px;color:#5a4a36;margin:10px 0 0}
+</style></head><body><div class="wrap"><div class="intro"><h1>Next features: three drafts</h1><p>The layout generator and belt check below really work on their example. The hard drive figures come from the planner's own solver.</p></div>
+<div class="draftlbl"><b>1</b><h2>Live layout generator</h2><span>Type a rate and the floor plan redraws.</span></div>
+<div class="cab"><div class="two"><div class="deck"><div class="pane"><h3>Layout</h3><label for="rate">Reinforced Iron Plate per minute (up to 60)</label><input id="rate" type="number" min="1" max="60" step="1" value="12">
+<label id="fl">Feeding the machines</label><div class="seg" role="group" aria-labelledby="fl"><button type="button" data-mode="man">Manifold</button><button type="button" data-mode="bal">Load balancer</button></div>
+<p class="note"><b>Manifold</b>: one belt runs along the row with a splitter per machine. Compact; takes a while to fill up.</p><p class="note"><b>Load balancer</b>: a tree of splitters gives every machine an equal share from the start. Needs more room. Red dashed lines are spare outputs looped back (the first belt carries them too).</p>
+<p class="note">Green squares are splitters, yellow are mergers, boxes are machines at their real size. A second input belt is purple. Each grid square is one 8 m foundation. Belts between rows aren't routed yet.</p></div></div>
+<div class="crt"><div class="stats" id="st"></div><div class="plan" id="svg" tabindex="0" aria-label="Floor plan, scrollable"></div></div></div></div>
+<div class="draftlbl"><b>2</b><h2>Belt and pipe check</h2><span>Pick the best tiers you've unlocked.</span></div>
+<div class="cab"><div class="two"><div class="deck"><div class="pane"><h3>My tiers</h3><label id="b1">Belts</label><div class="seg" role="group" aria-labelledby="b1"><button type="button" data-bt="1">Mk.1</button><button type="button" data-bt="2">Mk.2</button><button type="button" data-bt="3">Mk.3</button><button type="button" data-bt="4">Mk.4</button><button type="button" data-bt="5">Mk.5</button><button type="button" data-bt="6">Mk.6</button></div>
+<label id="p1">Pipes</label><div class="seg" role="group" aria-labelledby="p1"><button type="button" data-pt="1">Mk.1</button><button type="button" data-pt="2">Mk.2</button></div>
+<p class="note">In the planner these would also turn red on the Steps cards and the Flow view, and the layout generator would add the extra lines.</p></div></div>
+<div class="crt"><div class="stats" id="bs"></div><table><thead><tr><th>Line</th><th>/min</th><th>Check</th></tr></thead><tbody id="bl"></tbody></table></div></div></div>
+<div class="draftlbl"><b>7</b><h2>Hard drive advisor</h2><span>Which alternate to take when a drive offers a choice.</span></div>
+<div class="cab"><div class="crt"><div class="stats"><span>For <b>Northern base</b></span><span><b>2</b>Heavy Modular Frame</span><span><b>2.5</b>Computer /min</span></div>
+<p style="margin:0 0 10px;color:var(--dim);font-size:13px">Each alternate is tried on its own against your plans. The percentage counts rare resources for more. Now: 1020 raw/min, 655 MW, 74 machines.</p><div class="drives"><div class="hd2"><b class="rank">1</b><div class="nm"><h4>★ Crystal Computer</h4><small>makes Computer</small></div><div class="pct"><b>23%</b><small>less resource</small></div>
+<div class="bar"><i style="width:100%"></i></div>
+<div class="facts"><span class="good">−50 raw/min</span><span class="good">−77 MW</span><span class="worse">+4 machines</span><span>needs Raw Quartz</span></div>
+<button type="button" class="btn sm">I got it: tick it</button></div><div class="hd2"><b class="rank">2</b><div class="nm"><h4>★ Heavy Encased Frame</h4><small>makes Heavy Modular Frame</small></div><div class="pct"><b>19%</b><small>less resource</small></div>
+<div class="bar"><i style="width:81%"></i></div>
+<div class="facts"><span class="good">−316 raw/min</span><span class="good">−213 MW</span><span class="good">−26 machines</span></div>
+<button type="button" class="btn sm">I got it: tick it</button></div><div class="hd2"><b class="rank">3</b><div class="nm"><h4>★ Coke Steel Ingot</h4><small>makes Steel Ingot</small></div><div class="pct"><b>18%</b><small>less resource</small></div>
+<div class="bar"><i style="width:80%"></i></div>
+<div class="facts"><span class="good">−200 raw/min</span><span class="good">−4 MW</span><span class="">±0 machines</span></div>
+<button type="button" class="btn sm">I got it: tick it</button></div><div class="hd2"><b class="rank">4</b><div class="nm"><h4>★ Silicon Circuit Board</h4><small>makes Circuit Board</small></div><div class="pct"><b>16%</b><small>less resource</small></div>
+<div class="bar"><i style="width:69%"></i></div>
+<div class="facts"><span class="good">−43 raw/min</span><span class="good">−65 MW</span><span class="">±0 machines</span><span>needs Raw Quartz</span></div>
+<button type="button" class="btn sm">I got it: tick it</button></div><div class="hd2"><b class="rank">5</b><div class="nm"><h4>★ Recycled Plastic</h4><small>makes Plastic</small></div><div class="pct"><b>15%</b><small>less resource</small></div>
+<div class="bar"><i style="width:65%"></i></div>
+<div class="facts"><span class="good">−43 raw/min</span><span class="good">−4 MW</span><span class="worse">+3 machines</span></div>
+<button type="button" class="btn sm">I got it: tick it</button></div><div class="hd2"><b class="rank">6</b><div class="nm"><h4>★ Caterium Circuit Board</h4><small>makes Circuit Board</small></div><div class="pct"><b>10%</b><small>less resource</small></div>
+<div class="bar"><i style="width:46%"></i></div>
+<div class="facts"><span class="good">−53 raw/min</span><span class="good">−52 MW</span><span class="good">−2 machines</span><span>needs Caterium Ore</span></div>
+<button type="button" class="btn sm">I got it: tick it</button></div></div></div></div>
+</div><script>
+const $=s=>document.querySelector(s);
+/* Reinforced Iron Plate, base recipes: per assembler 5/min = 30 plate + 60 screw */
+const ST={mode:'man',rate:12};
+const rows=r=>{const a=r/5;return[
+ {n:'Iron Ingot',m:'Smelter',w:5,h:10,each:30,out:a*30*1.5+a*60/4},
+ {n:'Iron Plate',m:'Constructor',w:8,h:10,each:20,out:a*30,inx:1.5},
+ {n:'Iron Rod',m:'Constructor',w:8,h:10,each:15,out:a*60/4,inx:1},
+ {n:'Screw',m:'Constructor',w:8,h:10,each:40,out:a*60,inx:.25},
+ {n:'Reinforced Plate',m:'Assembler',w:9,h:16,each:5,out:r,lanes:[['plate ',a*30],['screw ',a*60]]}]};
+const BELT=[60,120,270,480,780,1200],tier=q=>{const i=BELT.findIndex(c=>q<=c+1e-6);return i<0?'2× Mk.6':'Mk.'+(i+1)};
+/* a pure splitter tree only does 2s and 3s: go up to the next such number and loop the extra outputs back */
+function factors(n){for(let m=n;;m++){let k=m,f=[];while(k%3===0){f.push(3);k/=3}while(k%2===0){f.push(2);k/=2}if(k===1)return{m,f}}}
+function draw(){
+ const R=rows(ST.rate),GAP=2,out=[];let y=4,maxW=0,splits=0,merges=0,machines=0;
+ const box=(x,y,w,h,c,f)=>out.push(`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}" stroke="${c}" stroke-width=".35"/>`);
+ const sq=(x,y,c)=>box(x-1,y-1,2,2,c,'#0f1f15');
+ for(const s of R){const n=Math.ceil(s.out/s.each-1e-6),inQ=s.out*(s.inx||1),clock=Math.round(s.out/(n*s.each)*100);machines+=n;
+  const X=i=>6+i*(s.w+GAP)+s.w/2;maxW=Math.max(maxW,6+n*(s.w+GAP)+4);
+  const lanes=s.lanes||[['',inQ]];
+  out.push(`<text x="4" y="${y+2}" fill="#fff" font-size="2.6" font-weight="600">${n}× ${s.m} · ${s.n} · ${clock}%</text><text x="4" y="${y+5.2}" fill="#8fb29a" font-size="2.2">in ${lanes.map(([nm,q])=>`${+q.toFixed(1)}/min ${nm}(${tier(q)})`).join(' + ')} · out ${+s.out.toFixed(1)}/min (${tier(s.out)})</text>`);
+  y+=8;
+  const col=k=>['#e8c56a','#c9a3ff'][k],off=k=>lanes.length>1?(k?1.6:-1.6):0,drops=[];
+  const line=(d,k,dash)=>out.push(`<path d="${d}" fill="none" stroke="${dash?'#ff8a75':col(k)}" stroke-width="${dash?.5:.7}"${dash?' stroke-dasharray="1.4 1"':''}/>`);
+  lanes.forEach((_,k)=>{const o=off(k);
+   if(ST.mode==='man'){const bi=y+1;line(`M2 ${bi}H${X(n-1)+o}`,k);for(let i=0;i<n;i++){drops.push([X(i)+o,bi,k]);if(i<n-1){sq(X(i)+o,bi,'#9fe0c0');splits++}}y=bi+3}
+   else{const{m,f}=factors(n),L=f.length;
+    /* leaves 0..n-1 sit over their machines; spare leaves wait at the right for the loop back */
+    const lx=i=>i<n?X(i)+o:X(n-1)+4+(i-n)*3+o;maxW=Math.max(maxW,lx(m-1)+6);
+    let groups=[m];for(const k2 of f)groups.push(groups[groups.length-1]/k2);
+    const centre=(lv,i)=>{const sz=groups[lv];let a=i*sz,b=Math.min(a+sz,m),t=0;for(let j=a;j<b;j++)t+=lx(j);return t/(b-a)};
+    const y0=y+3,step=5,ly=lv=>y0+lv*step;line(`M2 ${y0}H${centre(0,0)}`,k);
+    let count=1;for(let lv=0;lv<L;lv++){for(let i=0;i<count;i++){const px=centre(lv,i);for(let j=0;j<f[lv];j++){const c=i*f[lv]+j,cx=centre(lv+1,c);line(`M${px} ${ly(lv)}V${ly(lv)+2.5}H${cx}V${ly(lv+1)}`,k)}sq(px,ly(lv),'#9fe0c0');splits++}count*=f[lv]}
+    for(let i=0;i<n;i++)drops.push([lx(i),ly(L),k]);
+    if(m>n){const back=y0-2.2;for(let i=n;i<m;i++)line(`M${lx(i)} ${ly(L)}V${back}`,k,1);line(`M${lx(m-1)} ${back}H${3+o}V${y0}`,k,1);sq(3+o,y0,'#f2c23a');merges++}
+    y=ly(L)+1}});
+  y+=3;for(const[x,from,k]of drops)line(`M${x} ${from}V${y}`,k);
+  for(let i=0;i<n;i++)box(X(i)-s.w/2,y,s.w,s.h,'#e0803c','#3a2415');
+  if(ST.mode==='man'){const bo=y+s.h+3;line(`M${X(0)} ${bo}H${X(n-1)+4}`,0);for(let i=0;i<n;i++){line(`M${X(i)} ${y+s.h}V${bo}`,0);if(i>0){sq(X(i),bo,'#f2c23a');merges++}}y=bo+6}
+  else{/* mergers: the same idea upside down, in threes (a merger takes what arrives, so no loop needed) */
+   let xs=Array.from({length:n},(_,i)=>X(i)),yy=y+s.h;
+   while(xs.length>1){const nx=[],my=yy+5;for(let i=0;i<xs.length;i+=3){const g=xs.slice(i,i+3),cx=g.reduce((a,b)=>a+b,0)/g.length;for(const x of g)line(`M${x} ${yy}V${my-2.5}H${cx}V${my}`,0);if(g.length>1){sq(cx,my,'#f2c23a');merges++}nx.push(cx)}xs=nx;yy=my}
+   line(`M${xs[0]} ${yy}V${yy+3}H${X(n-1)+4}`,0);y=yy+9}
+ }
+ const fw=Math.ceil(maxW/8),fh=Math.ceil(y/8),W=fw*8,H=fh*8;let grid='';
+ for(let i=0;i<=fw;i++)grid+=`M${i*8} 0V${H}`;for(let i=0;i<=fh;i++)grid+=`M0 ${i*8}H${W}`;
+ $('#svg').innerHTML=`<svg viewBox="0 0 ${W} ${H}" width="${W*9}" height="${H*9}" style="max-width:100%;height:auto;margin:0 auto" role="img" aria-label="Floor plan, ${fw} by ${fh} foundations"><path d="${grid}" stroke="#24402f" stroke-width=".25" fill="none"/>${out.join('')}</svg>`;
+ $('#st').innerHTML=`<span><b>${fw}×${fh}</b>foundations</span><span><b>${machines}</b>machines</span><span><b>${splits}</b>splitters</span><span><b>${merges}</b>mergers</span>`;
+ document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===ST.mode));
+}
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{ST.mode=b.dataset.mode;draw()});
+$('#rate').oninput=e=>{const v=+e.target.value;if(v>0){ST.rate=Math.min(60,v);draw()}};
+draw();
+/* belt and pipe check: an example plan's lines */
+const LINES=[['Iron Ore','mine → smelters',720,0],['Iron Ingot','smelters → constructors',600,0],['Screw','constructors → assemblers',540,0],['Iron Plate','constructors → assemblers',270,0],['Copper Sheet','constructors → assemblers',90,0],['Water','extractors → refineries',480,1],['Crude Oil','pumps → refineries',240,1]];
+let bt=3,pt=1;
+function belts(){const bc=BELT[bt-1],pc=[300,600][pt-1];let over=0;
+ $('#bl').innerHTML=LINES.map(([n,w,q,f])=>{const c=f?pc:bc,k=Math.ceil(q/c-1e-6);if(k>1)over++;
+  const better=f?(q<=600?'Mk.2 pipe':''):(BELT.findIndex(x=>q<=x)>=0?'Mk.'+(BELT.findIndex(x=>q<=x)+1)+' belt':'');
+  return `<tr class="${k>1?'over':''}"><td>${n}<span class="fix" style="color:var(--dim)">${w}</span></td><td class="n">${q}</td><td>${k>1?`Over: run ${k} lines of ${+(q/k).toFixed(1)}/min${better?`<span class="fix">or one ${better}</span>`:''}`:'Fits'}</td></tr>`}).join('');
+ $('#bs').innerHTML=`<span><b>${over}</b>lines too fast</span><span><b>${LINES.length-over}</b>fit</span>`;
+ document.querySelectorAll('[data-bt]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.bt===bt));document.querySelectorAll('[data-pt]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.pt===pt))}
+document.querySelectorAll('[data-bt]').forEach(b=>b.onclick=()=>{bt=+b.dataset.bt;belts()});document.querySelectorAll('[data-pt]').forEach(b=>b.onclick=()=>{pt=+b.dataset.pt;belts()});
+belts();
+</script></body></html>
