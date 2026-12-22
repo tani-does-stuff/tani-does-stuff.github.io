@@ -300,6 +300,28 @@ dialog.pop::backdrop{background:rgba(0,0,0,.65)}
 .lim li{display:grid;grid-template-columns:minmax(0,1fr) 92px 40px;gap:8px;align-items:center;padding:5px 0;border-bottom:2px dotted #c7b58c}
 .lim li span{font-weight:600}
 .lim input{padding:6px 8px}
+/* belt check */
+.tiers{display:flex;flex-wrap:wrap;gap:4px 18px;margin-bottom:10px}
+.tiers>div>span{display:block;font:600 12px Archivo,sans-serif;text-transform:uppercase;letter-spacing:.04em;color:var(--dim);margin-bottom:4px}
+.tiers .seg{margin:0}.tiers .seg button{padding:8px 12px}
+.over td{color:#ff8a75}.over td.n,.over td .it{color:#ff8a75}
+.fix{display:block;font-size:12.5px;color:var(--mus)}
+.pill.bad{background:var(--red)}
+.sc .m .pill{margin:2px 4px 0 0}
+.vtabs button .cnt{display:inline-block;min-width:17px;margin-left:4px;background:var(--red);color:#fff;font:400 15px/1 VT323,monospace;padding:1px 3px}
+@media(max-width:640px){.vtabs button{padding:8px 4px}}
+.flow .e.fast{stroke:var(--red);opacity:1}
+/* hard drive advisor */
+.adv{display:grid;gap:8px;margin-top:10px}
+.hd2{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 10px;align-items:center;border:2px solid var(--ink);background:#fffaf0;padding:8px 10px;box-shadow:2px 2px 0 #000}
+.hd2 .rank{font:400 28px/1 VT323,monospace}
+.hd2 h4{margin:0;font:400 14px "Archivo Black",sans-serif}
+.hd2 small{display:block;font-size:12px;color:#5a4a36}
+.hd2 .pct{text-align:right}.hd2 .pct b{font:400 28px/1 VT323,monospace;display:block}
+.hd2 .facts{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;font-size:12.5px;font-weight:600}
+.hd2 .facts span{border:1.5px solid var(--ink);padding:1px 6px}
+.hd2 .facts .good{background:var(--grn);color:#fff}.hd2 .facts .worse{color:var(--red)}
+.hd2 .facts .btn{margin-left:auto}
 footer{font-size:13px;color:#cfc7ad;padding:0 max(3vw,16px) 24px;max-width:1680px;margin:0 auto}
 @media(max-width:520px){.screen{border-width:8px;border-radius:12px;padding:12px}.sbar{margin:-12px -12px 12px;padding:8px 12px}.dtabs button{font-size:13px}.body{padding:8px}.row{grid-template-columns:minmax(0,1fr) 76px 44px;gap:6px}.back .long{display:none}.bar{padding-left:12px;padding-right:12px}}
 @media(max-width:360px){.brand{font-size:14px;padding:7px 9px}}
@@ -359,6 +381,7 @@ footer{font-size:13px;color:#cfc7ad;padding:0 max(3vw,16px) 24px;max-width:1680p
         <div class="set"><span class="lbl" id="watLbl">Byproduct water <button class="hlp" type="button" data-help="water" aria-label="What is Byproduct water?">?</button></span>
           <div class="seg" role="group" aria-labelledby="watLbl"><button type="button" data-water="loop">Loop back</button><button type="button" data-water="left">Leftover</button></div></div>
         <div class="set"><span class="lbl">Recipes <button class="hlp" type="button" data-help="book" aria-label="What is the recipe book?">?</button></span><button class="btn sm" type="button" id="bookBtn">Recipe book</button><span class="note sum" id="bookSum"></span></div>
+        <div class="set"><span class="lbl">Hard drives <button class="hlp" type="button" data-help="drive" aria-label="What is the hard drive advisor?">?</button></span><button class="btn sm" type="button" id="driveBtn">Which to take?</button></div>
       </section>
       <section role="tabpanel" id="p-saves" aria-labelledby="t-saves" hidden>
         <div class="hd"><h2>Factories and plans</h2><button class="hlp" type="button" data-help="factory" aria-label="What is a factory?">?</button></div>
@@ -396,6 +419,16 @@ footer{font-size:13px;color:#cfc7ad;padding:0 max(3vw,16px) 24px;max-width:1680p
   </div>
   <div class="ft"><span class="note" id="bookCount" style="margin:0 auto 0 0"></span><button class="btn sm" type="button" data-close>Done</button></div>
 </dialog>
+<dialog class="pop" id="driveDlg" aria-labelledby="driveTtl">
+  <div class="ttl"><h2 id="driveTtl">Hard drive advisor</h2><button class="x" type="button" data-close aria-label="Close">×</button></div>
+  <div class="in">
+    <p class="note" style="margin-top:0" id="driveNow"></p>
+    <label for="driveFind">Your drive's choices (or any recipe)</label><input id="driveFind" type="search" placeholder="Recipe or item name, commas between">
+    <p class="note" id="driveStat" role="status"></p>
+    <div class="adv" id="driveList"></div>
+  </div>
+  <div class="ft"><button class="btn sm" type="button" data-close>Done</button></div>
+</dialog>
 <dialog class="pop" id="maxDlg" aria-labelledby="maxTtl">
   <div class="ttl"><h2 id="maxTtl">Resource limits</h2><button class="x" type="button" data-close aria-label="Close">×</button></div>
   <div class="in">
@@ -422,6 +455,7 @@ footer{font-size:13px;color:#cfc7ad;padding:0 max(3vw,16px) 24px;max-width:1680p
 <footer>Recipe data for Satisfactory 1.0 from the open-source <a href="https://github.com/greeny/SatisfactoryTools">SatisfactoryTools</a> project (MIT). Satisfactory is a game by Coffee Stain Studios; this fan tool is not affiliated with them.</footer>
 
 <script src="core.js"></script>
+<script src="checks.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -442,6 +476,7 @@ const io=(r,list,k)=>list.map(([i,a])=>`${fmt(perMin(r,a)*k)} ${esc(D.items[i].n
    ("jagged") segments. Positions use a along the flow and b across it, so both directions share one layout. */
 let view=(()=>{try{return localStorage.getItem(KEY+".view")||"list"}catch(_){return"list"}})();
 let lines=(()=>{try{return localStorage.getItem(KEY+".lines")==="jagged"?"jagged":"smooth"}catch(_){return"smooth"}})();
+let tiers=(()=>{try{const t=JSON.parse(localStorage.getItem(KEY+".tiers"));if(BELTS[t.belt-1]&&PIPES[t.pipe-1])return t}catch(_){}return{belt:6,pipe:2}})();
 const cut=(t,n)=>t.length>n?t.slice(0,n-1)+"…":t;
 const SRC=new Set(["raw","import","sup"]);
 function flow(R){
@@ -523,7 +558,7 @@ function flow(R){
  FL={N,nodes,edges,W,H,vert,o,LY,DA,DB};ports();placeLabels();
  let paths="",labels="";
  edges.forEach((e,i)=>{const b=N.get(e.dst),liq=D.items[e.item].l,da=`data-i="${i}" data-a="${esc(e.src)}" data-b="${esc(e.dst)}"`;
-  paths+=`<path class="e${liq?" liq":""}${b.kind==="left"?" lo":""}${e.bk?" rc":""}" d="${route(e).d}" stroke-width="${e.w.toFixed(1)}" ${da}><title>${fmt(e.q)} ${esc(D.items[e.item].n)} /min${e.bk?" · recycled back into an earlier step":""}</title></path>`;
+  paths+=`<path class="e${e.q>capOf(e.item,tiers)+1e-6?" fast":""}${liq?" liq":""}${b.kind==="left"?" lo":""}${e.bk?" rc":""}" d="${route(e).d}" stroke-width="${e.w.toFixed(1)}" ${da}><title>${fmt(e.q)} ${esc(D.items[e.item].n)} /min${e.bk?" · recycled back into an earlier step":""}${e.q>capOf(e.item,tiers)+1e-6?` · needs ${Math.ceil(e.q/capOf(e.item,tiers)-1e-6)} ${liq?"pipes":"belts"}`:""}</title></path>`;
   labels+=`<g class="lb" ${da}><rect x="${(e.lx-e.tw/2).toFixed(1)}" y="${(e.ly-9).toFixed(1)}" width="${e.tw.toFixed(1)}" height="17" rx="3"/><text x="${e.lx.toFixed(1)}" y="${(e.ly+4).toFixed(1)}">${esc(e.txt)}</text></g>`});
  const boxes=nodes.map(n=>`<g class="nd ${n.kind}" data-k="${esc(n.key)}" tabindex="0" transform="translate(${n.x.toFixed(1)} ${n.y.toFixed(1)})"><title>${esc(n.label)} · ${esc(n.sub)}${n.alt?` · alternate: ${esc(n.alt)}`:""}</title>
   <rect width="${W}" height="${H}" rx="4"/>${n.alt?`<text class="t" x="10" y="17">${esc(cut(n.label,vert?18:22))}</text><text class="s" x="10" y="31">${esc(cut(n.sub,vert?22:27))}</text><text class="a" x="10" y="45">★ ${esc(cut(n.alt,vert?20:25))}</text>`
@@ -629,6 +664,7 @@ function stepsView(R,ins,sur){
    <div class="m">${esc(m.n)} · ${fmt(q)} /min · ${fmt(w.mw)} MW${w.r.a?` · <span class="alt">★ ${esc(w.r.n)}</span>`:""}</div>
    ${w.split?`<div class="grp">${w.groups.map(g=>`<div>${clkTags(g.list)} → ${esc(g.to)}</div>`).join("")}</div>`:clkTags(w.groups[0].list)}
    ${options(w.item,w.key)}
+   ${(()=>{const l=[...w.r.i.map(x=>[...x,"in"]),...w.r.p.map(x=>[...x,"out"])].flatMap(([i,a,d])=>{const q=perMin(w.r,a)*w.n,c=capOf(i,tiers);return q>c+1e-6?[`<span class="pill bad">${d}: ${Math.ceil(q/c-1e-6)} ${D.items[i].l?"pipes":"belts"} of ${esc(D.items[i].n)}</span>`]:[]});return l.length?`<span class="m">${l.join("")}</span>`:""})()}
    <span class="m">in: ${io(w.r,w.r.i,w.n)}${w.r.p.length>1?` · also ${io(w.r,w.r.p.slice(1),w.n)}`:""}</span>
    ${w.canSplit?`<button class="lnk" type="button" data-split="${w.r.id}" aria-pressed="${!!w.split}">${w.split?"Don't split":"Split by output"}</button>`:""}</div>`};
  const name=(d,k)=>d===last&&deps.length>1?"First steps":deps.length>2?`Parts ${k+1}`:"Parts";
@@ -647,6 +683,12 @@ function inputsView(R,ins,sur){const sib=siblingMakes(plan);return `${R.sup.leng
    <td>${sib[i]?`<span class="io" style="margin:0">from ${sib[i].map(q=>esc(pName(q))).join(", ")}</span><button class="lnk" data-own="${i}">Make it here instead</button>`:""}${R.miss&&R.miss[i]?`<span class="pill" style="background:var(--red)">missing</span>`:""}${!sib[i]&&!RAW.has(i)&&BY[i]&&(plan.lock||{})[i]==="import"?`<button class="lnk" data-make="${i}">Make it here instead</button>`:""}</td></tr>`).join("")}
   </tbody></table></div>
   ${sur.length?`<h2>Leftovers per minute</h2><div class="tw"><table><tbody>${sur.map(([i,q])=>`<tr><td><span class="it">${esc(D.items[i].n)}</span><span class="io">byproduct: ${i==="Water"?"make wet concrete with it, or package or store it":D.items[i].l?"package it, store it or feed it into another line":"sink it, store it or feed it into another line"}</span></td><td class="n">${fmt(q)}</td></tr>`).join("")}</tbody></table></div>`:""}`}
+function beltsView(R){const L=beltLines(R,tiers),F=fastMachines(R,tiers),over=L.filter(l=>l.over).length;
+ const seg=(k,list,word)=>`<div><span id="tl-${k}">${word}</span><div class="seg" role="group" aria-labelledby="tl-${k}">${list.map((c,n)=>`<button type="button" data-tier="${k}" data-v="${n+1}" aria-pressed="${tiers[k]===n+1}" title="${c}/min">Mk.${n+1}</button>`).join("")}</div></div>`;
+ return `<p class="note2">The best you've unlocked <button class="hlp dk" type="button" data-help="tiers" aria-label="What is the belt check?">?</button></p><div class="tiers">${seg("belt",BELTS,"Belts")}${seg("pipe",PIPES,"Pipes")}</div>
+ <p class="${over?"alt ":""}note2">${over?`${over} line${over===1?" is":"s are"} too fast, ${L.length-over} fit.`:`All ${L.length} lines fit.`}</p>
+ ${F.map(f=>`<p class="alt note2">One ${esc(D.machines[f.w.r.m].n)} making ${esc(D.items[f.w.item].n)} is faster than a ${D.items[f.item].l?"pipe":"belt"} (${esc(D.items[f.item].n)}). Clock it to ${Math.floor(f.clock*1e3)/10}% or less.</p>`).join("")}
+ <div class="tw"><table><thead><tr><th>Line</th><th class="n">Per min</th><th>Check</th></tr></thead><tbody>${L.map(l=>`<tr class="${l.over?"over":""}"><td><span class="it">${esc(D.items[l.item].n)}</span><span class="io">${esc(l.from)} → ${esc(l.to)}</span></td><td class="n">${fmt(l.q)}</td><td>${l.over?`Run ${l.n} ${l.pipe?"pipes":"belts"} of ${fmt(l.q/l.n)}${l.fix?`<span class="fix">or one Mk.${l.fix} ${l.pipe?"pipe":"belt"}</span>`:""}`:"Fits"}</td></tr>`).join("")}</tbody></table></div>`}
 /* ---------- factory board: sub-factories as boxes, with what moves between them ---------- */
 let board=null;
 const PART=["#e0803c","#f2c23a","#8fb29a","#6f9be8","#c58ad8","#6fd0c8","#e87a8f","#a8c84a"];
@@ -754,13 +796,13 @@ function render(){
   :"These targets can't be met with the limits you set. Raise a limit, or turn a raw resource back on."}</p></div>`;return}
  if(R.z!=null&&R.z<1e-6){sc.innerHTML=`<div class="idle"><b>NOTHING TO MAKE</b><p>With these inputs none of ${esc(R.rows.length?"it":plan.targets.filter(t=>t[2]).map(t=>D.items[t[0]].n).join(" or "))} can be made. Check the recipe book, or your <b>Resource limits</b>.</p></div>`;return}
  const ins=Object.entries(R.inputs).sort((a,b)=>b[1]-a[1]),sur=Object.entries(R.surplus).filter(([,v])=>v>1e-6);
- const nAlt=R.rows.filter(w=>w.r.a).length,v=view==="flow"||view==="inputs"?view:"list";
+ const nAlt=R.rows.filter(w=>w.r.a).length,v=view==="flow"||view==="inputs"||view==="belts"?view:"list",nOver=beltLines(R,tiers).filter(l=>l.over).length;
  sc.innerHTML=`<div class="sbar"><span class="s"><b>${R.mach}</b>machines</span><span class="s"><b>${fmt(R.power)}</b>MW</span><span class="s"><b>${R.rows.length}</b>steps</span><span class="s"><b>${ins.length}</b>inputs</span>
-  <div class="vtabs" role="group" aria-label="View"><button data-view="list" aria-pressed="${v==="list"}">Steps</button><button data-view="flow" aria-pressed="${v==="flow"}">Flow</button><button data-view="inputs" aria-pressed="${v==="inputs"}">Inputs</button></div></div>
+  <div class="vtabs" role="group" aria-label="View"><button data-view="list" aria-pressed="${v==="list"}">Steps</button><button data-view="flow" aria-pressed="${v==="flow"}">Flow</button><button data-view="inputs" aria-pressed="${v==="inputs"}">Inputs</button><button data-view="belts" aria-pressed="${v==="belts"}">Belts${nOver?`<span class="cnt" aria-label="${nOver} too fast">${nOver}</span>`:""}</button></div></div>
   ${partOf()}
   ${R.loops?`<p class="alt note2">These recipes loop into each other, so part of the line is shown as an input.</p>`:""}
   ${Object.keys(R.miss||{}).length?`<p class="alt note2">Missing: ${Object.entries(R.miss).map(([i,q])=>`${fmt(q)}/min ${esc(D.items[i].n)}`).join(", ")}. ${Object.keys(R.miss).some(i=>RAW.has(i))?"A raw resource is off or over its limit.":"No recipe you allowed makes it: tick one in the recipe book."} It's listed as an input for now.</p>`:""}
-  ${v==="flow"?flowView(R):v==="inputs"?inputsView(R,ins,sur):stepsView(R,ins,sur)}
+  ${v==="flow"?flowView(R):v==="belts"?beltsView(R):v==="inputs"?inputsView(R,ins,sur):stepsView(R,ins,sur)}
   <p class="note2" style="margin:12px 0 0">Aiming for ${PRIO[R.prio||plan.prio||"res"].toLowerCase()} · ${nAlt} alternate${nAlt===1?"":"s"} in use${R.z!=null?" · made as much as the limits allow":""}. Power counts each machine's clock. ★ marks an alternate recipe.</p>`;
  initView();
  if(pin){if(FL&&FL.N&&FL.N.has(pin))hl(pin);else pin=null}
@@ -796,6 +838,7 @@ $("screen").addEventListener("click",e=>{
   else{plan.layout[FL.o]={};VW=null;touch()}return}
  const ls=e.target.closest("[data-lines]");if(ls){lines=ls.dataset.lines;try{localStorage.setItem(KEY+".lines",lines)}catch(_){}
   ls.parentNode.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b===ls));relink();return}
+ const tb=e.target.closest("[data-tier]");if(tb){tiers[tb.dataset.tier]=+tb.dataset.v;try{localStorage.setItem(KEY+".tiers",JSON.stringify(tiers))}catch(_){}render();$("screen").querySelector(`[data-tier="${tb.dataset.tier}"][data-v="${tb.dataset.v}"]`)?.focus();return}
  const v=e.target.closest("[data-view]");if(v){view=v.dataset.view;try{localStorage.setItem(KEY+".view",view)}catch(_){};render();return}
  const nd=e.target.closest(".flow .nd");
  if(!nd){if(e.target.closest(".flow")&&pin){pin=null;hl(null)}return}
@@ -920,6 +963,8 @@ const HELP={
  book:"Tick the alternate recipes you've unlocked; untick a base recipe to keep it out. Each step uses the best ticked recipe (<b>Auto</b>). Pick one in the build list to use that one instead.",
  water:"Some steps give off water (aluminium scrap, batteries). <b>Loop back</b>: it feeds the steps that need water, so you pump less. <b>Leftover</b>: it all comes out as a leftover (to make wet concrete, say) and the steps that need water get fresh water.",
  factory:"A <b>factory</b> groups plans as <b>sub-factories</b>. They feed each other: what one makes as a target, the others bring in. Press a factory's name for its board. Sub-factories save themselves.",
+ tiers:"Set the best belt and pipe you've unlocked. Lines too fast for them turn red here, on the steps and in the flow view, with how many lines to run instead.",
+ drive:"Tries each alternate you haven't ticked, one at a time, against this plan (or its whole factory) and ranks what it would save for what you aim for. Rare resources count for more.",
  split:"<b>Split by output</b> groups a step's machines per machine they feed, each group sized for that one machine: easy to build as separate lines."};
 let tipFor=null;
 function showTip(b){const t=$("tipbox");t.innerHTML=HELP[b.dataset.help]||"";t.hidden=false;tipFor=b;b.setAttribute("aria-expanded","true");t.id="tipbox";b.setAttribute("aria-describedby","tipbox");
@@ -952,6 +997,36 @@ $("bookDlg").addEventListener("click",e=>{const t=e.target.closest("[data-tab]")
  if(t){tab=t.dataset.tab;book();return}
  if(r){const x=D.recipes.find(z=>z.id===r.dataset.rid);setBook(x,!inBook(x,plan));r.setAttribute("aria-pressed",inBook(x,plan));book();touch();return}
  if(a){for(const b of $("bookList").querySelectorAll("[data-rid]"))setBook(D.recipes.find(z=>z.id===b.dataset.rid),a.dataset.all==="1");book();touch()}});
+/* ---------- hard drive advisor: worked out a few recipes at a time, so the page stays live ---------- */
+let ADV=null,advRun=0;
+function advOpen(){const run=++advRun,d=$("driveDlg");ADV=null;$("driveList").innerHTML="";$("driveNow").textContent="";
+ if(!d.open)d.showModal();
+ const p=clone(plan),P=inFactory(plan)?plan:p;
+ if(!advScope(P).some(q=>q.targets.length)){$("driveStat").textContent="Add something to make first, then ask again.";return}
+ const now=advEval(P);if(!now){$("driveStat").textContent="This plan can't be made as it is, so there's nothing to compare with.";return}
+ const C=advCandidates(P),list=[],prio=plan.prio||"res";let k=0;
+ $("driveNow").innerHTML=`Judged on ${inFactory(plan)?`all of <b>${esc(S.factories[plan.factory].name)}</b>`:"this plan"}. Now: ${now.z>1e-6?`${fmt(now.z)}/min made, `:""}${fmt(now.total)} raw/min, ${fmt(now.power)} MW, ${now.mach} machines.`;
+ (function step(){if(run!==advRun||!d.open)return;const t=Date.now();
+  while(k<C.length&&Date.now()-t<60){const r=C[k++],then=advEval(P,r.id);list.push({r,then,gain:then&&then.used?advGain(now,then,prio):null})}
+  if(k<C.length){$("driveStat").textContent=`Trying recipes… ${k} of ${C.length}`;setTimeout(step);return}
+  list.sort((a,b)=>(b.gain??-9)-(a.gain??-9));ADV={now,list,prio};advDraw()})()}
+function advDraw(){if(!ADV)return;const{now,list,prio}=ADV,words=$("driveFind").value.toLowerCase().split(",").map(w=>w.trim()).filter(Boolean);
+ const good=list.filter(x=>x.gain>5e-4);
+ const show=words.length?list.filter(x=>words.some(w=>x.r.n.toLowerCase().includes(w)||x.r.p.some(([i])=>D.items[i].n.toLowerCase().includes(w)))):good.slice(0,8);
+ $("driveStat").textContent=words.length?(show.length?"":"No alternate you haven't ticked matches that, for anything this plan uses."):good.length?"Best first. Each is tried on its own.":"No alternate you haven't ticked would improve on what you have.";
+ const word=now.z>1e-6?"more output":prio==="power"?"less power":prio==="bal"?"better overall":"less resource";
+ const fact=(d,unit)=>Math.abs(d)<(unit===" MW"?.5:.05)?"":`<span class="${d<0?"good":"worse"}">${d<0?"−":"+"}${fmt(Math.abs(d))}${unit}</span>`;
+ $("driveList").innerHTML=show.map((x,n)=>{const t=x.then,up=x.gain>5e-4,need=t?Object.keys(t.res).filter(i=>!now.res[i]).map(i=>D.items[i].n):[];
+  return `<div class="hd2"><span class="rank">${n+1}</span><div><h4>★ ${esc(x.r.n)}</h4><small>makes ${esc(x.r.p.map(([i])=>D.items[i].n).join(" + "))}</small></div>
+  <div class="pct">${up?`<b>${Math.round(x.gain*100)||"<1"}%</b><small>${word}</small>`:`<small>no gain here</small>`}</div>
+  <div class="facts">${up?`${fact(t.total-now.total," raw/min")}${fact(t.power-now.power," MW")}${fact(t.mach-now.mach,Math.abs(t.mach-now.mach)===1?" machine":" machines")}${need.length?`<span>needs ${esc(need.join(", "))}</span>`:""}`:""}<button type="button" class="btn sm" data-take="${x.r.id}">I got it: tick it</button></div></div>`}).join("")}
+$("driveBtn").onclick=advOpen;
+$("driveFind").addEventListener("input",advDraw);
+$("driveDlg").addEventListener("close",()=>advRun++);
+$("driveList").addEventListener("click",e=>{const b=e.target.closest("[data-take]");if(!b)return;const id=b.dataset.take,r=D.recipes.find(x=>x.id===id);
+ /* the whole factory was judged, so every part gets it */
+ if(inFactory(plan)){for(const q of partsOf(plan.factory))if(q.id!==plan.id){q.book=q.book||{on:[],off:[]};if(!q.book.on.includes(id))q.book.on.push(id);q.updated=Date.now()}}
+ plan.book=plan.book||{on:[],off:[]};setBook(r,true);touch();$("driveFind").value="";advOpen();$("driveStat").textContent=`Ticked ${r.n}. Working out what's next…`});
 /* ---------- resource limits (per plan): what you have, and raw resources turned off ---------- */
 let MX=null;
 function maxDraw(){

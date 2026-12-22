@@ -18,6 +18,7 @@ cabinets. No build step, no framework: plain HTML/CSS/JS, three.js r128 from cdn
 - `index.html` — corridor, stalls (STALLS), arcade cabinets (CABINETS + CABICON), NEWS, time-of-day (TOD).
 - `arcade/<game>/` — one folder per cabinet: doodle, volley (Night Spike), rooftop, brew (MTG deck builder),
   satisfactory planner, boardgames (The Back Room).
+  (satisfactory: core.js = solver, checks.js = belt check + hard drive advisor, both usable in node.)
 - `arcade/shared/net.js` — PeerJS host/guest rooms (`NSNet`).
 - `arcade/boardgames/` — the 3D bar (`bar3d.js`), lobby (`bg.js`), page (`index.html`, markup only).
   - `hexfield/` — rules.js (engine, `HexRules`; host-authoritative, `view(s,p)` per seat), game.js (Host +
