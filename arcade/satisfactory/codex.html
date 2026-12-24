@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Codex · Production Line · tani-does-stuff arcade</title>
-<meta name="description" content="A Satisfactory wiki: every item, every way to make it (alternates too), what it goes into, and what it takes at the rate you want.">
+<meta name="description" content="A Satisfactory wiki: every item, every way to make it (alternates too) and what it goes into.">
 <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="../../assets/favicon-32.png">
 <link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png">
@@ -25,8 +25,18 @@ button,input{font:inherit}
 .modes a{font:400 15px "Archivo Black",sans-serif;text-decoration:none;padding:9px 16px 8px;background:#000;color:var(--board);border:3px solid var(--mus);border-bottom:0}
 .modes a[aria-current=page]{background:var(--mus);color:var(--ink)}
 
-/* the old browser */
-.win{background:#cfc6ab;color:var(--ink);border:3px solid #000;box-shadow:6px 6px 0 #000}
+/* the monitor: a beige tube on a stand, the browser running on its screen */
+.mon{background:#d9cfae;border:3px solid #000;border-radius:14px;padding:clamp(8px,2.4vw,30px) clamp(8px,2.4vw,30px) 0;box-shadow:inset 4px 4px 0 #f1e9cc,inset -5px -5px 0 #a89d7c,8px 8px 0 #000}
+.tube{position:relative;background:#0c100d;border:3px solid #000;border-radius:10px;padding:clamp(5px,1vw,12px);box-shadow:inset 0 0 0 3px #2a2f2a,-2px -2px 0 #a89d7c,2px 2px 0 #f1e9cc}
+.tube::after{content:"";position:absolute;inset:clamp(5px,1vw,12px);pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.055) 0 1px,transparent 1px 3px);box-shadow:inset 0 0 38px rgba(0,0,0,.28)}
+.chin{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 6px 11px;color:var(--ink)}
+.chin b{font:400 13px "Archivo Black",sans-serif;letter-spacing:.12em}
+.knobs{display:flex;align-items:center;gap:8px}
+.knobs i{width:16px;height:16px;border-radius:50%;background:#b5ac91;border:2px solid #000;box-shadow:inset -2px -2px 0 #7d755e}
+.knobs em{width:11px;height:11px;border-radius:50%;background:#5ce06a;border:2px solid #000;box-shadow:0 0 8px #5ce06a;margin-left:6px}
+.neck{width:120px;height:20px;margin:0 auto;background:#bdb292;border:3px solid #000;border-top:0}
+.foot{width:min(300px,70%);height:16px;margin:0 auto;background:#d9cfae;border:3px solid #000;border-radius:8px 8px 0 0;box-shadow:6px 6px 0 #000}
+.win{background:#cfc6ab;color:var(--ink);display:flex;flex-direction:column;height:clamp(520px,100svh - 250px,900px)}
 .title{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--blu);color:#fff;padding:5px 8px;border-bottom:3px solid #000}
 .title b{font:400 14px "Archivo Black",sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .title span{display:flex;gap:4px}.title i{width:18px;height:18px;background:#cfc6ab;border:2px solid #000;box-shadow:inset -2px -2px 0 #8d846c}
@@ -39,6 +49,7 @@ button,input{font:inherit}
 .addr input{flex:1;border:0;background:transparent;padding:6px 0;font:400 19px VT323,monospace;color:var(--ink);outline:none}
 .addr:focus-within{outline:3px solid var(--blu);outline-offset:1px}
 .marks{display:flex;flex-wrap:wrap;gap:4px 14px;padding:0 10px 8px;font-size:13.5px}
+.marks>*{flex:0 0 auto}
 .tabs{display:flex;gap:3px;padding:0 8px;overflow-x:auto;border-bottom:3px solid #000}
 .tab{display:flex;align-items:stretch;background:#b5ac91;border:2px solid #000;border-bottom:0;flex:0 1 190px;min-width:104px}
 .tab button{background:none;border:0;color:var(--ink);cursor:pointer;min-height:34px}
@@ -46,7 +57,8 @@ button,input{font:inherit}
 .tab .cl{width:28px;font:400 14px "Archivo Black",sans-serif}
 .tab.on{background:var(--paper)}
 .newtab{background:none;border:0;font:400 20px "Archivo Black",sans-serif;cursor:pointer;min-width:36px}
-.page{background:var(--paper);padding:18px clamp(12px,3vw,28px) 30px;min-height:60vh}
+.win>*{flex:0 0 auto}
+.win>.page{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;background:var(--paper);padding:18px clamp(12px,3vw,28px) 30px}
 .status{border-top:3px solid #000;padding:3px 10px;font:400 17px VT323,monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 /* the web page inside */
@@ -70,34 +82,20 @@ p{margin:6px 0}
 .it small{display:block;color:#5a4a36;font-size:12.5px}
 .it:hover{background:var(--mus)}
 .it:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #000}
-.plan{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;background:var(--board);border:2px solid #000;box-shadow:3px 3px 0 #000;padding:10px 12px;margin-top:12px}
-.plan label{font-weight:600;font-size:14px}
-input[type=number]{width:92px;border:2px solid #000;background:#fff;padding:6px 8px;font:400 22px/1 VT323,monospace;-moz-appearance:textfield;appearance:textfield}
-input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none}
-.btn{display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:0 13px;background:var(--mus);color:var(--ink);border:2px solid #000;box-shadow:3px 3px 0 #000;font:400 13px "Archivo Black",sans-serif;text-decoration:none;cursor:pointer}
-.btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #000}
-.btn.ghost{background:var(--paper)}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:12px}
 .rc{background:#fffaf0;border:2px solid #000;box-shadow:3px 3px 0 #000;padding:11px 12px;display:flex;flex-direction:column;gap:8px}
 .tags{display:flex;flex-wrap:wrap;gap:5px}
 .tag{font:400 11px "Archivo Black",sans-serif;text-transform:uppercase;border:2px solid #000;background:var(--paper);padding:1px 6px}
-.tag.alt{background:var(--mus)}.tag.win2{background:var(--grn);color:#fff}
-.big{font:400 24px/1 VT323,monospace}
+.tag.alt{background:var(--mus)}
 .io{width:100%;border-collapse:collapse;font-size:14px}
 .io th{text-align:left;font:600 11.5px Archivo,sans-serif;text-transform:uppercase;color:#6d5a40;border-bottom:2px solid var(--ink);padding:2px 0}
 .io td{padding:3px 0;border-bottom:1px dotted #c7b58c;vertical-align:baseline}
 .io .n{text-align:right;white-space:nowrap;padding-left:8px;font:400 19px/1 VT323,monospace}
 .io th.n{font:600 11.5px Archivo,sans-serif}
-.raw{background:var(--board);border:2px solid var(--ink);padding:6px 9px;font-size:13.5px}
-.raw b{font:400 19px/1 VT323,monospace}
-.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:auto}
 .tw{overflow-x:auto}
-.list li{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:6px 0;border-bottom:2px dotted #c7b58c}
-.list{list-style:none;padding:0;margin:10px 0}
-.list li>button.l:first-child{flex:1 1 160px;font-weight:600}
 footer{max-width:1180px;margin:0 auto;padding:0 16px 24px;font-size:13px;color:#cfc7ad}
 footer a{color:inherit}
-@media(max-width:520px){.back .long{display:none}.tool .addr{order:5;flex-basis:100%}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.modes a{padding:8px 11px 7px;font-size:14px}}
+@media(max-width:520px){.win{height:max(560px,100svh - 150px)}.marks{flex-wrap:nowrap;overflow-x:auto;white-space:nowrap}.title{padding:3px 8px}.tool{padding:6px}.chin b{font-size:11px}.knobs i{display:none}.back .long{display:none}.tool .addr{order:5;flex-basis:100%}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.modes a{padding:8px 11px 7px;font-size:14px}}
 </style>
 </head>
 <body>
@@ -108,6 +106,8 @@ footer a{color:inherit}
 
 <div class="wrap">
   <nav class="modes" aria-label="Cabinet mode"><a href="./">Planner</a><a href="map.html">Node map</a><a href="codex.html" aria-current="page">Codex</a></nav>
+  <div class="mon">
+  <div class="tube">
   <div class="win">
     <div class="title"><b id="title">Codex Navigator</b><span aria-hidden="true"><i></i><i></i><i></i></span></div>
     <div class="tool">
@@ -122,6 +122,10 @@ footer a{color:inherit}
     <main class="page" id="page"><p>Loading…</p></main>
     <div class="status" id="status" aria-live="polite">Loading</div>
   </div>
+  </div>
+  <div class="chin" aria-hidden="true"><b>TANI-VIEW 17</b><span class="knobs"><i></i><i></i><i></i><em></em></span></div>
+  </div>
+  <div class="neck" aria-hidden="true"></div><div class="foot" aria-hidden="true"></div>
 </div>
 <footer>Recipe data for Satisfactory 1.0 from the open-source <a href="https://github.com/greeny/SatisfactoryTools">SatisfactoryTools</a> project (MIT). Satisfactory is a game by Coffee Stain Studios; this fan tool is not affiliated with them.</footer>
 
@@ -130,131 +134,88 @@ footer a{color:inherit}
 {
 const $=id=>document.getElementById(id);
 const SKEY=KEY+".codex";
-/* tabs each keep their own history, like a browser; the plan list and the recipe switch are shared */
-let B={tabs:[{h:["home"],i:0}],cur:0,list:[],mode:"base",rate:{}};
-try{const s=JSON.parse(localStorage.getItem(SKEY));if(s&&Array.isArray(s.tabs)&&s.tabs.length)B={...B,...s}}catch(_){}
+/* tabs each keep their own history, like a browser */
+let B={tabs:[{h:["home"],i:0}],cur:0};
+try{const s=JSON.parse(localStorage.getItem(SKEY));if(s&&Array.isArray(s.tabs)&&s.tabs.length)B={tabs:s.tabs,cur:s.tabs[s.cur]?s.cur:0}}catch(_){}
 const keep=()=>{try{localStorage.setItem(SKEY,JSON.stringify(B))}catch(_){}};
 const tab=()=>B.tabs[B.cur];
 const at=()=>tab().h[tab().i];
 
-let makes={},uses={},ALTS=[];
+let makes={},uses={},ALTS=0;
 const nm=i=>D.items[i].n;
 const slug=s=>s.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
 const unit=i=>D.items[i].l?"m³":"";
 const rateOf=(r,i,list)=>perMin(r,list.filter(x=>x[0]===i).reduce((t,x)=>t+x[1],0));
 const machines=r=>D.machines[r.m].n;
-const link=(i,mid)=>`<a class="l" href="#item=${i}" data-go="item:${i}">${esc(nm(i))}</a>`;
+const link=i=>`<a class="l" href="#item=${i}" data-go="item:${i}">${esc(nm(i))}</a>`;
 const kind=i=>RAW.has(i)?"raw":!makes[i]?"gather":D.items[i].l?"fluid":/^SpaceElevatorPart/.test(i)?"elev":"part";
 const KINDS={all:"Everything",part:"Parts",fluid:"Fluids",elev:"Space Elevator",raw:"Raw resources",gather:"Gathered by hand"};
 let filter="all",query="";
-
-/* ---------- planning ---------- */
-const DEFAULTS=[10,30,60,120];
-const wanted=i=>B.rate[i]||(makes[i]?Math.round(perMin(makes[i][0],makes[i][0].p[0][1])*10)/10:60);
-function planFor(targets,lock){const p=blank();p.targets=targets.map(t=>[t[0],t[1]]);p.lock=lock||{};if(B.mode==="all")p.book={on:ALTS.slice(),off:[]};return p}
-const planLink=p=>"./#p="+b64e(pack(p,false));
-const sorted=o=>Object.entries(o).sort((a,b)=>b[1]-a[1]);
-const rawLine=R=>sorted(R.inputs).map(([i,q])=>`<b>${fmt(q)}</b> ${link(i)}`).join(" · ")||"nothing";
-const modeSeg=()=>`<span class="sub">Parts further down use</span> <span class="seg" role="group" aria-label="Recipes for the parts further down"><button type="button" data-mode="base" aria-pressed="${B.mode!=="all"}">Base recipes</button><button type="button" data-mode="all" aria-pressed="${B.mode==="all"}">Best with alternates</button></span>`;
 
 /* ---------- pages ---------- */
 function home(){
  const q=query.trim().toLowerCase();
  const items=Object.keys(D.items).filter(i=>(filter==="all"||kind(i)===filter)&&(!q||nm(i).toLowerCase().includes(q))).sort((a,b)=>nm(a).localeCompare(nm(b)));
- return `<h1>The Codex</h1><p class="sub">${Object.keys(D.items).length} items, ${D.recipes.length} recipes (${ALTS.length} alternates). Pick an item to see every way to make it and what it goes into.</p>
+ return `<h1>The Codex</h1><p class="sub">${Object.keys(D.items).length} items, ${D.recipes.length} recipes (${ALTS} alternates). Pick an item to see every way to make it and what it goes into.</p>
  <input class="search" id="find" type="search" placeholder="Find an item…" aria-label="Find an item" value="${esc(query)}">
  <p><span class="seg" role="group" aria-label="Kind of item">${Object.entries(KINDS).map(([k,v])=>`<button type="button" data-kind="${k}" aria-pressed="${filter===k}">${v}</button>`).join("")}</span></p>
  <div class="grid">${items.map(i=>{const n=(makes[i]||[]).length,a=(makes[i]||[]).filter(r=>r.a).length,u=(uses[i]||[]).length;
   return `<button type="button" class="it" data-go="item:${i}"><b>${esc(nm(i))}</b><small>${RAW.has(i)?"extracted":n?`${n} way${n>1?"s":""}${a?` · ${a} alt`:""}`:"picked up"} · used in ${u}</small></button>`}).join("")||"<p>Nothing by that name.</p>"}</div>`}
 
 function itemPage(i){
- const q=wanted(i),ways=(makes[i]||[]).slice().sort((a,b)=>(a.p[0][0]!==i)-(b.p[0][0]!==i)||a.a-b.a||a.n.localeCompare(b.n));
+ const ways=makes[i]||[];
  const into=(uses[i]||[]).slice().sort((a,b)=>nm(a.p[0][0]).localeCompare(nm(b.p[0][0]))||a.a-b.a);
- /* each way, worked out all the way down to raw resources (only when the item is the recipe's main product) */
- const rows=ways.map(r=>{const main=r.p[0][0]===i,n=q/rateOf(r,i,r.p);let R=null;
-  if(main&&!RAW.has(i)){R=solve(planFor([[i,q]],{[i]:r.id}));if(R.status!=="ok"||Object.keys(R.miss).length)R=null}
-  return{r,main,n,R}});
- const scored=rows.filter(x=>x.R),best=k=>scored.length>1?Math.min(...scored.map(k)):-1,bs=best(x=>x.R.score),bp=best(x=>x.R.power);
- const card=({r,main,n,R})=>{const k=n;
-  return `<article class="rc"><h3>${esc(r.n)}</h3>
-  <div class="tags"><span class="tag${r.a?" alt":""}">${r.a?"★ Alternate":"Standard"}</span>${main?"":'<span class="tag">By-product</span>'}${R&&R.score<=bs*1.001?'<span class="tag win2">Fewest resources</span>':""}${R&&R.power<=bp*1.001?'<span class="tag win2">Least power</span>':""}</div>
-  <p><span class="big">${fmt(n)}×</span> ${esc(machines(r))} <span class="sub">(${fmt(rateOf(r,i,r.p))}${unit(i)}/min each)</span></p>
-  <table class="io"><tr><th>In</th><th class="n">one machine</th><th class="n">your rate</th></tr>${r.i.map(([j,a])=>`<tr><td>${link(j)}</td><td class="n">${fmt(perMin(r,a))}</td><td class="n">${fmt(perMin(r,a)*k)}</td></tr>`).join("")}
-  <tr><th colspan="3">Out</th></tr>${r.p.map(([j,a])=>`<tr><td>${j===i?esc(nm(j)):link(j)}</td><td class="n">${fmt(perMin(r,a))}</td><td class="n">${fmt(perMin(r,a)*k)}</td></tr>`).join("")}</table>
-  ${R?`<div class="raw">From the ground up: ${rawLine(R)}<br><b>${R.mach}</b> machines · <b>${fmt(R.power)}</b> MW${Object.keys(R.surplus).length?`<br>Left over: ${sorted(R.surplus).map(([j,v])=>`<b>${fmt(v)}</b> ${link(j)}`).join(" · ")}`:""}</div>`
-   :`<p class="sub">This step alone: ${fmt(recipePower(r)*n)} MW.</p>`}
-  ${main&&!RAW.has(i)?`<div class="acts"><a class="btn ghost" href="${planLink(planFor([[i,q]],{[i]:r.id}))}">Open in the planner</a></div>`:""}</article>`};
- const out=r=>r.p[0][0];
+ const side=(r,list)=>list.map(([j,a])=>`<tr><td>${j===i?`<b>${esc(nm(j))}</b>`:link(j)}</td><td class="n">${fmt(a)}${unit(j)}</td><td class="n">${fmt(perMin(r,a))}${unit(j)}</td></tr>`).join("");
+ const card=r=>`<article class="rc"><h3>${esc(r.n)}</h3>
+  <div class="tags"><span class="tag${r.a?" alt":""}">${r.a?"★ Alternate":"Standard"}</span>${r.p[0][0]===i?"":'<span class="tag">By-product</span>'}</div>
+  <p>${esc(machines(r))} <span class="sub">· ${fmt(r.t)} s per cycle · ${fmt(recipePower(r))} MW</span></p>
+  <table class="io"><tr><th>In</th><th class="n">per cycle</th><th class="n">per min</th></tr>${side(r,r.i)}<tr><th colspan="3">Out</th></tr>${side(r,r.p)}</table></article>`;
  return `<p class="sub"><button type="button" class="l" data-go="home">Codex</button> › ${KINDS[kind(i)]}</p><h1>${esc(nm(i))}</h1>
- <div class="plan"><label for="rate">I want</label><input id="rate" type="number" min="0.1" step="any" value="${q}"><span>${unit(i)} per minute</span>
-  <span class="seg" role="group" aria-label="Quick rates">${DEFAULTS.map(v=>`<button type="button" data-rate="${v}" aria-pressed="${q===v}">${v}</button>`).join("")}</span>
-  ${ways.length?`<button type="button" class="btn" data-add="${i}">Add to my plan list</button>`:""}</div>
- <p>${ways.length?modeSeg():""}</p>
  <h2>Ways to make it (${ways.length})</h2>
  ${RAW.has(i)?`<p>Extracted straight from the map with miners or extractors. <a class="l" href="map.html">Find it on the node map</a>.${ways.length?" It can also be made:":""}</p>`:ways.length?"":"<p>You pick this up by hand. No machine makes it.</p>"}
- <div class="cards">${rows.map(card).join("")}</div>
+ <div class="cards">${ways.map(card).join("")}</div>
  <h2>What you can make with it (${into.length})</h2>
- ${into.length?`<div class="tw"><table class="io"><tr><th>Makes</th><th>Recipe</th><th class="n">uses /min</th><th class="n">from ${fmt(q)} you get</th></tr>${into.map(r=>{const u=rateOf(r,i,r.i),p=rateOf(r,out(r),r.p);
-   return `<tr><td>${link(out(r))}</td><td>${r.a?"★ ":""}${esc(r.n)}<br><span class="sub">${esc(machines(r))}</span></td><td class="n">${fmt(u)}</td><td class="n">${fmt(q/u*p)}</td></tr>`}).join("")}</table></div>`:"<p>Nothing is built from this.</p>"}`}
-
-function listPage(){
- const l=B.list.filter(([i])=>D.items[i]);
- let sum="";
- if(l.length){const p=planFor(l),R=solve(p);
-  sum=R.status!=="ok"?"<p>These can't be worked out together.</p>":`<h2>All of it together</h2>
-  <div class="raw">Raw resources: ${rawLine(R)}<br><b>${R.mach}</b> machines · <b>${fmt(R.power)}</b> MW${Object.keys(R.surplus).length?`<br>Left over: ${sorted(R.surplus).map(([j,v])=>`<b>${fmt(v)}</b> ${link(j)}`).join(" · ")}`:""}</div>
-  <h2>Every step</h2><div class="tw"><table class="io"><tr><th>Make</th><th>Recipe</th><th class="n">per min</th><th class="n">machines</th></tr>${R.rows.map(w=>`<tr><td>${link(w.item)}</td><td>${w.r.a?"★ ":""}${esc(w.r.n)}<br><span class="sub">${esc(machines(w.r))}</span></td><td class="n">${fmt(rateOf(w.r,w.item,w.r.p)*w.n)}</td><td class="n">${fmt(w.n)}</td></tr>`).join("")}</table></div>
-  <p><a class="btn" href="${planLink(p)}">Open in the planner</a></p>`}
- return `<h1>My plan list</h1><p class="sub">Everything you want to be making one day, and what it takes in total. Kept in this browser.</p>
- <p>${modeSeg()}</p>
- ${l.length?`<ul class="list">${l.map(([i,q])=>`<li><button type="button" class="l" data-go="item:${i}">${esc(nm(i))}</button><input type="number" min="0.1" step="any" value="${q}" data-lrate="${i}" aria-label="${esc(nm(i))} per minute"><span>per minute</span><button type="button" class="tb" data-drop="${i}" aria-label="Remove ${esc(nm(i))}">×</button></li>`).join("")}</ul>`:'<p>Nothing on it yet. Open an item and press <b>Add to my plan list</b>.</p>'}${sum}`}
+ ${into.length?`<div class="tw"><table class="io"><tr><th>Makes</th><th>Recipe</th><th class="n">uses /min</th></tr>${into.map(r=>`<tr><td>${link(r.p[0][0])}</td><td>${r.a?"★ ":""}${esc(r.n)}<br><span class="sub">${esc(machines(r))}</span></td><td class="n">${fmt(rateOf(r,i,r.i))}${unit(i)}</td></tr>`).join("")}</table></div>`:"<p>Nothing is built from this.</p>"}`}
 
 /* ---------- the browser ---------- */
-const parse=u=>u.startsWith("item:")&&D.items[u.slice(5)]?["item",u.slice(5)]:u==="list"?["list"]:["home"];
-const titleOf=u=>{const[k,i]=parse(u);return k==="item"?nm(i):k==="list"?"My plan list":"Codex home"};
-const addrOf=u=>{const[k,i]=parse(u);return k==="item"?"item/"+slug(nm(i)):k==="list"?"plan-list":"home"};
+const parse=u=>u.startsWith("item:")&&D.items[u.slice(5)]?["item",u.slice(5)]:["home"];
+const titleOf=u=>{const[k,i]=parse(u);return k==="item"?nm(i):"Codex home"};
+const addrOf=u=>{const[k,i]=parse(u);return k==="item"?"item/"+slug(nm(i)):"home"};
 function chrome(){
  const u=at();
  $("title").textContent=titleOf(u)+" - Codex Navigator";$("url").value=addrOf(u);
  $("bk").disabled=tab().i<=0;$("fw").disabled=tab().i>=tab().h.length-1;
- $("marks").innerHTML=[["home","All items"],["list",`My plan list (${B.list.length})`],["item:IronPlate","Iron Plate"],["item:SteelPlateReinforced","Encased Industrial Beam"],["item:Computer","Computer"]]
-  .filter(([v])=>v==="home"||v==="list"||D.items[v.slice(5)]).map(([v,t])=>`<button type="button" class="l" data-go="${v}">${esc(t)}</button>`).join("");
+ $("marks").innerHTML=[["home","All items"],["item:IronPlate","Iron Plate"],["item:SteelPlateReinforced","Encased Industrial Beam"],["item:Computer","Computer"]]
+  .filter(([v])=>v==="home"||D.items[v.slice(5)]).map(([v,t])=>`<button type="button" class="l" data-go="${v}">${esc(t)}</button>`).join("");
  $("tabs").innerHTML=B.tabs.map((t,n)=>{const name=esc(titleOf(t.h[t.i]));return `<div class="tab${n===B.cur?" on":""}"><button type="button" class="nm" data-tab="${n}" aria-current="${n===B.cur}">${name}</button>${B.tabs.length>1?`<button type="button" class="cl" data-close="${n}" aria-label="Close ${name}">×</button>`:""}</div>`}).join("")+`<button type="button" class="newtab" data-new aria-label="New tab">+</button>`;
 }
 function render(){
  const[k,i]=parse(at());chrome();
- $("page").innerHTML=k==="item"?itemPage(i):k==="list"?listPage():home();
+ $("page").innerHTML=k==="item"?itemPage(i):home();
  $("status").textContent="Done · tip: Ctrl or ⌘ click a link to open it in a new tab";
  keep()}
 function go(u,fresh){
  if(fresh){B.tabs.push({h:[u],i:0});if(B.tabs.length>8)B.tabs.shift();B.cur=B.tabs.length-1}
  else{if(u===at())return;const t=tab();t.h=[...t.h.slice(0,t.i+1),u].slice(-30);t.i=t.h.length-1}
- render();scrollTo({top:0})}
+ render();$("page").scrollTop=0}
 
 document.addEventListener("click",e=>{
- const el=e.target.closest("[data-go],[data-tab],[data-close],[data-new],[data-rate],[data-mode],[data-kind],[data-add],[data-drop]");if(!el)return;
+ const el=e.target.closest("[data-go],[data-tab],[data-close],[data-new],[data-kind]");if(!el)return;
  const d=el.dataset;
  if(d.go){e.preventDefault();return go(d.go,e.ctrlKey||e.metaKey)}
- if(d.tab!=null){B.cur=+d.tab}
+ if(d.tab!=null){B.cur=+d.tab;$("page").scrollTop=0}
  else if(d.close!=null){const n=+d.close;B.tabs.splice(n,1);if(B.cur>n||B.cur>=B.tabs.length)B.cur=Math.max(0,B.cur-1)}
  else if(d.new!=null)return go("home",true);
- else if(d.rate){B.rate[at().slice(5)]=+d.rate}
- else if(d.mode){B.mode=d.mode}
  else if(d.kind){filter=d.kind}
- else if(d.add){const i=d.add,q=wanted(i),x=B.list.find(t=>t[0]===i);if(x)x[1]=q;else B.list.push([i,q]);render();$("status").textContent=`Added ${fmt(q)} ${nm(i)} per minute to your plan list`;return}
- else if(d.drop){B.list=B.list.filter(t=>t[0]!==d.drop)}
  render()});
 /* middle click opens a new tab too */
 document.addEventListener("auxclick",e=>{const el=e.target.closest("[data-go]");if(el&&e.button===1){e.preventDefault();go(el.dataset.go,true)}});
-$("page").addEventListener("change",e=>{const t=e.target,v=+t.value;
- if(t.id==="rate"&&v>0){B.rate[at().slice(5)]=Math.min(v,1e6);render()}
- else if(t.dataset.lrate&&v>0){const x=B.list.find(y=>y[0]===t.dataset.lrate);if(x){x[1]=Math.min(v,1e6);render()}}});
 $("page").addEventListener("input",e=>{if(e.target.id!=="find")return;query=e.target.value;render();const f=$("find");f.focus();f.setSelectionRange(query.length,query.length)});
 $("bk").onclick=()=>{if(tab().i>0){tab().i--;render()}};
 $("fw").onclick=()=>{if(tab().i<tab().h.length-1){tab().i++;render()}};
 $("hm").onclick=()=>go("home");
 $("go").addEventListener("submit",e=>{e.preventDefault();const v=slug($("url").value.replace(/^codex:\/\//,"").replace(/^item\//,""));
- if(v==="plan-list")return go("list");if(!v||v==="home")return go("home");
+ if(!v||v==="home")return go("home");
  const ids=Object.keys(D.items),id=ids.find(i=>slug(nm(i))===v)||ids.find(i=>slug(nm(i)).includes(v));
  if(id)return go("item:"+id);
  query=$("url").value;filter="all";go("home");render()});
@@ -263,7 +224,7 @@ fetch("data.json").then(r=>r.json()).then(d=>{
  loadData(d);
  for(const r of d.recipes){for(const i of new Set(r.p.map(x=>x[0])))(makes[i]=makes[i]||[]).push(r);for(const i of new Set(r.i.map(x=>x[0])))(uses[i]=uses[i]||[]).push(r)}
  for(const i in makes)makes[i].sort((a,b)=>(a.p[0][0]!==i)-(b.p[0][0]!==i)||a.a-b.a);
- ALTS=d.recipes.filter(r=>r.a).map(r=>r.id);
+ ALTS=d.recipes.filter(r=>r.a).length;
  $("names").innerHTML=Object.values(d.items).map(x=>`<option value="${esc(x.n)}">`).join("");
  const h=location.hash.match(/^#item=(\w+)/);
  if(h&&D.items[h[1]]){history.replaceState(null,"",location.pathname);if(at()!=="item:"+h[1])go("item:"+h[1],at()!=="home")}
