@@ -106,6 +106,27 @@ a.l .ic{margin-right:6px}
 .head{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;margin-top:6px}
 .frame{background:var(--board);border:3px solid #000;box-shadow:4px 4px 0 #000;padding:8px;line-height:0}
 .head>div:last-child{flex:1 1 260px}
+/* train calculator */
+.box{border:3px solid #000;background:var(--board);box-shadow:4px 4px 0 #000;padding:12px;margin:12px 0}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.form input,.form select{width:100%;background:#fff;color:var(--ink);border:2px solid #000;padding:7px 9px;font:inherit}
+.lab{font:400 13px "Archivo Black",sans-serif}
+.big{font:400 clamp(28px,6vw,44px)/1.1 "Archivo Black",sans-serif}
+.sums{border-collapse:collapse;width:100%;font-size:14px}.sums td{border-bottom:1px dashed #9b8c70;padding:4px 2px}.sums td:last-child{text-align:right;font:400 19px VT323,monospace}
+/* the floating calculator */
+.calc{position:fixed;right:14px;bottom:14px;width:min(300px,calc(100vw - 28px));background:#cfc6ab;border:3px solid #000;box-shadow:6px 6px 0 #000;color:var(--ink);z-index:5}
+.calc[hidden]{display:none}
+.calc header{display:flex;justify-content:space-between;align-items:center;background:var(--blu);color:#fff;padding:4px 8px;font-family:"Archivo Black",sans-serif;font-size:14px;cursor:move;touch-action:none;border-bottom:3px solid #000}
+.calc header button{background:#cfc6ab;border:2px solid #000;width:28px;height:26px;cursor:pointer}
+.hist{height:120px;overflow:auto;background:#e9e1c6;border-bottom:2px solid #000;font:400 18px VT323,monospace}
+.hist div{display:flex;justify-content:space-between;gap:6px;padding:1px 6px}
+.hist button{background:none;border:0;font:inherit;cursor:pointer;padding:0 2px}
+.hist button:hover{background:var(--mus)}
+#scr{width:100%;padding:4px 8px;background:#fff;color:var(--ink);font:400 24px VT323,monospace;text-align:right;border:0;border-bottom:2px solid #000}
+.keys{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:6px}
+.keys button{min-height:38px;background:var(--paper);border:2px solid #000;box-shadow:inset -2px -2px 0 #a39a7d;font-family:"Archivo Black",sans-serif;cursor:pointer}
+.keys button.op{background:var(--mus)}
+.keys .use{grid-column:span 4;background:var(--ink);color:var(--mus)}
 footer{max-width:1180px;margin:0 auto;padding:0 16px 24px;font-size:13px;color:#cfc7ad}
 footer a{color:inherit}
 @media(max-width:520px){.modes{padding-left:14px}.win{height:max(560px,100svh - 150px)}.marks{flex-wrap:nowrap;overflow-x:auto;white-space:nowrap}.title{padding:3px 8px}.tool{padding:6px}.chin b{font-size:11px}.knobs i{display:none}.back .long{display:none}.tool .addr{order:5;flex-basis:100%}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.modes a{padding:8px 11px 7px;font-size:14px}}
@@ -129,6 +150,7 @@ footer a{color:inherit}
       <button class="tb" id="hm" type="button">Home</button>
       <form class="addr" id="go"><span aria-hidden="true">codex://</span><input id="url" list="names" autocomplete="off" aria-label="Address: type an item name and press Enter" spellcheck="false"></form>
       <datalist id="names"></datalist>
+      <button class="tb" id="fab" type="button" aria-expanded="false">Calc</button>
     </div>
     <div class="marks" id="marks"></div>
     <div class="tabs" id="tabs" role="group" aria-label="Open tabs"></div>
@@ -141,6 +163,13 @@ footer a{color:inherit}
   <div class="neck" aria-hidden="true"></div><div class="foot" aria-hidden="true"></div>
 </div>
 <footer>Recipe data for Satisfactory 1.0 from the open-source <a href="https://github.com/greeny/SatisfactoryTools">SatisfactoryTools</a> project (MIT). Item icons and descriptions are Coffee Stain Studios' work, the icons restyled here; phase costs from the <a href="https://satisfactory.wiki.gg/wiki/Space_Elevator">Satisfactory Wiki</a> (CC BY-NC-SA 3.0). Satisfactory is a game by Coffee Stain Studios; this fan tool is not affiliated with them.</footer>
+
+<div class="calc" id="calc" hidden role="dialog" aria-label="Calculator">
+<header id="grab">Calculator <button id="shut" aria-label="Close calculator">x</button></header>
+<div class="hist" id="hist"></div>
+<input type="text" id="scr" aria-label="Sum" placeholder="0" inputmode="decimal">
+<div class="keys" id="keys"></div>
+</div>
 
 <script src="core.js"></script>
 <script>
@@ -171,7 +200,7 @@ function home(){
  const q=query.trim().toLowerCase();
  const items=Object.keys(D.items).filter(i=>(filter==="all"||kind(i)===filter)&&(!q||nm(i).toLowerCase().includes(q))).sort((a,b)=>nm(a).localeCompare(nm(b)));
  return `<h1>The Codex</h1><p class="sub">${Object.keys(D.items).length} items, ${D.recipes.length} recipes (${ALTS} alternates). Pick an item to see every way to make it and what it goes into.</p>
- <p><button type="button" class="l" data-go="elevator">Space Elevator phases</button> · <button type="button" class="l" data-go="milestones">HUB milestones</button></p>
+ <p><button type="button" class="l" data-go="elevator">Space Elevator phases</button> · <button type="button" class="l" data-go="milestones">HUB milestones</button> · <button type="button" class="l" data-go="trains">Train calculator</button></p>
  <input class="search" id="find" type="search" placeholder="Find an item…" aria-label="Find an item" value="${esc(query)}">
  <p><span class="seg" role="group" aria-label="Kind of item">${Object.entries(KINDS).map(([k,v])=>`<button type="button" data-kind="${k}" aria-pressed="${filter===k}">${v}</button>`).join("")}</span></p>
  <div class="grid">${items.map(i=>{const n=(makes[i]||[]).length,a=(makes[i]||[]).filter(r=>r.a).length,u=(uses[i]||[]).length;
@@ -210,22 +239,57 @@ function itemPage(i){
  <h2>What you can make with it (${into.length})</h2>
  ${into.length?`<div class="tw"><table class="io"><tr><th>Makes</th><th>Recipe</th><th class="n">uses /min</th></tr>${into.map(r=>`<tr><td>${link(r.p[0][0])}</td><td>${r.a?"★ ":""}${esc(r.n)}<br><span class="sub">${esc(machines(r))}</span></td><td class="n">${fmt(rateOf(r,i,r.i))}${unit(i)}</td></tr>`).join("")}</table></div>`:"<p>Nothing is built from this.</p>"}`}
 
+/* ---------- trains ---------- */
+const TR={item:"IronPlate",need:"780",belt:0,mode:"time",time:"4:00",dist:"2000"}; /* what was last typed, kept while you browse */
+function trainPage(){
+ const list=Object.keys(D.items).filter(i=>!D.items[i].l&&X.items[i]?.s>1).sort((a,b)=>nm(a).localeCompare(nm(b)));
+ return `<p class="sub"><button type="button" class="l" data-go="home">Codex</button> › Trains</p><h1>Train calculator</h1>
+ <p>How many freight cars do you need to move an item at a given rate?</p>
+ <div class="box"><div class="form">
+ <label><span class="lab">Item</span><select id="tItem">${list.map(i=>`<option value="${X.items[i].s}" data-id="${i}"${i===TR.item?" selected":""}>${esc(nm(i))}</option>`).join("")}<option value="fluid" data-id="fluid"${TR.item==="fluid"?" selected":""}>Any fluid or gas</option></select></label>
+ <label><span class="lab">Needed per minute</span><input type="number" id="tNeed" min="1" value="${esc(TR.need)}"></label>
+ <label><span class="lab">Belt or pipe at the platform</span><select id="tBelt"></select></label></div>
+ <p class="lab">Round trip</p><p><span class="seg" role="group" aria-label="Round trip">${[["time","I know the time"],["dist","Estimate from distance"]].map(([k,v])=>`<button type="button" data-trip="${k}" aria-pressed="${TR.mode===k}">${v}</button>`).join("")}</span></p>
+ <div class="form">${TR.mode==="time"?`<label><span class="lab">Round trip time (min:sec), from the train's timetable</span><input type="text" id="tTime" inputmode="numeric" value="${esc(TR.time)}"></label>`:`<label><span class="lab">One way distance (metres)</span><input type="number" id="tDist" min="0" value="${esc(TR.dist)}"></label>`}</div></div>
+ <div class="box"><div class="lab">You need</div><div class="big" id="tOut"></div><p id="tNote"></p><table class="sums" id="tTab"></table></div>
+ <p class="sub">Docking takes 27.08 s and the platform's belts stop while it happens, so put an Industrial Storage Container before and after each platform. Figures from the Satisfactory Wiki.</p>`}
+function beltList(){const f=$("tItem").value==="fluid",L=f?[["Mk.1 pipe",300],["Mk.2 pipe",600]]:[60,120,270,480,780,1200].map((b,i)=>["Mk."+(i+1)+" belt",b]);
+ $("tBelt").innerHTML=L.map(([t,v])=>`<option value="${v}">${t} (${v}/min)</option>`).join("");$("tBelt").value=TR.belt&&L.some(l=>l[1]==TR.belt)?TR.belt:L[f?1:4][1]}
+function train(){
+ const f=$("tItem").value==="fluid",cap=f?2400:32*+$("tItem").value,need=+$("tNeed").value,belt=+$("tBelt").value,DOCK=27.08;
+ let secs;
+ if(TR.mode==="time"){const p=$("tTime").value.trim().split(":").map(Number);secs=p.length>1?p[0]*60+p[1]:p[0]*60}
+ /* 120 km/h flat, plus both dockings and about 20 s lost speeding up and braking each way */
+ else secs=2*(+$("tDist").value/(120/3.6)+20+DOCK);
+ if(!(secs>DOCK&&need>0)){$("tOut").textContent="—";$("tNote").textContent="Enter an amount and a round trip longer than the 27 s docking.";$("tTab").innerHTML="";return}
+ const carry=cap/(secs/60),plat=2*belt*(secs-DOCK)/secs,per=Math.min(carry,plat),cars=Math.ceil(need/per-1e-9);
+ $("tOut").textContent=cars+(cars===1?" freight car":" freight cars");
+ $("tNote").textContent=(plat<carry?`Your ${f?"pipes":"belts"} are the limit: faster ${f?"pipes":"belts"} would help, a shorter trip would not.`:"The car's size is the limit: a shorter trip, or a second train, carries more.")+" Each car needs its own platform.";
+ const m=Math.floor(secs/60),s=Math.round(secs%60);
+ $("tTab").innerHTML=[["Round trip"+(TR.mode==="dist"?" (estimate)":""),`${m}:${String(s).padStart(2,"0")}`],["One car holds",fmt(cap)+(f?" m³":" items")],["Car can carry",fmt(carry)+"/min"],[`Platform can move (2 ${f?"pipes":"belts"}, minus docking)`,fmt(plat)+"/min"],["This train moves",fmt(per*cars)+"/min"],["Station power while loading",fmt(2*(50+50*cars))+" MW for both ends"]].map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join("");
+}
+function trainInput(e){
+ const k={tItem:"item",tNeed:"need",tBelt:"belt",tTime:"time",tDist:"dist"}[e.target.id];if(!k)return;
+ if(k==="item"){TR.item=e.target.selectedOptions[0].dataset.id;beltList()}else TR[k]=k==="belt"?+e.target.value:e.target.value;
+ train()}
+
 /* ---------- the browser ---------- */
 const parse=u=>u.startsWith("item:")&&D.items[u.slice(5)]?["item",u.slice(5)]:PAGES[u]?[u]:["home"];
-const PAGES={elevator:["Space Elevator","space-elevator",()=>elevatorPage()],milestones:["HUB milestones","milestones",()=>milestonePage()]};
+const PAGES={trains:["Train calculator","trains",()=>trainPage()],elevator:["Space Elevator","space-elevator",()=>elevatorPage()],milestones:["HUB milestones","milestones",()=>milestonePage()]};
 const titleOf=u=>{const[k,i]=parse(u);return k==="item"?nm(i):PAGES[k]?PAGES[k][0]:"Codex home"};
 const addrOf=u=>{const[k,i]=parse(u);return k==="item"?"item/"+slug(nm(i)):PAGES[k]?PAGES[k][1]:"home"};
 function chrome(){
  const u=at();
  $("title").textContent=titleOf(u)+" - Codex Navigator";$("url").value=addrOf(u);
  $("bk").disabled=tab().i<=0;$("fw").disabled=tab().i>=tab().h.length-1;
- $("marks").innerHTML=[["home","All items"],["elevator","Space Elevator"],["milestones","Milestones"],["item:IronPlate","Iron Plate"],["item:SteelPlateReinforced","Encased Industrial Beam"],["item:Computer","Computer"]]
+ $("marks").innerHTML=[["home","All items"],["elevator","Space Elevator"],["milestones","Milestones"],["trains","Trains"],["item:IronPlate","Iron Plate"],["item:SteelPlateReinforced","Encased Industrial Beam"],["item:Computer","Computer"]]
   .filter(([v])=>!v.startsWith("item:")||D.items[v.slice(5)]).map(([v,t])=>`<button type="button" class="l" data-go="${v}">${esc(t)}</button>`).join("");
  $("tabs").innerHTML=B.tabs.map((t,n)=>{const name=esc(titleOf(t.h[t.i]));return `<div class="tab${n===B.cur?" on":""}"><button type="button" class="nm" data-tab="${n}" aria-current="${n===B.cur}">${name}</button>${B.tabs.length>1?`<button type="button" class="cl" data-close="${n}" aria-label="Close ${name}">×</button>`:""}</div>`}).join("")+`<button type="button" class="newtab" data-new aria-label="New tab">+</button>`;
 }
 function render(){
  const[k,i]=parse(at());chrome();
  $("page").innerHTML=k==="item"?itemPage(i):PAGES[k]?PAGES[k][2]():home();
+ if(k==="trains"){beltList();train()}
  $("status").textContent="Done · tip: Ctrl or ⌘ click a link to open it in a new tab";
  keep()}
 function go(u,fresh){
@@ -234,17 +298,19 @@ function go(u,fresh){
  render();$("page").scrollTop=0}
 
 document.addEventListener("click",e=>{
- const el=e.target.closest("[data-go],[data-tab],[data-close],[data-new],[data-kind]");if(!el)return;
+ const el=e.target.closest("[data-go],[data-tab],[data-close],[data-new],[data-kind],[data-trip]");if(!el)return;
  const d=el.dataset;
  if(d.go){e.preventDefault();return go(d.go,e.ctrlKey||e.metaKey)}
  if(d.tab!=null){B.cur=+d.tab;$("page").scrollTop=0}
  else if(d.close!=null){const n=+d.close;B.tabs.splice(n,1);if(B.cur>n||B.cur>=B.tabs.length)B.cur=Math.max(0,B.cur-1)}
  else if(d.new!=null)return go("home",true);
  else if(d.kind){filter=d.kind}
+ else if(d.trip){TR.mode=d.trip}
  render()});
 /* middle click opens a new tab too */
 document.addEventListener("auxclick",e=>{const el=e.target.closest("[data-go]");if(el&&e.button===1){e.preventDefault();go(el.dataset.go,true)}});
 $("page").addEventListener("input",e=>{if(e.target.id!=="find")return;query=e.target.value;render();const f=$("find");f.focus();f.setSelectionRange(query.length,query.length)});
+$("page").addEventListener("input",trainInput);
 $("bk").onclick=()=>{if(tab().i>0){tab().i--;render()}};
 $("fw").onclick=()=>{if(tab().i<tab().h.length-1){tab().i++;render()}};
 $("hm").onclick=()=>go("home");
@@ -254,6 +320,36 @@ $("go").addEventListener("submit",e=>{e.preventDefault();const v=slug($("url").v
  const ids=Object.keys(D.items),id=ids.find(i=>slug(nm(i))===v)||ids.find(i=>slug(nm(i)).includes(v));
  if(id)return go("item:"+id);
  query=$("url").value;filter="all";go("home");render()});
+
+/* ---------- calculator ---------- */
+let hist=[];try{hist=JSON.parse(localStorage.getItem("codex.calc"))||[]}catch{}
+let field=null; /* the page field last typed in, for "put it in" */
+document.addEventListener("focusin",e=>{if(!e.target.closest("#calc")&&e.target.matches("input:not(#url),textarea"))field=e.target});
+function solve(src){
+ const s=src.replace(/×/g,"*").replace(/÷/g,"/").replace(/−/g,"-").replace(/,/g,".").replace(/\s+/g,"");
+ let i=0;
+ const num=()=>{if(s[i]==="("){i++;const v=add();if(s[i]===")")i++;return v}if(s[i]==="-"){i++;return-num()}const m=/^\d*\.?\d+|^\d+\./.exec(s.slice(i));if(!m)throw 0;i+=m[0].length;return+m[0]};
+ const mul=()=>{let v=num();while(s[i]==="*"||s[i]==="/"){const o=s[i++],b=num();v=o==="*"?v*b:v/b}return v};
+ const add=()=>{let v=mul();while(s[i]==="+"||s[i]==="-"){const o=s[i++],b=mul();v=o==="+"?v+b:v-b}return v};
+ const v=add();if(i<s.length||!isFinite(v))throw 0;return+v.toFixed(6);
+}
+const showHist=()=>{$("hist").innerHTML=hist.map(([a,b],i)=>`<div><button data-i="${i}" data-k="0" aria-label="Use the sum ${a}">${a.replace(/</g,"")}</button><button data-i="${i}" data-k="1" aria-label="Use the answer ${b}">= ${b}</button></div>`).join("")||`<div><span>History shows here. Tap a line to reuse it.</span></div>`;$("hist").scrollTop=1e6};
+let done=false; /* just answered: a new number replaces the answer, an operator carries on from it */
+function type(t){const el=$("scr");if(done&&/^[\d.(]/.test(t))el.value="";done=false;const a=el.selectionStart??el.value.length,b=el.selectionEnd??a;el.setRangeText(t,a,b,"end")}
+function equals(){const src=$("scr").value.trim();if(!src)return;try{const v=solve(src);if(String(v)!==src){hist.push([src,v]);hist=hist.slice(-30);try{localStorage.setItem("codex.calc",JSON.stringify(hist))}catch{}showHist()}$("scr").value=v;done=true}catch{$("scr").style.background="#f5c0b8";setTimeout(()=>$("scr").style.background="",350)}}
+const KEYS=["C","(",")","÷","7","8","9","×","4","5","6","−","1","2","3","+","0",".","⌫","="];
+$("keys").innerHTML=KEYS.map(k=>`<button class="${"÷×−+=".includes(k)?"op":""}">${k}</button>`).join("")+`<button class="use">Put answer in the last box</button>`;
+$("keys").onclick=e=>{const b=e.target.closest("button");if(!b)return;const k=b.textContent,el=$("scr");
+ if(b.classList.contains("use")){equals();if(field&&field.isConnected&&el.value){field.value=el.value;field.dispatchEvent(new Event("input",{bubbles:true}))}return}
+ if(k==="C")el.value="";else if(k==="⌫")el.value=el.value.slice(0,-1);else if(k==="=")equals();else type(k)};
+$("hist").onclick=e=>{const b=e.target.closest("button");if(b)type(String(hist[b.dataset.i][b.dataset.k]))};
+$("scr").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();equals()}};
+const calcOpen=v=>{$("calc").hidden=!v;$("fab").setAttribute("aria-expanded",v);if(v)showHist()};
+$("fab").onclick=()=>calcOpen($("calc").hidden);$("shut").onclick=()=>calcOpen(false);
+document.addEventListener("keydown",e=>{if(e.key==="Escape")calcOpen(false)});
+$("grab").onpointerdown=e=>{if(e.target.id==="shut")return;const c=$("calc"),r=c.getBoundingClientRect(),dx=e.clientX-r.left,dy=e.clientY-r.top;$("grab").setPointerCapture(e.pointerId);
+ $("grab").onpointermove=m=>{c.style.left=Math.max(0,Math.min(innerWidth-r.width,m.clientX-dx))+"px";c.style.top=Math.max(0,Math.min(innerHeight-r.height,m.clientY-dy))+"px";c.style.right=c.style.bottom="auto"};
+ $("grab").onpointerup=()=>$("grab").onpointermove=null};
 
 Promise.all(["data.json","codex.json"].map(u=>fetch(u).then(r=>r.json()))).then(([d,x])=>{
  loadData(d);X=x;
