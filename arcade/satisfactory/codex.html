@@ -105,6 +105,11 @@ a.l .ic{margin-right:6px}
 .head{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;margin-top:6px}
 .frame{background:var(--board);border:3px solid #000;box-shadow:4px 4px 0 #000;padding:8px;line-height:0}
 .head>div:last-child{flex:1 1 260px}
+/* the big icon has thickness (a stack of copies) and turns while you point at it */
+.frame{perspective:420px}
+.spin{position:relative;width:96px;height:96px;transform-style:preserve-3d}
+.spin .ic{position:absolute;left:0;top:0}
+.spin .side{filter:brightness(.5)}
 .desc{white-space:pre-line;max-width:70ch}
 .facts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .facts span{border:2px solid var(--ink);background:var(--board);padding:2px 8px;font-size:13px}
@@ -198,10 +203,20 @@ function milestonePage(){
  return `<p class="sub"><button type="button" class="l" data-go="home">Codex</button> › Milestones</p><h1>HUB milestones</h1>
  ${tiers.map(n=>`<h2>Tier ${n}</h2><div class="ms">${X.tiers.filter(m=>m.t===n).map(m=>{const made=[...new Set(D.recipes.filter(r=>m.r.includes(r.id)).map(r=>r.p[0][0]))];
   return `<article class="rc"><h3>${esc(m.n)}</h3>${need(m.c)}${made.length?`<p class="got">Teaches: ${made.map(link).join(", ")}</p>`:""}</article>`}).join("")}</div>`).join("")}`}
+/* 13 slices, 1.5px apart: the two faces in full colour, the ones between darker so they read as sides */
+const solid=i=>`<div class="spin" aria-hidden="true">${Array.from({length:13},(_,k)=>ic(i,96).replace('class="ic"',`class="ic${k%12?" side":""}"`).replace('style="',`style="transform:translateZ(${(k-6)*1.5}px);`)).join("")}</div>`;
+function spin(el){
+ if(el.on||matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+ el.on=true;let a=0,last;
+ const tick=t=>{const was=a;a+=last?(t-last)*.16:0;last=t;
+  /* once the pointer has gone, finish the turn and stop facing front */
+  if(!el.isConnected||!el.over&&Math.floor(a/360)>Math.floor(was/360)){el.style.transform="";el.on=false;return}
+  el.style.transform=`rotateY(${a%360}deg)`;requestAnimationFrame(tick)};
+ requestAnimationFrame(tick)}
 function details(i){
  const x=X.items[i]||{},ph=X.phases.flatMap((p,n)=>p.c.filter(c=>c[0]===i).map(c=>`Phase ${n+1} (${c[1].toLocaleString("en-GB")}×)`)),ms=X.tiers.flatMap(m=>m.c.filter(c=>c[0]===i).map(c=>`Tier ${m.t} ${esc(m.n)} (${c[1].toLocaleString("en-GB")}×)`));
  const fact=(k,v)=>`<span>${k} <b>${v}</b></span>`;
- return `<div class="head"><div class="frame">${ic(i,96)}</div><div><h1>${esc(nm(i))}</h1>${x.d?`<p class="desc">${esc(x.d)}</p>`:""}
+ return `<div class="head"><div class="frame">${solid(i)}</div><div><h1>${esc(nm(i))}</h1>${x.d?`<p class="desc">${esc(x.d)}</p>`:""}
   <div class="facts">${D.items[i].l?fact("Fluid, carried in","pipes"):x.s?fact("Stack",x.s):""}${x.k?fact("AWESOME Sink",x.k.toLocaleString("en-GB")+" points"):""}${x.e?fact("Energy",fmt(D.items[i].l?x.e*1000:x.e)+" MJ"+(D.items[i].l?"/m³":"")):""}</div></div></div>
  ${ph.length?`<p><button type="button" class="l" data-go="elevator">Space Elevator</button> needs it: ${ph.join(", ")}.</p>`:""}
  ${ms.length?`<p><button type="button" class="l" data-go="milestones">Milestones</button> that cost it: ${ms.join(", ")}.</p>`:""}`}
@@ -254,6 +269,8 @@ document.addEventListener("click",e=>{
  render()});
 /* middle click opens a new tab too */
 document.addEventListener("auxclick",e=>{const el=e.target.closest("[data-go]");if(el&&e.button===1){e.preventDefault();go(el.dataset.go,true)}});
+$("page").addEventListener("pointerover",e=>{const f=e.target.closest(".frame");if(!f)return;const el=f.firstElementChild;el.over=true;spin(el)});
+$("page").addEventListener("pointerout",e=>{const f=e.target.closest(".frame");if(f&&!f.contains(e.relatedTarget))f.firstElementChild.over=false});
 $("page").addEventListener("input",e=>{if(e.target.id!=="find")return;query=e.target.value;render();const f=$("find");f.focus();f.setSelectionRange(query.length,query.length)});
 $("bk").onclick=()=>{if(tab().i>0){tab().i--;render()}};
 $("fw").onclick=()=>{if(tab().i<tab().h.length-1){tab().i++;render()}};
