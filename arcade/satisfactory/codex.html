@@ -16,6 +16,8 @@
 html,body{margin:0}
 body{background:var(--bg) radial-gradient(ellipse at 50% -10%,rgba(242,194,58,.14),transparent 60%);color:var(--txt);font:16px/1.5 Archivo,system-ui,sans-serif;min-height:100svh}
 button,input{font:inherit}
+input{color:var(--ink);caret-color:var(--ink)}
+input::placeholder{color:#8a7a60;opacity:1}
 .bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px max(3vw,16px)}
 .brand{font:400 clamp(16px,2vw,22px)/1 "Archivo Black",sans-serif;background:var(--mus);color:var(--ink);padding:8px 12px;transform:rotate(-1.5deg);text-decoration:none;white-space:nowrap}
 .back{white-space:nowrap;font-weight:600;text-decoration:none;color:var(--txt);border:2px solid var(--txt);padding:8px 12px}
@@ -93,6 +95,25 @@ p{margin:6px 0}
 .io .n{text-align:right;white-space:nowrap;padding-left:8px;font:400 19px/1 VT323,monospace}
 .io th.n{font:600 11.5px Archivo,sans-serif}
 .tw{overflow-x:auto}
+/* item icons: one sheet of 48px pixel stickers (tools/satcodex.py) */
+.ic{display:inline-block;flex:0 0 auto;width:var(--s);height:var(--s);vertical-align:middle;background:url(codex-icons.png) calc(var(--x)*var(--s)*-1) calc(var(--y)*var(--s)*-1)/calc(var(--s)*13) auto;image-rendering:pixelated}
+a.l .ic{margin-right:6px}
+.it{display:flex;align-items:center;gap:8px}
+.it>span{flex:1}
+.head{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;margin-top:6px}
+.frame{background:var(--board);border:3px solid #000;box-shadow:4px 4px 0 #000;padding:8px;line-height:0}
+.head>div:last-child{flex:1 1 260px}
+.desc{white-space:pre-line;max-width:70ch}
+.facts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.facts span{border:2px solid var(--ink);background:var(--board);padding:2px 8px;font-size:13px}
+.facts b{font:400 18px/1 VT323,monospace}
+.got{font-size:13px;color:#5a4a36;margin:0}
+.need{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.chip{display:flex;align-items:center;gap:8px;background:var(--board);border:2px solid #000;box-shadow:2px 2px 0 #000;padding:5px 10px}
+.chip b{font:400 22px/1 VT323,monospace}
+.ms{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:12px}
+.ms .chip{box-shadow:none;padding:2px 8px 2px 4px}
+.ms .chip b{font-size:19px}
 footer{max-width:1180px;margin:0 auto;padding:0 16px 24px;font-size:13px;color:#cfc7ad}
 footer a{color:inherit}
 @media(max-width:520px){.win{height:max(560px,100svh - 150px)}.marks{flex-wrap:nowrap;overflow-x:auto;white-space:nowrap}.title{padding:3px 8px}.tool{padding:6px}.chin b{font-size:11px}.knobs i{display:none}.back .long{display:none}.tool .addr{order:5;flex-basis:100%}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.modes a{padding:8px 11px 7px;font-size:14px}}
@@ -127,7 +148,7 @@ footer a{color:inherit}
   </div>
   <div class="neck" aria-hidden="true"></div><div class="foot" aria-hidden="true"></div>
 </div>
-<footer>Recipe data for Satisfactory 1.0 from the open-source <a href="https://github.com/greeny/SatisfactoryTools">SatisfactoryTools</a> project (MIT). Satisfactory is a game by Coffee Stain Studios; this fan tool is not affiliated with them.</footer>
+<footer>Recipe data for Satisfactory 1.0 from the open-source <a href="https://github.com/greeny/SatisfactoryTools">SatisfactoryTools</a> project (MIT). Item icons and descriptions are Coffee Stain Studios' work, the icons restyled here; phase costs from the <a href="https://satisfactory.wiki.gg/wiki/Space_Elevator">Satisfactory Wiki</a> (CC BY-NC-SA 3.0). Satisfactory is a game by Coffee Stain Studios; this fan tool is not affiliated with them.</footer>
 
 <script src="core.js"></script>
 <script>
@@ -141,13 +162,14 @@ const keep=()=>{try{localStorage.setItem(SKEY,JSON.stringify(B))}catch(_){}};
 const tab=()=>B.tabs[B.cur];
 const at=()=>tab().h[tab().i];
 
-let makes={},uses={},ALTS=0;
+let makes={},uses={},ALTS=0,X;
+const ic=(i,s=24)=>{const n=X.icon[i];return n==null?"":`<i class="ic" aria-hidden="true" style="--s:${s}px;--x:${n%X.cols};--y:${n/X.cols|0}"></i>`};
 const nm=i=>D.items[i].n;
 const slug=s=>s.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
 const unit=i=>D.items[i].l?"m³":"";
 const rateOf=(r,i,list)=>perMin(r,list.filter(x=>x[0]===i).reduce((t,x)=>t+x[1],0));
 const machines=r=>D.machines[r.m].n;
-const link=i=>`<a class="l" href="#item=${i}" data-go="item:${i}">${esc(nm(i))}</a>`;
+const link=i=>`<a class="l" href="#item=${i}" data-go="item:${i}">${ic(i)}${esc(nm(i))}</a>`;
 const kind=i=>RAW.has(i)?"raw":!makes[i]?"gather":D.items[i].l?"fluid":/^SpaceElevatorPart/.test(i)?"elev":"part";
 const KINDS={all:"Everything",part:"Parts",fluid:"Fluids",elev:"Space Elevator",raw:"Raw resources",gather:"Gathered by hand"};
 let filter="all",query="";
@@ -157,20 +179,39 @@ function home(){
  const q=query.trim().toLowerCase();
  const items=Object.keys(D.items).filter(i=>(filter==="all"||kind(i)===filter)&&(!q||nm(i).toLowerCase().includes(q))).sort((a,b)=>nm(a).localeCompare(nm(b)));
  return `<h1>The Codex</h1><p class="sub">${Object.keys(D.items).length} items, ${D.recipes.length} recipes (${ALTS} alternates). Pick an item to see every way to make it and what it goes into.</p>
+ <p><button type="button" class="l" data-go="elevator">Space Elevator phases</button> · <button type="button" class="l" data-go="milestones">HUB milestones</button></p>
  <input class="search" id="find" type="search" placeholder="Find an item…" aria-label="Find an item" value="${esc(query)}">
  <p><span class="seg" role="group" aria-label="Kind of item">${Object.entries(KINDS).map(([k,v])=>`<button type="button" data-kind="${k}" aria-pressed="${filter===k}">${v}</button>`).join("")}</span></p>
  <div class="grid">${items.map(i=>{const n=(makes[i]||[]).length,a=(makes[i]||[]).filter(r=>r.a).length,u=(uses[i]||[]).length;
-  return `<button type="button" class="it" data-go="item:${i}"><b>${esc(nm(i))}</b><small>${RAW.has(i)?"extracted":n?`${n} way${n>1?"s":""}${a?` · ${a} alt`:""}`:"picked up"} · used in ${u}</small></button>`}).join("")||"<p>Nothing by that name.</p>"}</div>`}
+  return `<button type="button" class="it" data-go="item:${i}">${ic(i,40)}<span><b>${esc(nm(i))}</b><small>${RAW.has(i)?"extracted":n?`${n} way${n>1?"s":""}${a?` · ${a} alt`:""}`:"picked up"} · used in ${u}</small></span></button>`}).join("")||"<p>Nothing by that name.</p>"}</div>`}
 
+const need=list=>`<div class="need">${list.map(([i,q])=>`<span class="chip">${ic(i,32)}<b>${q.toLocaleString("en-GB")}×</b>${link(i).replace(/<i [^>]*><\/i>/,"")}</span>`).join("")}</div>`;
+function elevatorPage(){
+ return `<p class="sub"><button type="button" class="l" data-go="home">Codex</button> › Space Elevator</p><h1>Space Elevator</h1>
+ <p>Project Assembly has five phases. Deliver a phase's parts to the Space Elevator to open the next tiers.</p>
+ ${X.phases.map((p,n)=>`<h2>Phase ${n+1}: ${esc(p.n)}</h2><p class="sub">Unlocks ${esc(p.u)}</p>${need(p.c)}`).join("")}
+ <p class="sub">Some later parts are built from earlier ones, so you will make more of those than the phase asks for. Amounts are for the normal game setting.</p>`}
+function milestonePage(){
+ const tiers=[...new Set(X.tiers.map(m=>m.t))];
+ return `<p class="sub"><button type="button" class="l" data-go="home">Codex</button> › Milestones</p><h1>HUB milestones</h1>
+ ${tiers.map(n=>`<h2>Tier ${n}</h2><div class="ms">${X.tiers.filter(m=>m.t===n).map(m=>{const made=[...new Set(D.recipes.filter(r=>m.r.includes(r.id)).map(r=>r.p[0][0]))];
+  return `<article class="rc"><h3>${esc(m.n)}</h3>${need(m.c)}${made.length?`<p class="got">Teaches: ${made.map(link).join(", ")}</p>`:""}</article>`}).join("")}</div>`).join("")}`}
+function details(i){
+ const x=X.items[i]||{},ph=X.phases.flatMap((p,n)=>p.c.filter(c=>c[0]===i).map(c=>`Phase ${n+1} (${c[1].toLocaleString("en-GB")}×)`)),ms=X.tiers.flatMap(m=>m.c.filter(c=>c[0]===i).map(c=>`Tier ${m.t} ${esc(m.n)} (${c[1].toLocaleString("en-GB")}×)`));
+ const fact=(k,v)=>`<span>${k} <b>${v}</b></span>`;
+ return `<div class="head"><div class="frame">${ic(i,96)}</div><div><h1>${esc(nm(i))}</h1>${x.d?`<p class="desc">${esc(x.d)}</p>`:""}
+  <div class="facts">${D.items[i].l?fact("Fluid, carried in","pipes"):x.s?fact("Stack",x.s):""}${x.k?fact("AWESOME Sink",x.k.toLocaleString("en-GB")+" points"):""}${x.e?fact("Energy",fmt(D.items[i].l?x.e*1000:x.e)+" MJ"+(D.items[i].l?"/m³":"")):""}</div></div></div>
+ ${ph.length?`<p><button type="button" class="l" data-go="elevator">Space Elevator</button> needs it: ${ph.join(", ")}.</p>`:""}
+ ${ms.length?`<p><button type="button" class="l" data-go="milestones">Milestones</button> that cost it: ${ms.join(", ")}.</p>`:""}`}
 function itemPage(i){
  const ways=makes[i]||[];
  const into=(uses[i]||[]).slice().sort((a,b)=>nm(a.p[0][0]).localeCompare(nm(b.p[0][0]))||a.a-b.a);
- const side=(r,list)=>list.map(([j,a])=>`<tr><td>${j===i?`<b>${esc(nm(j))}</b>`:link(j)}</td><td class="n">${fmt(a)}${unit(j)}</td><td class="n">${fmt(perMin(r,a))}${unit(j)}</td></tr>`).join("");
+ const side=(r,list)=>list.map(([j,a])=>`<tr><td>${j===i?`${ic(j)} <b>${esc(nm(j))}</b>`:link(j)}</td><td class="n">${fmt(a)}${unit(j)}</td><td class="n">${fmt(perMin(r,a))}${unit(j)}</td></tr>`).join("");
  const card=r=>`<article class="rc"><h3>${esc(r.n)}</h3>
   <div class="tags"><span class="tag${r.a?" alt":""}">${r.a?"★ Alternate":"Standard"}</span>${r.p[0][0]===i?"":'<span class="tag">By-product</span>'}</div>
   <p>${esc(machines(r))} <span class="sub">· ${fmt(r.t)} s per cycle · ${fmt(recipePower(r))} MW</span></p>
-  <table class="io"><tr><th>In</th><th class="n">per cycle</th><th class="n">per min</th></tr>${side(r,r.i)}<tr><th colspan="3">Out</th></tr>${side(r,r.p)}</table></article>`;
- return `<p class="sub"><button type="button" class="l" data-go="home">Codex</button> › ${KINDS[kind(i)]}</p><h1>${esc(nm(i))}</h1>
+  <table class="io"><tr><th>In</th><th class="n">per cycle</th><th class="n">per min</th></tr>${side(r,r.i)}<tr><th colspan="3">Out</th></tr>${side(r,r.p)}</table>${X.unlock[r.id]?`<p class="got">Unlocked by ${esc(X.unlock[r.id])}</p>`:""}</article>`;
+ return `<p class="sub"><button type="button" class="l" data-go="home">Codex</button> › ${KINDS[kind(i)]}</p>${details(i)}
  <h2>Ways to make it (${ways.length})</h2>
  ${RAW.has(i)?`<p>Extracted straight from the map with miners or extractors. <a class="l" href="map.html">Find it on the node map</a>.${ways.length?" It can also be made:":""}</p>`:ways.length?"":"<p>You pick this up by hand. No machine makes it.</p>"}
  <div class="cards">${ways.map(card).join("")}</div>
@@ -178,20 +219,21 @@ function itemPage(i){
  ${into.length?`<div class="tw"><table class="io"><tr><th>Makes</th><th>Recipe</th><th class="n">uses /min</th></tr>${into.map(r=>`<tr><td>${link(r.p[0][0])}</td><td>${r.a?"★ ":""}${esc(r.n)}<br><span class="sub">${esc(machines(r))}</span></td><td class="n">${fmt(rateOf(r,i,r.i))}${unit(i)}</td></tr>`).join("")}</table></div>`:"<p>Nothing is built from this.</p>"}`}
 
 /* ---------- the browser ---------- */
-const parse=u=>u.startsWith("item:")&&D.items[u.slice(5)]?["item",u.slice(5)]:["home"];
-const titleOf=u=>{const[k,i]=parse(u);return k==="item"?nm(i):"Codex home"};
-const addrOf=u=>{const[k,i]=parse(u);return k==="item"?"item/"+slug(nm(i)):"home"};
+const parse=u=>u.startsWith("item:")&&D.items[u.slice(5)]?["item",u.slice(5)]:PAGES[u]?[u]:["home"];
+const PAGES={elevator:["Space Elevator","space-elevator",()=>elevatorPage()],milestones:["HUB milestones","milestones",()=>milestonePage()]};
+const titleOf=u=>{const[k,i]=parse(u);return k==="item"?nm(i):PAGES[k]?PAGES[k][0]:"Codex home"};
+const addrOf=u=>{const[k,i]=parse(u);return k==="item"?"item/"+slug(nm(i)):PAGES[k]?PAGES[k][1]:"home"};
 function chrome(){
  const u=at();
  $("title").textContent=titleOf(u)+" - Codex Navigator";$("url").value=addrOf(u);
  $("bk").disabled=tab().i<=0;$("fw").disabled=tab().i>=tab().h.length-1;
- $("marks").innerHTML=[["home","All items"],["item:IronPlate","Iron Plate"],["item:SteelPlateReinforced","Encased Industrial Beam"],["item:Computer","Computer"]]
-  .filter(([v])=>v==="home"||D.items[v.slice(5)]).map(([v,t])=>`<button type="button" class="l" data-go="${v}">${esc(t)}</button>`).join("");
+ $("marks").innerHTML=[["home","All items"],["elevator","Space Elevator"],["milestones","Milestones"],["item:IronPlate","Iron Plate"],["item:SteelPlateReinforced","Encased Industrial Beam"],["item:Computer","Computer"]]
+  .filter(([v])=>!v.startsWith("item:")||D.items[v.slice(5)]).map(([v,t])=>`<button type="button" class="l" data-go="${v}">${esc(t)}</button>`).join("");
  $("tabs").innerHTML=B.tabs.map((t,n)=>{const name=esc(titleOf(t.h[t.i]));return `<div class="tab${n===B.cur?" on":""}"><button type="button" class="nm" data-tab="${n}" aria-current="${n===B.cur}">${name}</button>${B.tabs.length>1?`<button type="button" class="cl" data-close="${n}" aria-label="Close ${name}">×</button>`:""}</div>`}).join("")+`<button type="button" class="newtab" data-new aria-label="New tab">+</button>`;
 }
 function render(){
  const[k,i]=parse(at());chrome();
- $("page").innerHTML=k==="item"?itemPage(i):home();
+ $("page").innerHTML=k==="item"?itemPage(i):PAGES[k]?PAGES[k][2]():home();
  $("status").textContent="Done · tip: Ctrl or ⌘ click a link to open it in a new tab";
  keep()}
 function go(u,fresh){
@@ -216,12 +258,14 @@ $("fw").onclick=()=>{if(tab().i<tab().h.length-1){tab().i++;render()}};
 $("hm").onclick=()=>go("home");
 $("go").addEventListener("submit",e=>{e.preventDefault();const v=slug($("url").value.replace(/^codex:\/\//,"").replace(/^item\//,""));
  if(!v||v==="home")return go("home");
+ const page=Object.keys(PAGES).find(k=>PAGES[k][1]===v);if(page)return go(page);
  const ids=Object.keys(D.items),id=ids.find(i=>slug(nm(i))===v)||ids.find(i=>slug(nm(i)).includes(v));
  if(id)return go("item:"+id);
  query=$("url").value;filter="all";go("home");render()});
 
-fetch("data.json").then(r=>r.json()).then(d=>{
- loadData(d);
+Promise.all(["data.json","codex.json"].map(u=>fetch(u).then(r=>r.json()))).then(([d,x])=>{
+ loadData(d);X=x;
+ for(const id of["IronPlate","IronRod","IronIngot"]){const r=d.recipes.find(r=>r.p[0][0]===id&&!r.a);if(r)X.unlock[r.id]??="the start of the game"}
  for(const r of d.recipes){for(const i of new Set(r.p.map(x=>x[0])))(makes[i]=makes[i]||[]).push(r);for(const i of new Set(r.i.map(x=>x[0])))(uses[i]=uses[i]||[]).push(r)}
  for(const i in makes)makes[i].sort((a,b)=>(a.p[0][0]!==i)-(b.p[0][0]!==i)||a.a-b.a);
  ALTS=d.recipes.filter(r=>r.a).length;
