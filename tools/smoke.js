@@ -3,7 +3,7 @@
 const T = require("./browser.js");
 (async () => {
   const B = await T.launch();
-  for (const url of ["/?time=2130", "/arcade/brew/", "/arcade/doodle/", "/arcade/volley/", "/arcade/rooftop/"]) {
+  for (const url of ["/?time=2130", "/arcade/brew/", "/arcade/doodle/", "/arcade/volley/", "/arcade/rooftop/", "/arcade/satisfactory/codex.html"]) {
     const p = await B.page(url); await p.waitForTimeout(1500); await T.shot(p, "smoke" + url.replace(/[^a-z]+/g, "-") + ".png"); await p.close();
   }
   const h = await T.backRoom(B, "hexfield", { theme: "neon" });
