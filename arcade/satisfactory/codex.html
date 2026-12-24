@@ -189,22 +189,25 @@ function milestonePage(){
  return `<p class="sub"><button type="button" class="l" data-go="home">Codex</button> › Milestones</p><h1>HUB milestones</h1>
  ${tiers.map(n=>`<h2>Tier ${n}</h2><div class="ms">${X.tiers.filter(m=>m.t===n).map(m=>{const made=[...new Set(D.recipes.filter(r=>m.r.includes(r.id)).map(r=>r.p[0][0]))];
   return `<article class="rc"><h3>${esc(m.n)}</h3>${need(m.c)}${made.length?`<p class="got">Teaches: ${made.map(link).join(", ")}</p>`:""}</article>`}).join("")}</div>`).join("")}`}
-/* The icon as a solid: copies of it stacked half a pixel apart in depth, the nearest in full colour and the
-   rest darkened as its sides. No copy is drawn thinner than 3px, so edge-on it is one solid slab. */
+/* The icon as a solid slab: its outline, row by row, swept through the thickness gives the sides; the face you
+   can see goes on top and fades into the side colour as it turns edge-on, so nothing pops at 90 degrees. */
 const sheet=new Image();sheet.src="codex-icons.png";
 const solid=i=>`<canvas class="spin" width="112" height="96" data-icon="${X.icon[i]}" aria-hidden="true"></canvas>`;
+/* opaque stretches of each of the icon's 48 rows */
+function runsOf(sx,sy){
+ const c=document.createElement("canvas");c.width=c.height=48;const d=c.getContext("2d",{willReadFrequently:true});d.drawImage(sheet,sx,sy,48,48,0,0,48,48);
+ const px=d.getImageData(0,0,48,48).data,out=[];
+ for(let y=0;y<48;y++)for(let x=0,from=-1;x<=48;x++){const on=x<48&&px[(y*48+x)*4+3]>127;if(on&&from<0)from=x;else if(!on&&from>=0){out.push([y,from,x]);from=-1}}
+ return out}
 function draw(el,deg){
  if(!sheet.complete){sheet.addEventListener("load",()=>draw(el,deg),{once:true});return}
  const n=+el.dataset.icon,sx=n%X.cols*48,sy=(n/X.cols|0)*48,g=el.getContext("2d");
- if(!el.side){const c=document.createElement("canvas");c.width=c.height=48;const d=c.getContext("2d");d.drawImage(sheet,sx,sy,48,48,0,0,48,48);
-  d.globalCompositeOperation="source-atop";d.fillStyle="rgba(12,8,5,.5)";d.fillRect(0,0,48,48);el.side=c}
- const a=deg*Math.PI/180,c=Math.cos(a),s=Math.sin(a),w=Math.max(3,Math.abs(c)*96),N=18;
- g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,112,96);g.imageSmoothingEnabled=false;
- for(let k=-N;k<=N;k++){
-  const z=(c<0?-k:k)/2,face=k===N; /* far to near */
-  g.setTransform(c<0?-1:1,0,0,1,56+z*s,0);
-  if(face)g.drawImage(sheet,sx,sy,48,48,-w/2,0,w,96);else g.drawImage(el.side,-w/2,0,w,96)}
-}
+ el.runs??=runsOf(sx,sy);
+ const a=deg*Math.PI/180,c=Math.cos(a),s=Math.sin(a),D=9;
+ g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,112,96);g.imageSmoothingEnabled=false;g.fillStyle="#1d140c";
+ for(const[y,from,to]of el.runs){const l=(from-24)*2*c,r=(to-24)*2*c,lo=56+Math.min(l,r)-D*Math.abs(s),hi=56+Math.max(l,r)+D*Math.abs(s);g.fillRect(lo,y*2,hi-lo,2)}
+ const w=Math.abs(c);if(w<.02)return;
+ g.globalAlpha=Math.min(1,w*2.5);g.setTransform(c<0?-1:1,0,0,1,56+(c<0?-D:D)*s,0);g.drawImage(sheet,sx,sy,48,48,-48*w,0,96*w,96);g.globalAlpha=1}
 function spin(el){
  if(el.on||matchMedia("(prefers-reduced-motion: reduce)").matches)return;
  el.on=true;let a=0,last;
