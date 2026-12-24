@@ -483,11 +483,7 @@ let tiers=(()=>{try{const t=JSON.parse(localStorage.getItem(KEY+".tiers"));if(BE
 const cut=(t,n)=>t.length>n?t.slice(0,n-1)+"…":t;
 const SRC=new Set(["raw","import","sup"]);
 /* what to set the machines that aren't at 100% to, for the box in the diagram */
-function clockNote(w){const all=w.groups.flatMap(g=>g.list),part=all.filter(([,k])=>k<.9999);
- if(!part.length)return"";
- if(all.length===1)return`${w.cnt>1?"all ":""}at ${pct(all[0][1])}`;
- if(part.length===1&&part[0][0]===1)return`last one at ${pct(part[0][1])}`;
- return part.map(([c,k])=>`${c}×${pct(k)}`).join(" ")}
+function clockNote(w){return w.groups.flatMap(g=>g.list).filter(([,k])=>k<.9999).map(([c,k])=>`${c}×${pct(k)}`).join(" ")}
 function flow(R){
  const N=new Map(),node=(key,o)=>{if(!N.has(key))N.set(key,{key,...o,ins:[],outs:[]});return N.get(key)};
  for(const w of R.rows)node(w.key,{kind:"make",item:w.item,label:D.items[w.item].n,sub:`${w.cnt}× ${D.machines[w.r.m].n}`,clk:clockNote(w),alt:w.r.a?w.r.n:""});
