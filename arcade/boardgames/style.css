@@ -1,3 +1,5 @@
+/* Archivo Black has one weight: a faked bold fills the gap under the dot and makes i read as l */
+*{font-synthesis:style}
 /* The Back Room: all styles (lobby, 3D bar overlay, Hexfield, Night Market, TV guides). */
 /* The site's night-market palette, warmed up for a bar: dark wood, brass, amber lamps, green felt. */
 :root{--bg:#0b100d;--ink:#1d140c;--board:#f6ecd0;--red:#d8321f;--mus:#f2c23a;--blu:#2a8fd8;--txt:#efe9d8;--dim:#b9a98a;
