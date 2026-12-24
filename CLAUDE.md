@@ -59,7 +59,8 @@ cabinets. No build step, no framework: plain HTML/CSS/JS, three.js r128 from cdn
   respect `prefers-reduced-motion`.
 
 ## Gotchas
-- Archivo Black only has weight 400: every page keeps `*{font-synthesis:style}`, or a faked bold makes "i" read as "l".
+- Archivo Black only has weight 400: every page keeps `*{font-synthesis:style}`, or a faked bold makes "i" read as "l". Its real dot gap is also under 1px at button
+  sizes, so every page links `assets/ifix.css` (its own i and j) after the Google Fonts link; new pages need it too.
 - 3D z-fighting: the PSX vertex snap makes surfaces < ~1 cm apart flicker. Keep gaps, use polygonOffset, or
   remove hidden faces. Scaled-down groups shrink gaps too (Hexfield sea maps scale the board).
 - Theme words: never hard-code "road"/"glory"; use `th.piece`, `th.vp`, `HexExp.words()` placeholders.
