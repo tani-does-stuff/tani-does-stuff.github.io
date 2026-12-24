@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Codex handbook draft</title>
+<meta name="claude:search" content="Draft of the Codex handbook for the Satisfactory wiki: a load balancer builder with diagrams, a train calculator and a floating calculator with history.">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600&family=VT323&display=swap" rel="stylesheet">
+<style>
+*{font-synthesis:style;box-sizing:border-box;min-width:0}
+:root{--ink:#1d140c;--board:#f6ecd0;--paper:#fff6dc;--red:#d8321f;--mus:#f2c23a;--blu:#2a4fa8;--grn:#1f5a3a;color-scheme:light}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;padding:14px clamp(10px,3vw,28px) 110px}
+main{max-width:980px;margin:0 auto}
+h1{font:400 clamp(22px,4vw,30px)/1.1 "Archivo Black",sans-serif;margin:0 0 4px}
+h2{font:400 18px "Archivo Black",sans-serif;margin:22px 0 8px;border-bottom:3px solid var(--ink)}
+p{margin:6px 0}small{color:#5d4d38}
+button,input,select{font:inherit;color:var(--ink)}
+.seg{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}
+.seg button{min-width:42px;min-height:40px;padding:0 12px;background:var(--board);border:2px solid #000;font-family:"Archivo Black",sans-serif;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--mus)}
+.nav{margin:12px 0}
+:focus-visible{outline:3px solid var(--blu);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:6px 28px}
+.lab{font:400 13px "Archivo Black",sans-serif}
+.card{border:3px solid #000;background:var(--board);box-shadow:4px 4px 0 #000;padding:12px;margin:12px 0}
+.plan{overflow:auto;background:#fffdf4}
+.plan svg{display:block;margin:auto}
+.key{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px}
+.key i{display:inline-block;width:13px;height:13px;border:2px solid #000;vertical-align:-2px;margin-right:5px}
+.facts{display:flex;flex-wrap:wrap;gap:8px}
+.facts span{border:2px solid #000;background:var(--paper);padding:3px 9px;font-size:14px}
+.facts b{font:400 20px VT323,monospace}
+input[type=text],input[type=number],select{background:#fff;border:2px solid #000;padding:7px 9px;width:100%}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.big{font:400 clamp(30px,7vw,46px)/1.05 "Archivo Black",sans-serif}
+table{border-collapse:collapse;width:100%;font-size:14px}td{border-bottom:1px dashed #9b8c70;padding:4px 2px}td:last-child{text-align:right;font:400 19px VT323,monospace}
+.fab{position:fixed;right:14px;bottom:14px;min-height:48px;padding:0 16px;background:var(--mus);border:3px solid #000;box-shadow:4px 4px 0 #000;font-family:"Archivo Black",sans-serif;cursor:pointer}
+.calc{position:fixed;right:14px;bottom:74px;width:min(300px,calc(100vw - 28px));background:#cfc6ab;border:3px solid #000;box-shadow:6px 6px 0 #000;z-index:5}
+.calc[hidden]{display:none}
+.calc header{display:flex;justify-content:space-between;align-items:center;background:var(--blu);color:#fff;padding:4px 8px;font-family:"Archivo Black",sans-serif;font-size:14px;cursor:move;touch-action:none;border-bottom:3px solid #000}
+.calc header button{background:#cfc6ab;border:2px solid #000;width:28px;height:26px;cursor:pointer}
+.hist{height:120px;overflow:auto;background:#e9e1c6;border-bottom:2px solid #000;font:400 18px VT323,monospace}
+.hist div{display:flex;justify-content:space-between;gap:6px;padding:1px 6px}
+.hist button{background:none;border:0;font:inherit;cursor:pointer;padding:0 2px}
+.hist button:hover{background:var(--mus)}
+#scr{font:400 24px VT323,monospace;text-align:right;border:0;border-bottom:2px solid #000}
+.keys{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:6px}
+.keys button{min-height:38px;background:var(--paper);border:2px solid #000;box-shadow:inset -2px -2px 0 #a39a7d;font-family:"Archivo Black",sans-serif;cursor:pointer}
+.keys button.op{background:var(--mus)}
+.keys .use{grid-column:span 4;background:var(--ink);color:var(--mus)}
+</style>
+</head>
+<body><main>
+<h1>Codex Handbook <small>draft</small></h1>
+<div class="seg nav" id="nav"><button data-p="bal" aria-pressed="true">Load balancers</button><button data-p="train" aria-pressed="false">Trains</button></div>
+
+<section id="bal">
+<p>Pick how many belts go in and come out. Every output gets the same amount, even if one input runs dry.</p>
+<div class="row"><div><div class="lab">Belts in</div><div class="seg" id="nIn"></div></div><div><div class="lab">Belts out</div><div class="seg" id="nOut"></div></div></div>
+<div class="row"><div><div class="lab">Style</div><div class="seg" id="style"></div></div><div><div class="lab">Items/min on each input</div><div class="seg" id="rate"></div></div></div>
+<div class="card"><h1 id="bTitle"></h1><div class="facts" id="bFacts"></div><p id="bNote"></p></div>
+<div class="card plan" id="plan"></div>
+<div class="key"><span><i style="background:#f2c23a"></i>Splitter (S)</span><span><i style="background:#7fb3d5"></i>Merger (M)</span><span><i style="background:#d8321f"></i>Loop back (dashed)</span><span>Numbers on belts = items/min</span></div>
+<h2>Build it in this order</h2><ol id="steps"></ol>
+</section>
+
+<section id="train" hidden>
+<p>How many freight cars do you need to move an item at a given rate?</p>
+<div class="card"><div class="form">
+<label><span class="lab">Item</span><select id="tItem"></select></label>
+<label><span class="lab">Needed per minute</span><input type="number" id="tNeed" value="780" min="1"></label>
+<label><span class="lab">Belt or pipe at the platform</span><select id="tBelt"></select></label>
+</div>
+<div class="lab" style="margin-top:12px">Round trip</div>
+<div class="seg" id="tMode"></div>
+<div class="form"><label id="lTime"><span class="lab">Round trip time (min:sec), from the train's timetable</span><input type="text" id="tTime" value="4:00" inputmode="numeric"></label>
+<label id="lDist" hidden><span class="lab">One way distance (metres)</span><input type="number" id="tDist" value="2000" min="0"></label></div></div>
+<div class="card"><div class="lab">You need</div><div class="big" id="tOut"></div><p id="tNote"></p><table id="tTab"></table></div>
+<p><small>Docking takes 27.08 s and the platform's belts stop while it happens, so put an Industrial Storage Container before and after each platform. Figures from the Satisfactory Wiki.</small></p>
+</section>
+</main>
+
+<button class="fab" id="fab" aria-expanded="false">Calculator</button>
+<div class="calc" id="calc" hidden role="dialog" aria-label="Calculator">
+<header id="grab">Calculator <button id="shut" aria-label="Close calculator">x</button></header>
+<div class="hist" id="hist"></div>
+<input type="text" id="scr" aria-label="Sum" placeholder="0" inputmode="decimal">
+<div class="keys" id="keys"></div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id),fmt=n=>+n.toFixed(2)+"";
+const ITEMS=[["AI Expansion Server",50],["AI Limiter",100],["Adaptive Control Unit",50],["Alclad Aluminum Sheet",200],["Alien DNA Capsule",50],["Alien Power Matrix",50],["Alien Protein",100],["Alumina Solution",50000],["Aluminum Casing",200],["Aluminum Ingot",100],["Aluminum Scrap",500],["Assembly Director System",50],["Automated Wiring",50],["Ballistic Warp Drive",50],["Battery",200],["Bauxite",100],["Biochemical Sculptor",50],["Biomass",200],["Black Powder",200],["Blue Power Slug",50],["Cable",200],["Caterium Ingot",100],["Caterium Ore",100],["Circuit Board",200],["Cluster Nobelisk",50],["Coal",100],["Compacted Coal",100],["Computer",50],["Concrete",500],["Cooling System",100],["Copper Ingot",100],["Copper Ore",100],["Copper Powder",500],["Copper Sheet",200],["Crude Oil",50000],["Crystal Oscillator",100],["Dark Matter Crystal",200],["Dark Matter Residue",50000],["Diamonds",200],["Dissolved Silica",50000],["Electromagnetic Control Rod",100],["Empty Canister",100],["Empty Fluid Tank",100],["Encased Industrial Beam",100],["Encased Plutonium Cell",200],["Encased Uranium Cell",200],["Excited Photonic Matter",50000],["Explosive Rebar",100],["Fabric",100],["Ficsite Ingot",100],["Ficsite Trigon",200],["Ficsonium",100],["Ficsonium Fuel Rod",50],["Fuel",50000],["Fused Modular Frame",50],["Gas Filter",50],["Gas Nobelisk",50],["Hatcher Remains",50],["Heat Sink",100],["Heavy Modular Frame",50],["Heavy Oil Residue",50000],["High-Speed Connector",100],["Hog Remains",50],["Homing Rifle Ammo",500],["Iodine-Infused Filter",50],["Ionized Fuel",50000],["Iron Ingot",100],["Iron Ore",100],["Iron Plate",200],["Iron Rebar",100],["Iron Rod",200],["Leaves",500],["Limestone",100],["Liquid Biofuel",50000],["Magnetic Field Generator",50],["Modular Engine",50],["Modular Frame",50],["Motor",50],["Mycelia",200],["Neural-Quantum Processor",100],["Nitric Acid",50000],["Nitrogen Gas",50000],["Nobelisk",50],["Non-Fissile Uranium",500],["Nuclear Pasta",50],["Nuke Nobelisk",50],["Packaged Alumina Solution",100],["Packaged Fuel",100],["Packaged Heavy Oil Residue",100],["Packaged Ionized Fuel",100],["Packaged Liquid Biofuel",100],["Packaged Nitric Acid",100],["Packaged Nitrogen Gas",100],["Packaged Oil",100],["Packaged Rocket Fuel",100],["Packaged Sulfuric Acid",100],["Packaged Turbofuel",100],["Packaged Water",100],["Petroleum Coke",200],["Plastic",200],["Plutonium Fuel Rod",50],["Plutonium Pellet",100],["Plutonium Waste",500],["Polymer Resin",200],["Portable Miner",50],["Power Shard",100],["Pressure Conversion Cube",50],["Pulse Nobelisk",50],["Purple Power Slug",50],["Quartz Crystal",200],["Quickwire",500],["Radio Control Unit",50],["Raw Quartz",100],["Reanimated SAM",100],["Reinforced Iron Plate",100],["Rifle Ammo",500],["Rocket Fuel",50000],["Rotor",100],["Rubber",200],["SAM",100],["SAM Fluctuator",100],["Screw",500],["Shatter Rebar",100],["Silica",200],["Singularity Cell",50],["Smart Plating",50],["Smokeless Powder",100],["Solid Biofuel",200],["Spitter Remains",50],["Stator",100],["Steel Beam",200],["Steel Ingot",100],["Steel Pipe",200],["Stinger Remains",50],["Stun Rebar",100],["Sulfur",100],["Sulfuric Acid",50000],["Supercomputer",50],["Superposition Oscillator",100],["Thermal Propulsion Rocket",50],["Time Crystal",200],["Turbo Motor",50],["Turbo Rifle Ammo",500],["Turbofuel",50000],["Uranium",100],["Uranium Fuel Rod",50],["Uranium Waste",500],["Versatile Framework",50],["Water",50000],["Wire",500],["Wood",200],["Yellow Power Slug",50]];
+function seg(id,list,val,fn){const el=$(id);const draw=()=>{el.innerHTML=list.map(([v,t])=>`<button aria-pressed="${v==val}" data-v="${v}">${t}</button>`).join("")};
+ el.onclick=e=>{const b=e.target.closest("button");if(!b)return;val=list.find(l=>l[0]+""===b.dataset.v)[0];draw();fn(val)};draw()}
+
+/* ---------- load balancers ---------- */
+const st={n:2,m:5,style:"full",rate:60};
+/* a graph of nodes: in, S, M, out. Edges flagged back are loop-backs. */
+function build(n,m,style){
+ const nodes=[],edges=[];
+ const node=t=>(nodes.push({t,id:nodes.length}),nodes.length-1);
+ const link=(a,b,back)=>edges.push({a,b,back:!!back});
+ const mergeAll=srcs=>{let q=srcs.slice();while(q.length>1){const g=q.splice(0,3),x=node("M");g.forEach(s=>link(s,x));q.push(x)}return q[0]};
+ const fits=k=>{while(k%2===0)k/=2;while(k%3===0)k/=3;return k===1};
+ /* split src into m equal parts; spare legs loop back to the start */
+ function splitInto(src,m){
+  if(m===1)return[src];
+  let k=m;while(!fits(k))k++;
+  let loop=null;if(k>m){loop=node("M");link(src,loop);src=loop}
+  let level=[src],left=k;
+  while(left>1){const f=left%3===0?3:2;left/=f;level=level.flatMap(s=>{const x=node("S");link(s,x);return Array(f).fill(x)})}
+  const out=level.slice(0,m);
+  level.slice(m).forEach(s=>link(s,loop,true));
+  return out;
+ }
+ const ins=Array.from({length:n},()=>node("in"));
+ let legs; /* per output, the things feeding it */
+ if(n===m&&n>1&&(n&(n-1))===0){
+  let cur=ins.slice();
+  for(let bit=1;bit<n;bit*=2){const s=cur.map(c=>{const x=node("S");link(c,x);return x}),g=cur.map(()=>node("M"));
+   s.forEach((x,i)=>{link(x,g[i]);link(x,g[i^bit])});cur=g}
+  legs=cur.map(c=>[c]);
+ }else if(style==="compact"&&n>1){
+  legs=splitInto(mergeAll(ins),m).map(s=>[s]);
+ }else{
+  const split=ins.map(i=>splitInto(i,m));
+  legs=Array.from({length:m},(_,j)=>split.map(s=>s[j]));
+ }
+ const outs=legs.map(l=>{const o=node("out");link(mergeAll(l),o);return o});
+ return{nodes,edges,ins,outs};
+}
+/* items/min on every belt: settle the loops by going round until it stops changing */
+function flow(g,rate){
+ const into=g.nodes.map(()=>[]),from=g.nodes.map(()=>[]);
+ g.edges.forEach(e=>{e.f=0;from[e.a].push(e);into[e.b].push(e)});
+ for(let it=0;it<80;it++)for(const x of g.nodes){const sum=x.t==="in"?rate:into[x.id].reduce((a,e)=>a+e.f,0);from[x.id].forEach(e=>e.f=sum/from[x.id].length)}
+}
+function draw(g){
+ const col=g.nodes.map(()=>0);
+ for(let it=0;it<g.nodes.length;it++){let moved=false;for(const e of g.edges)if(!e.back&&col[e.b]<col[e.a]+1){col[e.b]=col[e.a]+1;moved=true}if(!moved)break}
+ const last=Math.max(...g.outs.map(o=>col[o]));g.outs.forEach(o=>col[o]=last);
+ const cols=Array.from({length:last+1},()=>[]);g.nodes.forEach(x=>cols[col[x.id]].push(x.id));
+ const tall=Math.max(...cols.map(c=>c.length)),H=Math.max(tall*66,140),W=96,y=[];
+ const place=(c,i)=>y[c[i]]=(i+.5)*H/c.length;
+ cols.forEach(c=>c.forEach((_,i)=>place(c,i)));
+ /* put each node near what feeds it, to keep belts from crossing */
+ for(let p=0;p<4;p++)cols.forEach((c,ci)=>{if(!ci)return;const want=id=>{const s=g.edges.filter(e=>e.b===id&&!e.back).map(e=>y[e.a]);return s.length?s.reduce((a,b)=>a+b)/s.length:y[id]};
+  const w=new Map(c.map(id=>[id,want(id)]));c.sort((a,b)=>w.get(a)-w.get(b)||a-b);c.forEach((_,i)=>place(c,i))});
+ const x=id=>40+col[id]*W,loops=g.edges.filter(e=>e.back).length;
+ const width=80+last*W,height=H+(loops?20+loops*14:6);
+ let belts="",tags="",boxes="",li=0;
+ const outN=g.nodes.map(n=>g.edges.filter(e=>e.a===n.id&&!e.back).length);
+ for(const e of g.edges){
+  const ax=x(e.a),ay=y[e.a],bx=x(e.b),by=y[e.b];
+  if(e.back){const low=H+10+li*14,o=18+li++*9; /* each loop its own lane */
+   belts+=`<path d="M${ax} ${ay}h${o}V${low}H${bx-o}V${by}H${bx}" fill="none" stroke="#d8321f" stroke-width="3" stroke-dasharray="7 4"/>`;
+   tags+=`<text x="${(ax+bx)/2}" y="${low-3}" class="f" fill="#d8321f">${fmt(e.f)} loop back</text>`;continue}
+  belts+=`<path d="M${ax} ${ay}C${ax+W*.5} ${ay} ${bx-W*.5} ${by} ${bx} ${by}" fill="none" stroke="#1d140c" stroke-width="2.5"/>`;
+  /* one label per node leaving: splitter legs all carry the same */
+  const first=g.edges.find(z=>z.a===e.a&&!z.back)===e;
+  if(first)tags+=`<text x="${ax+32}" y="${ay-8-(outN[e.a]>1?8:0)}" class="f">${fmt(e.f)}</text>`;
+ }
+ const count={in:0,out:0};
+ cols.forEach(c=>c.forEach(id=>{const n=g.nodes[id],X=x(id),Y=y[id];
+  if(n.t==="in"||n.t==="out"){const k=++count[n.t];boxes+=`<rect x="${X-24}" y="${Y-13}" width="48" height="26" fill="#1d140c"/><text x="${X}" y="${Y+5}" class="p">${n.t==="in"?"IN":"OUT"} ${k}</text>`}
+  else boxes+=`<rect x="${X-15}" y="${Y-15}" width="30" height="30" fill="${n.t==="S"?"#f2c23a":"#7fb3d5"}" stroke="#000" stroke-width="3"/><text x="${X}" y="${Y+5}" class="b">${n.t}</text>`}));
+ return`<svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="Load balancer diagram"><style>.f{font:400 15px VT323,monospace;text-anchor:middle;paint-order:stroke;stroke:#fffdf4;stroke-width:3px}.p{font:400 11px 'Archivo Black',sans-serif;fill:#f2c23a;text-anchor:middle}.b{font:400 13px 'Archivo Black',sans-serif;text-anchor:middle}</style>${belts}${boxes}${tags}</svg>`;
+}
+const BELTS=[60,120,270,480,780,1200];
+function balancer(){
+ const{n,m,style,rate}=st,g=build(n,m,style);flow(g,rate);
+ const S=g.nodes.filter(x=>x.t==="S").length,M=g.nodes.filter(x=>x.t==="M").length,loop=g.edges.some(e=>e.back),top=Math.max(...g.edges.map(e=>e.f)),mk=BELTS.findIndex(b=>top<=b+1e-6);
+ $("bTitle").textContent=`${n} → ${m}`;
+ $("bFacts").innerHTML=`<span>Splitters <b>${S}</b></span><span>Mergers <b>${M}</b></span><span>Each output <b>${fmt(rate*n/m)}</b>/min</span><span>Busiest belt <b>${fmt(top)}</b>/min: ${mk<0?"<b>too much for one belt</b>":"Mk."+(mk+1)+" or better"}</span>`;
+ $("bNote").textContent=n===1&&m===1?"One in, one out: just a belt.":loop?"Splitters can't divide this evenly on their own, so the spare legs are fed back to the start. That is why some belts carry more than you put in.":"";
+ $("plan").innerHTML=g.edges.length?draw(g):"";
+ const list=[];
+ if(n===m&&n>1&&(n&(n-1))===0){list.push("Put a splitter on every input belt.");for(let b=1;b<n;b*=2)list.push(`Cross-connect belts ${b===1?"next to each other (1 with 2, 3 with 4, and so on)":b+" apart (1 with "+(b+1)+", 2 with "+(b+2)+", and so on)"}: each splitter sends one side to its own merger and one to its partner's.${b*2<n?" Then put a new splitter after each merger.":""}`);list.push("The last mergers are your outputs.")}
+ else if(style==="compact"&&n>1)list.push(`Merge all ${n} inputs into one belt.`,m>1?`Split that belt into ${m} equal parts, as drawn.`:"That belt is your output.",...(loop?["Run the spare splitter legs back into the merger at the start."]:[]));
+ else list.push(m>1?`Split ${n>1?"each input":"the input"} into ${m} equal parts.`:"Merge the inputs, three at a time.",...(loop?[`Run the spare splitter legs back into a merger in front of ${n>1?"that input's":"the"} first splitter.`]:[]),...(n>1&&m>1?[`Output 1 is a merge of the first part from every input, output 2 of the second part, and so on.`]:[]));
+ $("steps").innerHTML=list.map(t=>`<li>${t}</li>`).join("");
+}
+const NUM=[1,2,3,4,5,6,7,8].map(v=>[v,v]);
+seg("nIn",NUM,st.n,v=>{st.n=v;balancer()});seg("nOut",NUM,st.m,v=>{st.m=v;balancer()});
+seg("style",[["full","Full speed"],["compact","Fewer parts"]],st.style,v=>{st.style=v;balancer()});
+seg("rate",[30,60,120,270,480,780].map(v=>[v,v]),st.rate,v=>{st.rate=v;balancer()});
+
+/* ---------- trains ---------- */
+let mode="time";
+$("tItem").innerHTML=ITEMS.map(([n,s])=>`<option value="${s}">${n}</option>`).join("")+`<option value="fluid">Any fluid or gas</option>`;
+$("tItem").selectedIndex=ITEMS.findIndex(i=>i[0]==="Iron Plate");
+function beltList(){const f=$("tItem").value==="fluid",L=f?[["Mk.1 pipe",300],["Mk.2 pipe",600]]:BELTS.map((b,i)=>["Mk."+(i+1)+" belt",b]);
+ $("tBelt").innerHTML=L.map(([t,v])=>`<option value="${v}">${t} (${v}/min)</option>`).join("");$("tBelt").selectedIndex=f?1:4}
+function train(){
+ const f=$("tItem").value==="fluid",cap=f?2400:32*+$("tItem").value,need=+$("tNeed").value,belt=+$("tBelt").value,DOCK=27.08;
+ let secs;
+ if(mode==="time"){const p=$("tTime").value.trim().split(":").map(Number);secs=p.length>1?p[0]*60+p[1]:p[0]*60}
+ /* 120 km/h flat, plus both dockings and about 20 s lost speeding up and braking each way */
+ else secs=2*(+$("tDist").value/(120/3.6)+20+DOCK);
+ if(!(secs>DOCK&&need>0)){$("tOut").textContent="—";$("tNote").textContent="Enter an amount and a round trip longer than the 27 s docking.";$("tTab").innerHTML="";return}
+ const carry=cap/(secs/60),plat=2*belt*(secs-DOCK)/secs,per=Math.min(carry,plat),cars=Math.ceil(need/per-1e-9);
+ $("tOut").textContent=cars+(cars===1?" freight car":" freight cars");
+ $("tNote").textContent=(plat<carry?`Your ${f?"pipes":"belts"} are the limit: faster ${f?"pipes":"belts"} would help, a shorter trip would not.`:"The car's size is the limit: a shorter trip, or a second train, carries more.")+" Each car needs its own platform.";
+ const m=Math.floor(secs/60),s=Math.round(secs%60);
+ $("tTab").innerHTML=[["Round trip"+(mode==="dist"?" (estimate)":""),`${m}:${String(s).padStart(2,"0")}`],["One car holds",fmt(cap)+(f?" m³":" items")],["Car can carry",fmt(carry)+"/min"],[`Platform can move (2 ${f?"pipes":"belts"}, minus docking)`,fmt(plat)+"/min"],["This train moves",fmt(per*cars)+"/min"],["Station power while loading",fmt(2*(50+50*cars))+" MW for both ends"]].map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join("");
+}
+beltList();
+$("tItem").onchange=()=>{beltList();train()};["tNeed","tBelt","tTime","tDist"].forEach(i=>$(i).oninput=train);
+seg("tMode",[["time","I know the time"],["dist","Estimate from distance"]],mode,v=>{mode=v;$("lTime").hidden=v!=="time";$("lDist").hidden=v!=="dist";train()});
+$("nav").onclick=e=>{const b=e.target.closest("button");if(!b)return;for(const x of $("nav").children)x.setAttribute("aria-pressed",x===b);$("bal").hidden=b.dataset.p!=="bal";$("train").hidden=b.dataset.p!=="train"};
+
+/* ---------- calculator ---------- */
+let hist=[];try{hist=JSON.parse(localStorage.getItem("codex.calc"))||[]}catch{}
+let field=null; /* the page field last typed in, for "put it in" */
+document.addEventListener("focusin",e=>{if(!e.target.closest("#calc")&&e.target.matches("input,textarea"))field=e.target});
+function solve(src){
+ const s=src.replace(/×/g,"*").replace(/÷/g,"/").replace(/−/g,"-").replace(/,/g,".").replace(/\s+/g,"");
+ let i=0;
+ const num=()=>{if(s[i]==="("){i++;const v=add();if(s[i]===")")i++;return v}if(s[i]==="-"){i++;return-num()}const m=/^\d*\.?\d+|^\d+\./.exec(s.slice(i));if(!m)throw 0;i+=m[0].length;return+m[0]};
+ const mul=()=>{let v=num();while(s[i]==="*"||s[i]==="/"){const o=s[i++],b=num();v=o==="*"?v*b:v/b}return v};
+ const add=()=>{let v=mul();while(s[i]==="+"||s[i]==="-"){const o=s[i++],b=mul();v=o==="+"?v+b:v-b}return v};
+ const v=add();if(i<s.length||!isFinite(v))throw 0;return+v.toFixed(6);
+}
+const showHist=()=>{$("hist").innerHTML=hist.map(([a,b],i)=>`<div><button data-i="${i}" data-k="0" aria-label="Use the sum ${a}">${a.replace(/</g,"")}</button><button data-i="${i}" data-k="1" aria-label="Use the answer ${b}">= ${b}</button></div>`).join("")||`<div><span>History shows here. Tap a line to reuse it.</span></div>`;$("hist").scrollTop=1e6};
+function type(t){const el=$("scr"),a=el.selectionStart??el.value.length,b=el.selectionEnd??a;el.setRangeText(t,a,b,"end")}
+function equals(){const src=$("scr").value.trim();if(!src)return;try{const v=solve(src);if(String(v)!==src){hist.push([src,v]);hist=hist.slice(-30);try{localStorage.setItem("codex.calc",JSON.stringify(hist))}catch{}showHist()}$("scr").value=v}catch{$("scr").style.background="#f5c0b8";setTimeout(()=>$("scr").style.background="",350)}}
+const KEYS=["C","(",")","÷","7","8","9","×","4","5","6","−","1","2","3","+","0",".","⌫","="];
+$("keys").innerHTML=KEYS.map(k=>`<button class="${"÷×−+=".includes(k)?"op":""}">${k}</button>`).join("")+`<button class="use">Put answer in the last box</button>`;
+$("keys").onclick=e=>{const b=e.target.closest("button");if(!b)return;const k=b.textContent,el=$("scr");
+ if(b.classList.contains("use")){equals();if(field&&field.isConnected&&el.value){field.value=el.value;field.dispatchEvent(new Event("input",{bubbles:true}))}return}
+ if(k==="C")el.value="";else if(k==="⌫")el.value=el.value.slice(0,-1);else if(k==="=")equals();else type(k)};
+$("hist").onclick=e=>{const b=e.target.closest("button");if(b)type(String(hist[b.dataset.i][b.dataset.k]))};
+$("scr").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();equals()}};
+const open=v=>{$("calc").hidden=!v;$("fab").setAttribute("aria-expanded",v);if(v)showHist()};
+$("fab").onclick=()=>open($("calc").hidden);$("shut").onclick=()=>open(false);
+document.addEventListener("keydown",e=>{if(e.key==="Escape")open(false)});
+$("grab").onpointerdown=e=>{if(e.target.id==="shut")return;const c=$("calc"),r=c.getBoundingClientRect(),dx=e.clientX-r.left,dy=e.clientY-r.top;$("grab").setPointerCapture(e.pointerId);
+ $("grab").onpointermove=m=>{c.style.left=Math.max(0,Math.min(innerWidth-r.width,m.clientX-dx))+"px";c.style.top=Math.max(0,Math.min(innerHeight-r.height,m.clientY-dy))+"px";c.style.right=c.style.bottom="auto"};
+ $("grab").onpointerup=()=>$("grab").onpointermove=null};
+balancer();train();
+</script>
+</body>
+</html>
