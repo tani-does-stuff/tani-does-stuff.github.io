@@ -236,7 +236,8 @@ td select:focus{outline:3px solid var(--mus)}
 .flow .e.liq{stroke:#5aa9e6}
 .flow .e.lo{stroke:var(--red);stroke-dasharray:6 4;stroke-linecap:butt}
 .io.clkn b{color:var(--mus)}
-.flow .nd .c{fill:var(--mus);font:400 16px VT323,monospace}
+.flow .nd .ct rect{fill:var(--mus);stroke:#000;stroke-width:2;rx:0}
+.flow .nd .ct text{fill:#1d140c;font:400 16px VT323,monospace;text-anchor:middle}
 .flow .lb rect{fill:#07110b;stroke:#2c4a37}
 .flow .lb text{fill:var(--ph);font:400 15px VT323,monospace;text-anchor:middle}
 .flow .nd rect{fill:#0f1f15;stroke:#3c6a4c;stroke-width:2}
@@ -488,6 +489,8 @@ const SRC=new Set(["raw","import","sup"]);
 function clockNote(w){return w.groups.flatMap(g=>g.list).filter(([,k])=>k<.9999).map(([c,k])=>`${c}×${pct(k)}`).join(" ")}
 /* the box counts only the machines at 100%: the underclocked ones are on the line below, not counted twice */
 function boxCount(w){const full=w.groups.flatMap(g=>g.list).reduce((n,[c,k])=>n+(k<.9999?0:c),0);return`${full?full+"× ":""}${D.machines[w.r.m].n}`}
+/* the underclock hangs off the bottom edge of its box, out of the way of the words */
+function clockTag(t,W,H){const w=t.length*7+12;return`<g class="ct"><rect x="${W-w-8}" y="${H-9}" width="${w}" height="18"/><text x="${W-8-w/2}" y="${H+5}">${esc(t)}</text></g>`}
 function flow(R){
  const N=new Map(),node=(key,o)=>{if(!N.has(key))N.set(key,{key,...o,ins:[],outs:[]});return N.get(key)};
  for(const w of R.rows)node(w.key,{kind:"make",item:w.item,label:D.items[w.item].n,sub:boxCount(w),clk:clockNote(w),alt:w.r.a?w.r.n:""});
@@ -545,7 +548,7 @@ function flow(R){
  /* 5 · positions across the flow: pull each box towards its neighbours (heavy lines pull harder) while keeping
     the order and the gaps, a few times each way, so most lines come out straight */
  const vert=$("screen").clientWidth<640;
- const W=vert?148:176,H=nodes.some(n=>n.clk)?68:52,GA=vert?96:150,GB=vert?14:22,DA=vert?H:W,DB=vert?W:H;
+ const W=vert?148:176,H=nodes.some(n=>n.clk)?60:52,GA=vert?96:150,GB=vert?14:22,DA=vert?H:W,DB=vert?W:H;
  const sz=n=>n.dummy?n.th+4:DB,gap=(x,y)=>x.dummy||y.dummy?10:GB;
  const offs=l=>{const o=[0];for(let i=1;i<l.length;i++)o[i]=o[i-1]+sz(l[i-1])/2+gap(l[i-1],l[i])+sz(l[i])/2;return o};
  layers.forEach(l=>{const o=offs(l);l.forEach((n,i)=>n.c=o[i])});
@@ -571,11 +574,11 @@ function flow(R){
   labels+=`<g class="lb" ${da}><rect x="${(e.lx-e.tw/2).toFixed(1)}" y="${(e.ly-9).toFixed(1)}" width="${e.tw.toFixed(1)}" height="17" rx="3"/><text x="${e.lx.toFixed(1)}" y="${(e.ly+4).toFixed(1)}">${esc(e.txt)}</text></g>`});
  const boxes=nodes.map(n=>`<g class="nd ${n.kind}" data-k="${esc(n.key)}" tabindex="0" transform="translate(${n.x.toFixed(1)} ${n.y.toFixed(1)})"><title>${esc(n.label)} · ${esc(n.sub)}${n.clk?` · ${n.clk}`:""}${n.alt?` · alternate: ${esc(n.alt)}`:""}</title>
   <rect width="${W}" height="${H}" rx="4"/>${n.alt?`<text class="t" x="10" y="17">${esc(cut(n.label,vert?18:22))}</text><text class="s" x="10" y="31">${esc(cut(n.sub,vert?22:27))}</text><text class="a" x="10" y="45">★ ${esc(cut(n.alt,vert?20:25))}</text>`
-  :`<text class="t" x="10" y="21">${esc(cut(n.label,vert?18:22))}</text><text class="s" x="10" y="39">${esc(cut(n.sub,vert?22:27))}</text>`}${n.clk?`<text class="c" x="10" y="${n.alt?61:57}">${esc(cut(n.clk,vert?22:27))}</text>`:""}</g>`).join("");
+  :`<text class="t" x="10" y="21">${esc(cut(n.label,vert?18:22))}</text><text class="s" x="10" y="39">${esc(cut(n.sub,vert?22:27))}</text>`}${n.clk?clockTag(cut(n.clk,vert?20:24),W,H):""}</g>`).join("");
  const moved=Object.keys(LY).length,rc=edges.some(e=>e.bk);
  return `<div class="flow"><svg role="img" aria-label="Flow diagram of the production line"><g class="vp">${paths}${labels}${boxes}</g></svg>
   <div class="fz"><button data-fz="in" aria-label="Zoom in" title="Zoom in">+</button><button data-fz="out" aria-label="Zoom out" title="Zoom out">−</button><button data-fz="fit" aria-label="Fit the whole line" title="Fit the whole line">⤢</button><button data-fz="reset" aria-label="Reset layout" title="Reset layout"${moved?"":" disabled"}>↺</button></div><span class="zl"></span></div>
-  <p class="io">${vert?"Inputs at the top, targets below what makes them.":"Inputs on the left, each target right after what makes it."} Blue lines are fluids, dashed red goes to leftovers, purple boxes are supplies.${rc?" Lines marked ↩ loop round the outside: a byproduct recycled into an earlier step.":""}<br>Drag the background to move around, ${matchMedia("(pointer:coarse)").matches?"pinch":"scroll"} to zoom, drag a box to move it (↺ puts them back). ${matchMedia("(pointer:coarse)").matches?"Tap":"Click"} a box to keep its lines lit (again to let go); double-${matchMedia("(pointer:coarse)").matches?"tap":"click"} a machine to change its recipe.</p>${nodes.some(n=>n.clk)?`<p class="io clkn">Reminder: a <b>mustard line</b> in a box is extra machines, underclocked. <b>4× Constructor</b> and <b>1×50%</b> means 5 Constructors: 4 at 100%, 1 at 50%.</p>`:""}`;
+  <p class="io">${vert?"Inputs at the top, targets below what makes them.":"Inputs on the left, each target right after what makes it."} Blue lines are fluids, dashed red goes to leftovers, purple boxes are supplies.${rc?" Lines marked ↩ loop round the outside: a byproduct recycled into an earlier step.":""}<br>Drag the background to move around, ${matchMedia("(pointer:coarse)").matches?"pinch":"scroll"} to zoom, drag a box to move it (↺ puts them back). ${matchMedia("(pointer:coarse)").matches?"Tap":"Click"} a box to keep its lines lit (again to let go); double-${matchMedia("(pointer:coarse)").matches?"tap":"click"} a machine to change its recipe.</p>${nodes.some(n=>n.clk)?`<p class="io clkn">Reminder: a <b>mustard tag</b> on a box is extra machines, underclocked. <b>4× Constructor</b> and <b>1×50%</b> means 5 Constructors: 4 at 100%, 1 at 50%.</p>`:""}`;
 }
 let FL=null,VW=null,pin=null,lastTap={k:null,t:0};
 /* layout coords: a along the flow, b across it */
