@@ -64,6 +64,8 @@ button,input,select{font:inherit}
 .deck .hd{display:flex;align-items:center;gap:8px;margin-bottom:10px}
 label{display:block;font-weight:600;font-size:13px;margin-bottom:3px}
 #pname,#pfac{height:44px}
+select.into{width:auto;max-width:6.6em;flex:0 0 auto;padding:4px 6px;font-size:13px}
+.fhead select.into{max-width:15em;min-height:36px}
 input,select{width:100%;background:#fffaf0;border:2px solid var(--ink);padding:9px 10px;color:var(--ink);font-size:16px}
 input:focus,select:focus{outline:3px solid var(--mus)}
 .row{display:grid;grid-template-columns:minmax(0,1fr) 96px auto;gap:8px;align-items:end}
@@ -84,6 +86,7 @@ input:focus,select:focus{outline:3px solid var(--mus)}
 .btns{display:flex;flex-wrap:wrap;gap:8px}
 .saves{list-style:none;margin:10px 0 0;padding:0;max-height:220px;overflow:auto}
 .saves li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;align-items:center;padding:6px 0;border-bottom:2px dotted #c7b58c}
+.saves li.loose{grid-template-columns:minmax(0,1fr) auto auto auto}
 .saves li.on b{color:var(--red)}
 .saves small{display:block;color:#6d5a40;font-size:12px}
 .note{font-size:13px;color:#5a4a36;margin:8px 0 0}
@@ -747,8 +750,8 @@ function boardCards(F){const name=new Map(F.parts.map(x=>[x.p.id,pName(x.p)]));
 function boardView(fid,sc){const F=factorySolve(fid),f=S.factories[fid],n=F.parts.length,ns=Object.keys(F.short).length;
  const col=(title,o,cls)=>Object.keys(o).length?`<div class="${cls||""}"><h3>${title}</h3>${list(o).map(([i,q])=>`<p><span>${esc(D.items[i].n)}</span><b>${fmt(q)}/min</b></p>`).join("")}</div>`:"";
  return `<div class="sbar"><span class="s"><b>${F.mach}</b>machines</span><span class="s"><b>${fmt(F.power)}</b>MW</span><span class="s"><b>${n}</b>sub-factor${n===1?"y":"ies"}</span><span class="s"><b>${ns}</b>shortfall${ns===1?"":"s"}</span></div>
-  <div class="fhead"><input id="fname" maxlength="60" value="${esc(f.name)}" aria-label="Factory name"><button type="button" class="scb" data-newpart="${esc(fid)}">+ Sub-factory</button><button type="button" class="scb" data-back>Back to plan</button></div>
-  ${!n?`<div class="idle"><b>EMPTY LOT</b><p>Press <b>+ Sub-factory</b>, or open a saved plan and pick this factory under <b>In factory</b>.</p></div>`
+  <div class="fhead"><input id="fname" maxlength="60" value="${esc(f.name)}" aria-label="Factory name"><button type="button" class="scb" data-newpart="${esc(fid)}">+ Sub-factory</button>${(()=>{const l=Object.values(S.plans).filter(p=>!inFactory(p)).sort((a,b)=>b.updated-a.updated);return l.length?`<select class="into" data-add="${esc(fid)}" aria-label="Add a saved plan to this factory"><option value="">Add a saved plan…</option>${l.map(p=>`<option value="${esc(p.id)}">${esc(pName(p))}</option>`).join("")}</select>`:""})()}<button type="button" class="scb" data-back>Back to plan</button></div>
+  ${!n?`<div class="idle"><b>EMPTY LOT</b><p>Press <b>+ Sub-factory</b>, or <b>Add a saved plan</b>.</p></div>`
   :`${sc.clientWidth<640?boardCards(F):boardSvg(F)}<p class="note2" style="margin-top:8px">Parts feed each other on their own, and each output is shared out once. Pick a box to open it.</p>
   <div class="fsum">${col("Short",F.short,"bad")}${col("Needs from outside",F.raw)}${col("Leaves the factory",F.spare)}</div>`}`}
 /* on a sub-factory's own plan: where it sits and what it takes */
@@ -756,14 +759,15 @@ function partOf(){if(!inFactory(plan)||!S.plans[plan.id])return"";
  const x=factorySolve(plan.factory).parts.find(z=>z.p.id===plan.id);if(!x)return"";
  const takes=x.needs.map(n=>`${fmt(n.want)} ${esc(D.items[n.item].n)}${n.short?` <span class="bad">(short ${fmt(n.short)})</span>`:""}`).join(", ");
  return `<div class="partof"><span>Part of <b>${esc(S.factories[plan.factory].name)}</b>${takes?` · from other parts: ${takes}`:""}</span>${(plan.own||[]).map(i=>`<button class="lnk" data-unown="${i}">${esc(D.items[i].n)}: built here, take from the factory instead</button>`).join("")}<button class="lnk" data-board="${esc(plan.factory)}" style="margin-left:auto">Factory board</button></div>`}
+const facList=()=>Object.values(S.factories).sort((a,b)=>a.name.localeCompare(b.name));
+const facOptions=sel=>facList().map(f=>`<option value="${esc(f.id)}"${sel===f.id?" selected":""}>${esc(f.name)}</option>`).join("")+`<option value="+">+ New factory</option>`;
 function renderTree(){
  const facs=Object.values(S.factories).sort((a,b)=>a.name.localeCompare(b.name)),loose=Object.values(S.plans).filter(p=>!inFactory(p)).sort((a,b)=>b.updated-a.updated);
- const row=(p,part,i)=>`<li class="${part?"part ":""}${p.id===plan.id?"on":""}"><span>${part?`<span class="dot" style="--c:${PART[i%PART.length]}"></span>`:""}<b>${esc(pName(p))}</b><small>${p.targets.length} target${p.targets.length===1?"":"s"}${part?"":` · ${new Date(p.updated).toLocaleString()}`}</small></span>
-  <button class="btn sm" data-load="${p.id}">Open</button><button class="x" data-rm="${p.id}" aria-label="Delete ${esc(pName(p))}">×</button></li>`;
+ const row=(p,part,i)=>`<li class="${part?"part ":"loose "}${p.id===plan.id?"on":""}"><span>${part?`<span class="dot" style="--c:${PART[i%PART.length]}"></span>`:""}<b>${esc(pName(p))}</b><small>${p.targets.length} target${p.targets.length===1?"":"s"}${part?"":` · ${new Date(p.updated).toLocaleString()}`}</small></span>
+  ${part?"":`<select class="into" data-into="${esc(p.id)}" aria-label="Add ${esc(pName(p))} to a factory"><option value="">Add to…</option>${facOptions()}</select>`}<button class="btn sm" data-load="${p.id}">Open</button><button class="x" data-rm="${p.id}" aria-label="Delete ${esc(pName(p))}">×</button></li>`;
  $("saves").innerHTML=facs.map(f=>`<li class="fac"><button type="button" class="nm" data-board="${esc(f.id)}">${esc(f.name)}</button><button class="btn sm" data-newpart="${esc(f.id)}">+ Sub</button><button class="x" data-rmfac="${esc(f.id)}" aria-label="Delete factory ${esc(f.name)}">×</button></li>${partsOf(f.id).map((p,i)=>row(p,true,i)).join("")}`).join("")+
   (facs.length&&loose.length?`<li class="grp">Not in a factory</li>`:"")+loose.map(p=>row(p)).join("")||`<li class="empty" style="display:block;border:0">No saved plans yet.</li>`;
- $("pfac").innerHTML=`<option value="">None</option>`+facs.map(f=>`<option value="${esc(f.id)}"${plan.factory===f.id?" selected":""}>${esc(f.name)}</option>`).join("");
- $("pfac").disabled=!facs.length;
+ $("pfac").innerHTML=`<option value="">None</option>`+facOptions(plan.factory);
  $("bSaves").textContent=facs.length?`${facs.length} factor${facs.length===1?"y":"ies"}`:`${Object.keys(S.plans).length} saved`}
 /* deck tabs: remembered per browser; badges say what's set in each */
 let dtab=(()=>{try{return localStorage.getItem(KEY+".tab")||"make"}catch(_){return "make"}})();
@@ -920,7 +924,16 @@ $("supplies").addEventListener("change",e=>{const d=e.target.dataset,v=+e.target
  if(d.sq!=null&&v>=0)plan.supplies[d.sq].q=v;else if(d.sk!=null&&v>=0)plan.supplies[d.sk].keep=v;else if(d.su!=null)plan.supplies[d.su].unit=e.target.value;else return;setTimeout(touch)});
 $("supplies").addEventListener("click",e=>{const k=e.target.dataset.sdel;if(k==null)return;plan.supplies.splice(+k,1);touch()});
 $("pname").addEventListener("input",e=>{plan.name=e.target.value;if(plan.factory&&S.plans[plan.id]){keepPlan();renderTree()}S.draft=pack(plan,Object.keys(plan.bundle||{}).length>0);store.write(S)});
-$("pfac").addEventListener("change",e=>{const f=e.target.value;if(f){plan.factory=f;plan.ord=Date.now()}else delete plan.factory;keepPlan();touch();say($("saveOut"),f?`Moved into ${S.factories[f].name}. Sub-factories save themselves.`:"Taken out of the factory.",1)});
+function newFactory(){const id=uid();S.factories[id]={id,name:`Factory ${Object.keys(S.factories).length+1}`,updated:Date.now()};return id}
+/* put a plan into a factory ("+" makes a new one), or take it out; works on the open plan and on saved ones */
+function moveInto(id,f){const open=id===plan.id,p=open?plan:S.plans[id];if(!p)return;
+ if(f==="+")f=newFactory();
+ if(f){p.factory=f;p.ord=Date.now()}else delete p.factory;
+ if(open)keepPlan();else p.updated=Date.now();
+ touch();say($("saveOut"),f?`Moved ${p.name||"the plan"} into ${S.factories[f].name}. Sub-factories save themselves.`:"Taken out of the factory.",1)}
+$("pfac").addEventListener("change",e=>moveInto(plan.id,e.target.value));
+document.querySelector(".body").addEventListener("change",e=>{const d=e.target.dataset,v=e.target.value;if(!v)return;
+ if(d.into!=null)moveInto(d.into,v);else if(d.add!=null)moveInto(v,d.add)});
 /* ---------- factories ---------- */
 function openPlan(id){if(!S.plans[id])return;const p=clone(S.plans[id]);delete p.updated;board=null;plan=upgrade({...blank(),...p,supplies:p.supplies||[],bundle:{}});if(plan.auto!==undefined||plan.choice!==undefined){delete plan.auto;delete plan.choice}touch()}
 function openBoard(id){board=id;showTab("saves");render();if(innerWidth<960)$("screen").scrollIntoView({block:"start"})}
@@ -928,7 +941,7 @@ function newPart(fid){const old=plan;board=null;plan=blank();plan.factory=fid;pl
  /* the new part starts with the recipes and settings you were using */
  plan.book=clone(old.book||{on:[],off:[]});plan.prio=old.prio||"res";plan.clock=old.clock||"fill";plan.water=old.water||"loop";
  keepPlan();touch();showTab("make",true);say($("addOut"),`${plan.name} is in ${S.factories[fid].name}. Add what it makes.`,1)}
-$("facNew").onclick=()=>{const id=uid();S.factories[id]={id,name:`Factory ${Object.keys(S.factories).length+1}`,updated:Date.now()};store.write(S);openBoard(id);const n=$("fname");if(n){n.focus();n.select()}};
+$("facNew").onclick=()=>{const id=newFactory();store.write(S);openBoard(id);const n=$("fname");if(n){n.focus();n.select()}};
 document.querySelector(".body").addEventListener("click",e=>{const t=e.target.closest("[data-board],[data-newpart],[data-part],[data-back],[data-own],[data-unown],[data-rmfac]");if(!t)return;const d=t.dataset;
  if(d.board!=null)openBoard(d.board);else if(d.newpart!=null)newPart(d.newpart);else if(d.part!=null)openPlan(d.part);else if(d.back!=null){board=null;render()}
  else if(d.own!=null){plan.own=[...new Set([...(plan.own||[]),d.own])];if((plan.lock||{})[d.own]==="import")delete plan.lock[d.own];touch()}

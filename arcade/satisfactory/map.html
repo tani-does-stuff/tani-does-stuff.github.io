@@ -667,14 +667,21 @@ function plans(){const list=Object.values(S.plans).filter(p=>p.targets.length).s
  let draft=null;try{if(S.draft){draft=unpack(S.draft);draft.name=(draft.name||"Untitled factory")+" (open in planner)";if(S.draftId)draft.id=S.draftId}}catch(_){}
  if(draft&&!S.plans[draft.id])list.unshift(draft);return list}
 let NEEDS=[];
-function planSelect(){const L=plans(),sel=$("plan");
- sel.innerHTML=L.length?L.map(p=>`<option value="${esc(p.id)}">${esc(p.name||"Untitled factory")}</option>`).join(""):`<option value="">Make a plan in the Planner first</option>`;
- if(pref.plan&&L.some(p=>p.id===pref.plan))sel.value=pref.plan;sel.disabled=!L.length;$("find").disabled=!L.length;needs()}
-function curPlan(){return plans().find(p=>p.id===$("plan").value)||null}
+/* what you can plan around: whole factories (value "f:id", named after the factory) and single plans */
+function choices(){const facs=Object.values(S.factories||{}).filter(f=>partsOf(f.id).some(p=>p.targets.length)).sort((a,b)=>a.name.localeCompare(b.name));
+ return{facs:facs.map(f=>({id:"f:"+f.id,fid:f.id,name:f.name})),list:plans()}}
+function planSelect(){const{facs,list}=choices(),sel=$("plan"),all=[...facs,...list];
+ const opt=p=>`<option value="${esc(p.id)}">${esc(p.name||"Untitled factory")}</option>`;
+ sel.innerHTML=!all.length?`<option value="">Make a plan in the Planner first</option>`:!facs.length?list.map(opt).join(""):`<optgroup label="Whole factories">${facs.map(opt).join("")}</optgroup><optgroup label="Single plans">${list.map(opt).join("")}</optgroup>`;
+ if(pref.plan&&all.some(p=>p.id===pref.plan))sel.value=pref.plan;sel.disabled=!all.length;$("find").disabled=!all.length;needs()}
+function curPlan(){const{facs,list}=choices();return[...facs,...list].find(p=>p.id===$("plan").value)||null}
+/* a factory needs what its sub-factories can't give each other */
+function inputsOf(p){if(!p.fid)return solve(p).inputs;
+ const F=factorySolve(p.fid),o={...F.raw};for(const[i,q]of Object.entries(F.short))o[i]=(o[i]||0)+q;return o}
 function needs(){const p=curPlan();NEEDS=[];
  if(!p){$("needs").innerHTML=`<li class="empty" style="display:block;border:0">Make a plan in the Planner tab, then come back here.</li>`;return}
- const R=solve(p);NEEDS=Object.entries(R.inputs).filter(([i])=>RAW.has(i)).sort((a,b)=>b[1]-a[1]);
- const other=Object.entries(R.inputs).filter(([i])=>!RAW.has(i));
+ const inputs=inputsOf(p);NEEDS=Object.entries(inputs).filter(([i])=>RAW.has(i)).sort((a,b)=>b[1]-a[1]);
+ const other=Object.entries(inputs).filter(([i])=>!RAW.has(i));
  $("needs").innerHTML=NEEDS.map(([i,q])=>`<li class="${pref.skip[i]?"off":""}"><i style="--c:${COL[i]||"#999"}"></i><span>${esc(rname(i))}</span><label style="margin:0;display:flex;align-items:center;gap:6px"><b>${fmt(q)}</b>/min <input type="checkbox" data-need="${i}" ${pref.skip[i]?"":"checked"} aria-label="Plan around ${esc(rname(i))}"></label></li>`).join("")+
   (other.length?`<li class="empty" style="display:block;border:0">Brought in from elsewhere: ${other.map(([i,q])=>`${fmt(q)} ${esc(rname(i))}`).join(", ")}</li>`:"")+
   `<li class="empty" style="display:block;border:0">Untick what you'll get another way. Water is off by default: water extractors go on any lake.</li>`}
