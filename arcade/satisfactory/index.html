@@ -84,7 +84,17 @@ input:focus,select:focus{outline:3px solid var(--mus)}
 .x{width:40px;height:40px;border:2px solid var(--ink);background:none;color:var(--red);font:400 18px "Archivo Black",sans-serif;cursor:pointer}
 .x:hover,.x:focus-visible{background:var(--red);color:#fff;outline:none}
 .btns{display:flex;flex-wrap:wrap;gap:8px}
-.saves{list-style:none;margin:10px 0 0;padding:0;max-height:220px;overflow:auto}
+/* plan actions: three across, the two file buttons half each */
+.acts{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-top:10px}
+.acts>*{grid-column:span 2;margin:0;white-space:nowrap}
+.acts>.ghost{grid-column:span 3}
+.acts .btn.ghost:hover,.shd .btn.ghost:hover{color:#fff}
+#saveOut:empty{display:none}
+.shd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:14px;padding-bottom:5px;border-bottom:3px solid var(--ink)}
+.shd h3{margin:0;font:400 15px "Archivo Black",sans-serif}
+.saves .x{width:36px;height:36px;min-height:36px}
+.saves li b{overflow-wrap:anywhere;line-height:1.25;display:inline-block}
+.saves{list-style:none;margin:0;padding:0;max-height:220px;overflow:auto}
 .saves li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;align-items:center;padding:6px 0;border-bottom:2px dotted #c7b58c}
 .saves li.loose{grid-template-columns:minmax(0,1fr) auto auto auto}
 .saves li.on b{color:var(--red)}
@@ -399,15 +409,15 @@ footer{font-size:13px;color:#cfc7ad;padding:0 max(3vw,16px) 24px;max-width:1680p
           <div><label for="pname">Plan name</label><input id="pname" maxlength="60" placeholder="Untitled factory"></div>
           <div><label for="pfac">In factory</label><select id="pfac"></select></div>
         </div>
-        <div class="btns" style="margin-top:10px">
+        <div class="acts">
           <button class="btn sm" id="save">Save</button>
           <button class="btn sm" id="new">New plan</button>
-          <button class="btn sm" id="share">Copy share link</button>
-          <button class="btn sm" id="exp">Export file</button>
-          <label class="btn sm" style="margin:0">Import file<input id="imp" type="file" accept="application/json,.json" hidden></label>
+          <button class="btn sm" id="share">Share link</button>
+          <button class="btn sm ghost" id="exp">Export file</button>
+          <label class="btn sm ghost">Import file<input id="imp" type="file" accept="application/json,.json" hidden></label>
         </div>
         <p class="out" id="saveOut" role="status"></p>
-        <div class="btns" style="margin-top:10px"><button class="btn sm ghost" type="button" id="facNew">+ Factory</button></div>
+        <div class="shd"><h3>Saved</h3><button class="btn sm ghost" type="button" id="facNew">+ Factory</button></div>
         <ul class="saves" id="saves"></ul>
         <p class="note">Saved in this browser only (localStorage). Nothing is sent to a server and there are no cookies. To move a plan to another device, use a share link or a file.</p>
       </section>
@@ -763,7 +773,7 @@ const facList=()=>Object.values(S.factories).sort((a,b)=>a.name.localeCompare(b.
 const facOptions=sel=>facList().map(f=>`<option value="${esc(f.id)}"${sel===f.id?" selected":""}>${esc(f.name)}</option>`).join("")+`<option value="+">+ New factory</option>`;
 function renderTree(){
  const facs=Object.values(S.factories).sort((a,b)=>a.name.localeCompare(b.name)),loose=Object.values(S.plans).filter(p=>!inFactory(p)).sort((a,b)=>b.updated-a.updated);
- const row=(p,part,i)=>`<li class="${part?"part ":"loose "}${p.id===plan.id?"on":""}"><span>${part?`<span class="dot" style="--c:${PART[i%PART.length]}"></span>`:""}<b>${esc(pName(p))}</b><small>${p.targets.length} target${p.targets.length===1?"":"s"}${part?"":` · ${new Date(p.updated).toLocaleString()}`}</small></span>
+ const row=(p,part,i)=>`<li class="${part?"part ":"loose "}${p.id===plan.id?"on":""}"><span>${part?`<span class="dot" style="--c:${PART[i%PART.length]}"></span>`:""}<b>${esc(pName(p))}</b><small>${p.targets.length} target${p.targets.length===1?"":"s"}${part?"":` · ${new Date(p.updated).toLocaleDateString("en-GB",{day:"numeric",month:"short"})}`}</small></span>
   ${part?"":`<select class="into" data-into="${esc(p.id)}" aria-label="Add ${esc(pName(p))} to a factory"><option value="">Add to…</option>${facOptions()}</select>`}<button class="btn sm" data-load="${p.id}">Open</button><button class="x" data-rm="${p.id}" aria-label="Delete ${esc(pName(p))}">×</button></li>`;
  $("saves").innerHTML=facs.map(f=>`<li class="fac"><button type="button" class="nm" data-board="${esc(f.id)}">${esc(f.name)}</button><button class="btn sm" data-newpart="${esc(f.id)}">+ Sub</button><button class="x" data-rmfac="${esc(f.id)}" aria-label="Delete factory ${esc(f.name)}">×</button></li>${partsOf(f.id).map((p,i)=>row(p,true,i)).join("")}`).join("")+
   (facs.length&&loose.length?`<li class="grp">Not in a factory</li>`:"")+loose.map(p=>row(p)).join("")||`<li class="empty" style="display:block;border:0">No saved plans yet.</li>`;
